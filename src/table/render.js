@@ -7,7 +7,7 @@ import { choiceRequest } from '../protocol/types.js';
 import { UNDERCITY_ROOMS, undercityRoomEffectText } from '../engine/effects.js';
 import { castsWithoutPayingMana, hasFreeCastStamp, impulseWindowOf } from '../engine/impulse-window.js';
 import { isPureManaAbilityCommand } from '../engine/mana-sources.js';
-import { activatableAbilities, CARD_TYPES } from '../engine/permanents.js';
+import { activatableAbilities, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { coloredPipsOf } from '../engine/mana-cost.js';
 import { DAY_NIGHT_TOKEN, UNDERCITY_DUNGEON } from '../cards/card-data.js';
 import {
@@ -5007,7 +5007,8 @@ function combatRoleOf(object, combat, session) {
 
 // M175/A3: eksport dla testów pełnej ścieżki badge (m168 testował TYLKO
 // buildStateOverlay z ręcznie zbudowanym `info` i przeoczył martwą różnicę).
-export function cardInfo(session, object, combat = null) {
+export function cardInfo(session, object, combat = null, currentView = null) {
+  const preventionView = object.zone === 'battlefield' ? (currentView ?? session.view()) : null;
   const cardId = object.cardId;
   const faceDown = Boolean(object.faceDown);
   // Karta-fizyczna (np. Jwari) zachowuje swoje `cardId`; na polu bitwy
@@ -5190,6 +5191,13 @@ export function cardInfo(session, object, combat = null) {
       ? `animowany przez ${object.linkedAnimationSource.cardId ? session.nameOf(object.linkedAnimationSource.cardId) : 'zakrytą kartę'}`
       : null,
     cantRegenerateNow: Boolean(object.cantBeRegeneratedThisTurn),
+    // M: filtr prewencji jest publiczny w PlayerView. Ten sam predykat co
+    // silnik, także dla filtrów typu i zakrytych permanentów; szerszy zakres
+    // obrażeń obejmuje bojowy, więc nakładka pokazuje tylko jedną etykietę.
+    damagePrevention: preventionView
+      ? (isDamagePrevented(preventionView, object) ? 'all'
+        : (isDamagePrevented(preventionView, object, { combat: true }) ? 'combat' : null))
+      : null,
     // M258/K2 (zgłoszone w audycie M257; CR 202.3b): mana value permanentu
     // z TYLNĄ twarzą DFC w górę = koszt twarzy PRZEDNIEJ (tył nie ma
     // wydrukowanego kosztu — katalog trzyma 0). Obiekt/widok niesie
@@ -5630,6 +5638,8 @@ export function buildStateOverlay(visual, info) {
     if (info.tempControlNow) flags.push(['kw', 'kontrola do końca tury']);
     if (info.linkedAnimationLabel) flags.push(['kw', info.linkedAnimationLabel]);
     if (info.cantRegenerateNow) flags.push(['kw', 'bez regeneracji']);
+    if (info.damagePrevention === 'all') flags.push(['kw', 'zapobieganie wszystkim obrażeniom do końca tury']);
+    else if (info.damagePrevention === 'combat') flags.push(['kw', 'zapobieganie wszystkim obrażeniom bojowym do końca tury']);
     // PR #171/T (2026-10-21d, Azorius Justiciar): badge „nie może używać
     // zdolności aktywowanych" na stworach detained (CR 701.35). Spójny
     // z badge'ami „nie może atakować/ani blokować" — wszystkie trzy
@@ -6984,7 +6994,7 @@ function renderBattlefield(host, view, session, controllerId, enemy, onCardClick
     div(host, 'sub-label', label);
     const row = div(host, 'bfrow');
     for (const object of cards) {
-      tile(row, cardInfo(session, object, view.combat ?? null), {
+      tile(row, cardInfo(session, object, view.combat ?? null, view), {
         session, onCardClick, hover, onCardDoubleClick, extraClass: enemy ? 'enemy' : '',
       });
     }
