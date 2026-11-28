@@ -5425,8 +5425,21 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
 
   const permanentDoomedThisTurn = (view, obj) => {
     if (!obj) return false;
-    // (a) bloker ginący w walce
-    const outcome = combatOutcome(view, obj);
+    // (a) bloker ginący w walce — tylko przed obrażeniami, gdy obrażenia
+    // nie są już zapobiegane, a stwór nie przeżyje dzięki indestructible.
+    const combatPending = ['declare_blockers', 'combat_damage'].includes(view.turn.step)
+      && view.combat?.damageAssigned !== true;
+    const combatCanKill = combatPending && combatDamageRelevantNow(view)
+      && !hasKeyword(obj, 'indestructible') && !isDamagePrevented(view, obj, { combat: true });
+    const preventedSourceIds = (view.combat?.attackers ?? []).filter((id) => {
+      const attacker = objectOnBoard(view, id);
+      return attacker && targetProtectionBlocksSource(obj, attacker);
+    });
+    const outcome = combatCanKill ? combatOutcome(view, obj, {}, {
+      preventedSourceIds,
+      damageShield: shieldedAmount(view, obj.id),
+      shieldCounterCount: obj.counters?.shield ?? 0,
+    }) : null;
     if (outcome && (outcome.deadBlockers ?? []).includes(obj.id) && !outcome.attackerDies) return true;
     // (b) cel wrogiego czaru/zdolności usuwającej na stosie
     for (const entry of (view.zones.stack ?? [])) {
@@ -5450,9 +5463,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (effs.some((e) => REMOVE_ON_STACK_EFFECTS.has(e?.type)
         && (e.type !== 'destroy_if_least_power' || !leastPowerRemovalFizzles(view, obj))
         && (!indestructible || e.type === 'exile_permanent' || e.type === 'exile_target_creature'))) return true;
-      const dmg = effs.find((e) => e?.type === 'damage');
-      if (!indestructible && dmg && Number.isInteger(dmg.amount)
-        && dmg.amount >= ((obj.toughness ?? 0) - (obj.damage ?? 0))) return true;
+      const dmg = effs.find((e) => e?.type === 'damage' && targets[e.targetIndex ?? 0] === obj.id);
+      if (!indestructible && dmg && Number.isInteger(dmg.amount) && dmg.amount > 0) {
+        const unpreventable = dmg.cantBePrevented === true
+          || (dmg.cantBePreventedIfRaid === true && Boolean(view.playersAttackedThisTurn?.[entry.controllerId]));
+        const prevented = !unpreventable && isDamagePrevented(view, obj);
+        const shield = unpreventable ? 0 : shieldedAmount(view, obj.id);
+        if (!prevented && dmg.amount - shield >= ((obj.toughness ?? 0) - (obj.damage ?? 0))) return true;
+      }
     }
     return false;
   };
@@ -5466,15 +5484,32 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   const counterSavesHost = (view, host, delta) => {
     if (!host || host.controllerId !== view.playerId || !((delta?.toughness ?? 0) > 0)) return false;
-    const before = combatOutcome(view, host, {});
-    const after = combatOutcome(view, host, delta);
+    if (hasKeyword(host, 'indestructible')) return false;
+    const combatPending = ['declare_blockers', 'combat_damage'].includes(view.turn.step)
+      && view.combat?.damageAssigned !== true && combatDamageRelevantNow(view)
+      && !isDamagePrevented(view, host, { combat: true });
+    const combatSourceIds = [...(view.combat?.attackers ?? []),
+      ...Object.values(view.combat?.blockers ?? {}).flat()];
+    const preventedSourceIds = combatSourceIds.filter((id) => {
+      const opponent = objectOnBoard(view, id);
+      return opponent && targetProtectionBlocksSource(host, opponent);
+    });
+    const protection = { preventedSourceIds, damageShield: shieldedAmount(view, host.id),
+      shieldCounterCount: host.counters?.shield ?? 0 };
+    const before = combatPending ? combatOutcome(view, host, {}, protection) : null;
+    const after = combatPending ? combatOutcome(view, host, delta, protection) : null;
     if ((before?.deadBlockers ?? []).includes(host.id) && !(after?.deadBlockers ?? []).includes(host.id)) return true;
+    if ((view.combat?.attackers ?? []).includes(host.id) && before?.attackerDies && !after?.attackerDies) return true;
     const removal = (view.zones.stack ?? []).some((entry) => entry.controllerId !== view.playerId
       && (entry.targets ?? []).includes(host.id)
       && stackEntryEffects(entry).some((e) => REMOVE_ON_STACK_EFFECTS.has(e?.type)));
     if (removal) return false;
     const marked = host.damage ?? 0;
-    const incoming = incomingDamageOnStack(view, host.id);
+    const unpreventable = (view.zones.stack ?? []).some((entry) => (entry.targets ?? []).includes(host.id)
+      && stackEntryEffects(entry).some((effect) => effect?.type === 'damage' && effect.cantBePrevented === true));
+    if (!unpreventable && isDamagePrevented(view, host)) return false;
+    const incoming = Math.max(0, incomingDamageOnStack(view, host.id)
+      - (unpreventable ? 0 : shieldedAmount(view, host.id)));
     const toughness = host.toughness ?? 0;
     return incoming > 0 && marked + incoming >= toughness && marked + incoming < toughness + delta.toughness;
   };
@@ -13081,7 +13116,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // gałęziach: `tap_for_mana` i rzuty mają wiele wyjść (patrz
     // `libraryDrainTax`), a kara należy się wariantowi niezależnie od ścieżki.
     const libraryTax = libraryDrainTax(view, cmd);
-    const finish = (score) => weightedScore(cmd.type, score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0));
+    let scoreCeiling = Infinity;
+    const finish = (score) => weightedScore(cmd.type, Math.min(scoreCeiling,
+      score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0)));
     // G (uwagi właściciela 2026-10-15): weto symetrycznego drenażu bibliotek —
     // Pyxis / Ghoulcaller's Bell przy mniejszej bibliotece niż przeciwnik lub <10 kartach.
     // D (PR #171): odmowa rzutu permanentu z niekorzystnym triggerem
@@ -16102,6 +16139,64 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const tapsCreature = Boolean(ability?.cost?.tapCreature);
         const effects = Array.isArray(ability?.effect) ? ability.effect : ability?.effect ? [ability.effect] : [];
         const abilityEffectTypes = effects.map((e) => e?.type).filter(Boolean);
+        // O: wybór celów wyprzedza zapłatę kosztu (CR 602.2b), ale obiekt
+        // poświęcony jako koszt zmienia strefę i tożsamość (CR 400.7). Jeżeli
+        // WSZYSTKIE wybrane cele znikną już podczas zapłaty, cała zdolność
+        // nie rozstrzygnie się (CR 608.2b), nawet jej niecelowane efekty.
+        // To wyłącznie wycena bota — akcja nadal pozostaje legalna dla gracza.
+        const sacrificedIds = new Set([
+          ...(ability?.cost?.sacrificeSelf && source ? [source.id] : []),
+          ...(ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId ? [cmd.sacrificeCreatureId] : []),
+          ...(ability?.cost?.sacrificeLand && cmd.sacrificeLandId ? [cmd.sacrificeLandId] : []),
+          ...(ability?.cost?.sacrificeCreaturesByColors ? (cmd.sacrificeCreatureIds ?? []) : []),
+          ...(ability?.cost?.sacrificeEnchantedHost && source?.attachedTo ? [source.attachedTo] : []),
+        ]);
+        if ((cmd.targets ?? []).length > 0
+          && cmd.targets.every((id) => sacrificedIds.has(id))) scoreCeiling = -40;
+        // O: trwały licznik sam w sobie nie uzasadnia oddania zdrowego
+        // stwora. Zachowaj ciało do faktycznego zagrożenia, chyba że licznik
+        // ratuje inny cel albo pozwala zakończyć grę w obecnym ataku/turze.
+        // Dotyczy wyłącznie zdolności złożonej z dodatnich liczników statystyk;
+        // inne efekty (dobór, removal, mana itp.) mają własne modele wymiany.
+        const onlyPositiveStatCounters = effects.length > 0 && effects.every((effect) => {
+          if (effect?.type !== 'add_counter') return false;
+          const delta = counterStatDelta(effect.counter, effect.amount ?? 1);
+          return delta && delta.power >= 0 && delta.toughness >= 0
+            && (delta.power > 0 || delta.toughness > 0);
+        });
+        if (source && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && combatDamageRelevantNow(view) && view.combat?.defendingPlayerId === view.playerId
+          && view.combat.damageAssigned !== true
+          && ['declare_blockers', 'combat_damage'].includes(view.turn.step)) {
+          // Trample: po zniknięciu ostatniego blokera atakujący nadal może
+          // skierować całą moc w gracza. Nie zamieniaj bezpiecznego bloku na
+          // śmiertelne obrażenia tylko dla licznika na innym stworze.
+          const lethalTrample = Object.entries(view.combat?.blockers ?? {}).some(([id, blockers]) => {
+            if (blockers.length !== 1 || blockers[0] !== source.id) return false;
+            const attacker = objectOnBoard(view, id);
+            if (!attacker || !hasKeyword(attacker, 'trample')) return false;
+            const power = combatPower(attacker);
+            const shield = shieldedAmount(view, view.playerId);
+            return power - shield >= myLife(view)
+              && power - blockAbsorbedDamageOf(attacker, [source]) - shield < myLife(view);
+          });
+          if (lethalTrample) return finish(-40);
+        }
+        if (source && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && (source.kind === 'creature' || (source.types ?? []).includes('Creature'))
+          && !permanentDoomedThisTurn(view, source)) {
+          const urgent = effects.some((effect) => {
+            const target = objectOnBoard(view, (cmd.targets ?? [])[effect.targetIndex ?? 0]);
+            if (!target || target.controllerId !== view.playerId || target.id === source.id) return false;
+            const delta = counterStatDelta(effect.counter, effect.amount ?? 1);
+            if (counterSavesHost(view, target, delta)) return true;
+            const attacking = (view.combat?.attackers ?? []).includes(target.id);
+            return (attacking || (myTurn(view) && canCreatureAttackNow(target)))
+              && (target.power ?? 0) + delta.power >= (enemy(view)?.life ?? Infinity)
+              && attackHitsFace(view, target);
+          });
+          if (!urgent) return finish(-40);
+        }
         if (source && discardForSelfFlying(ability)) {
           const candidates = (view.zones?.hand ?? []).filter((card) => strandedByLands(view, card));
           if (candidates.length === 0 || !combatDamageRelevantNow(view) || permanentDoomedThisTurn(view, source)) return finish(-100 - P.abilityDiscardCostWeight * abilityDiscardLoss(view, ability?.cost, abilityObject));
@@ -18041,6 +18136,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // więc pass wygrywa. Walka wyłączona: licznik +1/+1 może zmienić blok/atak w tym samym kroku.
         if (lastingMana && !freeWindow && !COMBAT_STEPS.has(view.turn.step) && !lethalNow) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
+        }
+        // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
+        // Darmowy ratunek wyraźnie cenniejszego ciała za poświęcane źródło
+        // musi ją przebić, inaczej bot przejdzie do obrażeń zamiast działać.
+        if (view.turn.step === 'combat_damage' && lethalNow && score > 0
+          && source && target && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && abilityManaCost === 0 && discardLoss === 0
+          && permanentMaterialValue(target) > permanentMaterialValue(source)) {
+          score = Math.max(score, 51 + wardTax + libraryTax);
         }
         // Kara za poświęcenie DEDYKOWANEGO źródła many dokładana jest dopiero
         // tutaj: ma odstraszyć od zagrania, które WYGLĄDA dobrze. Gdy zdolność
