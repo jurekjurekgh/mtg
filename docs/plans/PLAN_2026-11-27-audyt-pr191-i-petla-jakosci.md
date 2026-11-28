@@ -18,3 +18,13 @@ Gałąź `arena/573549e6-mtg`, baza `e9266da` (scalenie PR #191). Tryb: ADR 0020
 ## Postęp (2026-11-27)
 
 E0: plan + PR przed kodem. E1 w toku.
+
+## Zgłoszenie L — Temur Banner (2026-11-27)
+
+- [x] Odtworzono eksport właściciela (`seed: 170924`, tura 19, `main1`, komenda 460). Replay 597/597 z taliami `dd1f587`; przed poprawką bot wybierał aktywację `permanent-84`, po poprawce `pass_priority`. Dwa odtapowane Mountain, Temur Banner, `Tail Slash` i `Rush of Battle` w ręce; brak własnego stwora = brak pierwszego wymaganego celu Tail Slash.
+- [x] Przyczyna: dodatnie netto źródła bez poświęcenia nie sprawdzało, czy odblokowywany czar jest wart rzutu; sama mana nie dowodzi dostępności celów. Syntetyczna wycena obsługiwała tylko pierwszy cel, przez co nie potrafiła wycenić legalnego Tail Slash z dwoma celami. Dodatkowo weto `-Infinity` było traktowane jak brak wyceny (+1).
+- [x] Naprawa generyczna po deskryptorach: każda premia za odblokowanie wymaga dodatniej wyceny rzutu; syntetyk uwzględnia wszystkie wymagane/nieobowiązkowe pozycje (w tym `onlyIfKicked`, wspólne `targetWord` i zależność grobu), a źródło poświęcone nie jest kandydatem na przyszły cel. Weto nie staje się dodatnim fallbackiem. Efekty uboczne zdolności (np. gain life) zachowują dotychczasową wycenę.
+- [x] Testy regresji i anty-over-fix: oba brakujące cele, wycena niechcianego combat tricka, usunięcie Sciona jako celu, opcjonalny cel i Jilt bez kickera, działający rzut przez auto-mana oraz przez Sciona/Relic aż do śmierci celu. Mutacje L13: pominięcie nowej bramki, drugiego slotu, weta oraz usunięcia ofiary — każda RED w odpowiednich pinach.
+- [x] Bramy: `npm test` 10675/10675, `npm run build` (79 modułów), `node tools/cr-numery.mjs` OK (564 numery / 6898 cytatów); testy PMSSB-32 i zgłoszenia R także zielone.
+
+Ograniczenie: przy braku oferty silnika syntetyczne cele pozostają heurystyką kategorii, a nie pełną walidacją ochrony/hexproof i innych szczegółów; sonda ogranicza się do 512 wariantów. Nie dowodzi to poprawności każdej kombinacji celów ani wieloetapowych planów many.

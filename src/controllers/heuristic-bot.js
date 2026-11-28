@@ -7501,9 +7501,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Legalność szczegółowa (protekcja, hexproof…) zostaje przy silniku —
    * bramka potrzebuje jedynie kandydatów właściwej kategorii.
    */
-  const syntheticTargetCandidatesOf = (view, card) => {
-    const spell = card?.spell ?? (card?.cardId ? cardDef(card.cardId)?.spell : null);
-    const spec = spell?.targets?.[0];
+  const syntheticTargetCandidatesOf = (view, card, spec, chosen = []) => {
     if (!spec?.type) return targetCandidatesOf(view);
     const type = spec.type;
     const board = view.zones?.battlefield ?? [];
@@ -7523,6 +7521,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (type.includes('on_stack')) return ids(view.zones?.stack ?? []);
     if (type.includes('in_graveyard')) {
       let cards = view.zones?.graveyard ?? [];
+      if (spec.graveyardOfSlot != null) {
+        // Widok jawnego grobu niesie controllerId (po zmianie strefy =
+        // właściciel), ale niekoniecznie ownerId.
+        cards = cards.filter((o) => (o.ownerId ?? o.controllerId) === chosen[spec.graveyardOfSlot]);
+      }
       if (type.includes('creature')) cards = cards.filter((o) => hasType(o, 'Creature'));
       if (type.includes('instant_or_sorcery')) {
         cards = cards.filter((o) => (o.types ?? []).some((t) => t === 'Instant' || t === 'Sorcery'));
@@ -7612,17 +7615,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // udawać burn w gracza i fikcyjnie odblokowywać poświęcenie Sciona.
       if (offered.length === 0 && spellNeedsTarget(card)) {
         commands.length = 0;
-        const candidates = syntheticTargetCandidatesOf(view, card);
-        // Brak choćby kandydata właściwej kategorii = czar teraz nie do
-        // rzucenia, niezależnie od many: to NIE jest „nieznany kształt”
-        // z fallbackiem +1, tylko jednoznaczne „nie chcę/nie mogę rzucić”.
-        if (candidates.length === 0) return -60;
-        for (const targetId of candidates) {
-          for (const variant of syntheticVariants) commands.push({ ...variant, targets: [targetId] });
-        }
+        const spell = card?.spell ?? cardDef(card.cardId)?.spell;
+        // Zwykły rzut bez kickera: slot onlyIfKicked nie istnieje. Każdy
+        // wymagany slot musi mieć kandydata, a opcjonalny może pozostać pusty.
+        // Zachowujemy indeksy i regułę różnych celów jednego słowa „target”.
+        const specs = (spell?.targets ?? []).filter((spec) => !spec?.onlyIfKicked);
+        const tags = specs.map((spec, i) => spec?.targetWord ?? i);
+        const walk = (index, chosen) => {
+          // Sonda nie może zablokować decyzji na ogromnym iloczynie celów;
+          // oferty silnika, gdy istnieją, nadal są wyceniane bez przycinania.
+          if (commands.length >= 512) return;
+          if (index === specs.length) {
+            for (const variant of syntheticVariants) commands.push({ ...variant, targets: chosen });
+            return;
+          }
+          const spec = specs[index];
+          const sameGroupClosed = chosen.some((id, i) => tags[i] === tags[index] && id == null);
+          const candidates = sameGroupClosed ? [] : syntheticTargetCandidatesOf(view, card, spec, chosen);
+          if (spec?.optional) candidates.push(null);
+          for (const id of candidates) {
+            if (id != null && chosen.some((previous, i) => previous === id
+              && (tags[i] === tags[index] || spec?.anotherTarget))) continue;
+            walk(index + 1, [...chosen, id]);
+          }
+        };
+        walk(0, []);
+        // Brak pełnej kombinacji wymaganych celów = brak rzutu, nie fallback +1.
+        if (commands.length === 0) return -60;
       }
       for (const cmd of commands) {
         const value = scoreCommand(view, cmd);
+        // Twarde weto (-Infinity) to wycena, nie nieznany kształt +1.
+        if (value === NEVER) { if (best == null) best = NEVER; continue; }
         if (!Number.isFinite(value)) continue;
         best = best == null ? value : Math.max(best, value);
       }
@@ -17538,12 +17562,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // t. 12 — Cloak of the Bat odblokowany progiem, wyceniony -2,7).
             // Dlatego dla takich źródeł odblokowanie musi mieć pokrycie w
             // WYCENIE KASTRU — tej samej, którą bot stosuje do ofert (L41).
-            if (unlocksSomething && (ability?.cost?.sacrificeSelf || net <= 0)) {
-              // PMSSB-32/A (F3): próg „karta stała się płatna” nie wystarcza,
-              // gdy aktywacja NIE daje jednostek (net <= 0) — wtedy jedynym
-              // zyskiem jest kolor, więc karta musi być tego warta w oczach
-              // bota (ta sama wycena kastru co oferty, L41).
-              unlocksSomething = unlockedCards.some((card) => castScoreForUnlock(view, card) > 0);
+            if (unlocksSomething) {
+              // L (seed 170924): także źródło wielokrotnego użytku może
+              // zmarnować manę, gdy czaru nie da się/chce rzucić. Poświęcony
+              // permanent nie będzie już legalnym celem w następnym wyborze.
+              const afterView = ability?.cost?.sacrificeSelf ? {
+                ...view, zones: { ...view.zones,
+                  battlefield: (view.zones?.battlefield ?? []).filter((o) => o.id !== source?.id) },
+              } : view;
+              unlocksSomething = unlockedCards.some((card) => castScoreForUnlock(afterView, card) > 0);
             }
             if (ability?.cost?.sacrificeSelf && unlocksSomething
               && manaSacrificeLosesLastBlock(view, source, unlockedCards)) {
