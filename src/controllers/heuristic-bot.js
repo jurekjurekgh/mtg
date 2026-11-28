@@ -2,7 +2,7 @@ import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
 import { optionalEffectVariants, counterIsHostile } from '../engine/effect-intent.js';
-import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES } from '../engine/permanents.js';
+import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { createRng } from '../engine/rng.js';
 import { sourceHasProtectionQuality } from '../engine/attachments.js';
 import { getSourceForObject, manaSourceOfCardDefinition } from '../engine/mana-sources.js';
@@ -15961,7 +15961,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && view.combat.attackingPlayerId !== view.playerId
             && (view.combat.attackers ?? []).length > 0
             && ['declare_attackers', 'declare_blockers'].includes(view.turn.step);
-          const surpriseBlocker = enemyDeclaredAttackers
+          // N: odkręcenie nie usuwa zakazu blokowania. Nie obiecuj triku
+          // obronnego stworowi zatrzymanemu lub pozbawionemu możliwości bloku
+          // (flagi efektywne z PlayerView, niezależnie od źródła zakazu).
+          const surpriseBlocker = enemyDeclaredAttackers && !trickTarget.cantBlock && !trickTarget.detained
             && (!trickTarget.tapped || spellUntapsFriendlyCreature);
           if (!combatTrickWindow(view, trickTarget) && !surpriseBlocker && !closesGame) {
             // Kara STAŁA, jak dotąd. Wersja proporcjonalna (max z motywacją
@@ -18747,7 +18750,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // `blockExchangeOf`. Dotąd wycena porównywała gołe sumy mocy, więc
           // first strike atakującego nie istniał: bot dokładał blokerów do
           // „multi-block kill”, który nigdy nie następował, i ginęły wszystkie.
-          const exchange = blockExchangeOf(attackerObj, blockerObjs);
+          // Prewencja w widoku dotyczy celu obrażeń, nie źródła. Model
+          // wymiany musi ją uwzględnić również po rozstrzygnięciu triku:
+          // inaczej bot rzuca ochronę na blokera, a następnie uważa go za
+          // ginącego i przepuszcza atak. Zachowujemy statystyki do przypisania
+          // trample; niezniszczalność jest tu wyłącznie lokalnym modelem
+          // przeżycia obrażeń bojowych, nie zmianą obiektu ani zasad gry.
+          const combatProtected = (object) => isDamagePrevented(view, object, { combat: true });
+          const exchangeAttacker = combatProtected(attackerObj)
+            ? { ...attackerObj, keywords: [...(attackerObj.keywords ?? []), 'indestructible'] }
+            : attackerObj;
+          const exchangeBlockers = blockerObjs.map((blocker) => combatProtected(blocker)
+            ? { ...blocker, keywords: [...(blocker.keywords ?? []), 'indestructible'] }
+            : blocker);
+          const exchange = blockExchangeOf(exchangeAttacker, exchangeBlockers);
           const attackerDies = exchange.attackerDies;
           const blockerValueLost = exchange.blockerValueLost;
           // Zablokowane obrażenia = uratowane życie. Audyt PR #147, F1: z trample
@@ -18771,7 +18787,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && (cardDef(aura.cardId)?.abilities ?? []).some((ability) =>
               ability?.trigger?.event === 'enchanted_creature_dealt_damage'));
           if (attackerReflects && blockerObjs.length > 0) {
-            const reflected = Math.max(0, exchange.blockerDamage ?? 0);
+            const reflected = combatProtected(attackerObj) ? 0 : Math.max(0, exchange.blockerDamage ?? 0);
             let reflectCost = selfLifeLossPenalty(view, reflected);
             const life = myLife(view);
             if (life > 0 && reflected / life > P.reflectedDamageLifeRatio) {
