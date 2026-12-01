@@ -8341,7 +8341,22 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // trzyma skalujący zasób zamiast marnować go na tani chumpa.
         if (!worth) return -90;
       }
-      return lethalEnemyCreatureValue(view, t);
+      // PMSSB-93/F13: samotny zwykły napastnik może w najbliższej walce
+      // zabić gracza bez blokerów; większy stwór z chorobą przyzwania nie
+      // powinien odciągać jedynej natychmiastowej odpowiedzi od tej groźby.
+      // To ograniczony szacunek na podstawie widocznej planszy, nie dowód,
+      // że wróg zaatakuje ani model nadchodzących sztuczek i efektów.
+      const attackersNow = enemyCreatures(view).filter(o => !o.tapped
+        && (!o.summoningSickness || (o.keywords ?? []).includes('haste')));
+      const imminentLethal = P.imminentAttackRemovalBonus > 0
+        && !myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+        && view.zones.stack.length === 0 && myCreatures(view).length === 0
+        && attackersNow.length === 1 && attackersNow[0].id === t.id
+        && !(t.keywords ?? []).length && !t.cantAttackStatic && !t.cantAttackAlone
+        && (cardDef(t.cardId)?.abilities ?? [null]).length === 0
+        && myLife(view) > 0 && combatPower(t) >= myLife(view);
+      return lethalEnemyCreatureValue(view, t)
+        + (imminentLethal ? P.imminentAttackRemovalBonus : 0);
     }
     // Nieletalny cios: w oknie walki ma wartość TYLKO gdy razem z moim
     // blokiem DOBIJA ten stwór (M — zgłoszenie właściciela 2026-10-09,

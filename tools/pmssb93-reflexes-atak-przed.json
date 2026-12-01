@@ -1,0 +1,124 @@
+{
+  "context": {
+    "phase": "deklaracja atakujących p1",
+    "life": [
+      20,
+      2
+    ],
+    "own": "Piker 2/1, dwa nietapnięte Plains, Reflexes w ręce",
+    "opponent": "Giant 3/3 nietapnięty, brak ręki i źródeł many",
+    "assumptions": "Dwie legalne odpowiedzi na atak, potem passy; nie przewiduje przyszłych dobierań ani innych pozycji."
+  },
+  "before": {
+    "chosen": {
+      "type": "declare_attackers",
+      "playerId": "p1",
+      "attackerIds": []
+    },
+    "options": [
+      {
+        "cmd": "attack[]",
+        "score": 0
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "attack[piker]",
+        "score": -10
+      },
+      {
+        "cmd": "cast_spell(reflex->piker)",
+        "score": -37
+      },
+      {
+        "cmd": "cast_spell(reflex->giant)",
+        "score": -177
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ]
+  },
+  "branches": {
+    "noBlock": {
+      "attack": {
+        "type": "declare_attackers",
+        "playerId": "p1",
+        "attackerIds": [
+          "piker"
+        ]
+      },
+      "block": {
+        "type": "declare_blockers",
+        "playerId": "p2",
+        "assignments": {}
+      },
+      "trick": null,
+      "status": "finished",
+      "life": [
+        20,
+        0
+      ],
+      "pikerInPlay": true,
+      "giantInPlay": true,
+      "pikerTapped": true
+    },
+    "block": {
+      "attack": {
+        "type": "declare_attackers",
+        "playerId": "p1",
+        "attackerIds": [
+          "piker"
+        ]
+      },
+      "block": {
+        "type": "declare_blockers",
+        "playerId": "p2",
+        "assignments": {
+          "piker": [
+            "giant"
+          ]
+        }
+      },
+      "trick": {
+        "chosen": {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "reflex",
+          "targets": [
+            "piker"
+          ]
+        },
+        "options": [
+          {
+            "cmd": "cast_spell(reflex->piker)",
+            "score": 56
+          },
+          {
+            "cmd": "resolve_combat",
+            "score": 50
+          },
+          {
+            "cmd": "cast_spell(reflex->giant)",
+            "score": -177
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      "status": "active",
+      "life": [
+        20,
+        2
+      ],
+      "pikerInPlay": true,
+      "giantInPlay": false,
+      "pikerTapped": false
+    }
+  }
+}

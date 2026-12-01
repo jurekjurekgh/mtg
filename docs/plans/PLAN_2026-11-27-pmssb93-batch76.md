@@ -47,3 +47,7 @@ Po F11 `test:all` 11098/11098, build 79/6092,1 kB, golden i CR OK; 6/6 scen pane
 
 Pinecone: przeprowadzono warunkowe legalne kontynuacje z konkurującym Shockiem oraz ukrytym Hill Giantem, także z wyborem pass. Odróżniają oszczędność removalu i tempo od wartości exilu, ale nie uzasadniają jeszcze ogólnej zmiany. Szczegóły i ograniczenia w audycie.
 Lustro F12, `tarkir-wur`, 4 seedy × obie strony: 4:4/8, 0 niedokończonych; mała próba, brak dowodu wystąpienia F12.
+
+F13 w toku: wykryto i naprawiono wąski przypadek śmiertelnego napastnika (Piker zdolny zaatakować vs większy Giant z chorobą), 6/6 nowych i 21/21 z sąsiadami, prawdziwe passy i walka, ×0; `test:all` 11109/11109 (bez późniejszego RED F14), build 79/6095,0 kB, UI Pinecone 4/4 bez błędów. Przy tej samej pozycji nadal otwarty wybór Pinecone zamiast wystarczającego Shocka — ręczny Shock zachowuje Pinecone i ma lepszą kontrolowaną kontynuację, ale nie wolno globalnie pomijać wartości wygnania i reakcji. Szczegóły w audycie.
+
+Nowy sygnał Reflexes: bot odmawia legalnego ataku 2/1 na gracza z 2 życia i jedynym 3/3, mimo dostępnego opłacalnego first-strike triku oraz pustej ręki/przy braku many rywala. Odtworzono oba legalne bloki i reakcję bota; szczegóły w audycie. Zapisano test RED; poprawka musi ostrożnie ocenić pełną walkę, koszt i ryzyko.
