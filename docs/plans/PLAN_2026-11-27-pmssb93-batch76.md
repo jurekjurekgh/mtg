@@ -17,3 +17,5 @@ Keldon: faktyczne zagranie konkurenta, cztery upkeepy, decyzja bota, counterspel
 F6 PRZED: w Pinecone bot wybierał jeden cel, mimo że legalny drugi tryb usuwał dodatkowego wrogiego Robota bez dodatkowej karty/many. Zachowano ogólną zasadę właściciela o tanich celach removalu.
 
 F6: ograniczona korekta score drugiego niezależnego celu (pokrętło ×0 i anty-overfix), 25/25 celowanych, PRZED/PO w audycie; test:all 11052/11052, build 79/6085,7 kB, CR 565/6909, lustro 4:4/8 i Żywy Tester bez detektorów (bez sceny F6). Nie uznawać za DONE całej macierzy.
+
+Voice: rzeczywiste okno kosztu po ręcznie wybranym rzucie, kontrast 0 vs 8 lądów i kontra po zapłacie (20/20 celowanych); timing decyzji o samym rzucie pozostaje do dalszego audytu.
