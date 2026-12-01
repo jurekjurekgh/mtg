@@ -42,3 +42,11 @@ Bez zmiany walki (56) ratunek przed Shockiem wybierany za 56 zamiast dawnego −
 ### F3 OTWARTE: konstrukcyjny UI Flames
 
 Stwierdzony defekt po legalnych ofertach w prawdziwym silniku: `Flames` ma 3 obrażenia, `x` i `y` są legalnymi celami; podział x=1,y=2 jest legalny (`execute` przyjmuje), lecz `commandForDivisionSelection` zwraca null, bo generator oferuje tylko ziarna, a kreator szuka literalnie wyłącznie w ziarnach. `main.js` wówczas pozostaje w modalu, bez wykonania rzutu. Wymagana naprawa i test DOM od ogłoszenia przez wykonanie, plus kontrole płatności, legalności, limitu i innych czarów dzielących obrażenia. Jest to osobny etap — nie uważać F3 ani całego PMSSB-93 za ukończone.
+
+### F3 poprawka konstrukcji kreatora (2026-11-27)
+
+RED: `PMSSB93/F3` w mini-DOM włączył Zatwierdź przy x=1,y=2, lecz callback zwracał null. GREEN: `commandForDivisionSelection` odtwarza z jednolitego szablonu pole `damageDivision`, ograniczając wybór do widocznych kandydatów, budżetu, unikalnych ID i limitu. `execute` pozostaje ostateczną walidacją legalności i płatności. Mieszane ogłoszenia/koszty nie otwierają kreatora, by nie ukryć wyboru. Test przechodzi przez rzeczywisty renderer mini-DOM i silnik: oba cele giną; osobne testy nieaktualnego celu, braku many, błędnych kwot, wariantu Fiery Justice i kosztu mieszanego. Focused 117/117, fast 10749/10749, build 79/6081,1 kB. Pełnej ścieżki DOM głównej aplikacji dla tego konkretnego podziału jeszcze nie odtworzono.
+
+### F4 OTWARTE: bot i niepełne ziarna Flames
+
+Dodatkowy prawdziwy stan: u wroga `Goblin Piker` 2/1 (x) i `Seven Dwarves` 2/2 (y), 3 czerwonej many, Flames w ręce; bot wybiera 3 w y (33), niszcząc jednego. Legalny 1 w x + 2 w y zabija obu, ale nie ma go w ofertach (generator daje tylko 2 w pierwszego + 1 w drugiego). Sonda wykonała legalny wariant na klonie, jeszcze nie zbadano wszystkich dalszych skutków ani bezpiecznego sposobu oferowania kombinacji bez eksplozji. Nie mylić naprawy kreatora człowieka z poprawą bota; F4 wymaga odrębnego pomiaru, RED→GREEN, ograniczeń wydajności i anty-over-fix.
