@@ -16050,6 +16050,46 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     support: { status: 'supported', limitations: [] },
     notes: ['wyzwalacz = JEDNA zdolność z warunkiem spellTypesInclude (Aura/Equipment — podtypy linii typów); Junk = token_junk z katalogu; X z liczników źródła (LKI formerCounters przy śmierci)'],
   }),
+
+  // Batch 76, pierwsza fala — dane z druków i rulingów w docs/cards.
+  defineCard({
+    id: 'tormenting-voice', name: 'Tormenting Voice', set: 'KTK',
+    types: ['Sorcery'], colors: ['R'], manaCost: 2,
+    oracleText: 'As an additional cost to cast this spell, discard a card.\nDraw two cards.',
+    imageUri: 'https://cards.scryfall.io/large/front/2/5/25af9ac1-a03b-4be7-b726-fb66427b1caa.jpg?1783939070',
+    spell: { timing: 'sorcery', additionalCost: { discardCards: 1 }, effects: [{ type: 'draw_cards', amount: 2 }] },
+    artId: 676, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'jeskai-banner', name: 'Jeskai Banner', set: 'KTK',
+    types: ['Artifact'], colors: [], manaCost: 3,
+    oracleText: '{T}: Add {U}, {R}, or {W}.\n{U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.',
+    imageUri: 'https://cards.scryfall.io/large/front/6/8/684dc050-a66b-4364-9880-56f383db6c0a.jpg?1783939048',
+    abilities: [
+      createAbility({ type: ABILITY_TYPE.activated, cost: { tap: true }, effect: { type: 'add_mana', amount: 1, colors: ['U', 'R', 'W'] } }),
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 3, colors: ['U', 'R', 'W'], tap: true, sacrificeSelf: true }, effect: { type: 'draw_cards', amount: 1 } }),
+    ],
+    artId: 679, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'riverguards-reflexes', name: "Riverguard's Reflexes", set: 'ECL',
+    types: ['Instant'], colors: ['W'], manaCost: 2,
+    oracleText: 'Target creature gets +2/+2 and gains first strike until end of turn. Untap it.',
+    imageUri: 'https://cards.scryfall.io/large/front/8/8/88a79f3e-ca74-467c-b0a8-22802ac5b465.jpg?1783904498',
+    spell: { timing: 'instant', targets: [{ type: 'creature' }], effects: [
+      { type: 'pump', power: 2, toughness: 2 },
+      { type: 'grant_keywords_until_end_of_turn', keywords: ['first_strike'] },
+      { type: 'untap_permanent' },
+    ] },
+    artId: 681, plan: 'Bloomburrow', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'fugitive-wizard', name: 'Fugitive Wizard', set: 'M15',
+    types: ['Creature'], subtypes: ['Human', 'Wizard'], colors: ['U'],
+    power: 1, toughness: 1, manaCost: 1, oracleText: '',
+    imageUri: 'https://cards.scryfall.io/large/front/5/2/520ad9d0-5f41-4183-a04e-58a61ad7202b.jpg?1783939193',
+    artId: 683, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

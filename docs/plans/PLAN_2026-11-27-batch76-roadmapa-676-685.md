@@ -4,7 +4,7 @@ Stan 2026-11-27: przygotowanie; żadna z 10 kart nie została dodana, żaden tes
 
 ## 0. Zweryfikowane dane i ryzyka
 
-2026-11-27 odczytano Scryfall dla konkretnych druków pod linkami niżej, łącznie z `/rulings` dla każdego id. Są to notatki, **nie snapshoty** ADR 0010: przed kodowaniem ponownie pobrać każdy druk w całości i zapisać `docs/cards/scryfall-<slug>.json` (koszt, typy, pełny aktualny Oracle, P/T, kolory, set/numer, duże i normalne zdjęcie, data i źródła rulings; wszystkie pola jednego druku). Powtórnie sprawdzić erraty; aktualny online CR oraz odpowiednie rulingi przed zmianą reguł według ADR 0030. Lokalny katalog i słownik `tools/collection-art-ids.csv` przeszukano po nazwach: w tym stanie brak wpisów dla wszystkich dziesięciu — nie wymyślać artId; jeszcze raz sprawdzić po ewentualnej aktualizacji kolekcji. Kody planów niżej są wyłączną decyzją właściciela, niezależnie od setu.
+2026-11-27 odczytano Scryfall dla konkretnych druków pod linkami niżej, łącznie z `/rulings` dla każdego id. Są to notatki, **nie snapshoty** ADR 0010: przed kodowaniem ponownie pobrać każdy druk w całości i zapisać `docs/cards/scryfall-<slug>.json` (koszt, typy, pełny aktualny Oracle, P/T, kolory, set/numer, duże i normalne zdjęcie, data i źródła rulings; wszystkie pola jednego druku). Powtórnie sprawdzić erraty; aktualny online CR oraz odpowiednie rulingi przed zmianą reguł według ADR 0030. Lokalny słownik `tools/collection-art-ids.csv` początkowo nie zawierał tych nazw. Numery 676–685 z listy właściciela są numerami ilustracji kolekcji; dopisujemy odpowiednie rekordy do słownika przy wdrożeniu kart, zamiast brać numer kolekcjonerski druku ze Scryfall. Kody planów niżej są wyłączną decyzją właściciela, niezależnie od setu.
 
 | Nr | Druk i źródło Oracle (Scryfall) | Plan właściciela | Podstawowe fakty / istotne rulingi |
 |---|---|---|---|
@@ -81,3 +81,9 @@ Przy każdej scenie ustalić i asercją sprawdzić pole, fazę, obie ręce z uwz
 ### G. Bramki końcowe i przekazanie
 
 Na niezmienianych źródłach: testy celowane, `npm test`, `npm run test:all`, `npm run build`, `node tools/cr-numery.mjs`, `git diff --check`; wymagane evale i żywy tester wg PMSSB (po buildzie) ze świadomym pokryciem kart i podaniem braków. Duże testy wyłącznie ze stdout i stderr do ignorowanego pliku, zachować kod wyjścia i wydrukować krótki wynik (`mkdir -p .arena; npm run test:all > .arena/b76-all.log 2>&1; rc=$?; tail -n 15 .arena/b76-all.log; exit "$rc"`). Nie uruchamiać pełnego B0 ani automatycznego tuningu bez odrębnego zlecenia właściciela. Każdy etap commit/push, po końcu dokumentacja i PR #192 z rzeczywistymi wynikami, ograniczeniami i commitami; bez scalenia.
+
+## Dziennik wykonania (w toku)
+
+- A: snapshoty 10 kart i rulingów + [źródła CR](../audits/BATCH76_ZRODLA_REGUL_2026-11-27.md) zapisane. Wcześniejszy brak nazw w słowniku nie oznacza braku artId: numery podane przez właściciela dopisujemy z kartami.
+- B, fala 1: Tormenting Voice, Jeskai Banner, Riverguard's Reflexes, Fugitive Wizard — dodane, `test/real-cards-batch76-wave1.test.js` RED 0/4 przed definicjami, po poprawieniu fixture'ów GREEN 4/4; wybrane strażniki katalogu 60/60; `npm test` 10 712/10 712; build 79 modułów / 6064,9 kB. Fixture Riverguard początkowo błędnie podawał `tapped` do `addObject`, teraz tap wstawiony po materializacji i sprawdzony po rzucie. Snapshoty pozostałych sześciu kart są jawnie w listach w toku i należy je usuwać z list przy dodawaniu definicji.
+- Pozostałe karty, głębsze przypadki reguł, PMSSB, żywy tester i brama końcowa: **niewykonane**.

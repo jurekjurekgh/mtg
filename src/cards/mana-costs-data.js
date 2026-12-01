@@ -1,4 +1,8 @@
 export const MANA_COSTS = {
+  "tormenting-voice": "{1}{R}",
+  "jeskai-banner": "{3}",
+  "riverguards-reflexes": "{1}{W}",
+  "fugitive-wizard": "{U}",
   "bloodtithe-harvester": "{B}{R}",
   "snarespinner": "{1}{G}",
   "kozileks-predator": "{3}{G}",

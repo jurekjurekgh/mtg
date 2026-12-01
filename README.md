@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 669 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 673 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -89,7 +89,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `ravnica-wur` | Ravnica (WUR) | WUR | 27 | 9 | 18 |
 | `srodziemie` | Śródziemie | WUBRG | 33 | 11 | 22 |
 | `tarkir-bg` | Tarkir (BG) | UBG | 41 | 14 | 27 |
-| `tarkir-wur` | Tarkir (WUR) | WUR | 44 | 15 | 29 |
+| `tarkir-wur` | Tarkir (WUR) | WUR | 47 | 16 | 31 |
 | `the-edge` | The Edge | WUBRG | 24 | 8 | 16 |
 | `theros` | Theros | WUBRG | 33 | 11 | 22 |
 | `warhammer-ub` | Warhammer Fantasy (UB) | UBR | 35 | 12 | 23 |
@@ -102,8 +102,8 @@ zgodnie z konwencją generatora i strażnika liczności.
 ### Worki (małe plany — przejściowe, ADR 0023)
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
-| `worek-basni` | Worek: Baśnie | WUBRG | 35 | 12 | 23 |
-| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 26 | 9 | 17 |
+| `worek-basni` | Worek: Baśnie | WUBRG | 36 | 12 | 24 |
+| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 27 | 9 | 18 |
 | `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
 | `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
 

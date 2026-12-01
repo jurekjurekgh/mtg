@@ -10,6 +10,7 @@
 1x Kappa Tech-Wrecker
 1x Lightning Spear
 1x Memory's Journey
+1x Riverguard's Reflexes
 1x Agate Assault
 1x Banishing Light
 1x Barkform Harvester
@@ -23,8 +24,8 @@
 1x Rust-Shield Rampager
 1x Greater Tanuki
 1x Fen Hauler
-3x Plains
+4x Plains
 1x Island
 2x Swamp
 2x Mountain
-4x Forest
+3x Forest
