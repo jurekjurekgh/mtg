@@ -762,6 +762,8 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // ilu kart w bibliotece trzymanie nie ma sensu (deck-out — trzeba domykać).
   'removalCheapTargetPenalty',
   'removalHoldLibraryFloor',
+  // PMSSB-93/F1: moc celowanego tokena względem kosztu czaru; 0 wyłącza wyjątek.
+  'removalTokenThreatCostMultiplier',
   // PMSSB-32 — produkcja many (`add_mana`). Audyt okien zdolności many:
   // kiedy mana realnie przesuwa próg opłacalności, a kiedy jest „na zapas”
   // (M128). Dwa nowe wymiary po pomiarze PRZED:
@@ -1445,6 +1447,9 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // gain_life); biblioteka: 10 kart ≈ 10 tur do wyliczenia.
   removalCheapTargetPenalty: 90,
   removalHoldLibraryFloor: 10,
+  // Tani removal przeznaczony do tokenów: 4 mocy za koszt 2 już grozi
+  // szybkim zegarem; drogie czary wymagają proporcjonalnie większego celu.
+  removalTokenThreatCostMultiplier: 2,
   // PMSSB-32 (wartości przemyślane, pomiar PRZED:
   // /home/user/scratch/pmssb32-mana-przed.mjs): nowe wymiary to DOPŁATY/KARY
   // nad starą arytmetyką (anty-over-fix — realne odblokowanie liczbowe z

@@ -6373,7 +6373,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     return !attackerCanBeBlocked(victim, blockers);
   };
-  const hardRemovalHeldForWorthierTarget = (view, card, victim, effect) => {
+  const hardRemovalHeldForWorthierTarget = (view, card, victim, effect, targetSpec = null) => {
     if (!victim || victim.controllerId === view.playerId) return false;
     // Właściciel: „trzymać takie czary na KREATURY" — lądy/artefakty mają
     // własne ekonomiki (M247 czysty ląd, landDenial, ETB artefaktów), a Raze
@@ -6383,6 +6383,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const spellCost = card?.manaCost ?? (card?.cardId ? cardDef(card.cardId)?.manaCost : 0) ?? 0;
     if (spellCost <= 0) return false;
     if (tmcWithAttachmentsOf(view, victim) >= spellCost) return false;
+    // PMSSB-93/F1: tokeny mają MV 0 niezależnie od realnego ciała. Wyjątek
+    // ograniczony do czaru INTENCJONALNIE celującego artifact token, końca
+    // tury rywala i dużego zegara w stosunku do kosztu. Mały token i drogi
+    // removal wciąż podlegają zasadzie właściciela. Indestructible nie
+    // staje się dobrym celem samego niszczenia.
+    if (targetSpec === 'artifact_token' && victim.isToken === true
+      && !myTurn(view) && view.turn.step === 'end'
+      && P.removalTokenThreatCostMultiplier > 0
+      && (victim.power ?? 0) >= spellCost * P.removalTokenThreatCostMultiplier
+      && !hasKeyword(victim, 'indestructible')) return false;
     // Wyjątki właściciela — najtańsze najpierw.
     if (myLife(view) < 10) return false;
     if (myLibraryCount(view) <= P.removalHoldLibraryFloor) return false;
@@ -14843,7 +14853,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
                 // (trzymanie karty w ręce) wygrywał. Wyjątki (presja życia,
                 // deck-out, cel zjadliwy) w `hardRemovalHeldForWorthierTarget`.
                 // Wymiana ciał (exileSwap) ma własną ekonomikę — nie ruszamy.
-                if (!exileSwap && hardRemovalHeldForWorthierTarget(view, card, victim, effect)) {
+                if (!exileSwap && hardRemovalHeldForWorthierTarget(view, card, victim, effect, targetSpecAt(idx))) {
                   score -= P.removalCheapTargetPenalty;
                 } else {
                   // PMSSB-63/S: w wymianie ciał (exileSwap) wygnanie wartościowe jak

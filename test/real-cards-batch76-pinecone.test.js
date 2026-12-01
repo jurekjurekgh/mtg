@@ -47,3 +47,31 @@ test('684 Pinecone: oba cele nielegalne — czar nie rozstrzyga się',()=>{
  moveObjectDirectly(s,'c','exile','ex-c');moveObjectDirectly(s,'treasure','exile','ex-t');resolve(s);
  assert.ok(s.events.some(e=>e.type==='spell_resolved'&&e.fizzled&&e.cardId==='pinecone-strike'));
 });
+test('684 Pinecone: ocalała ofiara ginie później w tej samej turze do exile, bez triggera dies',()=>{
+ const s=game();put(s,'c','gravpack-monoist','battlefield','p2');s.objects.set('c',Object.freeze({...s.objects.get('c'),toughness:4}));
+ const cast=offers(s).find(c=>c.modeIndex===0&&c.targets[0]==='c');assert.ok(execute(s,cast).ok);resolve(s);assert.equal(s.objects.get('c')?.damage,3);
+ put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});const shock=playerView(s,'p1').legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.[0]==='c');assert.ok(shock);assert.ok(execute(s,shock).ok);resolve(s);
+ assert.ok([...s.objects.values()].some(o=>o.cardId==='gravpack-monoist'&&o.zone==='exile'));assert.ok(![...s.objects.values()].some(o=>o.cardId==='token_robot'&&o.zone==='battlefield'));
+});
+test('684 Pinecone: znacznik wygnania wygasa podczas rzeczywistego cleanupu',()=>{
+ const s=game();put(s,'c','goblin-piker','battlefield','p2');s.objects.set('c',Object.freeze({...s.objects.get('c'),toughness:4}));
+ assert.ok(execute(s,offers(s).find(c=>c.modeIndex===0&&c.targets[0]==='c')).ok);resolve(s);assert.ok(s.exileIfDiesThisTurn.some(e=>e.id==='c'));
+ s.turn=jumpToStep(s.turn,'end','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
+ for(let i=0;i<4&&s.exileIfDiesThisTurn.length;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);
+ assert.equal(s.exileIfDiesThisTurn.length,0);assert.equal(s.objects.get('c').damage,0);
+ s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});
+ // Dwa kolejne Shocki są zbędne: ponownie oznaczamy śmiertelne obrażenia i uruchamiamy SBA na realnym stanie.
+ s.objects.set('c',Object.freeze({...s.objects.get('c'),damage:3}));const shock=playerView(s,'p1').legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.[0]==='c');assert.ok(execute(s,shock).ok);resolve(s);
+ assert.ok([...s.objects.values()].some(o=>o.cardId==='goblin-piker'&&o.zone==='graveyard'));
+});
+test('684 Pinecone: indestructible artifact token nie ulega zniszczeniu',()=>{
+ const s=game();token(s,'treasure');s.objects.set('treasure',Object.freeze({...s.objects.get('treasure'),keywords:['indestructible']}));
+ assert.ok(execute(s,offers(s).find(c=>c.modeIndex===1&&c.targets[0]==='treasure')).ok);resolve(s);assert.equal(s.objects.get('treasure')?.zone,'battlefield');
+});
+test('684 Pinecone: zapobieżenie obrażeniom nie znosi zastąpienia śmierci w tej turze',()=>{
+ const s=game();put(s,'c','goblin-piker','battlefield','p2');s.damageShields=[{targetId:'c',remaining:3}];
+ assert.ok(execute(s,offers(s).find(c=>c.modeIndex===0&&c.targets[0]==='c')).ok);resolve(s);
+ assert.equal(s.objects.get('c').damage,0);assert.ok(s.exileIfDiesThisTurn.some(e=>e.id==='c'));
+ put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});const shock=playerView(s,'p1').legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.[0]==='c');assert.ok(shock);assert.ok(execute(s,shock).ok);resolve(s);
+ assert.ok([...s.objects.values()].some(o=>o.cardId==='goblin-piker'&&o.zone==='exile'));
+});
