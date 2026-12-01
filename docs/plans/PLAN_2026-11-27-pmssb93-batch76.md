@@ -1,0 +1,9 @@
+# PMSSB-93 — batch 76 (w toku)
+
+Cel: nie inwentaryzacja wycen, lecz ocena decyzji bota, szczególnie momentu użycia, na legalnych stanach przed/po zmianie; bez B0 (ADR 0018). Macierz i ograniczenia pokrycia w roadmapie batcha 76 są wiążące. Sonda ma drukować rzeczywistą ofertę, fazę, zasoby, planszę, wybór, score i alternatywy z pełną precyzją. Przed strojenia zapisujemy pomiar w repo i sprawdzamy realność scen (pule many, priorytet, biblioteka, deklaracja walki, widoczność rąk). Osąd ekspercki oddzielamy od pomiaru; niewystępujących opcji nie traktujemy jako wyborów. Analizujemy także różne koszty S11, wspólne ścieżki L41 oraz anti-overfix M429.
+
+1. Pinecone: kontrast główna/faza przeciwnika/walka, lethal większego stworzenia vs mały cel, artefakt-token vs nietoken, oba cele i oba tryby na jednym obiekcie; sprawdzić rzeczywistą decyzję oraz wykonanie, identyfikować podwójne naliczanie wartości. Również wariant pass, brak celu, kartę konkurencyjną. Lethal może uzasadniać natychmiastowe użycie; przeciwnie, zwykły instant często warto trzymać do informacji po walce.
+2. Seven Dwarves: pojedynczy i wiele własnych/wrogich, konkurencyjny early drop, atak/blok; projekt nadal ma singleton, więc sceny z kopiami jawnie syntetyczne.
+3. Pozostałe osiem kart: wymiar czasu/celu/stanu/kosztu wg tabeli roadmapy, z N/A dla realnie niedostępnych wariantów; nie zamieniać oferty/score w ocenę jakości bez uzasadnienia stanu.
+4. Wnioski F1…: jeśli stara decyzja jest błędna, pin RED rzeczywistą decyzją, poprawka generyczna, mutacja i powtórny pomiar PO. Jeśli brak usterki, jawny osąd i dowód, nie deklaracja na podstawie samej obecności scoringu. Każde ograniczenie w raporcie; brak pomiaru nie jest DONE.
+5. Snapshot, tie-audit, mirror, żywy tester i pełne bramy po zmianach; wyniki w planie/raporcie i PR, bez merge.
