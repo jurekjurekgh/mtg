@@ -1,0 +1,20 @@
+# PMSSB-93: pomiar PRZED (w toku, nie DONE)
+
+Sonda `tools/pmssb93-batch76-sonda.mjs`, niezmienione heurystyki z `8356230`, wynik `tools/pmssb93-batch76-przed.json`. 28 syntetycznych stanów, wszystkie 10 kart mają co najmniej obserwację. Pula many już wyprodukowana, wszechkolorowa; to nie symulacja mana base ani prawdopodobieństwa dobrania. Obie biblioteki po 20, jawne życie, priorytet i stół w wyniku. Sonda sprawdza wykonanie KAŻDEJ oferty rzutu/aktywacji na osobnym klonie oraz rzeczywistego wyboru, a pełne oferty wraz z `damageDivision` zapisuje obok śladu bota. Ocena pojedynczego score nie dowodzi optymalnej gry. Żaden combat trick nie został tu nazwany sprawdzonym w walce, bo rzeczywistej deklaracji walki w tej pierwszej serii nie ma. Tryb bota jak w stole: lookahead 0, randomness 0.
+
+Kontrola jakości fixture: pierwsza próbna wersja błędnie pominęła typy drukowanego Robota, przez co nie widziała legalnego trybu artefaktu; przed zapisaniem pomiaru uzupełniono typy, zweryfikowano token oraz faktyczną ofertę obu wystąpień target. Kopie Seven Dwarves są syntetyczne, nie dowodzą możliwości budowy talii w lokalnym singletonie. Część pozycji dostępnych wariantów i kontrastów z roadmapy pozostaje niewykonana.
+
+## Wstępne osądy na widocznych scenach
+
+- Keldon: Main 1 pass (suspend −16), Main 2 suspend +24, przy pełnym koszcie natychmiastowy cast +72,9027. Zgodne z wcześniejszą jawną decyzją właściciela H2, że suspend odkłada się do drugiej main; to NIE jest dowód, że cały model dalszej gry jest poprawny.
+- Banner: draw w main −10, w end przeciwnika +14; przy wolnej manie zachowanie sensowne. Bez analizy alternatywnych instantów i wyczerpanej biblioteki nie zamykamy.
+- Reflexes: bez walki bot nie rzuca; nie wiemy jeszcze, czy uratuje rzeczywistego blokera/atakującego.
+- Flames: wybrał 2+1 przy dwóch śmiertelnych celach oraz trafienie gracza przy lethal; szczegóły podziału są w pełnej komendzie JSON, nie w skróconej etykiecie śladu.
+- Wizard vs Dwarves: przy dwóch manach bot wybiera większe ciało. Monoist w obserwowanych main jest rzucany. Voice bez kosztu nie ma oferty; z nadmiarowym lądem najpierw zagrywa ląd. Scheming bez presji ma −10 — decyzja o możliwości dobrego surveil nadal wymaga sprawdzenia.
+- Pinecone: dwa różne cele wroga wybierane razem (104 vs pojedynczy damage 82); własny token nie jest bezmyślnie niszczony. Na 2/2 Robot damage alone jest wystarczający (80), więc preferowanie go nie stanowi samo w sobie błędu; oba tryby są jednak w ofercie.
+
+## F1 — podejrzenie, wymaga pinów i kontrastów
+
+Przeciwnik ma jedyny 4/4 Robot (2/2 z dwoma licznikami +1/+1), bot ma dwa już wyprodukowane many, 20 życia, 20 kart biblioteki, żadnego innego ciała, Pinecone w ręce. W końcowym kroku przeciwnika bot **pasuje** (0); zniszczenie Robota −40, damage −30, oba −120. To rzeczywisty token artifact creature z poprawnymi typami, a wszystkie trzy oferty dają się wykonać. W tym stanie usunięcie 4/4 przed nadchodzącą turą jest mocnym wyborem, gdy niewykorzystana mana i tak wygasa; podejrzenie przyczyny: sztywna bramka drogich removali porównuje mana value tokena (0) z kosztem czaru, nie dostrzegając wielkości ciała/znaczników. Jednak trzeba sprawdzić 1/1, 2/2, niemodyfikowany 4/4, nontoken, indestructible, alternatywy i powtórzenia wariantów, żeby nie naruszyć decyzji właściciela o oszczędzaniu drogiego removal na małe tokeny. Main 1 na pustym stole nie jest równoważne end stepowi: przed walką lepiej zachować informację i manę.
+
+Brak oceny końcowej, benchmarku PMSSB PO, kontrastów walki, mutate/pin i ewaluacji. Po ich wykonaniu raport należy rozszerzyć, nie oznaczać pętli DONE samą zieloną sondą.
