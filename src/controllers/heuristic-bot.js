@@ -14910,7 +14910,32 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
                 // deck-out, cel zjadliwy) w `hardRemovalHeldForWorthierTarget`.
                 // Wymiana ciał (exileSwap) ma własną ekonomikę — nie ruszamy.
                 if (!exileSwap && hardRemovalHeldForWorthierTarget(view, card, victim, effect, targetSpecAt(idx))) {
-                  score -= P.removalCheapTargetPenalty;
+                  // PMSSB-93/F6: drugi opcjonalny tryb na INNY cel nie wydaje
+                  // kolejnej karty, kiedy pierwszy sam usuwa wrogie ciało.
+                  // Tylko jawne one-or-both, stałe lethal damage i niszczalny
+                  // artifact token, bez tarcz i ward (może dodać koszt). Nie
+                  // ruszamy osobnego removalu ani celowania dwa razy w to samo.
+                  const independent = P.modalIndependentRemovalWeight > 0
+                    && spell.modes?.filter(m => m.oneOrBothSlot != null).length === 2
+                    && spell.modes?.[cmd.modeIndex]?.preserveTargetSlots === true
+                    && targetSpecAt(idx) === 'artifact_token' && victim.isToken === true
+                    && effect.type === 'destroy_permanent' && !victim.ward && !hasKeyword(victim, 'ward')
+                    && !hasKeyword(victim, 'indestructible') && !(victim.counters?.shield > 0)
+                    && !willRegenerate(view, victim.id)
+                    && effects.some(e => {
+                      if (e.type !== 'damage' || !Number.isInteger(e.amount) || e.amount <= 0 || e.condition) return false;
+                      const id = cmd.targets?.[e.targetIndex ?? 0];
+                      const other = objectOnBoard(view, id);
+                      if (!other || id === victim.id || other.controllerId === view.playerId
+                        || (other.kind !== 'creature' && !(other.types ?? []).includes('Creature'))
+                        || hasKeyword(other, 'indestructible') || (other.counters?.shield ?? 0) > 0
+                        || willRegenerate(view, other.id) || damageFullyPrevented(view, other)) return false;
+                      const dealt = e.amount - shieldedAmount(view, other.id);
+                      return dealt > 0 && dealt >= (other.toughness ?? 0) - (other.damage ?? 0);
+                    });
+                  const weight = independent ? Math.min(1, P.modalIndependentRemovalWeight) : 0;
+                  score -= P.removalCheapTargetPenalty * (1 - weight);
+                  if (weight > 0) score += weight * (P.removalEnemyBase + P.removalWorthWeight * worth + enemyRemovalTargetBonus(view, victim));
                 } else {
                   // PMSSB-63/S: w wymianie ciał (exileSwap) wygnanie wartościowe jak
                   // Austere: karta wroga + jego ciało; baza removalu nie dotyczy, bo

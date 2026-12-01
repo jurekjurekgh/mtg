@@ -1,0 +1,409 @@
+{
+  "scope": "syntetyczna pula many; przeciwnik pasuje przy rozstrzyganiu; brak prognozy odpowiedzi",
+  "scenes": [
+    {
+      "name": "two-enemies-2-2",
+      "resources": "2 many w puli, {R} dostępne",
+      "turn": {
+        "active": "p2",
+        "step": "end",
+        "priority": "p1"
+      },
+      "board": "Goblin Piker 2/1 i Robot 2/2",
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 1
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim",
+            "robot"
+          ],
+          "modeIndex": 2
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot",
+            "robot"
+          ],
+          "modeIndex": 2
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "victim",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      "scores": [
+        {
+          "cmd": "cast_spell(pine->victim+robot,m2)",
+          "score": 112
+        },
+        {
+          "cmd": "cast_spell(pine->victim,m0)",
+          "score": 82
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m0)",
+          "score": 80
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(pine->robot+robot,m2)",
+          "score": -10
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m1)",
+          "score": -40
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      },
+      "bothOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      }
+    },
+    {
+      "name": "two-enemies-4-4",
+      "resources": "2 many w puli, {R} dostępne",
+      "turn": {
+        "active": "p2",
+        "step": "end",
+        "priority": "p1"
+      },
+      "board": "Goblin Piker 2/1 i Robot 4/4",
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 1
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim",
+            "robot"
+          ],
+          "modeIndex": 2
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot",
+            "robot"
+          ],
+          "modeIndex": 2
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "victim",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      "scores": [
+        {
+          "cmd": "cast_spell(pine->victim+robot,m2)",
+          "score": 120
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m1)",
+          "score": 88
+        },
+        {
+          "cmd": "cast_spell(pine->victim,m0)",
+          "score": 82
+        },
+        {
+          "cmd": "cast_spell(pine->robot+robot,m2)",
+          "score": 8
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m0)",
+          "score": -30
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      },
+      "bothOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      }
+    },
+    {
+      "name": "only-robot-2-2",
+      "resources": "2 many w puli, {R} dostępne",
+      "turn": {
+        "active": "p2",
+        "step": "end",
+        "priority": "p1"
+      },
+      "board": "Robot 2/2",
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 1
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot",
+            "robot"
+          ],
+          "modeIndex": 2
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 0
+      },
+      "scores": [
+        {
+          "cmd": "cast_spell(pine->robot,m0)",
+          "score": 80
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(pine->robot+robot,m2)",
+          "score": -10
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m1)",
+          "score": -40
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": false
+      },
+      "bothOutcome": null
+    },
+    {
+      "name": "main1-2-2",
+      "resources": "2 many w puli, {R} dostępne",
+      "turn": {
+        "active": "p1",
+        "step": "main1",
+        "priority": "p1"
+      },
+      "board": "Goblin Piker 2/1 i Robot 2/2",
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot"
+          ],
+          "modeIndex": 1
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "victim",
+            "robot"
+          ],
+          "modeIndex": 2
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "robot",
+            "robot"
+          ],
+          "modeIndex": 2
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "victim",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      "scores": [
+        {
+          "cmd": "cast_spell(pine->victim+robot,m2)",
+          "score": 112
+        },
+        {
+          "cmd": "cast_spell(pine->victim,m0)",
+          "score": 82
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m0)",
+          "score": 80
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(pine->robot+robot,m2)",
+          "score": -10
+        },
+        {
+          "cmd": "cast_spell(pine->robot,m1)",
+          "score": -40
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      },
+      "bothOutcome": {
+        "robotOnBattlefield": false,
+        "pikerOnBattlefield": false,
+        "pikerExiled": true
+      }
+    }
+  ]
+}
