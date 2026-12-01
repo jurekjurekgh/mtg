@@ -419,6 +419,7 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // PMSSB-39: payoffy z efektem tymczasowym (prowess, Jeskai Devotee, Kulrath Mystic).
   'tempPumpTrickValue',          // wartość pumpu, który zmienia wynik walki (skala tricku z czaru)
   'tempPumpStackSaveBonus',      // ratunek przed pewnymi obrażeniami na stosie; 0 = dawny model
+  'namedCreatureEntryWeight',     // dynamiczny pump przy wejściu nazwanych stworów; 0 = dawny model
   'tempPumpFaceDamageValue',     // za punkt mocy pumpu przy niezablokowanym ataku (skala drainu ETB)
   'tempPumpBlockOdds',           // szansa, że wróg zablokuje atakującego, gdy ma do tego blokera
   // PMSSB-40: wymiar NIETAPNIĘCIA przy payoffach rzutu — rider `vigilance`
@@ -1257,6 +1258,7 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   boardPayoffWeight: 0.5,
   tempPumpTrickValue: 18,
   tempPumpStackSaveBonus: 18,
+  namedCreatureEntryWeight: 1,
   tempPumpFaceDamageValue: 4,
   tempPumpBlockOdds: 0.5,
   payoffUntappedBodyWeight: 1,

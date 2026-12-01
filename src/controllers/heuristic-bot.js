@@ -3946,6 +3946,33 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     return { dPower, dToughness };
   };
+  // PMSSB-93/F5: wyłącznie bezwarunkowe samopompy liczące inne stwory o
+  // nazwie. Nazwa jest publiczna: token/kopia może mieć własną nazwę, zwykła
+  // odkryta karta bierze ją z rejestru. Nie liczymy zakrytych ani wrogich.
+  // Część wchodzącego ciała i część już obecnych odbiorców są osobne.
+  function namedCreatureEntryValue(view, def) {
+    if (!(P.namedCreatureEntryWeight > 0) || !def?.types?.includes('Creature')) return 0;
+    const own = (view.zones.battlefield ?? []).filter(o => o.controllerId === view.playerId
+      && o.kind === 'creature' && !o.faceDown);
+    const visibleName = (o) => o.name ?? cardDef(o.copiedFromCardId ?? o.cardId)?.name ?? null;
+    const statValue = (pump) => (pump?.power === 'other_creatures_named' ? P.creaturePowerWeight : 0)
+      + (pump?.toughness === 'other_creatures_named' ? P.creatureToughnessWeight : 0);
+    const applicable = (a) => a?.type === 'static' && !a.scope && !a.condition
+      && typeof a.pump?.namedCreature === 'string';
+    let value = 0;
+    for (const a of def.abilities ?? []) if (applicable(a)) {
+      value += statValue(a.pump) * own.filter(o => visibleName(o) === a.pump.namedCreature).length;
+    }
+    for (const o of own) {
+      if (o.abilitiesStripped) continue;
+      const abilities = o.copiedAbilities ?? cardDef(o.copiedFromCardId ?? o.cardId)?.abilities ?? [];
+      for (const a of abilities) if (applicable(a) && a.pump.namedCreature === def.name) {
+        value += P.boardPayoffWeight * statValue(a.pump);
+      }
+    }
+    return P.namedCreatureEntryWeight * value;
+  }
+
   /**
    * PMSSB-64 (L41): wartość słów kluczowych CIAŁA stworzenia — jedna funkcja dla rzutu z ręki,
    * warpu, adventure i szacunków planowania. Słowa z karty (`card.keywords` z widoku, awaryjnie
@@ -13944,6 +13971,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           wynik += anticipatedTailValue(view, def, cmd);
           return finish(wynik);
         }
+        score += namedCreatureEntryValue(view, def);
         if (morphDef && maPayoffObrotu(def)) {
           // „Tylko w formie morph” (zgłoszenie G): rzut twarzą do góry karty
           // z payoffem obrotu wypala cały ambush tej karty. Wariant twarzą do
