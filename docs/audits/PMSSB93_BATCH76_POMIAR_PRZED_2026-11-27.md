@@ -175,3 +175,14 @@ Dla creature/artifact cast w turze rywala N/A: w tych scenach brak flash, więc 
 ### Żywy tester po F10
 
 Po aktualnym buildzie, `kaladesh` człowiek vs `srodziemie` bot seed 7: zakończenie po 231 krokach, wygrana bota 14 do −1, 0 detektorów i 0 wybranych niewycenionych ruchów. Bot w turze 8 rzucił Pinecone w **trybie obrażeń** na Druid of the Cowl; cel zginął, deklaracja exile replacement widoczna w logu. Tryb artefaktu, Scheming, F6/F9 i cały batch nie wystąpiły w tej partii; jsdom nie dowodzi wyglądu na urządzeniu. Zapis lokalny ignorowany `tools/table-tester/.arena/p93-f10-live.txt`.
+
+### 7 remisów bez projekcji — stan zamiast domysłów
+
+Z oryginalnej próbki odtworzono również wszystkie siedem przypadków (`tools/pmssb93-tie-bez-projekcji.{mjs,jsonl}`, `tools/pmssb93-tie-aktywacja-bez-projekcji.{mjs,jsonl}`); zapis zawiera wyłącznie widok wybierającego. Sześć to **decyzje**, nie sześć niezależnych partii: dwukrotny wybór kolejności w jednej partii i trzy podobne tury innej.
+
+- `ravnica-wur|innistrad-wu` seed 4011 t13: kolejność dwóch identycznych `Murder of Crows` draw/discard i `Elgaud Inquisitor` Spirit; kolejno pierwsza Wrona, następnie Spirit. Wybór dwóch Wron między sobą może być symetryczny, ale kolejność Wrony względem Spirita i przyszłe odpowiedzi wymagają analizy; sama liczba opcji nie mówi, że wszystkie są zamienne.
+- `dominaria-wrg|mirrodin-wu` seed 4013 t9: `Static Net` ma dwa niezależne ETB, targetowany exile i life + Powerstone; bot wybiera life/token na wierzch. Potwierdzono **dwa** osobne akapity Oracle na [Scryfall BRO 27](https://scryfall.com/card/bro/27/static-net); samo rozdzielenie zdolności nie jest błędem. Wybór kolejności wpływa na okna odpowiedzi; bez kontrfaktycznego rozliczenia nie klasyfikujemy go jako równoważnego ani błędnego.
+- `dominaria-ub|worek-mroczny` seed 4012 t9/11/13: kolejność `Mobile Garrison` untap i `Voice of the Vermin` base P/T; bot najpierw wybiera Garrison, a cele nie są jeszcze ogłoszone. Nie wiadomo bez dalszego rozwinięcia wszystkich celów/odpowiedzi, czy kolejność ma konsekwencje.
+- `tarkir-bg|warhammer-ub` seed 4009 t18: z widocznych legalnych akcji wybór `{1}{B}` Reassembling Skeleton z grobu vs pass, oba score 0. Aktywny gracz 8 życia, przeciwnik 14, dwa odkręcone źródła mana i Skeleton wraca tapnięty; w ręce Minotaur Abomination i Cellar Door. Zagranie teraz lub później zależy od dalszych okien i odpowiedzi; brak projekcji pass nie oznacza równoważności ani automatycznego błędu. Nie wystawiamy werdyktu na podstawie tego jednego stanu.
+
+Ślady identyfikują wcześniejszy brak danych, lecz nie zamykają triage: bot obecnie daje wszystkim `resolve_trigger_order` 0, a wpływ kolejności i możliwe legalne odpowiedzi nie zostały systematycznie rozliczone. W trakcie sprawdzania nie modyfikowano kodu gry ani nie zmieniano klasyfikacji tie-audytu na „równoważne”.
