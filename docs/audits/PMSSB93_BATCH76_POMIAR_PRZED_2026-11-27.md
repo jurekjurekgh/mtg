@@ -9,7 +9,7 @@ Kontrola jakości fixture: pierwsza próbna wersja błędnie pominęła typy dru
 - Keldon: Main 1 pass (suspend −16), Main 2 suspend +24, przy pełnym koszcie natychmiastowy cast +72,9027. Zgodne z wcześniejszą jawną decyzją właściciela H2, że suspend odkłada się do drugiej main; to NIE jest dowód, że cały model dalszej gry jest poprawny.
 - Banner: draw w main −10, w end przeciwnika +14; przy wolnej manie zachowanie sensowne. Bez analizy alternatywnych instantów i wyczerpanej biblioteki nie zamykamy.
 - Reflexes: bez walki bot nie rzuca; nie wiemy jeszcze, czy uratuje rzeczywistego blokera/atakującego.
-- Flames: wybrał 2+1 przy dwóch śmiertelnych celach oraz trafienie gracza przy lethal; szczegóły podziału są w pełnej komendzie JSON, nie w skróconej etykiecie śladu.
+- Flames: wybrał 1+1+1 (dwa śmiertelne cele i 1 w gracza) oraz trafienie gracza przy lethal; szczegóły podziału są w pełnej komendzie JSON, nie w skróconej etykiecie śladu.
 - Wizard vs Dwarves: przy dwóch manach bot wybiera większe ciało. Monoist w obserwowanych main jest rzucany. Voice bez kosztu nie ma oferty; z nadmiarowym lądem najpierw zagrywa ląd. Scheming bez presji ma −10 — decyzja o możliwości dobrego surveil nadal wymaga sprawdzenia.
 - Pinecone: dwa różne cele wroga wybierane razem (104 vs pojedynczy damage 82); własny token nie jest bezmyślnie niszczony. Na 2/2 Robot damage alone jest wystarczający (80), więc preferowanie go nie stanowi samo w sobie błędu; oba tryby są jednak w ofercie.
 
@@ -26,3 +26,9 @@ Zawężony wyjątek tylko dla celowania z deskryptora `artifact_token`: w end st
 RED: test decyzji na 4/4 pasował przed zmianą, nowy parametr był nieznany; GREEN: 22/22 celowane razem z dotychczasową zasadą Lich's Caress i regułami Pinecone. Rzeczywisty rzut oraz rozstrzygnięcie kończące się usunięciem tokena; kontrole 2/2 (damage), własny token, main1, indestructible i sztucznie podwyższony koszt czaru. Mutacja ustawieniem nowego pokrętła na 0 odtwarza dawny pass. Sonda `tools/pmssb93-batch76-po.json` na identycznych 28 stanach: tylko `pine-large-robot-end` zmienił ślad — pass 0 → destroy 88; tryb obu 8, damage −30. Pozostałe 27 bitowo identycznych śladów opcji i decyzji. Ograniczenia pierwszego pomiaru pozostają: sztuczna pula many, brak faktycznej walki i niepełna macierz, więc dalszy audyt oraz mirror/żywy tester są konieczne.
 
 Dodatkowe testy Pinecone: po przeżyciu, przy prewencji obrażeń, po rzeczywistym cleanupie, indestructible i dies/exile. Pełny `npm test` 10 738/10 738; build 79 modułów / 6076,8 kB. Test slow oraz końcowe bramki po całości pozostały.
+
+## F2: prawdziwa walka i odpowiedź na Shock — pomiar przed korektą
+
+`tools/pmssb93-batch76-walka-przed.json` i sonda `tools/pmssb93-batch76-walka.mjs` (po F1, przed innymi zmianami). W walce wykonano prawdziwe deklaracje ataku i bloku: 2/2 Seven Dwarves blokuje 4/3 Etherium Abomination. Bot rzuca Reflexes na swojego (56 vs pass 0 i wrogi cel −182); klon z passem traci 2/2, podczas gdy rzut powoduje first strike i śmierć 4/3 bez otrzymania obrażeń. To poprawne, oba przebiegi rozliczone przez silnik.
+
+Druga rzeczywista scena: przeciwnik rzuca Shock w 2/2, następnie pasuje. Dwa nietapnięte Plains pozwalają na Reflexes; bot pasuje (0) zamiast ratować (−37), po czym stwór ginie. Oddzielny klon z legalnym Reflexes ratuje stwora, który przeżywa z dwoma obrażeniami. To wyraźnie suboptymalne bez innych zasobów/reakcji w stanie. Należy zbadać wspólny model pumpów, prewencję, indestructible, inne źródła i pełne anty-over-fix PRZED zmianą; nie zakładać, że samo zagrożenie zawsze daje się uratować. Korekta powyżej: rzeczywisty Flames wybrał 1+1+1, a nie 2+1 — wcześniejszy opis był błędny mimo prawidłowej pełnej komendy w JSON.

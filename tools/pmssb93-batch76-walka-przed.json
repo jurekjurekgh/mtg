@@ -1,0 +1,154 @@
+{
+  "label": "PMSSB-93: legalne sceny po poprawce F1; heurystyka Reflexes niezmieniona",
+  "battle": {
+    "context": "krok=combat_damage aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend:Seven Dwarves (2/2), plains1:Plains, plains2:Plains\n    stół p2: foe:Etherium Abomination (TAP 4/3)\n    ręka p1: trick:Riverguard's Reflexes | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "attackerIds": [
+      "foe"
+    ],
+    "blocks": [
+      [
+        "foe",
+        [
+          "friend"
+        ]
+      ]
+    ],
+    "stack": [],
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "trick",
+      "targets": [
+        "friend"
+      ]
+    },
+    "score": 56,
+    "options": [
+      {
+        "cmd": "cast_spell(trick->friend)",
+        "score": 56
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(trick->foe)",
+        "score": -182
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "offers": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "trick",
+        "targets": [
+          "friend"
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "trick",
+        "targets": [
+          "foe"
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "withoutTrick": {
+      "friend": "graveyard",
+      "enemy": "battlefield"
+    },
+    "withTrick": {
+      "friend": "battlefield",
+      "damage": 0,
+      "enemy": "graveyard",
+      "firstStrike": true
+    }
+  },
+  "response": {
+    "context": "krok=main1 aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend:Seven Dwarves (2/2), plains1:Plains, plains2:Plains\n    stół p2: mountain:Mountain (TAP)\n    ręka p1: trick:Riverguard's Reflexes | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "attackerIds": [],
+    "blocks": [],
+    "stack": [
+      {
+        "id": "spell-0",
+        "cardId": "shock",
+        "controllerId": "p2",
+        "zone": "stack",
+        "kind": "spell",
+        "manaCost": 1,
+        "spell": {
+          "timing": "instant",
+          "targets": [
+            {
+              "type": "any_target"
+            }
+          ],
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 2
+            }
+          ]
+        },
+        "colors": [
+          "R"
+        ],
+        "castDuringMainPhase": true,
+        "targets": [
+          "friend"
+        ],
+        "bestow": null,
+        "attachedTo": null,
+        "faceDown": false,
+        "trigger": false,
+        "triggerEvent": null,
+        "abilityEffects": null
+      }
+    ],
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(trick->friend)",
+        "score": -37
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "offers": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "trick",
+        "targets": [
+          "friend"
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "withoutTrick": "friend graveyard",
+    "withTrick": "friend battlefield, 2 damage"
+  }
+}
