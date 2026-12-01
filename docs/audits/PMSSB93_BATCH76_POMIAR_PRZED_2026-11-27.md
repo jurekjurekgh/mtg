@@ -151,3 +151,27 @@ Po buildzie `tools/table-tester/pmssb93-pinecone-ui-probe.mjs`: w syntetycznej s
 Dodatkowo `test/real-cards-batch76-reflexes-interakcje.test.js` 3/3: tap/untap i wygaśnięcie w cleanup, realny Shock usuwa cel i powoduje fizzle, biała mana wymagana; przy dopłacie z syntetycznej puli legalny cel przeciwnika. Pełne bramki po F10 jeszcze nieuruchomione.
 
 **Bramki po F10:** `npm test` **10805/10805**, osobno `npm run test:slow` **284/284** (dwa odrębne przebiegi, nie twierdzimy że wykonano `test:all` po F10); build 79 modułów / 6089,8 kB. Po nowym buildzie powtórzono wszystkie trzy sondy panelu: Pinecone 4/4, Scheming 1/1, Flames 1/1, każde resolution i 0 błędów runtime. CR 569 cytowanych numerów/6915 wystąpień, 589 w tabeli; porównanie z tekstem CR o udokumentowanym SHA OK. Golden scoring przeszedł bez regeneracji. Trzy sondy wciąż są syntetycznymi fixture'ami jsdom, nie pełną partią live. Zmiany produkcyjne nie były edytowane podczas testów.
+
+### Dalszy triage 3/6 sygnałów remisowych i kontrolowane alternatywy
+
+`tools/pmssb93-tie-replay-pozostale.{mjs,jsonl}` odtwarza pozostałe trzy stany tej samej próbki, wyłącznie z widoku p2 (ręka rywala zakryta), pełna oferta/trace i stół w JSONL. Wszystkie mają `attack[]` 0, pojedynczy atak 0 i `pass_priority` 0; obie strony po 20 życia. `tools/pmssb93-tie-combat-pozostale.{mjs,jsonl}` klonuje faktyczny stan i przez legalne komendy wykonuje trzy kontrfakty: brak ataku, atak i brak bloku, atak i pojedynczy wskazany blok, następnie wszyscy oddają priorytet do main2. Jest to wynik **ręcznej polityki**, nie prognoza odpowiedzi bota ani rozstrzygnięcie optymalności.
+
+- `tarkir-bg|warhammer-ub`, seed 4009 t6: Omenspeaker 1/3 vs untapped Ainok Artillerist 4/1, inne ciało atakującego Ramroller 2/3 jest chore. Bez bloku rywal spada do 19; po bloku oba wskazane stwory giną; brak ataku zachowuje oba i życie 20:20. Wymiana usuwa większą moc, ale traci obrońcę i nie jest wymuszona; bez dowodu o przyszłych turach nie uznajemy passa za błąd.
+- `warhammer-wrg|innistrad-brg`, seed 4013 t4: Snarling Wolf 1/1 vs Goblin Piker 2/1; oba lądy aktywnego gracza tapnięte, jego Lambholt Harrier 2/2 jeszcze nie może atakować. Bez bloku jeden damage, po bloku wymiana, bez ataku oba pozostają. Analogicznie nie dowodzi to, że należy poświęcić blokera na kolejną turę.
+- `forgotten-realms-br|worek-dziki`, seed 4019 t4: Fugitive Wizard 1/1 vs Guildsworn Prowler 2/1 deathtouch, Island i Swamp atakującego untapped; w jego ręce m.in. Fake Your Own Death. Bez bloku jeden damage, po bloku wymiana; nikt nie używa instantów w tej ręcznej alternatywie. Prowler nie wyzwala swojego draw za śmierć, bo blokował. Sam fakt istnienia Fake nie przesądza racjonalności rzutu ani legalnej odpowiedzi rywala.
+
+Wszystkie 6 sygnałów ma już kontekst widoku, ale poprzednie 3 nadal nie mają pełnej analizy alternatyw, a te 3 nie obejmują reakcji, przyszłych dobiorów ani różnych polityk. 7 przypadków bez projekcji nadal nieocenionych; „6 przejrzanych” nie jest stwierdzeniem „0 usterek”.
+
+### Casty ciał na realnych źródłach
+
+`tools/pmssb93-koszty-cial-sonda.mjs` → `tools/pmssb93-koszty-cial.jsonl`: 11 syntetycznych stanów na realnych nietapniętych landach, nie pula wielokolorowa, p1 main1, 20/20 życia, 20 kart biblioteki na gracza, po jednej zakrytej karcie p2, bez land drop. Wybór jest legalny i wykonany aż do pustego stosu; listy alternatyw i wartości z pełną precyzją w pliku. Piny `test/audyt-pmssb93-ciala-konkurencja.test.js`, razem z walką/Monoist/Keldon **22/22**:
+
+- Wizard solo za Island 63.90090000000001 vs pass 0; z Mountain i Island Piker 64.8018 vs Wizard 63.90090000000001, zaś wobec Hill Giant 3/3 68.4018 vs 67.5009; bot rzuca Pikera za oba lądy. Wybór mocniejszego early body jest rozsądny, choć w presji 3/3 oba giną w bloku; nie testuje synergii typu Wizard.
+- Monoist solo 77.7009, z realnych 3 lądów wybiera go przed Bannerem 60.2973 (wobec 3/3 81.7059 vs 63.8973). Z 4 lądów wybiera Monoist 77.7009 vs Hill Giant 66.6036 (wobec 3/3 81.7059 vs 70.20360000000001). Latanie omija naziemnego Gianta i death-trigger zostawia Robota; nie dowodzi to wyższości wobec sweepera, lataczy, exilu ani potrzeby większego natychmiastowego bloku.
+- Keldon z pięciu różnokolorowych landów rzucany normalnie: bez wroga 67.5027 vs suspend −38/pass 0, wobec 3/3 72.9027, z konkurencyjnym Giantem 70.20360000000001; pięć lądów tapniętych, stwór na polu, konkurent w ręce. First strike zapewnia przewagę wobec 3/3 bez sztuczek; rzucenie za pięć nie daje haste z suspend. Pięć Islandów nie daje oferty cast ani suspend. Nie testuje wszelkich alternatywnych planów na turę/reakcji.
+
+Dla creature/artifact cast w turze rywala N/A: w tych scenach brak flash, więc nie porównujemy z fikcyjną ofertą. Wybory i uzasadnienia są lokalne, nie ogólna gwarancja optymalnej gry.
+
+### Żywy tester po F10
+
+Po aktualnym buildzie, `kaladesh` człowiek vs `srodziemie` bot seed 7: zakończenie po 231 krokach, wygrana bota 14 do −1, 0 detektorów i 0 wybranych niewycenionych ruchów. Bot w turze 8 rzucił Pinecone w **trybie obrażeń** na Druid of the Cowl; cel zginął, deklaracja exile replacement widoczna w logu. Tryb artefaktu, Scheming, F6/F9 i cały batch nie wystąpiły w tej partii; jsdom nie dowodzi wyglądu na urządzeniu. Zapis lokalny ignorowany `tools/table-tester/.arena/p93-f10-live.txt`.
