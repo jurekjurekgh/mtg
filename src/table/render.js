@@ -178,7 +178,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   creature_or_planeswalker: 'stwór lub planeswalker',
   // M166/B (Cacophodon — untap target permanent).
   permanent: 'permanent', battle: 'bitwa',
-  artifact: 'artefakt', artifact_or_creature: 'artefakt lub stwór',
+  artifact: 'artefakt', artifact_token: 'token artefaktu', artifact_or_creature: 'artefakt lub stwór',
   artifact_or_enchantment: 'artefakt lub zaklęcie',
   artifact_or_enchantment_or_land: 'artefakt, zaklęcie lub ląd',
   artifact_or_creature_or_enchantment: 'artefakt, stwór lub zaklęcie',

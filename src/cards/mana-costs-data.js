@@ -1,4 +1,5 @@
 export const MANA_COSTS = {
+  "pinecone-strike": "{1}{R}",
   "keldon-halberdier": "{4}{R}",
   "seven-dwarves": "{1}{R}",
   "flames-of-the-firebrand": "{2}{R}",

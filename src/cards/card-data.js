@@ -105,6 +105,23 @@ export const chooseTwoModes = (modes) => {
   return Object.freeze(pairs);
 };
 
+// Dwa niezależne tryby z pojedynczymi celami: oba wystąpienia „target”
+// mogą wskazać ten sam obiekt (CR 601.2c). Efekty obu zachowują swoje sloty.
+export const chooseOneOrBothTargetedModes = (modes) => {
+  if (modes.length !== 2 || modes.some(m => m.targets?.length !== 1 || m.variableTargets)) {
+    throw new Error('chooseOneOrBothTargetedModes: wymagane dwa tryby z jednym celem');
+  }
+  const remap = (m, index) => (m.effects ?? []).map(effect => {
+    if (effect.targetIndices || (effect.targetIndex != null && effect.targetIndex !== 0)) {
+      throw new Error('chooseOneOrBothTargetedModes: nieobsługiwany efekt wielocelowy');
+    }
+    return { ...effect, targetIndex: index };
+  });
+  return [ ...modes.map((mode, index) => ({ ...mode, oneOrBothSlot: index })), { name: `${modes[0].name} + ${modes[1].name}`,
+    targets: [...modes[0].targets, ...modes[1].targets], preserveTargetSlots: true,
+    effects: [...remap(modes[0], 0), ...remap(modes[1], 1)] } ];
+};
+
 export const REAL_CARDS = Object.freeze([
   defineCard({
     id: 'highland-game', name: 'Highland Game', set: 'KTK',
@@ -16131,6 +16148,19 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     abilities: [createAbility({ type: ABILITY_TYPE.static,
       pump: { power: 'other_creatures_named', toughness: 'other_creatures_named', namedCreature: 'Seven Dwarves' } })],
     artId: 677, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'pinecone-strike', name: 'Pinecone Strike', set: 'HOB',
+    types: ['Instant'], colors: ['R'], manaCost: 2,
+    oracleText: 'Choose one or both —\n• Pinecone Strike deals 3 damage to target creature. If that creature would die this turn, exile it instead.\n• Destroy target artifact token.',
+    imageUri: 'https://cards.scryfall.io/large/front/e/a/ea174cea-40e5-424e-9734-e39aae6c6b17.jpg?1785496194',
+    spell: { timing: 'instant', modes: chooseOneOrBothTargetedModes([
+      { name: 'Obrażenia stwora', targets: [{ type: 'creature' }], effects: [
+        { type: 'exile_if_dies_this_turn' }, { type: 'damage', amount: 3 } ] },
+      { name: 'Zniszcz token artefaktu', targets: [{ type: 'artifact_token' }], effects: [{ type: 'destroy_permanent' }] },
+    ]) },
+    artId: 684, plan: 'Śródziemie', support: { status: 'supported', limitations: [] },
   }),
 
   defineCard({

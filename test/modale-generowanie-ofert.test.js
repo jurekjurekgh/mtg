@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
-import { legalTargetCandidates } from '../src/engine/spells.js';
+import { legalTargetCandidates, legalTargetCombos } from '../src/engine/spells.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
@@ -77,14 +77,14 @@ test('E3/spelle: oferty trybów == rejestr (bez celu zawsze; z celem wg kandydat
         assert.ok(indeksy.has(i), `${def.id}/tryb ${i} („${mode.name ?? 'bez nazwy'}"): tryb bez celu MUSI być dostępny`);
         continue;
       }
-      const kandydaci = specs.flatMap((spec) => legalTargetCandidates(state, 'p1', spec, null));
-      assert.equal(indeksy.has(i), kandydaci.length > 0,
-        `${def.id}/tryb ${i}: dostępny ⟺ są legalni kandydaci (jest ${kandydaci.length}, oferta: ${indeksy.has(i)})`);
+      // Każdy wymagany slot musi mieć własny legalny cel — suma pul ukrywała
+      // pusty drugi slot w „one or both”. Kombinacje uwzględniają targetWord.
+      const combos = legalTargetCombos(state, 'p1', specs, state.objects.get('karta'));
+      assert.equal(indeksy.has(i), combos.length > 0,
+        `${def.id}/tryb ${i}: dostępny ⟺ istnieje legalna kombinacja`);
       for (const oferta of oferty.filter((o) => o.modeIndex === i)) {
-        for (const cel of oferta.targets ?? []) {
-          assert.ok(kandydaci.includes(cel),
-            `${def.id}/tryb ${i}: cel ${cel} poza legalTargetCandidates (L48)`);
-        }
+        assert.ok(combos.some(c => JSON.stringify(c) === JSON.stringify(oferta.targets)),
+          `${def.id}/tryb ${i}: oferta poza legalTargetCombos (L48)`);
       }
     }
   }

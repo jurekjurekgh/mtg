@@ -1201,7 +1201,7 @@ export function commandForEpicDiscardSelection(commands, selected, count) {
  * Furnace: „zniszcz artefakt” i „zniszcz ląd” to RÓŻNE tryby na tym samym
  * obiekcie) — stąd dopasowanie po zawartości, nie po rozłączności (M207).
  */
-export function chooseOneOrBothPlanOf(commands) {
+export function chooseOneOrBothPlanOf(commands, spell = null) {
   const options = commands ?? [];
   if (options.length < 2) return null;
   if (!options.every((cmd) => cmd?.type === 'cast_spell' && cmd.modeIndex != null
@@ -1308,10 +1308,14 @@ export function chooseOneOrBothPlanOf(commands) {
     slots.forEach((ids, i) => {
       if (cands.every((id) => ids.includes(id))) fits.push(i);
     });
-    if (fits.length !== 1) return null;
-    if (slotModes[fits[0]] != null) return null;
-    slotModes[fits[0]] = mode;
-    modeSlot.set(mode, [fits[0]]);
+    // Pule mogą się pokrywać w całości (jeden artifact creature token). Dane
+    // trybu jawnie określają wtedy slot; bez nich nie zgadujemy po kolejności.
+    const declared = spell?.modes?.[mode]?.oneOrBothSlot;
+    const slot = Number.isInteger(declared) && fits.includes(declared)
+      ? declared : (fits.length === 1 ? fits[0] : null);
+    if (slot == null || slotModes[slot] != null) return null;
+    slotModes[slot] = mode;
+    modeSlot.set(mode, [slot]);
   }
   if (slotModes.some((m) => m == null)) return null;
   // mapa WYBÓR→KOMENDA (klucz `a|b`, '' = gniazdo puste)

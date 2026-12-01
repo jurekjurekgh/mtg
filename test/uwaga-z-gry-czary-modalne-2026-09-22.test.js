@@ -169,7 +169,7 @@ test('CM/2 inwentarz katalogu: każdy czar modalny = klasa A/B/C (strażnik „p
   //   A — tryb złożony („choose one or both”, gniazda pozycji) — piny V/1–V/5b;
   //   B — same tryby 1-celowe (gniazdo na tryb, jeden modal) — piny CM/1;
   //   C — mieszane/0-celowe/varTV (krok 1 = nazwy trybów, krok 2 = picker).
-  const KLASA_A = ['vandalize'];
+  const KLASA_A = ['pinecone-strike', 'vandalize'];
   // Batch 75 (Coordinated Maneuver, TDM): dwa tryby 1-celowe (obrażenia w
   // stwora/planeswalkera + zniszczenie enchantmentu) — klasa B (piny CM/1).
   const KLASA_B = ['agate-assault', 'coordinated-maneuver', 'keep-out', 'steel-sabotage'];

@@ -278,6 +278,13 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
     }
     // Cel „artifact" (Shatter — Destroy, CR 701.8a): artefakt na polu bitwy (kind artifact
     // albo typ Artifact — uwzględnia artefaktowe stwory, np. Esper Stormblade).
+    if (spec?.type === 'artifact_token') {
+      if (!object || object.zone !== 'battlefield' || !object.isToken
+        || !(object.kind === 'artifact' || (object.types ?? []).includes('Artifact'))) {
+        throw new Error(`Nielegalny cel: ${targetId}`);
+      }
+      return object;
+    }
     if (spec?.type === 'artifact') {
       const isArtifact = object && object.zone === 'battlefield'
         && (object.kind === 'artifact' || (object.types ?? []).includes('Artifact'));
@@ -1524,6 +1531,12 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
       });
+    case 'artifact_token': return state.zones.battlefield.filter((objectId) => {
+      const object = state.objects.get(objectId);
+      return object?.zone === 'battlefield' && object.isToken
+        && (object.kind === 'artifact' || (object.types ?? []).includes('Artifact'))
+        && !hasHexproofAgainst(state, object, playerId);
+    });
     case 'artifact': return state.zones.battlefield.filter((objectId) => {
       const object = state.objects.get(objectId);
       return object?.zone === 'battlefield'
@@ -2384,8 +2397,9 @@ export function resolveTopOfStack(state) {
     } else {
       liveChosen = collectLegalTargets(state, modeTargets, object.chosenTargets ?? [],
         object.controllerId, object.colors ?? [], object)
-        .map((entry) => entry?.id ?? null)
-        .filter((id) => id !== null);
+        .map((entry) => entry?.id ?? null);
+      // Tryby z niezależnymi skutkami zachowują indeks nielegalnego celu.
+      if (!mode.preserveTargetSlots) liveChosen = liveChosen.filter((id) => id !== null);
     }
     // M271 (błąd #13, CR 608.2b): „If all its targets ... are now illegal,
     // the spell or ability doesn't resolve." Ścieżka ZDOLNOŚCI ma ten test
@@ -2404,7 +2418,7 @@ export function resolveTopOfStack(state) {
     const hadTargets = mode.variableTargets
       ? (object.chosenTargets ?? []).length > 0
       : (object.chosenTargets ?? []).some((tId) => tId != null);
-    if (hadTargets && liveChosen.length === 0) {
+    if (hadTargets && !liveChosen.some((id) => id != null)) {
       // M271 (błąd #14): także fizzle respektuje `exileInsteadOfGraveyard`;
       // flashback wygania przy KAŻDYM zejściu ze stosu (CR 702.34a).
       const zoneFizzle = spellExitZone(object, { flashedBack: Boolean(object.flashedBack) });

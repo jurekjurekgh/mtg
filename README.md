@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 678 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 679 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -87,7 +87,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `mirrodin-wu` | Mirrodin (WU) | WU | 35 | 12 | 23 |
 | `ravnica-bg` | Ravnica (BG) | WUBRG | 24 | 8 | 16 |
 | `ravnica-wur` | Ravnica (WUR) | WUR | 27 | 9 | 18 |
-| `srodziemie` | Śródziemie | WUBRG | 33 | 11 | 22 |
+| `srodziemie` | Śródziemie | WUBRG | 35 | 12 | 23 |
 | `tarkir-bg` | Tarkir (BG) | UBG | 41 | 14 | 27 |
 | `tarkir-wur` | Tarkir (WUR) | WUR | 48 | 16 | 32 |
 | `the-edge` | The Edge | WUBRG | 26 | 9 | 17 |
