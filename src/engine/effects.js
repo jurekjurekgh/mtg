@@ -4622,7 +4622,10 @@ function markTemporaryExile(state, exileId, sourceObject) {
     // Surveil N (CR 701.25, Curate): patrzymy na N wierzchnich kart własnej
     // biblioteki; decyzja o liczbie kart do grobu należy do gracza (komenda
     // resolve_surveil), reszta zostaje na wierzchu w pierwotnej kolejności.
-    if (!Number.isInteger(effect.amount) || effect.amount < 1) throw new RangeError('Surveil wymaga dodatniej liczby kart');
+    if (!Number.isInteger(effect.amount) || effect.amount < 0) throw new RangeError('Surveil wymaga nieujemnej liczby kart');
+    // CR 701.25c: surveil 0 nie jest zdarzeniem, inaczej niż surveil
+    // dodatniej liczby przy pustej bibliotece (CR 701.25d).
+    if (effect.amount === 0) return false;
     const ownerId = sourceObject.controllerId;
     const seen = state.zones.library.filter((id) => state.objects.get(id)?.controllerId === ownerId).slice(0, effect.amount);
     state.pendingSurveil = seen.length > 0
@@ -4633,6 +4636,12 @@ function markTemporaryExile(state, exileId, sourceObject) {
       playerId: ownerId, amount: seen.length,
       cardIds: seen.map((id) => state.objects.get(id)?.cardId).filter(Boolean),
     }));
+    // Brak karty nie anuluje samej czynności: nie ma wyboru, ale nastąpiła.
+    if (seen.length === 0) {
+      state.events.push(event('surveil_resolved', {
+        playerId: ownerId, total: 0, milledCount: 0, topOrder: [],
+      }));
+    }
     return seen.length > 0;
   }
   if (effect.type === 'take_initiative') {

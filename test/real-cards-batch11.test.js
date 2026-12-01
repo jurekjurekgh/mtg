@@ -702,7 +702,8 @@ test('Curate: surveil 2 blokuje grę, a resolve_surveil mieli wybrane karty i do
   assert.equal(state.zones.hand.filter((id) => state.objects.get(id).cardId === 'goblin-piker').length, 1, 'reszta na wierzchu = dobrana karta');
   assert.equal(byCard(state, 'curate').zone, 'graveyard', 'czar rozstrzygnięty po decyzji');
   assert.equal(state.zones.hand.length, 1, 'dobranie po surveil');
-  assert.ok(resolve.events.some((event) => event.type === 'card_milled'));
+  assert.ok(resolve.events.some((event) => event.type === 'card_put_into_graveyard_from_library'));
+  assert.ok(!resolve.events.some((event) => event.type === 'card_milled'));
   assert.ok(resolve.events.some((event) => event.type === 'card_drawn'));
   assert.ok(resolve.events.some((event) => event.type === 'spell_resolved'));
 });

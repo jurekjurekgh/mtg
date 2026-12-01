@@ -2977,20 +2977,15 @@ export function execute(state, input) {
     // sprawdzany jest stan przejściowy).
     state.pendingSurveil = null;
     const before = state.events.length;
-    const milledGraveIds = [];
     for (const id of surveil.objectIds) {
       if (!millIds.includes(id)) continue;
-      const object = state.objects.get(id);
       const graveId = `grave-${state.objectSequence++}`;
       const moved = moveObjectDirectly(state, id, 'graveyard', graveId);
-      milledGraveIds.push(graveId);
-      state.events.push(event('card_milled', {
-        playerId: surveil.playerId, fromId: id, objectId: graveId, cardId: moved.cardId, object: moved,
-      }));
-    }
-    if (milledGraveIds.length > 0) {
-      state.events.push(event('cards_milled', {
-        playerId: surveil.playerId, amount: milledGraveIds.length, ids: milledGraveIds, fromSurveil: true,
+      // CR 701.25a to wybór kart do grobu, nie akcja mill (CR 701.17a).
+      // Zdarzenie wejścia do jawnego grobu nadal pozwala obsłużyć zdolności
+      // reagujące na zmianę strefy i pokazać kartę w logu obu graczy.
+      state.events.push(event('card_put_into_graveyard_from_library', {
+        playerId: surveil.playerId, fromId: id, objectId: graveId, cardId: moved.cardId, object: moved, fromSurveil: true,
       }));
     }
     // Karty pozostawione na wierzchu w wybranej kolejności; reszta biblioteki

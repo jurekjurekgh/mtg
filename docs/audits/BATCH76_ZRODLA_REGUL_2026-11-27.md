@@ -23,3 +23,12 @@ Rulingi i dane poszczególnych konkretnych druków: snapshoty `docs/cards/scryfa
 ## Korekta procesu snapshotów (2026-11-27)
 
 Commit `2004dfa` przedwcześnie zapisał zrekonstruowane wycinki jako snapshoty, bez sprawdzenia każdego pola i rulingów. To był błąd procesu: nie były wtedy pełnymi pobranymi odpowiedziami API. Ponownie pobrano przez fetch dokładne dziesięć wskazanych URI i ich `/rulings` i ręcznie porównano wszystkie zapisane wartości: źródło, druk i numer, nazwę, koszt, CMC, typ, Oracle, statystyki, kolory, słowa kluczowe, nazwę setu, rzadkość, status i dwa URI obrazów oraz treść, daty i źródła wszystkich rulingów. Zapisane wartości odpowiadają odpowiedziom; null dla nieobecnych power/toughness jest normalizacją, a `source`, `print` i daty to metadane lokalne. Pliki pozostają **wycinkami**, nie pełnymi surowymi odpowiedziami; utrwalają 20 rulingów Voice/Dwarves/Halberdier/Flames i sześć pustych list. Nie odtwarzano ani nie twierdzimy, że przechowujemy inne pola odpowiedzi. To nie weryfikuje jeszcze semantyki implementacji ani nie zastępuje testów.
+
+### Surveil a mill i zakończenie czynności
+
+Dodatkowa weryfikacja tego samego pliku mirroru, identyczny SHA-256 jak powyżej:
+- **701.17a**: „For a player to mill a number of cards, that player puts that many cards from the top of their library into their graveyard.”
+- **701.25c**: „If a player is instructed to surveil 0, no surveil event occurs. Abilities that trigger whenever a player surveils won’t trigger.”
+- **701.25d**: „An ability that triggers whenever a player surveils triggers after the process described in rule 701.25a is complete, even if some or all of those actions were impossible.”
+
+Oracle surveil (701.25a) nie nakazuje czynności mill; karty wybrane do grobu nie są „milled” na potrzeby Mirelurk Queen. Zmiana strefy nadal następuje i jest odrębnym zdarzeniem. Potwierdza to również [ruling The Master, Transcendent](https://scryfall.com/card/pip/103/the-master-transcendent) (karty położone do grobu bez słowa mill nie są „milled”); sam Master nie jest dodawany do kolekcji.

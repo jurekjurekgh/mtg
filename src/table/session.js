@@ -1886,6 +1886,7 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         return `${whoN(e.playerId)} odrzuca ${nameOf(e.cardId)}${costNote}${sourceNote}`;
       }
       case 'card_milled': return `${whoN(e.playerId)} mieli ${nameOf(e.cardId)} do grobu`;
+      case 'card_put_into_graveyard_from_library': return `${whoN(e.playerId)} kładzie ${nameOf(e.cardId)} z biblioteki do grobu`;
       case 'card_plotted': return `${whoN(e.playerId)} plotuje ${nameOf(e.cardId)} (karta trafia do exile)`;
       case 'card_suspended': {
         const n = e.timeCounters ?? 4;
@@ -2823,7 +2824,7 @@ export const BOT_RESOLUTION_EVENTS = new Set([
   // describeGameEvent nazywa tylko gdy playerId === HUMAN_ID), grób
   // publiczny (card_milled) i jawne odsłonięcia (card_revealed, epic,
   // tutor z kryterium — CR 701.20).
-  'card_milled', 'card_revealed',
+  'card_milled', 'card_put_into_graveyard_from_library', 'card_revealed',
   // M101/D (zgłoszenie właściciela, „poważny błąd"): przejęcie kontroli nad
   // permanentem to NAJWAŻNIEJSZY skutek, jaki gracz może przegapić — Puppeteer
   // Clique zabierał mu stwora z cmentarza, atakował nim i wygnaniał w cleanup,
