@@ -27,5 +27,6 @@
   "pobrano": "2026-11-27",
   "rulings": [],
   "rulingsPobrano": "2026-11-27",
-  "rulingsSource": "https://api.scryfall.com/cards/684dc050-a66b-4364-9880-56f383db6c0a/rulings"
+  "rulingsSource": "https://api.scryfall.com/cards/684dc050-a66b-4364-9880-56f383db6c0a/rulings",
+  "weryfikacja": "2026-11-27: pola oraz rulings porównane ręcznie z odpowiedziami API; znormalizowany wycinek, nie pełna odpowiedź JSON (brak power/toughness zapisany jako null)."
 }
