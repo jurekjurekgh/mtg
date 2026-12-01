@@ -1,0 +1,297 @@
+{
+  "scope": "Legalny rzut w oknie po ataku; rywal pasuje; przy scenie bloku ręczny blok identyczny w obu klonach. Nie modeluje odpowiedzi.",
+  "scenes": [
+    {
+      "name": "nonlethal-no-block",
+      "turn": {
+        "step": "declare_attackers",
+        "active": "p2",
+        "priority": "p1"
+      },
+      "board": {
+        "attacker": "woolly-loxodon",
+        "blocker": null,
+        "life": 20,
+        "lands": [
+          "Island",
+          "Mountain"
+        ]
+      },
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "enemy"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "pass_priority",
+          "playerId": "p1"
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "enemy"
+        ],
+        "modeIndex": 0
+      },
+      "options": [
+        {
+          "cmd": "cast_spell(pine->enemy,m0)",
+          "score": 50
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "life": 14,
+        "attackerOnBoard": true,
+        "attackerZone": "battlefield",
+        "blockerOnBoard": false,
+        "blockerDamage": null,
+        "hand": [],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": true
+          },
+          {
+            "id": "mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "life": 14,
+        "attackerOnBoard": true,
+        "attackerZone": "battlefield",
+        "blockerOnBoard": false,
+        "blockerDamage": null,
+        "hand": [
+          "pinecone-strike"
+        ],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": false
+          },
+          {
+            "id": "mountain",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "nonlethal-enable-block",
+      "turn": {
+        "step": "declare_attackers",
+        "active": "p2",
+        "priority": "p1"
+      },
+      "board": {
+        "attacker": "woolly-loxodon",
+        "blocker": "woolly-loxodon",
+        "life": 20,
+        "lands": [
+          "Island",
+          "Mountain"
+        ]
+      },
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "friend"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "enemy"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "pass_priority",
+          "playerId": "p1"
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "enemy"
+        ],
+        "modeIndex": 0
+      },
+      "options": [
+        {
+          "cmd": "cast_spell(pine->enemy,m0)",
+          "score": 112
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(pine->friend,m0)",
+          "score": -156
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "life": 20,
+        "attackerOnBoard": false,
+        "attackerZone": "exile",
+        "blockerOnBoard": true,
+        "blockerDamage": 6,
+        "hand": [],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": true
+          },
+          {
+            "id": "mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "life": 20,
+        "attackerOnBoard": true,
+        "attackerZone": "battlefield",
+        "blockerOnBoard": true,
+        "blockerDamage": 6,
+        "hand": [
+          "pinecone-strike"
+        ],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": false
+          },
+          {
+            "id": "mountain",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "lethal-attacker",
+      "turn": {
+        "step": "declare_attackers",
+        "active": "p2",
+        "priority": "p1"
+      },
+      "board": {
+        "attacker": "hill-giant",
+        "blocker": null,
+        "life": 20,
+        "lands": [
+          "Island",
+          "Mountain"
+        ]
+      },
+      "offers": [
+        {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "enemy"
+          ],
+          "modeIndex": 0
+        },
+        {
+          "type": "pass_priority",
+          "playerId": "p1"
+        }
+      ],
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "enemy"
+        ],
+        "modeIndex": 0
+      },
+      "options": [
+        {
+          "cmd": "cast_spell(pine->enemy,m0)",
+          "score": 92
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "life": 20,
+        "attackerOnBoard": false,
+        "attackerZone": "exile",
+        "blockerOnBoard": false,
+        "blockerDamage": null,
+        "hand": [],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": true
+          },
+          {
+            "id": "mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "life": 17,
+        "attackerOnBoard": true,
+        "attackerZone": "battlefield",
+        "blockerOnBoard": false,
+        "blockerDamage": null,
+        "hand": [
+          "pinecone-strike"
+        ],
+        "lands": [
+          {
+            "id": "island",
+            "tapped": false
+          },
+          {
+            "id": "mountain",
+            "tapped": false
+          }
+        ]
+      }
+    }
+  ]
+}
