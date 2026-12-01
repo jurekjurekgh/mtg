@@ -21,3 +21,5 @@ F6: ograniczona korekta score drugiego niezależnego celu (pokrętło ×0 i anty
 Voice: rzeczywiste okno kosztu po ręcznie wybranym rzucie, kontrast 0 vs 8 lądów i kontra po zapłacie (20/20 celowanych); timing decyzji o samym rzucie pozostaje do dalszego audytu.
 
 F7: prawdziwa ścieżka głównego artefaktu ujawniła, że F3 nie był osiągalny — brak grupowania bez `targets`. RED→GREEN, 24/24 celowane i klikalny artefakt w jsdom od panelu do rozstrzygnięcia nieobecnego ziarna (scena ustawiona testowo), szczegóły w audycie. Pełne bramki po tej zmianie pozostają do wykonania.
+
+F8: wąski wyjątek dla samodzielnego surveil z jedną kartą, brakiem innych zasobów i planszą podstawowych lądów; ×0 i anty-overfix, rzeczywiste źródła many, PRZED/PO i ograniczenia w audycie. Pełne bramki w toku.

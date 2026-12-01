@@ -15638,6 +15638,23 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             if (pureBonusWindow && isPureDeckArranging) score += isSorcery ? 6 : 10;
             else if (isPureDeckArranging) score -= 60;
             else if (!pureBonusWindow) score -= 12;
+            // PMSSB-93/F8: jedyna karta w bibliotece, brak innych zasobów
+            // i tylko bazowe lądy — utrzymanie jej na wierzchu nie zmienia
+            // doboru, a zmielenie przyspiesza przegraną. Wąska heurystyka,
+            // nie ogólna reguła dla surveil: potencjalni beneficjenci na
+            // polu, w ręce, grobie lub wygnaniu przywracają dotychczasowy score.
+            const plainLandsOnly = (view.zones.battlefield ?? []).every(o => {
+              const def = cardDef(o.cardId);
+              return o.kind === 'land' && (o.types ?? []).includes('Basic')
+                && def && (def.abilities ?? []).length === 0;
+            });
+            if (effects.length === 1 && effect.type === 'surveil' && isSorcery
+              && myLibraryCount(view) === 1 && plainLandsOnly
+              && (view.zones.hand ?? []).every(o => o.id === cmd.objectId)
+              && (view.zones.graveyard ?? []).length === 0
+              && (view.zones.exile ?? []).length === 0) {
+              score -= P.pureSurveilLastCardPenalty;
+            }
           }
           // Batch 59 (Memory's Journey): „Target player shuffles up to three
           // target cards from their graveyard into their library". Efekt jest
