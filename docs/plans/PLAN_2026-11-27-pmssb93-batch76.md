@@ -25,3 +25,5 @@ F7: prawdziwa ścieżka głównego artefaktu ujawniła, że F3 nie był osiągal
 F8: wąski wyjątek dla samodzielnego surveil z jedną kartą, brakiem innych zasobów i planszą podstawowych lądów; ×0 i anty-overfix, rzeczywiste źródła many, PRZED/PO i ograniczenia w audycie. Pełne bramki w toku.
 
 F9: po realnym ataku 6/7 Pinecone palił kartę za nieletalny chip; przed/po i klony walki w audycie. Wąski wyjątek ×0, lethal i blok zachowane, 4/4 oraz 47/47 z sąsiadami, nowy pełny test i evale w toku. Osobne trwałe 8/8 dla Bannera, Monoist, Wizard, Seven i wyboru Scheming; rzut Scheming wymuszony, kopie Seven syntetyczne. To nie dowód wszystkich kontrastów tabeli.
+
+Po F9 lustro 4:4/8, Żywy Tester seed 7 naturalny koniec i 0 detektorów oraz syntetyczna klikalna ścieżka Flames bez błędów; brak dowodu wystąpienia F9 w losowej partii. Voice: dodatkowe 2/2 faktyczna decyzja o rzucie, konkurent i 0–3 biblioteki, poza pełną bramką już uruchomioną. Szczegóły w audycie.
