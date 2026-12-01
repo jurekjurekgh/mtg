@@ -14581,6 +14581,32 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const isDamageOnly = effects.length > 0 && effects.every((e) => e?.type === 'damage'
           || e?.type === 'damage_divided_among_targets');
         if (isDamageOnly) score = -1;
+        // PMSSB-93/F9: znacznik exile-on-death nie jest samodzielnym
+        // removalem. W wąskiej scenie bez innych jawnych zasobów nieletalny
+        // chip w atakującego bez blokera nie zmienia walki, ale rider dotąd
+        // niósł go na bazie 50. Nie uogólniamy na mieszane efekty, inne
+        // permanenty, karty w ręce ani potencjalne synergie; ×0 cofa zmianę.
+        const chipDamage = effects.find(e => e?.type === 'damage');
+        const exileRider = effects.find(e => e?.type === 'exile_if_dies_this_turn');
+        const isolatedBoard = target && (view.zones.battlefield ?? []).every(o => {
+          if (o.id === target.id) return true;
+          const def = cardDef(o.cardId);
+          return o.kind === 'land' && (o.types ?? []).includes('Basic')
+            && def && (def.abilities ?? []).length === 0;
+        });
+        if (effects.length === 2 && chipDamage && exileRider && isolatedBoard
+          && (chipDamage.targetIndex ?? 0) === (exileRider.targetIndex ?? 0)
+          && (chipDamage.targetIndex ?? 0) === 0 && Number.isInteger(chipDamage.amount)
+          && target.controllerId !== view.playerId
+          && (view.combat?.attackers ?? []).includes(target.id)
+          && (cardDef(target.cardId)?.abilities ?? [null]).length === 0
+          && !damageIsLethal(view, target.id, chipDamage.amount)
+          && (view.zones.hand ?? []).every(o => o.id === cmd.objectId)
+          && (view.zones.graveyard ?? []).length === 0
+          && (view.zones.exile ?? []).length === 0
+          && (view.zones.stack ?? []).length === 0) {
+          score -= P.isolatedCombatChipPenalty;
+        }
         score -= castSacrificePenalty(view);
         // PMSSB-36/C: wypłata triggerów-licznika na polu (Opus: instant/sorcery).
         score += boardCastPayoffValue(view, cmd, cmd.type === 'cast_adventure'

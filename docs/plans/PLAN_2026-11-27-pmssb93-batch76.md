@@ -23,3 +23,5 @@ Voice: rzeczywiste okno kosztu po ręcznie wybranym rzucie, kontrast 0 vs 8 ląd
 F7: prawdziwa ścieżka głównego artefaktu ujawniła, że F3 nie był osiągalny — brak grupowania bez `targets`. RED→GREEN, 24/24 celowane i klikalny artefakt w jsdom od panelu do rozstrzygnięcia nieobecnego ziarna (scena ustawiona testowo), szczegóły w audycie. Pełne bramki po tej zmianie pozostają do wykonania.
 
 F8: wąski wyjątek dla samodzielnego surveil z jedną kartą, brakiem innych zasobów i planszą podstawowych lądów; ×0 i anty-overfix, rzeczywiste źródła many, PRZED/PO i ograniczenia w audycie. Pełne bramki w toku.
+
+F9: po realnym ataku 6/7 Pinecone palił kartę za nieletalny chip; przed/po i klony walki w audycie. Wąski wyjątek ×0, lethal i blok zachowane, 4/4 oraz 47/47 z sąsiadami, nowy pełny test i evale w toku. Osobne trwałe 8/8 dla Bannera, Monoist, Wizard, Seven i wyboru Scheming; rzut Scheming wymuszony, kopie Seven syntetyczne. To nie dowód wszystkich kontrastów tabeli.
