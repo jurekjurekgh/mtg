@@ -16122,6 +16122,16 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
       effects: [{ type: 'damage_divided_among_targets' }] },
     artId: 682, plan: 'Kaladesh', support: { status: 'supported', limitations: [] },
   }),
+
+  defineCard({
+    id: 'seven-dwarves', name: 'Seven Dwarves', set: 'ELD',
+    types: ['Creature'], subtypes: ['Dwarf'], colors: ['R'], power: 2, toughness: 2, manaCost: 2,
+    oracleText: 'This creature gets +1/+1 for each other creature named Seven Dwarves you control.\nA deck can have up to seven cards named Seven Dwarves.',
+    imageUri: 'https://cards.scryfall.io/large/front/4/6/464adbae-70ea-48e1-b8ae-b404766f7a5a.jpg?1783932616',
+    abilities: [createAbility({ type: ABILITY_TYPE.static,
+      pump: { power: 'other_creatures_named', toughness: 'other_creatures_named', namedCreature: 'Seven Dwarves' } })],
+    artId: 677, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

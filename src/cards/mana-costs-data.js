@@ -1,4 +1,5 @@
 export const MANA_COSTS = {
+  "seven-dwarves": "{1}{R}",
   "flames-of-the-firebrand": "{2}{R}",
   "gravpack-monoist": "{2}{B}",
   "taigams-scheming": "{1}{U}",

@@ -17,12 +17,12 @@
 // Wydanie CR: 2026-11-06
 // SHA-256 pliku CR: d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674
 // Źródło (ADR 0030): mirror nwgarne/mtg-data (rules/cr-raw.txt) — patrz docs/audits/AUDYT_PR135_2026-09-24b.md §0
-// Data pobrania: 2026-11-27
+// Data pobrania: 2026-12-01
 
 export const CR_WYDANIE = "2026-11-06";
 export const CR_SHA256 = "d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674";
 export const CR_ZRODLO = "mirror nwgarne/mtg-data (rules/cr-raw.txt) — patrz docs/audits/AUDYT_PR135_2026-09-24b.md §0";
-export const CR_DATA_POBRANIA = "2026-11-27";
+export const CR_DATA_POBRANIA = "2026-12-01";
 
 export const NUMERY = [
   // 1xx
@@ -132,6 +132,7 @@ export const NUMERY = [
   '122.3',
   '122.6',
   // 2xx
+  '201.2a',
   '202.1',
   '202.2',
   '202.3',

@@ -7,6 +7,8 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { validateDamageDivision } from '../src/engine/spells.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
+import { runStateBasedActions } from '../src/engine/state-based.js';
+import { validateDeck } from '../src/cards/deck-validation.js';
 import { effectivePower, effectiveToughness, effectiveKeywords } from '../src/engine/permanents.js';
 
 const registry = createCardRegistry();
@@ -116,4 +118,24 @@ test('Flames: walidacja granic i częściowa utrata celu (CR 601.2d, 608.2b)', (
   assert.ok(execute(s,cast).ok); moveObjectDirectly(s,'x','exile','x-exiled'); resolve(s);
   assert.ok(!s.objects.has('y') || s.objects.get('y').zone!=='battlefield');
   assert.equal(s.objects.get('x-exiled').zone,'exile');
+});
+
+test('677 Seven Dwarves: dynamiczny bonus za inne stwory o nazwie, bez przeciwnika i kart bez nazwy', () => {
+  const s=game(); seedLibrary(s); put(s,'a','seven-dwarves');
+  assert.equal(effectivePower(s.objects.get('a'),s),2);
+  put(s,'b','seven-dwarves'); put(s,'enemy','seven-dwarves','battlefield','p2');
+  put(s,'face','seven-dwarves','battlefield','p1',{faceDown:true,cardName:null,name:null});
+  assert.equal(effectivePower(s.objects.get('a'),s),3); assert.equal(effectiveToughness(s.objects.get('b'),s),3);
+  moveObjectDirectly(s,'b','graveyard','b-grave');
+  assert.equal(effectivePower(s.objects.get('a'),s),2);
+});
+
+
+test('Seven Dwarves: singleton projektu i obrażenia stają się letalne po utracie bonusu', () => {
+  assert.equal(validateDeck(['seven-dwarves','seven-dwarves'],registry,{minNonland:0}).valid,false);
+  const s=game(); seedLibrary(s); put(s,'a','seven-dwarves'); put(s,'b','seven-dwarves');
+  s.objects.set('a',Object.freeze({...s.objects.get('a'),damage:2}));
+  runStateBasedActions(s); assert.ok(s.objects.has('a'));
+  moveObjectDirectly(s,'b','graveyard','b-grave'); runStateBasedActions(s);
+  assert.ok(!s.objects.has('a') || s.objects.get('a').zone!=='battlefield');
 });

@@ -4,6 +4,7 @@
 1x Violent Urge
 1x Blitz of the Thunder-Raptor
 1x Fake Your Own Death
+1x Seven Dwarves
 1x Sterling Keykeeper
 1x Trained Arynx
 1x Tumbleweed Rising
@@ -18,8 +19,8 @@
 1x Mirelurk Queen
 1x Spinewoods Paladin
 1x Annie Flash, the Veteran
-1x Plains
+2x Plains
 2x Island
-2x Swamp
-2x Mountain
+1x Swamp
+3x Mountain
 2x Forest

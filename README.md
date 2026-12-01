@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 676 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 677 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -103,7 +103,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
 | `worek-basni` | Worek: Baśnie | WUBRG | 36 | 12 | 24 |
-| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 27 | 9 | 18 |
+| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 29 | 10 | 19 |
 | `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
 | `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
 

@@ -1175,6 +1175,7 @@ export { polishPluralCount };
 const DYNAMIC_PT_LABELS = Object.freeze({
   source_power: 'moc źródła',
   oil_counters: 'liczniki oil',
+  other_creatures_named: 'inne kontrolowane stwory o wskazanej nazwie',
   // B5 (audyt stołu 2026-09-09, G3): „mana value" to żargon reguł.
   greatest_mana_among_other_artifacts: 'wartość many innych artefaktów',
   card_types_in_all_graveyards: 'liczba typów kart w grobach',
