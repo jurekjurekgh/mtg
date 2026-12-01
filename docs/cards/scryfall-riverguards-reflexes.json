@@ -1,0 +1,31 @@
+{
+  "source": "https://api.scryfall.com/cards/88a79f3e-ca74-467c-b0a8-22802ac5b465",
+  "print": "ecl",
+  "name": "Riverguard's Reflexes",
+  "mana_cost": "{1}{W}",
+  "cmc": 2,
+  "type_line": "Instant",
+  "oracle_text": "Target creature gets +2/+2 and gains first strike until end of turn. Untap it.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "W"
+  ],
+  "color_identity": [
+    "W"
+  ],
+  "keywords": [],
+  "set": "ecl",
+  "set_name": "Lorwyn Eclipsed",
+  "collector_number": "33",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/8/8/88a79f3e-ca74-467c-b0a8-22802ac5b465.jpg?1783904498",
+    "normal": "https://cards.scryfall.io/normal/front/8/8/88a79f3e-ca74-467c-b0a8-22802ac5b465.jpg?1783904498"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/88a79f3e-ca74-467c-b0a8-22802ac5b465/rulings"
+}

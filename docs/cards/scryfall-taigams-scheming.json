@@ -1,0 +1,33 @@
+{
+  "source": "https://api.scryfall.com/cards/87f4b533-7113-4b36-9c7a-e4cf798c88a9",
+  "print": "ktk",
+  "name": "Taigam's Scheming",
+  "mana_cost": "{1}{U}",
+  "cmc": 2,
+  "type_line": "Sorcery",
+  "oracle_text": "Surveil 5. (Look at the top five cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "U"
+  ],
+  "color_identity": [
+    "U"
+  ],
+  "keywords": [
+    "Surveil"
+  ],
+  "set": "ktk",
+  "set_name": "Khans of Tarkir",
+  "collector_number": "57",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/8/7/87f4b533-7113-4b36-9c7a-e4cf798c88a9.jpg?1783939084",
+    "normal": "https://cards.scryfall.io/normal/front/8/7/87f4b533-7113-4b36-9c7a-e4cf798c88a9.jpg?1783939084"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/87f4b533-7113-4b36-9c7a-e4cf798c88a9/rulings"
+}

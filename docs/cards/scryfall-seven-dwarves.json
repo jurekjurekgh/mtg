@@ -1,0 +1,47 @@
+{
+  "source": "https://api.scryfall.com/cards/464adbae-70ea-48e1-b8ae-b404766f7a5a",
+  "print": "eld",
+  "name": "Seven Dwarves",
+  "mana_cost": "{1}{R}",
+  "cmc": 2,
+  "type_line": "Creature — Dwarf",
+  "oracle_text": "This creature gets +1/+1 for each other creature named Seven Dwarves you control.\nA deck can have up to seven cards named Seven Dwarves.",
+  "power": "2",
+  "toughness": "2",
+  "colors": [
+    "R"
+  ],
+  "color_identity": [
+    "R"
+  ],
+  "keywords": [],
+  "set": "eld",
+  "set_name": "Throne of Eldraine",
+  "collector_number": "141",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/4/6/464adbae-70ea-48e1-b8ae-b404766f7a5a.jpg?1783932616",
+    "normal": "https://cards.scryfall.io/normal/front/4/6/464adbae-70ea-48e1-b8ae-b404766f7a5a.jpg?1783932616"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2019-10-04",
+      "comment": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to one Seven Dwarves may become lethal if another Seven Dwarves you control leaves the battlefield during that turn."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2019-10-04",
+      "comment": "The last ability of Seven Dwarves lets you ignore the \"four-of\" rule. It doesn't let you ignore format legality. For example, during a Throne of Eldraine Limited event, you can't add Seven Dwarves from your personal collection, no matter how happy they would be."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2019-10-04",
+      "comment": "If you're fortunate enough to open or draft eight or more Seven Dwarves during a Limited event, you can include only seven of them in your deck. The rest remain in your sideboard."
+    }
+  ],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/464adbae-70ea-48e1-b8ae-b404766f7a5a/rulings"
+}

@@ -1,0 +1,42 @@
+{
+  "source": "https://api.scryfall.com/cards/25af9ac1-a03b-4be7-b726-fb66427b1caa",
+  "print": "ktk",
+  "name": "Tormenting Voice",
+  "mana_cost": "{1}{R}",
+  "cmc": 2,
+  "type_line": "Sorcery",
+  "oracle_text": "As an additional cost to cast this spell, discard a card.\nDraw two cards.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "R"
+  ],
+  "color_identity": [
+    "R"
+  ],
+  "keywords": [],
+  "set": "ktk",
+  "set_name": "Khans of Tarkir",
+  "collector_number": "123",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/2/5/25af9ac1-a03b-4be7-b726-fb66427b1caa.jpg?1783939070",
+    "normal": "https://cards.scryfall.io/normal/front/2/5/25af9ac1-a03b-4be7-b726-fb66427b1caa.jpg?1783939070"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2020-09-25",
+      "comment": "You must discard exactly one card to cast Tormenting Voice; you can't cast it without discarding a card, and you can't discard additional cards."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2018-07-13",
+      "comment": "You must discard exactly one card to cast Tormenting Voice; you can't cast it without discarding a card, and you can't discard additional cards."
+    }
+  ],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/25af9ac1-a03b-4be7-b726-fb66427b1caa/rulings"
+}
