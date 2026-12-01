@@ -147,7 +147,7 @@ test('OW/5 brak snapshotu dla Day // Night jest ODNOTOWANY, nie cichy', () => {
 // (HOW_TO_ADD_CARD.md krok 1) — Etap 3 domyka katalog i lista wraca do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
-  'flames-of-the-firebrand', 'keldon-halberdier', 'pinecone-strike', 'seven-dwarves',
+  'keldon-halberdier', 'pinecone-strike', 'seven-dwarves',
 
   // Batch 74 / Etap 3: definicje 656–665 weszły do katalogu — lista PUSTA
   // (każdy snapshot ma dziś parę w rejestrze); zostaje jako jawny punkt

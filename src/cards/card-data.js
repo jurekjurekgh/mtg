@@ -16112,6 +16112,16 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     spell: { timing: 'sorcery', effects: [{ type: 'surveil', amount: 5 }] },
     artId: 685, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
   }),
+
+  defineCard({
+    id: 'flames-of-the-firebrand', name: 'Flames of the Firebrand', set: 'J22',
+    types: ['Sorcery'], colors: ['R'], manaCost: 3,
+    oracleText: 'Flames of the Firebrand deals 3 damage divided as you choose among one, two, or three targets.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/9/19866e42-5248-42c5-a2a1-13fe0d646068.jpg?1783918943',
+    spell: { timing: 'sorcery', divided: { total: 3, targetType: 'any_target', minTargets: 1, maxTargets: 3 },
+      effects: [{ type: 'damage_divided_among_targets' }] },
+    artId: 682, plan: 'Kaladesh', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

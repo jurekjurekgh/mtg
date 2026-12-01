@@ -5,6 +5,8 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { validateDamageDivision } from '../src/engine/spells.js';
+import { moveObjectDirectly } from '../src/engine/objects.js';
 import { effectivePower, effectiveToughness, effectiveKeywords } from '../src/engine/permanents.js';
 
 const registry = createCardRegistry();
@@ -84,4 +86,34 @@ test('685 Taigams Scheming: surveil pięciu bez dobierania, wybór grobu i kolej
   const choice={type:'resolve_surveil', playerId:'p1', millIds:['l1','l3'], topOrder:['l4','l2','l0']};
   assert.ok(execute(s,choice).ok); assert.equal(s.zones.hand.length,0); assert.deepEqual(s.zones.library,['l4','l2','l0']);
   assert.equal(s.zones.graveyard.filter(id=>s.objects.get(id).cardId==='basic-forest').length,2);
+});
+
+test('682 Flames of the Firebrand: 2+1 zabija dwa stwory i nie dopuszcza zerowych celów', () => {
+  const s=game(); seedLibrary(s); put(s,'flames','flames-of-the-firebrand','hand');
+  put(s,'x','goblin-piker','battlefield','p2'); put(s,'y','fugitive-wizard','battlefield','p2');
+  addMana(s,'p1',3,{colors:['R']});
+  const offers=commands(s).filter(c=>c.type==='cast_spell' && c.objectId==='flames');
+  const split=offers.find(c=>c.damageDivision?.some(d=>d.id==='x' && d.amount===2) && c.damageDivision?.some(d=>d.id==='y' && d.amount===1));
+  assert.ok(split,'silnik oferuje 2+1');
+  assert.equal(execute(s,{type:'cast_spell',playerId:'p1',objectId:'flames',targets:[],damageDivision:[]}).ok,false,'co najmniej jeden cel');
+  assert.ok(execute(s,split).ok); resolve(s);
+  assert.ok(!s.objects.has('x') || s.objects.get('x').zone!=='battlefield');
+  assert.ok(!s.objects.has('y') || s.objects.get('y').zone!=='battlefield');
+});
+
+test('Flames: walidacja granic i częściowa utrata celu (CR 601.2d, 608.2b)', () => {
+  // CR 601.2d: "Each of these targets must receive at least one of whatever is being divided."
+  // CR 608.2b: "Illegal targets, if any, won't be affected by parts ... for which they're illegal."
+  const s=game(); seedLibrary(s); put(s,'flames','flames-of-the-firebrand','hand');
+  put(s,'x','goblin-piker','battlefield','p2'); put(s,'y','goblin-piker','battlefield','p2');
+  const card=s.objects.get('flames');
+  for (const division of [[], [{id:'x',amount:0},{id:'y',amount:3}], [{id:'x',amount:1},{id:'x',amount:2}], [{id:'x',amount:2}]]) {
+    assert.throws(()=>validateDamageDivision(s,'p1',card,division));
+  }
+  assert.deepEqual(validateDamageDivision(s,'p1',card,[{id:'x',amount:1},{id:'y',amount:2}]),[{id:'x',amount:1},{id:'y',amount:2}]);
+  addMana(s,'p1',3,{colors:['R']});
+  const cast={type:'cast_spell',playerId:'p1',objectId:'flames',targets:[],damageDivision:[{id:'x',amount:1},{id:'y',amount:2}]};
+  assert.ok(execute(s,cast).ok); moveObjectDirectly(s,'x','exile','x-exiled'); resolve(s);
+  assert.ok(!s.objects.has('y') || s.objects.get('y').zone!=='battlefield');
+  assert.equal(s.objects.get('x-exiled').zone,'exile');
 });

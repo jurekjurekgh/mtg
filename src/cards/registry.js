@@ -521,6 +521,8 @@ function freezeSpell(spell) {
     ...(spell.divided ? { divided: Object.freeze({
       total: spell.divided.total,
       targetType: spell.divided.targetType ?? 'any_target',
+      ...(spell.divided.minTargets != null ? { minTargets: spell.divided.minTargets } : {}),
+      ...(spell.divided.maxTargets != null ? { maxTargets: spell.divided.maxTargets } : {}),
     }) } : {}),
     // Storm (CR 702.40, Spreading Insurrection): przy rzucie czar kopiuje się
     // za każdy czar rzucony wcześniej w tej turze. Flaga; liczbę kopii liczy

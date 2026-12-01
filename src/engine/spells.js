@@ -2589,6 +2589,10 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
     return null;
   }
   if (!Array.isArray(damageDivision)) throw new Error('Czar z podzielonymi obrażeniami wymaga damageDivision (CR 601.2d)');
+  // CR 601.2c/d: liczba i podział celów są wybierane przy rzucie.
+  if (damageDivision.length < (divided.minTargets ?? 0) || damageDivision.length > (divided.maxTargets ?? divided.total)) {
+    throw new Error('Nieprawidłowa liczba celów podziału obrażeń');
+  }
   const spec = Object.freeze({ type: divided.targetType ?? 'any_target' });
   const seen = new Set();
   let sum = 0;
@@ -2642,13 +2646,14 @@ export function dividedDamageDivisions(state, playerId, object) {
   // kompletnosc konstrukcyjna bez listy do uciacia.
   const seenDiv = new Set();
   const pushDiv = (entries) => {
+    if (entries.length < (divided.minTargets ?? 0) || entries.length > (divided.maxTargets ?? total)) return;
     const key = entries.map((e) => `${e.id}:${e.amount}`).join('|');
     if (seenDiv.has(key)) return;
     seenDiv.add(key);
     out.push(entries);
   };
   for (const id of pool) pushDiv([{ id, amount: total }]);
-  for (let k = 2; k <= Math.min(total, pool.length); k += 1) {
+  for (let k = 2; k <= Math.min(divided.maxTargets ?? total, total, pool.length); k += 1) {
     const set = pool.slice(0, k);
     pushDiv(set.map((id, i) => ({ id, amount: i === 0 ? total - (k - 1) : 1 })));
     const base = Math.floor(total / k);
@@ -3677,6 +3682,16 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
     // używają tego samego warunku (L48).
     const discardCost = object.spell.additionalCost?.discardCards ?? 0;
     if (discardCost > 0 && countDiscardableFor(state, playerId, id) < discardCost) continue;
+    if (targetSpec.length === 0 && object.spell.divided) {
+      for (const damageDivision of dividedDamageDivisions(state, playerId, object)) {
+        for (const sacId of sacrificePool) {
+          const cast = { objectId: id, targets: [], damageDivision };
+          if (sacId !== null) cast.sacrificeTargetId = sacId;
+          pushSpellCast(cast);
+        }
+      }
+      continue;
+    }
     if (targetSpec.length === 0) {
       for (const sacId of sacrificePool) {
         const cast = { objectId: id, targets: [] };

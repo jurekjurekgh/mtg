@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 675 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 676 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -80,7 +80,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `innistrad-brg` | Innistrad (BRG) | BRG | 33 | 11 | 22 |
 | `innistrad-wu` | Innistrad (WU) | WU | 35 | 12 | 23 |
 | `ixalan` | Ixalan | WUBRG | 32 | 11 | 21 |
-| `kaladesh` | Kaladesh | WUBRG | 32 | 11 | 21 |
+| `kaladesh` | Kaladesh | WUBRG | 33 | 11 | 22 |
 | `kaldheim` | Kaldheim | WUBRG | 24 | 8 | 16 |
 | `lorwyn` | Lorwyn | WUBRG | 23 | 8 | 15 |
 | `mirrodin-brg` | Mirrodin (BRG) | BRG | 39 | 13 | 26 |
