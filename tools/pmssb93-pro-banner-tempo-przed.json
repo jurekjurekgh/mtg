@@ -1,0 +1,95 @@
+{
+  "context": {
+    "step": "main1",
+    "life": 2,
+    "hand": 0,
+    "library": 20,
+    "top": "Healer of the Glade (hidden from bot)",
+    "enemy": "Goblin Piker 2/1 untapped",
+    "land": [
+      "Island",
+      "Mountain",
+      "Plains",
+      "Forest"
+    ],
+    "banner": "untapped",
+    "opponentActions": "pass except attack, no hand or mana sources",
+    "limitations": "The deck top is fixed in the fixture, not known to the bot; one possible continuation, not a prediction."
+  },
+  "main1": {
+    "chosen": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "activate_ability(banner#1)",
+        "score": -10
+      },
+      {
+        "cmd": "activate_ability(banner#0)",
+        "score": -30
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "offer": {
+      "type": "activate_ability",
+      "playerId": "p1",
+      "objectId": "banner",
+      "abilityIndex": 1
+    }
+  },
+  "early": {
+    "activate": {
+      "type": "activate_ability",
+      "playerId": "p1",
+      "objectId": "banner",
+      "abilityIndex": 1
+    },
+    "flames": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "drawn-2"
+    },
+    "life": 5,
+    "healerInPlay": true,
+    "remainingManaLands": 0
+  },
+  "delay": {
+    "upkeepChoice": {
+      "type": "activate_ability",
+      "playerId": "p1",
+      "objectId": "banner",
+      "abilityIndex": 1
+    },
+    "upkeepOptions": [
+      {
+        "cmd": "activate_ability(banner#1)",
+        "score": 4
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "activate_ability(banner#0)",
+        "score": -30
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "healerOffers": 0,
+    "life": 0,
+    "status": "finished",
+    "winner": "p2"
+  }
+}

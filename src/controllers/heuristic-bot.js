@@ -18292,6 +18292,33 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (sacSelfIsManaSource && sacSelfLoss > 0 && score > P.manaSourceSacrificeWarnAboveScore) {
           score -= sacSelfLoss;
         }
+        // PMSSB-93/F12: przy pustej ręce, bez własnych stworów i wobec
+        // pojedynczego zwykłego śmiertelnego napastnika czekanie z doborem
+        // na turę wroga uniemożliwia użycie dobranego stwora/sorcery przed
+        // atakiem. Nie znamy wierzchu: to szansa, nie obietnica ratunku.
+        // Bardzo wąski sygnał; nie zastępuje rozwiązywania walki ani nie
+        // odbiera premii innym możliwym zagraniom. Rezerwa = jawne lądy,
+        // bez poświęcanego artefaktu; kolory przyszłej karty nieznane.
+        const attackersNextTurn = enemyCreatures(view);
+        const loneThreat = attackersNextTurn.length === 1 ? attackersNextTurn[0] : null;
+        if (P.lastChanceDrawBonus > 0 && myTurn(view)
+          && ['main1', 'main2'].includes(view.turn.step)
+          && view.zones.stack.length === 0
+          && !view.zones.hand.some(o => o.controllerId === view.playerId)
+          && myCreatures(view).length === 0
+          && loneThreat && !(loneThreat.keywords ?? []).length
+          && !loneThreat.cantAttackStatic && !loneThreat.cantAttackAlone
+          && combatPower(loneThreat) >= myLife(view) && myLife(view) > 0
+          && myLibraryCount(view) > 4
+          && ability?.cost?.sacrificeSelf && ability?.cost?.tap
+          && Object.keys(ability.cost).every(k => ['mana', 'colors', 'generic', 'tap', 'sacrificeSelf'].includes(k))
+          && source && (source.types ?? []).includes('Artifact') && manaSourceOfView(source)
+          && !(source.types ?? []).includes('Creature')
+          && effects.length === 1 && effects[0]?.type === 'draw_cards'
+          && (effects[0].amount ?? 1) === 1
+          && ownOpenMana(view) >= abilityManaCost + 1) {
+          score += P.lastChanceDrawBonus;
+        }
         return finish(score);
       }
       case 'declare_attackers': {

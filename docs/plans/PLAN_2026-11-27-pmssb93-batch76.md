@@ -42,3 +42,8 @@ F11: RED 1/3 → GREEN 6/6 i 59/59 z sąsiadami/golden. Oferta dla pojedynczego 
 F11 mirror 4:4/8 (mała próba), tie-audit po 12 partiach 6 różnic/71 równoważnych/7 bez projekcji; trajektoria partii różni się, nie dowód zamknięcia. Pełna brama w toku.
 Po F11 `test:all` 11098/11098, build 79/6092,1 kB, golden i CR OK; 6/6 scen panelu bez runtime errors. Żywy Tester po F11 w toku; pętla nadal otwarta.
 Żywy Tester po F11, dominaria-ub vs worek-mroczny seed 4012: 229 kroków/0 detektorów. W innej scenie Voice wybrał atakującego Citizen (+3 mocy), po bloku Garrisona łączne obrażenia były lethal; nie jest to replay stanu F11 ani test ×0. Macierz nadal niekompletna.
+
+**Kontynuacja po korekcie właściciela — F12:** manualna analiza Bannera znalazła stan 2 życia, pusta ręka, brak własnych stworów i lethal z jednego Pikera, w którym dobór we własnej głównej pozwala wykorzystać dobranego Healer przed walką. Kontrolowany kontrfakt i wąska generyczna premia, ×0, RED→GREEN 5/5 oraz 14/14 z sąsiadami są opisane w audycie. Dobierana karta jest ukryta i porównanie jest warunkowe na brak odpowiedzi. Po F12: `test:all` 11103/11103, build 79/6093,8 kB, sondy panelu 6/6 bez błędów, Żywy Tester seed 7/231 kroków/0 detektorów. Pełna pętla nie jest zakończona.
+
+Pinecone: przeprowadzono warunkowe legalne kontynuacje z konkurującym Shockiem oraz ukrytym Hill Giantem, także z wyborem pass. Odróżniają oszczędność removalu i tempo od wartości exilu, ale nie uzasadniają jeszcze ogólnej zmiany. Szczegóły i ograniczenia w audycie.
+Lustro F12, `tarkir-wur`, 4 seedy × obie strony: 4:4/8, 0 niedokończonych; mała próba, brak dowodu wystąpienia F12.
