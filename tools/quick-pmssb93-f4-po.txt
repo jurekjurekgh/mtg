@@ -1,0 +1,31 @@
+[100.0%] 48/48 | 26s | ~542.9 ms/mecz | ETA 0s | ostatni — | koniec
+
+Benchmark botów (B0) — deterministyczny, ADR 0005
+boty: aggro, heuristic, random | talie: 2 | seedy: 4 (baza 9300) | limit komend: 8000
+
+== aggro vs heuristic ==
+  aggro 12.5% (3/24) | heuristic 87.5% (21/24)
+  niedokończone: 0 | śr. 15.04 tury | śr. 371 komend
+    kaladesh | kaladesh                           aggro 25.0% (2/8) | heuristic 75.0% (6/8)
+    kaladesh | srodziemie                         aggro 12.5% (1/8) | heuristic 87.5% (7/8)
+    srodziemie | srodziemie                       aggro 0.0% (0/8) | heuristic 100.0% (8/8)
+
+== heuristic vs random ==
+  heuristic 100.0% (24/24) | random 0.0% (0/24)
+  niedokończone: 0 | śr. 16.42 tury | śr. 409.7 komend
+    kaladesh | kaladesh                           heuristic 100.0% (8/8) | random 0.0% (0/8)
+    kaladesh | srodziemie                         heuristic 100.0% (8/8) | random 0.0% (0/8)
+    srodziemie | srodziemie                       heuristic 100.0% (8/8) | random 0.0% (0/8)
+
+Macierz win-rate (wiersz wygrywa z kolumną):
+                aggro heuristic    random
+  aggro             —     12.5%         —
+  heuristic     87.5%         —    100.0%
+  random            —      0.0%         —
+
+Razem (wszystkie pary):
+  aggro     12.5% zwycięstw (3/24)
+  heuristic 93.8% zwycięstw (45/48)
+  random    0.0% zwycięstw (0/24)
+
+Rozegrano 48 meczów w 26.1 s (~543.2 ms/mecz).
