@@ -11,3 +11,5 @@ Cel: nie inwentaryzacja wycen, lecz ocena decyzji bota, szczególnie momentu uż
 ## Stan wykonania po F5
 
 F1–F5, pomiary, piny, testy, próby A/B i live opisane są w `docs/audits/PMSSB93_BATCH76_POMIAR_PRZED_2026-11-27.md`. Wykonane rzeczywiste deklaracje walki Reflexes i odpowiedź na Shock oraz kontrast konkurenta Seven (kopie syntetyczne), kreator Flames i próbka wyborów bota. Nie traktować tego jako pełnej macierzy ani zakończonego audytu; lista otwartych obszarów pozostaje w roadmapie.
+
+Keldon: faktyczne zagranie konkurenta, cztery upkeepy, decyzja bota, counterspell i walka z first strike zostały dodane do dowodów (opis w raporcie). Nie zamyka to wszystkich interakcji suspend ani pozostałej macierzy.

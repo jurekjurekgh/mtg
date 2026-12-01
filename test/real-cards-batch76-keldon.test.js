@@ -61,3 +61,42 @@ test('678 decyzja suspend: bot korzysta z legalnej oferty, a haste nie przeżywa
  assert.ok(execute(s,commands(s).find(c=>c.type==='cast_permanent'&&c.objectId==='returned')).ok);pass(s);pass(s);
  const again=[...s.objects.values()].find(o=>o.cardId==='keldon-halberdier'&&o.zone==='battlefield');assert.ok(!effectiveKeywords(again,s).includes('haste'));
 });
+
+test('678 suspend: tylko własna główna z pustym stosem i dostępnym {R}',()=>{
+ const s=game();put(s,'hal','keldon-halberdier');addMana(s,'p1',1,{colors:['U']});
+ assert.ok(!commands(s).some(c=>c.type==='suspend_card'&&c.objectId==='hal'));
+ assert.equal(execute(s,{type:'suspend_card',playerId:'p1',objectId:'hal'}).ok,false);
+ addMana(s,'p1',1,{colors:['R']});
+ for(const [step,active,priority] of [['upkeep','p1','p1'],['main','p2','p1'],['end','p2','p1']]){
+  s.turn=jumpToStep(s.turn,step,active);s.turn.activePlayerId=active;s.turn.priorityPlayerId=priority;
+  assert.ok(!commands(s).some(c=>c.type==='suspend_card'&&c.objectId==='hal'),`${step}/${active}`);
+  assert.equal(execute(s,{type:'suspend_card',playerId:'p1',objectId:'hal'}).ok,false);
+ }
+ s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'shock','shock','hand');
+ assert.ok(execute(s,commands(s).find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('p2'))).ok);
+ assert.ok(!commands(s).some(c=>c.type==='suspend_card'&&c.objectId==='hal'));assert.equal(execute(s,{type:'suspend_card',playerId:'p1',objectId:'hal'}).ok,false);
+});
+
+test('678: rzucony po suspend stwór na stosie daje się skontrować',()=>{
+ const s=game();ready(s);assert.ok(execute(s,commands(s).find(c=>c.type==='resolve_suspend_cast'&&c.cast)).ok);
+ const stackId=s.zones.stack.at(-1);assert.equal(s.objects.get(stackId).cardId,'keldon-halberdier');
+ put(s,'cancel','cancel','hand','p2');addMana(s,'p2',3,{colors:['U']});pass(s);
+ const c=commands(s,'p2').find(c=>c.type==='cast_spell'&&c.objectId==='cancel'&&c.targets?.includes(stackId));assert.ok(c);assert.ok(execute(s,c).ok);
+ for(let i=0;i<10&&s.zones.stack.length;i++)pass(s);assert.equal(s.zones.stack.length,0);
+ assert.ok([...s.objects.values()].some(o=>o.cardId==='keldon-halberdier'&&o.zone==='graveyard'));
+ assert.ok(![...s.objects.values()].some(o=>o.cardId==='keldon-halberdier'&&o.zone==='battlefield'));
+});
+
+test('678: haste pozwala natychmiast zaatakować, first strike wygrywa blok 3/3',()=>{
+ const s=game();ready(s);assert.ok(execute(s,commands(s).find(c=>c.type==='resolve_suspend_cast'&&c.cast)).ok);pass(s);pass(s);
+ const hal=[...s.objects.values()].find(o=>o.cardId==='keldon-halberdier'&&o.zone==='battlefield');assert.ok(hal);put(s,'blocker','hill-giant','battlefield','p2');
+ s.turn=jumpToStep(s.turn,'declare_attackers','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
+ const attack=commands(s).find(c=>c.type==='declare_attackers'&&c.attackerIds.includes(hal.id));assert.ok(attack,'haste pozwala na atak pomimo summoning sickness');assert.ok(execute(s,attack).ok);
+ for(let i=0;i<8&&s.turn.step!=='declare_blockers';i++)pass(s);assert.equal(s.turn.step,'declare_blockers');
+ const block=commands(s,'p2').find(c=>c.type==='declare_blockers'&&c.assignments?.[hal.id]?.includes('blocker'));assert.ok(block);assert.ok(execute(s,block).ok);
+ for(let i=0;i<12&&s.turn.step==='combat_damage';i++){
+  const v=commands(s,s.turn.priorityPlayerId);const action=v.find(c=>c.type==='resolve_combat')??v.find(c=>c.type==='pass_priority');assert.ok(action);assert.ok(execute(s,action).ok);
+ }
+ assert.equal(s.turn.step,'end_of_combat');assert.equal(s.objects.get(hal.id)?.zone,'battlefield');assert.equal(s.objects.get(hal.id)?.damage,0);
+ assert.notEqual(s.objects.get('blocker')?.zone,'battlefield');
+});

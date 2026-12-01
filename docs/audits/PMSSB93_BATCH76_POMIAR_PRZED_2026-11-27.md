@@ -72,3 +72,9 @@ Generyczna premia czyta bezwarunkowe `other_creatures_named`, publiczną nazwę 
 Focused 19/19 z golden snapshot 4/4 bez regeneracji; `test:all` 11042/11042; build 79 modułów/6083,4 kB; CR 565/6909. Lustro `worek-basni`, 4 seedy × obie strony, pokrętło ×0 vs domyślne: 4:4, 0 niedokończonych; mała próba i singleton nie dowodzą pokrycia kopii. Żywy Tester na buildzie F5 i pozostałe kontrasty batcha pozostają otwarte.
 
 Żywy Tester PO F5: `worek-basni` (człowiek sterowany testerem) vs `dominaria-wrg`, seed 13, do naturalnego końca; 0 detektorów i niewycenionych. Riverguard's Reflexes został rzucony przez testera na stwora przeciwnika (legalne, nie jest dowodem jakości heurystyki bota); nie wystąpiła badana wielokrotna synergia Seven.
+
+### Keldon: kontrast kosztu i faktyczny cykl suspend (2026-11-27)
+
+W prawdziwej pierwszej main bot przy trzech Mountainach rzuca Goblin Piker za dwie many (64,8018), a nie zawiesza (−16). Po rzeczywistych przejściach priorytetu i rozstrzygnięciu stwora w main 2 zostaje jeden nietapnięty Mountain i bot zawiesza Keldona (24 vs pass 0). Dalej test przechodzi priorytety, cztery własne upkeepy i obie zdolności na stosie: cztery zdarzenia zdjęcia licznika, następnie bot przyjmuje darmowy rzut, który rozstrzyga się jako stwór z haste i first strike. Rywal w tej scenie pasuje; to nie jest pełna gra bota przeciw aktywnemu przeciwnikowi.
+
+Osobne testy sprawdzają brak oferty i odmowę wymuszonej komendy bez {R}, w upkeepie, turze przeciwnika i przy niepustym stosie; rzeczywisty Cancel kontruje darmowy rzut, a w faktycznej walce zawieszony Halberdier od razu atakuje i first strike pokonuje blokującego Hill Giant 3/3 bez obrażeń od niego. Testy łącznie z dotychczasowymi pinami suspend 14/14, fast **10762/10762**, build 79/6083,4 kB. To rozszerzenie weryfikacji, nie usunięcie znanych ograniczeń złożonych permanentów i podatków suspend.
