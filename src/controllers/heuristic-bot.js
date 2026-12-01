@@ -5514,6 +5514,33 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return incoming > 0 && marked + incoming >= toughness && marked + incoming < toughness + delta.toughness;
   };
 
+  // PMSSB-93/F2: zachowawcza prognoza ratunku dodatnią wytrzymałością.
+  // Tylko pojedynczy znany wrogi efekt damage na stosie, jeden cel i brak
+  // innych efektów: nie udajemy symulacji wielu czarów, deathtouch, infect,
+  // zniszczenia, podziału obrażeń czy nieznanego źródła zdolności.
+  const tempPumpSavesFromStack = (view, host, delta) => {
+    if (!(P.tempPumpStackSaveBonus > 0) || !host || host.controllerId !== view.playerId
+      || host.kind !== 'creature' || !(delta?.toughness > 0)
+      || hasKeyword(host, 'indestructible') || hasKeyword(host, 'shroud') || hasKeyword(host, 'hexproof')) return false;
+    const stack = view.zones.stack ?? [];
+    if (stack.length !== 1) return false;
+    const entry = stack[0];
+    if (entry.controllerId === view.playerId || (entry.targets ?? []).length !== 1 || entry.targets[0] !== host.id) return false;
+    const effects = stackEntryEffects(entry);
+    if (effects.length !== 1 || effects[0]?.type !== 'damage' || (effects[0].targetIndex ?? 0) !== 0
+      || !Number.isInteger(effects[0].amount) || effects[0].amount <= 0
+      || effects[0].condition != null || effects[0].amountIfRaid != null || effects[0].amountIfAddendum != null) return false;
+    const source = entry.kind === 'spell' ? entry : objectOnBoard(view, entry.sourceId);
+    if (!source || hasKeyword(source, 'deathtouch') || hasKeyword(source, 'infect') || hasKeyword(source, 'wither')
+      || targetProtectionBlocksSource(host, source)) return false;
+    const unpreventable = effects[0].cantBePrevented === true
+      || (effects[0].cantBePreventedIfRaid === true && Boolean(view.playersAttackedThisTurn?.[entry.controllerId]));
+    if (!unpreventable && (isDamagePrevented(view, host) || (host.counters?.shield ?? 0) > 0)) return false;
+    const damage = Math.max(0, effects[0].amount - (unpreventable ? 0 : shieldedAmount(view, host.id)));
+    const before = (host.damage ?? 0) + damage;
+    return damage > 0 && before >= (host.toughness ?? 0) && before < (host.toughness ?? 0) + delta.toughness;
+  };
+
   /**
    * Ad 2: skutek licznika ŚMIERTELNY dla celu wykonujemy ASAP (bez odroczenia do okna many):
    *  • licznik zmniejszający wytrzymałość WROGIEGO stwora, który go ZABIJA (toughness − obrażenia ≤ ubytek);
@@ -11415,6 +11442,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     // Dynamiczne deskryptory rozwiązuje pumpDelta z hostem jako source.
     const delta = pumpDelta(view, leg, host);
+    if (tempPumpSavesFromStack(view, recipient, delta)) return P.tempPumpStackSaveBonus + (recipient.power ?? 0);
     if (!(Number.isFinite(delta.power) && Number.isFinite(delta.toughness))) return 0;
     if (!(delta.power > 0 || delta.toughness > 0)) return 0;
     // PMSSB-40 (F3, L41): rider NOWYCH słów-kluczowych (świeżość M431 —
@@ -15738,8 +15766,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             const inCombat = combatTrickWindow(view, target);
             const offense = isSavageOffenseWindow(view, target);
             const defense = isSavageDefenseWindow(view, target);
+            const stackSave = tempPumpSavesFromStack(view, target, delta);
             let trick;
-            if (inCombat && pumpChangesOutcome(view, target, delta)) trick = 18;
+            if (stackSave) trick = P.tempPumpStackSaveBonus;
+            else if (inCombat && pumpChangesOutcome(view, target, delta)) trick = 18;
             else if (offense) {
               // Offense przed deklaracją atakujących (beginning_of_combat) — wartość głównie z odkręcenia jeśli tapped
               trick = target.tapped ? 16 : 8;
@@ -15768,8 +15798,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               })();
               trick = hypotheticalSaves ? 14 : -75;
             } else trick = -75;
-            if (!combatDamageRelevantNow(view)
-              || (inCombat && !pumpChangesOutcome(view, target, delta))) trick = -75;
+            if (!stackSave && (!combatDamageRelevantNow(view)
+              || (inCombat && !pumpChangesOutcome(view, target, delta)))) trick = -75;
             score += trick + (target.power ?? 0);
           } else if (isPumpEffect && !isNegativePump(effect)
             && effect.type === 'buff_attacking_creatures') {
@@ -15823,7 +15853,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // a bezwarunkowe `!myTurnNow → 12` trzymało przy życiu pump
             // w upkeepie/draw przeciwnika na stwora, który nikogo nie
             // blokuje (M206/A1c dla zdolności wykazał ten sam błąd).
-            if (inCombat) trick = 18;
+            if (tempPumpSavesFromStack(view, target, pumpDelta(view, effect))) trick = P.tempPumpStackSaveBonus;
+            else if (inCombat) trick = 18;
             else if (['upkeep', 'draw', 'end', 'cleanup'].includes(view.turn.step)) trick = -60;
             else if (card?.spell?.timing === 'sorcery') {
               // M179/C (zlecenie właściciela): SORCERY nie poczeka na combat
@@ -15854,8 +15885,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // Pomiar PRZED: sam `first_strike` +56, `pump` + `first_strike`
             // −17 (bot nigdy nie rzucał Violent Urge).
             const siblingKw = siblingGrantedKeywords(scoredEffects, effect);
-            if (inCombat && !combinedOutcomeChanges(view, target,
-              { delta: pumpDelta(view, effect), keywords: siblingKw })) trick = -75;
+            if (inCombat && !tempPumpSavesFromStack(view, target, pumpDelta(view, effect))
+              && !combinedOutcomeChanges(view, target, { delta: pumpDelta(view, effect), keywords: siblingKw })) trick = -75;
             score += trick + (target.power ?? 0);
           } else if (isPumpEffect && !isNegativePump(effect)) {
             // Batch60: ujemny pump NIE wpada w tę klamrę — w całości posiada
@@ -16835,7 +16866,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // (`pumpChangesOutcome` — debuff wroga), L41: bliźniacze gałęzie
             // rozdzielone świadomie, nie przez przypadkowy warunek.
             const pumpNow = pumpDelta(view, effect);
-            if (inCombat) {
+            const stackSave = tempPumpSavesFromStack(view, recipient, pumpNow);
+            if (stackSave) value += P.tempPumpStackSaveBonus;
+            if (inCombat && !stackSave) {
               const pumpOk = recipient && recipient.controllerId === view.playerId
                 ? pumpImprovesOutcome(view, recipient, pendingPumpDelta(view, cmd, source), pumpNow)
                 : pumpChangesOutcome(view, recipient, pumpNow);
@@ -16854,7 +16887,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // turze i odbiorca może dołączyć (inaczej +1/+1 wygasa w cleanup,
             // CR 514.2, a źródło zostaje tapnięte — ten sam argument co wyżej).
             const sorceryPump = ability?.timing === 'sorcery';
-            if (!inCombat && myTurn(view) && !sorceryPump) value -= 26;
+            if (!inCombat && myTurn(view) && !sorceryPump && !stackSave) value -= 26;
             if (!inCombat && myTurn(view) && sorceryPump) {
               // M (zgłoszenie właściciela 2026-11-07, Basilisk Gate): okno
               // sorcery jest jedyne legalne (PMSSB-59/B wyżej), ale „odbiorca
@@ -16895,7 +16928,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // Tura przeciwnika: pump poza walka byl dotad darmowy (kara wyzej
             // dotyczy tylko wlasnej tury), wiec bot palil mane w jego upkeepie
             // na stwora, ktory nikogo nie blokowal.
-            if (!inCombat && !myTurn(view)) value -= 26;
+            if (!inCombat && !myTurn(view) && !stackSave) value -= 26;
             if (recipient && recipient.controllerId === view.playerId) {
               // Combat trick tylko przy OBRONIE (declare_blockers w turze
               // przeciwnika): tam tapowany bloker wciąż blokuje. W NASZYM
