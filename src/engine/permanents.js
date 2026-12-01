@@ -1386,6 +1386,9 @@ export function effectiveKeywords(object, state = null) {
     // CR 708.8: „Any effects that have been applied to the face-down permanent
     // still apply to the face-up permanent.”).
     for (const keyword of object.keywordGrants ?? []) grant(keyword, object.keywordGrantTs?.[keyword] ?? objectTs);
+    if (object.suspendHasteController && object.controllerId === object.suspendHasteController) {
+      grant('haste', object.suspendHasteTimestamp ?? objectTs);
+    }
     for (const entry of attachmentBonuses(state, object).keywordEntries) grant(entry.keyword, entry.ts);
   };
   if (object.faceDown) {

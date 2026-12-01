@@ -112,7 +112,7 @@ test('lokalny słownik zawiera wszystkie karty z ID setu, bez ucieczek i z duble
   // Batch 73 (2026-11-11, kolekcja 645–655, 11 pozycji) → 654.
   // Batch 74 (2026-11-16, kolekcja 656–665, 10 pozycji) → 664.
   // Batch 75 (2026-11-27, kolekcja 666–675, 10 pozycji) → 674.
-  assert.equal(data.length, 682, 'lista kolekcji: batch 76, cztery dodane pozycje');
+  assert.equal(data.length, 683, 'lista kolekcji: batch 76, cztery dodane pozycje');
   for (const [art, name] of data) {
     assert.match(art, /^\d+[A-Za-z0-9_]*$/, `ID ilustracji bez znaków specjalnych: ${art}`);
     assert.ok(name.trim(), `nazwa nie może być pusta (ID ${art})`);
@@ -189,7 +189,7 @@ test('lokalny słownik (tools/collection-art-ids.csv) pokrywa karty z artId', ()
   // Batch 73: +11 nazw (645–655) → 651.
   // Batch 74: +10 nazw (656–665) → 661.
   // Batch 75: +10 nazw (666–675) → 671.
-  assert.equal(dict.size, 679, 'słownik kolekcji: batch 76, cztery nowe nazwy');
+  assert.equal(dict.size, 680, 'słownik kolekcji: batch 76, cztery nowe nazwy');
 
   // Każda karta z artId w katalogu ma zgodny wpis w słowniku — gdy nowy batch
   // doda kartę bez odświeżenia słownika, ten test od razu to wskaże.
@@ -238,7 +238,7 @@ test('lokalny słownik (tools/collection-art-ids.csv) pokrywa karty z artId', ()
   // Batch 69 (412–425): +10 → 613.
   // Batch 70 (426–624): +10 → 623; Batch 71 (625–634): +10 → 633.
   // Batch 74 (Etap 3, 656–665): +10 kart z artId → 664.
-  assert.equal(withArt.length, 682, 'wszystkie realne karty i tyły DFC mają artId (Batch 76, fala 1)');
+  assert.equal(withArt.length, 683, 'wszystkie realne karty i tyły DFC mają artId (Batch 76, fala 1)');
   const byName = artIdsBySetFromRows(parseCSV(fs.readFileSync('tools/collection-art-ids.csv', 'utf8')));
   for (const card of withArt) {
     const entries = byName.get(card.name.toLowerCase()) ?? [];

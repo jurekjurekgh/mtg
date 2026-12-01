@@ -2002,6 +2002,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     const updated = Object.freeze({
       ...untapped,
       controllerId,
+      ...(object.controllerId !== controllerId && object.suspendHasteController ? { suspendHasteController: null } : {}),
       summoningSickness: false, // untap + haste → może atakować od razu
       keywordGrants: [...(untapped.keywordGrants ?? []), 'haste'],
       // D4b (CR 613.7b): znacznik nadania — porządek w warstwie 6.
@@ -2058,7 +2059,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     const moved = [];
     for (const object of creaturesNotControlledByOwner(state)) {
       const ownerId = object.ownerId ?? object.controllerId;
-      const updated = Object.freeze({ ...object, controllerId: ownerId, summoningSickness: true });
+      const updated = Object.freeze({ ...object, controllerId: ownerId, summoningSickness: true, ...(object.suspendHasteController ? { suspendHasteController: null } : {}) });
       state.objects.set(object.id, updated);
       state.events.push(event('control_changed', {
         objectId: object.id, cardId: object.cardId,
@@ -5158,7 +5159,7 @@ function markTemporaryExile(state, exileId, sourceObject) {
     // Helper emituje `object_untapped`, gdy permanent FAKTYCZNIE wstał.
     const wasTapped = untapByEffect(state, source.id, attackerId);
     const poOdkreceniu = state.objects.get(source.id) ?? source;
-    state.objects.set(source.id, Object.freeze({ ...poOdkreceniu, controllerId: attackerId }));
+    state.objects.set(source.id, Object.freeze({ ...poOdkreceniu, controllerId: attackerId, ...(!sameController && source.suspendHasteController ? { suspendHasteController: null } : {}) }));
     if (!sameController) {
       state.events.push(event('control_changed', {
         objectId: source.id, cardId: source.cardId,

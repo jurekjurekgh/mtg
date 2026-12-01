@@ -16132,6 +16132,16 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
       pump: { power: 'other_creatures_named', toughness: 'other_creatures_named', namedCreature: 'Seven Dwarves' } })],
     artId: 677, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
   }),
+
+  defineCard({
+    id: 'keldon-halberdier', name: 'Keldon Halberdier', set: 'IMA',
+    types: ['Creature'], subtypes: ['Human', 'Warrior'], colors: ['R'],
+    power: 4, toughness: 1, manaCost: 5, keywords: ['first_strike'],
+    oracleText: 'First strike\nSuspend 4—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)',
+    imageUri: 'https://cards.scryfall.io/large/front/3/e/3ed95d07-5a9b-4fd9-85ff-9860f6a492d0.jpg?1783935527',
+    suspend: { cost: 1, colors: ['R'], timeCounters: 4 },
+    artId: 678, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

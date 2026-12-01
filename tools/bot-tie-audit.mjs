@@ -57,9 +57,9 @@ const REPO = path.resolve(import.meta.dirname, '..');
  * niego następna rotacja talii (ADR 0024 §3) znów zostawiłaby martwy audyt.
  */
 export const AUDIT_PAIRS = Object.freeze([
-  ['ravnica-wur', 'innistrad-wu'], ['dominaria-brg', 'mirrodin-wu'], ['tarkir-bg', 'warhammer-ub'],
+  ['ravnica-wur', 'innistrad-wu'], ['dominaria-wrg', 'mirrodin-wu'], ['tarkir-bg', 'warhammer-ub'],
   ['wiedzmin-bg', 'tarkir-bg'], ['worek-legend', 'wiedzmin-bg'], ['srodziemie', 'theros'],
-  ['kaladesh', 'zendikar-wu'], ['warhammer-wrg', 'innistrad-brg'], ['dominaria-wu', 'worek-mroczny'],
+  ['kaladesh', 'zendikar-wu'], ['warhammer-wrg', 'innistrad-brg'], ['dominaria-ub', 'worek-mroczny'],
   ['forgotten-realms-br', 'worek-dziki'], ['tarkir-wur', 'wiedzmin-bg'], ['worek-basni', 'mirrodin-brg'],
 ].map((p) => Object.freeze(p)));
 

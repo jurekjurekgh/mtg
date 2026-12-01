@@ -1478,6 +1478,13 @@ function suspendCastOffers(state, playerId, obj) {
   return freeSpellCastOffers(state, playerId, obj).map((offer) => ({ ...offer, cast: true }));
 }
 
+// Permancie bez celów i kosztów dodatkowych: obie ścieżki muszą mieć ten
+// sam zakres, dopóki nie zbudujemy generatora wariantów pozostałych kosztów.
+function simpleSuspendCreature(obj) {
+  return obj?.kind === 'creature' && !obj.aura && !obj.bestow && !obj.additionalCost
+    && !obj.xCost && !obj.kicker && !obj.offspring && !obj.phyrexianManaCost;
+}
+
 export function legalRoomTargetCandidates(state, pending) {
   const legal = [];
   for (const targetId of pending.candidateIds) {
@@ -4068,13 +4075,17 @@ export function execute(state, input) {
     // Etap F/4: wspólna ścieżka rzutu bez kosztu many (cele, tryby, X = 0,
     // koszty dodatkowe); timing sorcery IGNOROWANY (CR 702.62a — rzut
     // w trakcie rozpatrywania zdolności, nawet w turze przeciwnika).
-    // KARTY SPOZA KATALOGU: jedyna karta z suspend (Mindstab) to sorcery —
-    // gdy pojawi się PERMANENT z suspend, rzut idzie ścieżką permanentu
-    // i stwór zyskuje haste (CR 702.62a), czego ta gałąź nie robi.
-    const suspendCast = castSpellWithoutManaCost(state, pending.playerId, pending.objectId, cmd, {
-      objectStamp: { freeSuspend: true }, eventStamp: { suspend: true },
-    });
-    if (suspendCast.reason) return reject(suspendCast.reason);
+    // Stwór bez kosztów dodatkowych idzie ścieżką permanenta; bardziej
+    // złożone warianty jawnie nie są oferowane ani przyjmowane.
+    if (simpleSuspendCreature(card)) {
+      try { castPermanent(state, pending.playerId, pending.objectId, { suspendCast: true }); }
+      catch (error) { return reject(`illegal_suspend_cast:${error.message}`); }
+    } else if (card.kind === 'spell') {
+      const suspendCast = castSpellWithoutManaCost(state, pending.playerId, pending.objectId, cmd, {
+        objectStamp: { freeSuspend: true }, eventStamp: { suspend: true },
+      });
+      if (suspendCast.reason) return reject(suspendCast.reason);
+    } else return reject('unsupported_suspend_permanent');
     state.pendingSuspendCast = null;
     if (pending.restorePriorityTo && state.players.some((p) => p.id === pending.restorePriorityTo)) {
       state.turn.priorityPlayerId = pending.restorePriorityTo;
@@ -6613,6 +6624,7 @@ export function execute(state, input) {
             const ownerId = object.tempControlOwner ?? object.ownerId ?? object.controllerId;
             const updated = Object.freeze({
               ...object, controllerId: ownerId,
+              ...(object.controllerId !== ownerId && object.suspendHasteController ? { suspendHasteController: null } : {}),
               tempControlUntilTurn: null, tempControlOwner: null,
             });
             state.objects.set(object.id, updated);
@@ -8715,9 +8727,13 @@ export function playerView(state, playerId) {
     // legalny zestaw celów (i per tryb), jak epic.
     const pending = state.pendingSuspendCast;
     const obj = state.objects.get(pending.objectId);
-    if (obj && obj.zone === 'exile' && obj.suspended && obj.timeCounters === 0 && obj.kind === 'spell') {
-      for (const offer of suspendCastOffers(state, playerId, obj)) {
-        legalCommands.push(command('resolve_suspend_cast', playerId, offer));
+    if (obj && obj.zone === 'exile' && obj.suspended && obj.timeCounters === 0) {
+      if (obj.kind === 'spell') {
+        for (const offer of suspendCastOffers(state, playerId, obj)) {
+          legalCommands.push(command('resolve_suspend_cast', playerId, offer));
+        }
+      } else if (simpleSuspendCreature(obj)) {
+        legalCommands.push(command('resolve_suspend_cast', playerId, { cast: true, cardId: obj.id }));
       }
     }
   // M203/2: kolejność prezentacji = enumeracja (dawniej odwracał unshift).

@@ -33,7 +33,7 @@ test('modal-impulse: partia z forgotten-realms nie pada na rzucie modala z exile
   const state = setupCardMatch({
     seed: 2031,
     players: [{ id: 'p1' }, { id: 'p2' }],
-    decks: new Map([['p1', deckOf('dominaria-brg')], ['p2', deckOf('forgotten-realms-wug')]]),
+    decks: new Map([['p1', deckOf('dominaria-wrg')], ['p2', deckOf('forgotten-realms-wug')]]),
     registry,
   });
   let finalState;
@@ -42,7 +42,7 @@ test('modal-impulse: partia z forgotten-realms nie pada na rzucie modala z exile
       state,
       controllers: new Map([
         ['p1', createAggroBot(2032)],
-        ['p2', createHeuristicBot({ seed: 2033, opponentDeck: deckOf('dominaria-brg'), registry })],
+        ['p2', createHeuristicBot({ seed: 2033, opponentDeck: deckOf('dominaria-wrg'), registry })],
       ]),
       maxCommands: 8000,
     }));
