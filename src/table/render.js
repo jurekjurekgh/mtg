@@ -466,7 +466,7 @@ export function actionMenuRank(type) {
 export function choiceRequestGroupKey(command) {
   // M87: tryby modalne (Steel Sabotage Kontr vs Odbicie) i warianty
   // poświęcenia (Village Rites) nie mogą wpadać do jednego „Cel czaru".
-  if (command.type === 'cast_spell' && (command.targets?.length || command.sacrificeTargetId || command.modeIndex != null)) {
+  if (command.type === 'cast_spell' && (command.targets?.length || command.sacrificeTargetId || command.modeIndex != null || command.damageDivision?.length)) {
     // K (zgłoszenie właściciela 2026-09-19b, Crumb and Get It): „opcje pokazują
     // mi się od razu w »Twoje działania« zamiast dopiero po rzuceniu karty
     // w modalu wyboru. Wszystkie czary, które wymagają decyzji podczas rzucania,
@@ -3143,7 +3143,7 @@ function choiceSourceTitle(cmd, session, view, { manaHtml = true } = {}) {
   // stwory (You're Confronted by Robbers), wystawia ofertę „zero celów"
   // jako pierwszą opcję i spadał na „Wybierz: Wariant (8 opcji)".
   // Klasa L102/1: klucz i tytuł to dwie listy warunków o tej samej rodzinie.
-  if (cmd.type === 'cast_spell' && (cmd.targets?.length || cmd.modeIndex != null)) {
+  if (cmd.type === 'cast_spell' && (cmd.targets?.length || cmd.modeIndex != null || cmd.damageDivision?.length)) {
     const mode = (cmd.modeIndex != null && object.spell?.modes)
       ? object.spell.modes[cmd.modeIndex] : null;
     // H (uwaga właściciela 2026-09-23c): tytuł grupy celów czaru MUSI nieść
@@ -3154,7 +3154,7 @@ function choiceSourceTitle(cmd, session, view, { manaHtml = true } = {}) {
     const withCost = kosztZnany ? ` (koszt ${castCostWithKickerHtml(object, cmd, session, { manaHtml })})` : '';
     // Bez celów w tej ofercie tytuł nie może obiecywać wyboru celu —
     // decyzją jest sam TRYB czaru.
-    if (!cmd.targets?.length) {
+    if (!cmd.targets?.length && !cmd.damageDivision?.length) {
       return mode?.name ? `${name} — tryb: ${mode.name}${withCost}` : `Tryb czaru: ${name}${withCost}`;
     }
     return mode?.name ? `Cel czaru: ${name} — ${mode.name}${withCost}` : `Cel czaru: ${name}${withCost}`;

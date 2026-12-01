@@ -19,3 +19,5 @@ F6 PRZED: w Pinecone bot wybierał jeden cel, mimo że legalny drugi tryb usuwa�
 F6: ograniczona korekta score drugiego niezależnego celu (pokrętło ×0 i anty-overfix), 25/25 celowanych, PRZED/PO w audycie; test:all 11052/11052, build 79/6085,7 kB, CR 565/6909, lustro 4:4/8 i Żywy Tester bez detektorów (bez sceny F6). Nie uznawać za DONE całej macierzy.
 
 Voice: rzeczywiste okno kosztu po ręcznie wybranym rzucie, kontrast 0 vs 8 lądów i kontra po zapłacie (20/20 celowanych); timing decyzji o samym rzucie pozostaje do dalszego audytu.
+
+F7: prawdziwa ścieżka głównego artefaktu ujawniła, że F3 nie był osiągalny — brak grupowania bez `targets`. RED→GREEN, 24/24 celowane i klikalny artefakt w jsdom od panelu do rozstrzygnięcia nieobecnego ziarna (scena ustawiona testowo), szczegóły w audycie. Pełne bramki po tej zmianie pozostają do wykonania.
