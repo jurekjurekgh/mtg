@@ -133,22 +133,22 @@ test('B62/210 UI: kreator oddaje komendę z legalCommands dla wybranego podział
   });
 });
 
-test('PMSSB93/F3: kreator Flames konstruuje legalne 1+2 poza ziarnami i rzut rozlicza podział', async () => {
+test('PMSSB93/F3: kreator Flames konstruuje legalne 1+2 na dwóch nie-czołowych celach poza ziarnami i rzut rozlicza podział', async () => {
   const { stan } = await import('../tools/pmssb92-batch75-sonda.mjs');
   const { addMana } = await import('../src/engine/resources.js');
   const { playerView, execute } = await import('../src/engine/game-state.js');
-  const s=stan({pole:[{id:'x',karta:'goblin-piker',gracz:'p2'},{id:'y',karta:'fugitive-wizard',gracz:'p2'}],reka:[{id:'flames',karta:'flames-of-the-firebrand'}]});
+  const s=stan({pole:[{id:'x',karta:'goblin-piker',gracz:'p2'},{id:'y',karta:'fugitive-wizard',gracz:'p2'},{id:'z',karta:'goblin-piker',gracz:'p2'}],reka:[{id:'flames',karta:'flames-of-the-firebrand'}]});
   addMana(s,'p1',3,{colors:['R']});
   const offers=playerView(s,'p1').legalCommands.filter(c=>c.type==='cast_spell'&&c.objectId==='flames');
-  const plan=dividedCastPlanOf(offers);assert.ok(plan);assert.ok(!offers.some(c=>JSON.stringify(c.damageDivision)==='[{"id":"x","amount":1},{"id":"y","amount":2}]'));
+  const plan=dividedCastPlanOf(offers);assert.ok(plan);assert.ok(!offers.some(c=>c.damageDivision.length===2 && c.damageDivision.some(e=>e.id==='y'&&e.amount===1) && c.damageDivision.some(e=>e.id==='z'&&e.amount===2)));
   withMiniDom(host=>{
     let done=null;renderDamageDivisionWizard(host,{view:playerView(s,'p1'),session:SESSION,candidateIds:plan.candidateIds,total:plan.total,maxTargets:plan.maxTargets,onComplete:r=>{done=commandForDivisionSelection(offers,r);}});
     const plus=host.findAll(n=>String(n.className).includes('damage-wizard-plus'));
-    plus[plan.candidateIds.indexOf('x')].click();plus[plan.candidateIds.indexOf('y')].click();plus[plan.candidateIds.indexOf('y')].click();
+    plus[plan.candidateIds.indexOf('y')].click();plus[plan.candidateIds.indexOf('z')].click();plus[plan.candidateIds.indexOf('z')].click();
     const confirm=host.find(n=>String(n.className).includes('damage-division-confirm'));assert.equal(confirm.disabled,false);confirm.click();
-    assert.ok(done,'wybór nie musi być ziarnem');assert.deepEqual(done.damageDivision,[{id:'x',amount:1},{id:'y',amount:2}]);
+    assert.ok(done,'wybór nie musi być ziarnem');assert.deepEqual(done.damageDivision,[{id:'y',amount:1},{id:'z',amount:2}]);
     assert.ok(execute(s,done).ok);for(let i=0;i<8&&s.zones.stack.length;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);
-    assert.equal(s.zones.stack.length,0);assert.notEqual(s.objects.get('x')?.zone,'battlefield');assert.notEqual(s.objects.get('y')?.zone,'battlefield');
+    assert.equal(s.zones.stack.length,0);assert.notEqual(s.objects.get('y')?.zone,'battlefield');assert.notEqual(s.objects.get('z')?.zone,'battlefield');
   });
 });
 

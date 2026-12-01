@@ -50,3 +50,9 @@ RED: `PMSSB93/F3` w mini-DOM włączył Zatwierdź przy x=1,y=2, lecz callback z
 ### F4 OTWARTE: bot i niepełne ziarna Flames
 
 Dodatkowy prawdziwy stan: u wroga `Goblin Piker` 2/1 (x) i `Seven Dwarves` 2/2 (y), 3 czerwonej many, Flames w ręce; bot wybiera 3 w y (33), niszcząc jednego. Legalny 1 w x + 2 w y zabija obu, ale nie ma go w ofertach (generator daje tylko 2 w pierwszego + 1 w drugiego). Sonda wykonała legalny wariant na klonie, jeszcze nie zbadano wszystkich dalszych skutków ani bezpiecznego sposobu oferowania kombinacji bez eksplozji. Nie mylić naprawy kreatora człowieka z poprawą bota; F4 wymaga odrębnego pomiaru, RED→GREEN, ograniczeń wydajności i anty-over-fix.
+
+### F4: nowe ziarna par (2026-11-27)
+
+`tools/pmssb93-flames-f4-sonda.mjs` i wyniki PRZED/PO odtwarzają pozycję, legalne pełne komendy i rozstrzygnięcie. PRZED wybór 3 w 2/2 (33) zabija jednego; alternatywa 1+2 była legalna i zabijała obu, lecz nie była w ofercie. PO 1+2 jest oferowane i wybrane (65), oba cele giną. Generator ogólnie dodaje dla każdego kandydata parę z najwyżej rangowanym **innym** kandydatem i orientacje koncentracji/zrównoważone; usuwa też duplikaty różniące się tylko kolejnością par. To liniowa liczba ziaren, nie pełna enumeracja: pary dwóch nieczołowych celów oraz część większych podziałów nadal mogą być niedostępne botowi, zaś człowiek może je konstruować (F3). Test bada 30 vs 60 stworów, unikalność i wykonywalność wszystkich ofert na klonach, brak many, rzeczywiste rozstrzygnięcie oraz wybrany podział. Focused 97/97, snapshot scoringu 4/4 bez regeneracji.
+
+W 28 dotychczasowych scenach wybory pozostały te same; listy opcji zmieniły się w dwóch scenach Flames. `npm run test:all` **11037/11037**, build **79/6081,7 kB**. Nie przeprowadzono jeszcze kontrolowanego A/B kodu i dodatkowego live na nowym buildzie. Cały batch i PMSSB-93 pozostają otwarte.

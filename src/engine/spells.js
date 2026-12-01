@@ -2629,9 +2629,8 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
 }
 
 /**
- * Oferty podziału obrażeń (Fiery Justice) dla botów i panelu: każdy niepusty
- * zbiór celów (1..total) × każda kompozycja `total` na tyle części ≥1.
- * Pula kandydatów jest PRZYCIĘTA do `DIVIDED_POOL_CAP`, a kolejność niesie
+ * Ziarna podziału obrażeń dla botów i panelu, nie pełna enumeracja.
+ * Pula kandydatów nie jest przycięta, a kolejność niesie
  * treść (L-M203/2): najpierw stwory przeciwników, potem gracze i
  * planeswalkerzy, na końcu własne stwory — to one wypadają przy dużej planszy.
  * Walidacja przyjmuje KAŻDY legalny podział (oferta ⊆ walidacja, L48).
@@ -2661,12 +2660,25 @@ export function dividedDamageDivisions(state, playerId, object) {
   const seenDiv = new Set();
   const pushDiv = (entries) => {
     if (entries.length < (divided.minTargets ?? 0) || entries.length > (divided.maxTargets ?? total)) return;
-    const key = entries.map((e) => `${e.id}:${e.amount}`).join('|');
+    const key = entries.map((e) => `${e.id}:${e.amount}`).sort().join('|');
     if (seenDiv.has(key)) return;
     seenDiv.add(key);
     out.push(entries);
   };
   for (const id of pool) pushDiv([{ id, amount: total }]);
+  // PMSSB-93/F4: ziarno pary miało koncentrację wyłącznie na pierwszym
+  // kandydacie. Przy 1/1 i 2/2 brakowało 1+2 i bot zabijał tylko jednego.
+  // Każdy kandydat otrzymuje parę z najwyżej rangowanym INNYM celem;
+  // orientacje koncentracji i podział zbliżony do równego są liniowe w
+  // rozmiarze pola, nie są pełną enumeracją podzbiorów ani kompozycji.
+  if ((divided.maxTargets ?? total) >= 2 && total >= 2 && pool.length >= 2) {
+    for (const id of pool) {
+      const other = pool[0] === id ? pool[1] : pool[0];
+      for (const amount of new Set([1, total - 1, Math.floor(total / 2), Math.ceil(total / 2)])) {
+        pushDiv([{ id, amount }, { id: other, amount: total - amount }]);
+      }
+    }
+  }
   for (let k = 2; k <= Math.min(divided.maxTargets ?? total, total, pool.length); k += 1) {
     const set = pool.slice(0, k);
     pushDiv(set.map((id, i) => ({ id, amount: i === 0 ? total - (k - 1) : 1 })));
