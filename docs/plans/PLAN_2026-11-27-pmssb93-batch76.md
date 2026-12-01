@@ -14,6 +14,6 @@ F1–F5, pomiary, piny, testy, próby A/B i live opisane są w `docs/audits/PMSS
 
 Keldon: faktyczne zagranie konkurenta, cztery upkeepy, decyzja bota, counterspell i walka z first strike zostały dodane do dowodów (opis w raporcie). Nie zamyka to wszystkich interakcji suspend ani pozostałej macierzy.
 
-F6 OTWARTE: w Pinecone bot wybiera jeden cel, mimo że legalny drugi tryb usuwa dodatkowego wrogiego Robota bez dodatkowej karty/many; pomiar PRZED i ograniczenia w raporcie. Nie usuwać ogólnej zasady właściciela o tanich celach removalu.
+F6 PRZED: w Pinecone bot wybierał jeden cel, mimo że legalny drugi tryb usuwał dodatkowego wrogiego Robota bez dodatkowej karty/many. Zachowano ogólną zasadę właściciela o tanich celach removalu.
 
-F6: ograniczona korekta score drugiego niezależnego celu (pokrętło ×0 i anty-overfix), 25/25 celowanych, PRZED/PO w audycie; pełna bramka i żywy tester w toku. Nie uznawać za DONE całej macierzy.
+F6: ograniczona korekta score drugiego niezależnego celu (pokrętło ×0 i anty-overfix), 25/25 celowanych, PRZED/PO w audycie; test:all 11052/11052, build 79/6085,7 kB, CR 565/6909, lustro 4:4/8 i Żywy Tester bez detektorów (bez sceny F6). Nie uznawać za DONE całej macierzy.
