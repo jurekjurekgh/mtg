@@ -18982,6 +18982,55 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             }
           }
         }
+        // PMSSB-93/F14: w szczególnie prostym stanie nie traktuj ataku
+        // jako przegranej wymiany, jeśli obrońca musi blokować lethal,
+        // a legalny trik w ręce wygrywa KAŻDY dostępny tu blok. To nie jest
+        // pełna prognoza combat tricków: jeden atakujący i bloker bez
+        // zdolności/keywordów, wyłącznie podstawowe lądy, pusta ręka i brak
+        // many wroga. Używamy faktycznej oferty rzutu i modelu first strike.
+        if (P.forcedBlockTrickBonus > 0 && attackers.length === 1
+          && myCreatures(view).length === 1 && enemyCreatures(view).length === 1
+          && blockers.length === 1 && view.zones.stack.length === 0
+          && view.zones.graveyard.length === 0 && view.zones.exile.length === 0
+          && !view.zones.hand.some(o => o.controllerId !== view.playerId)
+          && opponentOpenMana(view) === 0) {
+          const attacker = objectOnBoard(view, attackers[0]);
+          const blocker = blockers[0];
+          const plain = o => o && !(o.keywords ?? []).length && !(o.protection ?? []).length
+            && !(o.counters?.shield > 0)
+            && (cardDef(o.cardId)?.abilities ?? [null]).length === 0;
+          const basicBoard = view.zones.battlefield.every(o => o.id === attacker?.id || o.id === blocker.id
+            || (o.kind === 'land' && (o.types ?? []).includes('Basic')));
+          if (plain(attacker) && plain(blocker) && basicBoard
+            && myLife(view) > combatPower(blocker)
+            && enemyLife > 0 && faceDamageOf(attacker) >= enemyLife
+            && attackerCanBeBlocked(attacker, [blocker])
+            && !damageFullyPrevented(view, attacker) && !damageFullyPrevented(view, blocker)
+            && shieldedAmount(view, attacker.id) === 0 && shieldedAmount(view, blocker.id) === 0) {
+            const winsBlock = view.legalCommands.some(c => {
+              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || c.targets[0] !== attacker.id
+                || c.modeIndex != null) return false;
+              const hand = (view.zones.hand ?? []).find(o => o.id === c.objectId && o.controllerId === view.playerId);
+              const def = cardDef(hand?.cardId);
+              const spell = def?.spell;
+              const effects = spell?.effects ?? [];
+              if (spell?.timing !== 'instant' || def?.additionalCost || effects.length !== 3
+                || effects.some(e => (e.targetIndex ?? 0) !== 0)) return false;
+              const pump = effects.find(e => e.type === 'pump');
+              const strike = effects.find(e => e.type === 'grant_keywords_until_end_of_turn');
+              const untap = effects.find(e => e.type === 'untap_permanent');
+              if (!pump || !strike || !untap || !Number.isInteger(pump.power)
+                || !Number.isInteger(pump.toughness) || pump.power <= 0 || pump.toughness <= 0
+                || strike.keywords?.length !== 1 || strike.keywords[0] !== 'first_strike') return false;
+              const projected = { ...attacker, power: (attacker.power ?? 0) + pump.power,
+                toughness: (attacker.toughness ?? 0) + pump.toughness,
+                keywords: [...(attacker.keywords ?? []), 'first_strike'] };
+              const exchange = blockExchangeOf(projected, [blocker]);
+              return !exchange.attackerDies && (exchange.diedBlockerIds ?? []).includes(blocker.id);
+            });
+            if (winsBlock) score += P.forcedBlockTrickBonus;
+          }
+        }
         return finish(score);
       }
       case 'declare_blockers': {
