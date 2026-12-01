@@ -686,6 +686,7 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'surveilGraveSynergyCap',      // limit dopłaty na kartę
   'pureSurveilLastCardPenalty', // PMSSB93/F8, 0 = poprzednia wycena
   'isolatedCombatChipPenalty', // PMSSB93/F9, 0 = poprzednia wycena
+  'setBaseTargetEnabled', // PMSSB93/F11, 0 = poprzednia wycena
   // PMSSB-25 (mikro-pętla, F1) — druga miara jakości karty przy koszcie
   // „odrzuć". Reguła ciała (`handCardKeepValue`, M408/D) nie zna zasięgu many,
   // nasycenia lądów ani duplikatów, bo jest równoległą kopią wspólnej
@@ -1387,6 +1388,7 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   surveilGraveSynergyCap: 4,
   pureSurveilLastCardPenalty: 60,
   isolatedCombatChipPenalty: 51,
+  setBaseTargetEnabled: 1,
   // PMSSB-25/F1: 5 pkt — tyle, ile warta jest różnica między dwiema grywalnymi
   // kartami w regule ciała, więc „niechciana" wygrywa z każdą kartą grywalną
   // o ciele do ~10 (2×moc+wytrz), ale nie z regułą koloru właściciela (M408),

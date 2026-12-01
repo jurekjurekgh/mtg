@@ -48,9 +48,10 @@ const REVIEWED_NEUTRAL = new Map([
   ['redirect_spell_target', 'willbender: cel = czar na stosie'],
   // permanent z WŁASNEGO grobu na pole bitwy (spec controlledBy: controller).
   ['return_permanent_from_graveyard', 'zoraline: własna karta z grobu (maxManaValue)'],
-  // „base power and toughness 4/4 do końca tury" na WŁASNYM stworze
-  // (spec creature_you_control); zysk zależny od bieżącego P/T, nie od strony.
-  ['set_base_pt_until_end_of_turn', 'voice-of-the-vermin: spec creature_you_control'],
+  // Ustawienie bazy może być zarówno buffem, jak i debuffem. Neutralne w
+  // klasyfikatorze intencji, lecz F11 wycenia dokładną zmianę osobną gałęzią;
+  // samo ograniczenie spec do własnych NIE wystarcza do trafnego wyboru.
+  ['set_base_pt_until_end_of_turn', 'zmiana bazy: odrębna wycena delta P/T'],
   // odkręcenie dowolnego nie-lądu — narzędzie utylitarnie (własne lub wroga),
   // wycena odbywa się w botach per cel (M146: untap_permanent).
   ['untap_permanent', 'narzędziowy: wycena per cel w heuristic-bocie (M146)'],

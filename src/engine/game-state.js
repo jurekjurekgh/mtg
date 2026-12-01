@@ -8876,6 +8876,22 @@ export function playerView(state, playerId) {
     // obrażeniowych WIELOCELOWYCH katalog nie ma — pole tylko w ścieżce
     // jednocelowej (wielocelowa ma własny budżet `damage_divided`).
     const triggerDamageEffect = triggerTargetDamageEffectOf(intentAbility);
+    // F11: ustawienie BAZY nie jest ani zawsze buffem, ani zawsze debuffem.
+    // Dla pojedynczego, liczbowego efektu wyliczamy hipotetyczne P/T przez te
+    // same warstwy co resolution, bez mutowania obiektu ani licznika czasu.
+    // To oszacowanie przy wyborze celu, nie obietnica stanu przy rozstrzygnięciu.
+    const baseEffect = abilityEffs.length === 1 && abilityEffs[0]?.type === 'set_base_pt_until_end_of_turn'
+      ? abilityEffs[0] : null;
+    const triggerBaseStatField = (targetId) => {
+      if (!baseEffect || !Number.isFinite(baseEffect.power ?? 4) || !Number.isFinite(baseEffect.toughness ?? 4)) return {};
+      const target = state.objects.get(targetId);
+      if (!target || target.zone !== 'battlefield' || target.kind !== 'creature') return {};
+      const beforeP = effectivePower(target, state), beforeT = effectiveToughness(target, state);
+      const hypothetical = { ...target, tempBasePT: { power: baseEffect.power ?? 4, toughness: baseEffect.toughness ?? 4, ts: (state.timestampSeq ?? 0) + 1 } };
+      const afterP = effectivePower(hypothetical, state), afterT = effectiveToughness(hypothetical, state);
+      if (![beforeP, beforeT, afterP, afterT].every(Number.isFinite)) return {};
+      return { setBaseStats: { powerDelta: afterP - beforeP, toughnessDelta: afterT - beforeT, toughnessAfter: afterT } };
+    };
     const triggerDamageField = (targetId) => {
       if (!triggerDamageEffect) return {};
       // C (2026-11-04, Magma Pummeler): ten sam odczyt co rozstrzygnięcie
@@ -8914,7 +8930,7 @@ export function playerView(state, playerId) {
       // pierwszą ofertę), a odmowa („up to one"/„you may") jest OSTATNIA —
       // dawniej wymuszało to odwrócenie przez unshift.
       for (const targetId of legal) {
-        legalCommands.push(command('resolve_trigger_target', playerId, { targetId, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(targetId), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));
+        legalCommands.push(command('resolve_trigger_target', playerId, { targetId, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(targetId), ...triggerBaseStatField(targetId), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));
       }
       if (triggerTargetHead.allowNone) {
         legalCommands.push(command('resolve_trigger_target', playerId, { targetId: null, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(null), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));

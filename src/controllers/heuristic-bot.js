@@ -19920,6 +19920,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           return finish(score);
         }
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
+        // F11: nowa baza może wzmacniać LUB osłabiać. Wartość opiera się na
+        // rzeczywistej różnicy efektywnego P/T wyliczonej w ofercie (liczniki,
+        // aury i efekty ciągłe nie znikają). Premia ataku dotyczy wyłącznie
+        // dodatniej zmiany mocy atakującego; ujemna jest stratą, nie premią.
+        if (P.setBaseTargetEnabled && target && cmd.setBaseStats) {
+          const { powerDelta, toughnessDelta, toughnessAfter } = cmd.setBaseStats;
+          const mine = target.controllerId === view.playerId;
+          let delta = 6 * (2 * powerDelta + toughnessDelta);
+          if (mine && (view.combat?.attackers ?? []).includes(target.id)) delta += 15 * powerDelta;
+          if (toughnessAfter <= 0 && (target.toughness ?? 0) > 0) delta -= 100;
+          return finish((mine ? delta : -delta) * P.setBaseTargetEnabled);
+        }
         // PMSSB-41/B (zgłoszenie właściciela): trigger ODKRĘCAJĄCY cel ma tę
         // samą miarę co czar i aktywacja (L41) — własny TAPNIĘTY stwór to
         // realna wartość, ląd odkręca się sam, cudzy permanent to kara.
