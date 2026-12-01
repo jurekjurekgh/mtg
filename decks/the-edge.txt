@@ -7,6 +7,7 @@
 1x Oreplate Pangolin
 1x Diplomatic Relations
 1x Frontline War-Rager
+1x Gravpack Monoist
 1x Moonlit Meditation
 1x Nanoform Sentinel
 1x Pain for All
@@ -19,5 +20,5 @@
 1x Plains
 2x Island
 2x Swamp
-2x Mountain
+3x Mountain
 1x Forest

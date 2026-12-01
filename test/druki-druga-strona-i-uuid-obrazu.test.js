@@ -202,8 +202,7 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // (HOW_TO_ADD_CARD.md krok 1) — Etap 3 domyka katalog i lista wraca do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
-  'flames-of-the-firebrand', 'gravpack-monoist', 'keldon-halberdier',
-  'pinecone-strike', 'seven-dwarves', 'taigams-scheming',
+  'flames-of-the-firebrand', 'keldon-halberdier', 'pinecone-strike', 'seven-dwarves',
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
   // definicyjną, lista wraca do zera.

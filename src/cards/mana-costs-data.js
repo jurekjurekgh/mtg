@@ -1,4 +1,6 @@
 export const MANA_COSTS = {
+  "gravpack-monoist": "{2}{B}",
+  "taigams-scheming": "{1}{U}",
   "tormenting-voice": "{1}{R}",
   "jeskai-banner": "{3}",
   "riverguards-reflexes": "{1}{W}",

@@ -16090,6 +16090,28 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     imageUri: 'https://cards.scryfall.io/large/front/5/2/520ad9d0-5f41-4183-a04e-58a61ad7202b.jpg?1783939193',
     artId: 683, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
   }),
+
+  defineCard({
+    id: 'gravpack-monoist', name: 'Gravpack Monoist', set: 'EOE',
+    types: ['Creature'], subtypes: ['Human', 'Scout'], colors: ['B'],
+    power: 2, toughness: 1, manaCost: 3, keywords: ['flying'],
+    oracleText: 'Flying\nWhen this creature dies, create a tapped 2/2 colorless Robot artifact creature token.',
+    imageUri: 'https://cards.scryfall.io/large/front/2/a/2a968f01-36ef-4cf6-b1db-630c9cde2064.jpg?1783905965',
+    abilities: [createAbility({
+      type: ABILITY_TYPE.triggered, trigger: { event: 'dies' },
+      effect: [{ type: 'create_token', cardId: 'token_robot', name: 'Robot', kind: 'creature',
+        power: 2, toughness: 2, colors: [], types: ['Artifact', 'Creature'], subtypes: ['Robot'], tapped: true }],
+    })],
+    artId: 680, plan: 'The Edge', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'taigams-scheming', name: "Taigam's Scheming", set: 'KTK',
+    types: ['Sorcery'], colors: ['U'], manaCost: 2,
+    oracleText: 'Surveil 5. (Look at the top five cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)',
+    imageUri: 'https://cards.scryfall.io/large/front/8/7/87f4b533-7113-4b36-9c7a-e4cf798c88a9.jpg?1783939084',
+    spell: { timing: 'sorcery', effects: [{ type: 'surveil', amount: 5 }] },
+    artId: 685, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

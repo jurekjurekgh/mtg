@@ -66,3 +66,22 @@ test('681 Riverguard: cel także u przeciwnika, +2/+2, first strike i odkręceni
   const o=s.objects.get('victim'); assert.equal(effectivePower(o,s),4); assert.equal(effectiveToughness(o,s),3);
   assert.ok(effectiveKeywords(o,s).includes('first_strike')); assert.equal(o.tapped,false);
 });
+
+test('680 Gravpack Monoist: śmierć od obrażeń wyzwala tapniętego bezbarwnego Robota 2/2', () => {
+  const s=game(); seedLibrary(s); put(s,'mono','gravpack-monoist'); put(s,'shock','shock','hand'); addMana(s,'p1',1,{colors:['R']});
+  const cast=commands(s).find(c=>c.type==='cast_spell' && c.objectId==='shock' && c.targets?.includes('mono'));
+  assert.ok(cast); assert.ok(execute(s,cast).ok); resolve(s);
+  const mono=[...s.objects.values()].find(o=>o.cardId==='gravpack-monoist' && o.zone==='graveyard'); assert.ok(mono);
+  const robot=[...s.objects.values()].find(o=>o.cardId==='token_robot' && o.zone==='battlefield');
+  assert.ok(robot); assert.equal(robot.tapped,true); assert.deepEqual(robot.colors,[]); assert.deepEqual(robot.types,['Artifact','Creature']);
+  assert.equal(effectivePower(robot,s),2); assert.equal(effectiveToughness(robot,s),2);
+});
+
+test('685 Taigams Scheming: surveil pięciu bez dobierania, wybór grobu i kolejność', () => {
+  const s=game(); seedLibrary(s,5); put(s,'scheme','taigams-scheming','hand'); addMana(s,'p1',2,{colors:['U']});
+  const cast=commands(s).find(c=>c.type==='cast_spell' && c.objectId==='scheme'); assert.ok(cast); assert.ok(execute(s,cast).ok); resolve(s);
+  assert.ok(s.pendingSurveil); assert.deepEqual(s.pendingSurveil.objectIds,['l0','l1','l2','l3','l4']);
+  const choice={type:'resolve_surveil', playerId:'p1', millIds:['l1','l3'], topOrder:['l4','l2','l0']};
+  assert.ok(execute(s,choice).ok); assert.equal(s.zones.hand.length,0); assert.deepEqual(s.zones.library,['l4','l2','l0']);
+  assert.equal(s.zones.graveyard.filter(id=>s.objects.get(id).cardId==='basic-forest').length,2);
+});
