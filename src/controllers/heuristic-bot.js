@@ -8355,8 +8355,44 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         && !(t.keywords ?? []).length && !t.cantAttackStatic && !t.cantAttackAlone
         && (cardDef(t.cardId)?.abilities ?? [null]).length === 0
         && myLife(view) > 0 && combatPower(t) >= myLife(view);
+      // F16: druga ostrożna scena — dwaj zdolni do ataku przeciwnicy,
+      // jeden dostępny bloker. Ta sama projekcja legalnego przydziału co
+      // obrona przed crackbackiem rozpoznaje, że usunięcie latacza może
+      // ratować życie, a usunięcie większego naziemnego stwora nie. Nie
+      // prognozujemy dodatkowych zagrywek, aktywacji ani triggerów walki.
+      let savesByBlocking = false;
+      const defenders = myCreatures(view);
+      const foes = enemyCreatures(view);
+      if (!imminentLethal && P.imminentAttackRemovalBonus > 0
+        && !myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+        && view.zones.stack.length === 0 && view.zones.graveyard.length === 0
+        && view.zones.exile.length === 0 && !(view.preventDamageThisTurn ?? []).length
+        && !(view.damageShields ?? []).length && !view.zones.hand.some(o => o.controllerId !== view.playerId)
+        && opponentOpenMana(view) === 0 && defenders.length === 1 && foes.length === 2
+        && attackersNow.length === 2 && attackersNow.some(o => o.id === t.id)) {
+        const guard = defenders[0];
+        // Pusty zbiór albo wyłącznie dies → tapnięty token bez zdolności:
+        // żadna z tych zdolności nie tworzy nowego gotowego napastnika.
+        const safeDies = o => (cardDef(o.cardId)?.abilities ?? [null]).every(a => {
+          if (a?.type !== 'triggered' || a.trigger?.event !== 'dies') return false;
+          const eff = Array.isArray(a.effect) ? a.effect : [a.effect];
+          return eff.length > 0 && eff.every(e => e?.type === 'create_token' && e.tapped === true
+            && e.cardId && (cardDef(e.cardId)?.abilities ?? [null]).length === 0);
+        });
+        const simple = o => o && !(o.protection ?? []).length && !o.ward && !(o.counters?.shield > 0)
+          && !o.cantAttackStatic && !o.cantAttackAlone && !o.detained
+          && (o.keywords ?? []).every(k => k === 'flying') && safeDies(o);
+        const basicBoard = view.zones.battlefield.every(o => o.id === guard.id
+          || foes.some(e => e.id === o.id)
+          || (o.kind === 'land' && (o.types ?? []).includes('Basic')));
+        if (myLife(view) > 0 && !guard.tapped && !guard.cantBlock && simple(guard)
+          && foes.every(simple) && basicBoard) {
+          savesByBlocking = !survivesProjectedCrackback(view, attackersNow, [guard])
+            && survivesProjectedCrackback(view, attackersNow.filter(o => o.id !== t.id), [guard]);
+        }
+      }
       return lethalEnemyCreatureValue(view, t)
-        + (imminentLethal ? P.imminentAttackRemovalBonus : 0);
+        + (imminentLethal || savesByBlocking ? P.imminentAttackRemovalBonus : 0);
     }
     // Nieletalny cios: w oknie walki ma wartość TYLKO gdy razem z moim
     // blokiem DOBIJA ten stwór (M — zgłoszenie właściciela 2026-10-09,

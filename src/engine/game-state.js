@@ -8379,9 +8379,11 @@ export function playerView(state, playerId) {
       }
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
-    // Oczekująca decyzja surveil (CR 701.25): warianty = podzbiór kart do
-    // grobu × permutacja reszty na wierzchu („in any order"). Przy większych
-    // przeglądach (N>4) kolejność pozostaje pierwotna (ograniczenie enumeracji).
+    // Oczekująca decyzja surveil (CR 701.25): podzbiór kart do grobu ×
+    // kolejność reszty. PMSSB-93/F15: przy dokładnie pięciu przeglądanych
+    // oferujemy też 5! układów bez oddawania karty (326 wyborów łącznie).
+    // Dla N>5 zachowujemy dotychczasowy limit reszty ≤4 — bez N! eksplozji.
+    // Walidator akceptuje także inne poprawne kolejności dla większych N.
     const permutations = (arr) => {
       if (arr.length <= 1) return [arr];
       const out = [];
@@ -8397,7 +8399,8 @@ export function playerView(state, playerId) {
     }
     for (const millIds of variants) {
       const rest = state.pendingSurveil.objectIds.filter((id) => !millIds.includes(id));
-      const orders = rest.length <= 4 ? permutations(rest) : [rest];
+      const maxOrder = state.pendingSurveil.objectIds.length === 5 ? 5 : 4;
+      const orders = rest.length <= maxOrder ? permutations(rest) : [rest];
       for (const order of orders) {
         const data = { millIds };
         if (order.length > 0) data.topOrder = order;
