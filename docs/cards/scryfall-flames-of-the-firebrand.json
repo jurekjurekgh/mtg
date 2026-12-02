@@ -1,0 +1,38 @@
+{
+  "source": "https://api.scryfall.com/cards/19866e42-5248-42c5-a2a1-13fe0d646068",
+  "print": "j22",
+  "name": "Flames of the Firebrand",
+  "mana_cost": "{2}{R}",
+  "cmc": 3,
+  "type_line": "Sorcery",
+  "oracle_text": "Flames of the Firebrand deals 3 damage divided as you choose among one, two, or three targets.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "R"
+  ],
+  "color_identity": [
+    "R"
+  ],
+  "keywords": [],
+  "set": "j22",
+  "set_name": "Jumpstart 2022",
+  "collector_number": "535",
+  "rarity": "uncommon",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/1/9/19866e42-5248-42c5-a2a1-13fe0d646068.jpg?1783918943",
+    "normal": "https://cards.scryfall.io/normal/front/1/9/19866e42-5248-42c5-a2a1-13fe0d646068.jpg?1783918943"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2012-07-01",
+      "comment": "You divide the damage as you cast Flames of the Firebrand, not as it resolves. Each target must be assigned at least 1 damage. (In other words, as you put the spell on the stack, you choose whether to have it deal 3 damage to a single target, 2 damage to one target and 1 damage to another target, or 1 damage to each of three targets.)"
+    }
+  ],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/19866e42-5248-42c5-a2a1-13fe0d646068/rulings",
+  "weryfikacja": "2026-11-27: pola oraz rulings porównane ręcznie z odpowiedziami API; znormalizowany wycinek, nie pełna odpowiedź JSON (brak power/toughness zapisany jako null)."
+}

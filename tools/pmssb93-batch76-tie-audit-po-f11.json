@@ -1,0 +1,3854 @@
+{
+ "global": {
+  "single": 0,
+  "decided": 5324,
+  "tie_top": 271,
+  "tie_all": 0,
+  "decisions": 5595,
+  "gry": 12,
+  "tieNoOp": 187,
+  "tieAkcyjne": 84
+ },
+ "kinds": [
+  {
+   "kind": "block",
+   "single": 0,
+   "decided": 32,
+   "tie_top": 173,
+   "tie_all": 0,
+   "suma": 205,
+   "noOp": 162,
+   "akcyjne": 11,
+   "rozroznialne": 0,
+   "rownowazne": 11,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 22,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-72<permanent-22 permanent-92<permanent-89 permanent-96<permanent-107]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-72<permanent-22 permanent-92<permanent-89 permanent-96<permanent-107]",
+       "score": 12
+      },
+      {
+       "cmd": "block[permanent-96<permanent-107 permanent-72<permanent-89 permanent-92<permanent-22]",
+       "score": 12
+      },
+      {
+       "cmd": "block[permanent-96<permanent-107 permanent-72<permanent-22]",
+       "score": 11
+      },
+      {
+       "cmd": "block[permanent-102<permanent-107 permanent-72<permanent-22]",
+       "score": 9
+      },
+      {
+       "cmd": "block[permanent-102<permanent-22]",
+       "score": 8
+      },
+      {
+       "cmd": "block[permanent-72<permanent-107+permanent-22]",
+       "score": 6
+      },
+      {
+       "cmd": "block[permanent-96<permanent-22 permanent-102<permanent-89 permanent-72<permanent-107]",
+       "score": 6
+      },
+      {
+       "cmd": "block[permanent-72<permanent-22+permanent-89]",
+       "score": 6
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-72<permanent-22 permanent-92<permanent-89 permanent-96<permanent-107]",
+       "proj": {
+        "zablokowane": 4,
+        "ofiary": 0,
+        "blokuje": 3
+       }
+      },
+      {
+       "cmd": "block[permanent-96<permanent-107 permanent-72<permanent-89 permanent-92<permanent-22]",
+       "proj": {
+        "zablokowane": 4,
+        "ofiary": 0,
+        "blokuje": 3
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p1",
+     "turn": 26,
+     "step": "declare_blockers",
+     "chosen": "block[token-108<permanent-8]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[token-108<permanent-8]",
+       "score": 36
+      },
+      {
+       "cmd": "block[token-108<permanent-63]",
+       "score": 36
+      },
+      {
+       "cmd": "block[token-108<permanent-86]",
+       "score": 36
+      },
+      {
+       "cmd": "block[token-108<token-43]",
+       "score": 33
+      },
+      {
+       "cmd": "block[token-108<token-52]",
+       "score": 33
+      },
+      {
+       "cmd": "block[token-108<permanent-94]",
+       "score": 33
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "block[]",
+       "score": -40
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[token-108<permanent-8]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-108<permanent-63]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-108<permanent-86]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "wiedzmin-bg|tarkir-bg",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 9,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-6<permanent-10]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-6<permanent-10]",
+       "score": 9
+      },
+      {
+       "cmd": "block[permanent-14<permanent-10]",
+       "score": 9
+      },
+      {
+       "cmd": "block[permanent-19<permanent-10]",
+       "score": 9
+      },
+      {
+       "cmd": "block[permanent-21<permanent-10]",
+       "score": 4
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-6<permanent-10]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-14<permanent-10]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-19<permanent-10]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-34<token-29]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-34<token-29]",
+       "score": 2.285714285714284
+      },
+      {
+       "cmd": "block[permanent-34<token-40]",
+       "score": 2.285714285714284
+      },
+      {
+       "cmd": "block[permanent-34<token-41]",
+       "score": 2.285714285714284
+      },
+      {
+       "cmd": "block[permanent-34<token-42]",
+       "score": 2.285714285714284
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "block[permanent-34<token-29+token-40+token-41+token-42]",
+       "score": null
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-34<token-29]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-34<token-40]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-34<token-41]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-34<token-42]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 12,
+     "step": "declare_blockers",
+     "chosen": "block[token-28<permanent-64]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[token-28<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-40<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-41<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-42<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[token-28<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-40<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-41<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-42<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 14,
+     "step": "declare_blockers",
+     "chosen": "block[token-28<permanent-64]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[token-28<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-40<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-41<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[token-42<permanent-64]",
+       "score": 1
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[token-28<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-40<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-41<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-42<permanent-64]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 18,
+     "step": "declare_blockers",
+     "chosen": "block[token-40<permanent-93]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[token-40<permanent-93]",
+       "score": 4
+      },
+      {
+       "cmd": "block[token-41<permanent-93]",
+       "score": 4
+      },
+      {
+       "cmd": "block[token-42<permanent-93]",
+       "score": 4
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[token-40<permanent-93]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-41<permanent-93]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-42<permanent-93]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 20,
+     "step": "declare_blockers",
+     "chosen": "block[token-41<permanent-97]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[token-41<permanent-97]",
+       "score": 6
+      },
+      {
+       "cmd": "block[token-42<permanent-97]",
+       "score": 6
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[token-41<permanent-97]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[token-42<permanent-97]",
+       "proj": {
+        "zablokowane": 1,
+        "ofiary": 0,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "kaladesh|zendikar-wu",
+     "seed": 4008,
+     "gracz": "p2",
+     "turn": 22,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-55<permanent-78]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-55<permanent-78]",
+       "score": 34
+      },
+      {
+       "cmd": "block[permanent-55<permanent-92]",
+       "score": 34
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "block[]",
+       "score": -40
+      },
+      {
+       "cmd": "activate_ability(permanent-8#1)",
+       "score": null
+      },
+      {
+       "cmd": "block[permanent-55<permanent-78+permanent-92]",
+       "score": null
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-55<permanent-78]",
+       "proj": {
+        "zablokowane": 5,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-55<permanent-92]",
+       "proj": {
+        "zablokowane": 5,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p1",
+     "turn": 13,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-54<permanent-21 permanent-27<permanent-63]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-54<permanent-21 permanent-27<permanent-63]",
+       "score": 38
+      },
+      {
+       "cmd": "block[permanent-54<permanent-63 permanent-27<permanent-21]",
+       "score": 38
+      },
+      {
+       "cmd": "block[permanent-54<permanent-21+permanent-63]",
+       "score": 10
+      },
+      {
+       "cmd": "block[permanent-27<permanent-21+permanent-63]",
+       "score": 7
+      },
+      {
+       "cmd": "block[permanent-54<permanent-63]",
+       "score": 5
+      },
+      {
+       "cmd": "block[permanent-17<permanent-21+permanent-63]",
+       "score": 4
+      },
+      {
+       "cmd": "block[permanent-27<permanent-63]",
+       "score": 2
+      },
+      {
+       "cmd": "block[permanent-54<permanent-21]",
+       "score": 2
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-54<permanent-21 permanent-27<permanent-63]",
+       "proj": {
+        "zablokowane": 9,
+        "ofiary": 2,
+        "blokuje": 2
+       }
+      },
+      {
+       "cmd": "block[permanent-54<permanent-63 permanent-27<permanent-21]",
+       "proj": {
+        "zablokowane": 9,
+        "ofiary": 2,
+        "blokuje": 2
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-wur|wiedzmin-bg",
+     "seed": 4010,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "declare_blockers",
+     "chosen": "block[permanent-17<permanent-33]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "block[permanent-17<permanent-33]",
+       "score": 4
+      },
+      {
+       "cmd": "block[permanent-25<permanent-33]",
+       "score": 4
+      },
+      {
+       "cmd": "block[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "block[permanent-27<permanent-33]",
+       "score": -6
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "block[permanent-17<permanent-33]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      },
+      {
+       "cmd": "block[permanent-25<permanent-33]",
+       "proj": {
+        "zablokowane": 2,
+        "ofiary": 1,
+        "blokuje": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "play_land",
+   "single": 0,
+   "decided": 108,
+   "tie_top": 37,
+   "tie_all": 0,
+   "suma": 145,
+   "noOp": 0,
+   "akcyjne": 37,
+   "rozroznialne": 0,
+   "rownowazne": 37,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 1,
+     "step": "main1",
+     "chosen": "play_land(p1-opening-0:basic-plains)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p1-opening-0:basic-plains)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(p1-opening-1:basic-plains)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(p1-opening-4:basic-island)",
+       "score": 103
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p1-opening-0:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p1-opening-1:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 4,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-2:basic-plains)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-2:basic-plains)",
+       "score": 103
+      },
+      {
+       "cmd": "play_land(p2-opening-4:basic-plains)",
+       "score": 103
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_permanent(p2-opening-6)",
+       "score": -1.8009
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-2:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p2-opening-4:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p1",
+     "turn": 3,
+     "step": "main1",
+     "chosen": "play_land(p1-opening-0:basic-forest)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p1-opening-0:basic-forest)",
+       "score": 103
+      },
+      {
+       "cmd": "play_land(p1-opening-5:basic-forest)",
+       "score": 103
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p1-opening-0:basic-forest)",
+       "proj": {
+        "karta": "basic-forest",
+        "kolory": "G",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p1-opening-5:basic-forest)",
+       "proj": {
+        "karta": "basic-forest",
+        "kolory": "G",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p1",
+     "turn": 5,
+     "step": "main1",
+     "chosen": "play_land(p1-opening-5:basic-forest)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p1-opening-5:basic-forest)",
+       "score": 90
+      },
+      {
+       "cmd": "play_land(drawn-11:basic-plains)",
+       "score": 90
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p1-opening-5:basic-forest)",
+       "proj": {
+        "karta": "basic-forest",
+        "kolory": "G",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      },
+      {
+       "cmd": "play_land(drawn-11:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 2,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-3:basic-island)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-3:basic-island)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(p2-opening-5:basic-island)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(p2-opening-6:basic-plains)",
+       "score": 103
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-3:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p2-opening-5:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 6,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-5:basic-island)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-5:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-4)",
+       "score": -40
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-8)",
+       "score": -40
+      },
+      {
+       "cmd": "cast_spell(p2-opening-0->permanent-4)",
+       "score": -131
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-5:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      },
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      },
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 8,
+     "step": "main1",
+     "chosen": "play_land(drawn-1:basic-island)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-4)",
+       "score": -40
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-8)",
+       "score": -40
+      },
+      {
+       "cmd": "cast_spell(p2-opening-0->permanent-4)",
+       "score": -131
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      },
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 10,
+     "step": "main1",
+     "chosen": "play_land(drawn-9:basic-island)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "score": 90
+      },
+      {
+       "cmd": "play_land(drawn-37:basic-plains)",
+       "score": 90
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-4)",
+       "score": -40
+      },
+      {
+       "cmd": "activate_ability(permanent-4#0->permanent-8)",
+       "score": -40
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(drawn-9:basic-island)",
+       "proj": {
+        "karta": "basic-island",
+        "kolory": "U",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      },
+      {
+       "cmd": "play_land(drawn-37:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": false
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-bg|warhammer-ub",
+     "seed": 4009,
+     "gracz": "p1",
+     "turn": 1,
+     "step": "main1",
+     "chosen": "play_land(p1-opening-1:basic-plains)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p1-opening-1:basic-plains)",
+       "score": 93
+      },
+      {
+       "cmd": "play_land(p1-opening-4:basic-mountain)",
+       "score": 93
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p1-opening-1:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p1-opening-4:basic-mountain)",
+       "proj": {
+        "karta": "basic-mountain",
+        "kolory": "R",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-bg|warhammer-ub",
+     "seed": 4009,
+     "gracz": "p2",
+     "turn": 2,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-1:basic-swamp)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-1:basic-swamp)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(p2-opening-3:basic-swamp)",
+       "score": 107
+      },
+      {
+       "cmd": "play_land(drawn-1:basic-island)",
+       "score": 103
+      },
+      {
+       "cmd": "play_land(p2-opening-5:dismal-backwater)",
+       "score": 100
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-1:basic-swamp)",
+       "proj": {
+        "karta": "basic-swamp",
+        "kolory": "B",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p2-opening-3:basic-swamp)",
+       "proj": {
+        "karta": "basic-swamp",
+        "kolory": "B",
+        "pokrywa": 3,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "wiedzmin-bg|tarkir-bg",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 2,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-0:basic-forest)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-0:basic-forest)",
+       "score": 103
+      },
+      {
+       "cmd": "play_land(p2-opening-5:basic-forest)",
+       "score": 103
+      },
+      {
+       "cmd": "play_land(p2-opening-1:basic-plains)",
+       "score": 93
+      },
+      {
+       "cmd": "play_land(p2-opening-6:basic-mountain)",
+       "score": 93
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-0:basic-forest)",
+       "proj": {
+        "karta": "basic-forest",
+        "kolory": "G",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p2-opening-5:basic-forest)",
+       "proj": {
+        "karta": "basic-forest",
+        "kolory": "G",
+        "pokrywa": 1,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    },
+    {
+     "para": "wiedzmin-bg|tarkir-bg",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 4,
+     "step": "main1",
+     "chosen": "play_land(p2-opening-1:basic-plains)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "play_land(p2-opening-1:basic-plains)",
+       "score": 93
+      },
+      {
+       "cmd": "play_land(p2-opening-6:basic-mountain)",
+       "score": 93
+      },
+      {
+       "cmd": "play_land(p2-opening-5:basic-forest)",
+       "score": 90
+      },
+      {
+       "cmd": "cast_permanent(drawn-7)",
+       "score": 67.49820000000001
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "play_land(p2-opening-1:basic-plains)",
+       "proj": {
+        "karta": "basic-plains",
+        "kolory": "W",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      },
+      {
+       "cmd": "play_land(p2-opening-6:basic-mountain)",
+       "proj": {
+        "karta": "basic-mountain",
+        "kolory": "R",
+        "pokrywa": 0,
+        "tapped": false,
+        "zdolnosc": false,
+        "ilosc": 1,
+        "nowyKolor": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "attack",
+   "single": 0,
+   "decided": 111,
+   "tie_top": 30,
+   "tie_all": 0,
+   "suma": 141,
+   "noOp": 25,
+   "akcyjne": 5,
+   "rozroznialne": 4,
+   "rownowazne": 1,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 26,
+     "step": "declare_attackers",
+     "chosen": "attack[permanent-57,token-108]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "attack[permanent-57,token-108]",
+       "score": 15
+      },
+      {
+       "cmd": "attack[permanent-57,permanent-60]",
+       "score": 15
+      },
+      {
+       "cmd": "attack[permanent-57]",
+       "score": 13
+      },
+      {
+       "cmd": "attack[permanent-57,permanent-60,token-108]",
+       "score": 5
+      },
+      {
+       "cmd": "attack[]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "attack[permanent-60]",
+       "score": -10
+      },
+      {
+       "cmd": "attack[token-108]",
+       "score": -10
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "attack[permanent-57,token-108]",
+       "proj": {
+        "atakuje": 2,
+        "trafienie": 0,
+        "ginie": 2,
+        "zabici": 5,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "attack[permanent-57,permanent-60]",
+       "proj": {
+        "atakuje": 2,
+        "trafienie": 0,
+        "ginie": 2,
+        "zabici": 5,
+        "smiertelny": 0
+       }
+      }
+     ]
+    },
+    "tarkir-bg|warhammer-ub seed 4009 p2 tura 6 ex aequo @0 → dane się różnią: {\"atakuje\":0,\"trafienie\":0,\"ginie\":0,\"zabici\":0,\"smiertelny\":0} vs {\"atakuje\":1,\"trafienie\":0,\"ginie\":1,\"zabici\":1,\"smiertelny\":0}",
+    {
+     "para": "tarkir-bg|warhammer-ub",
+     "seed": 4009,
+     "gracz": "p2",
+     "turn": 6,
+     "step": "declare_attackers",
+     "chosen": "attack[]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "attack[]",
+       "score": 0
+      },
+      {
+       "cmd": "attack[permanent-8]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "attack[]",
+       "proj": {
+        "atakuje": 0,
+        "trafienie": 0,
+        "ginie": 0,
+        "zabici": 0,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "attack[permanent-8]",
+       "proj": {
+        "atakuje": 1,
+        "trafienie": 0,
+        "ginie": 1,
+        "zabici": 1,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "pass_priority",
+       "proj": null
+      }
+     ]
+    },
+    "srodziemie|theros seed 4010 p1 tura 8 ex aequo @0 → dane się różnią: {\"atakuje\":0,\"trafienie\":0,\"ginie\":0,\"zabici\":0,\"smiertelny\":0} vs {\"atakuje\":1,\"trafienie\":0,\"ginie\":1,\"zabici\":1,\"smiertelny\":0}",
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p1",
+     "turn": 8,
+     "step": "declare_attackers",
+     "chosen": "attack[]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "attack[]",
+       "score": 0
+      },
+      {
+       "cmd": "attack[token-29]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "attack[]",
+       "proj": {
+        "atakuje": 0,
+        "trafienie": 0,
+        "ginie": 0,
+        "zabici": 0,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "attack[token-29]",
+       "proj": {
+        "atakuje": 1,
+        "trafienie": 0,
+        "ginie": 1,
+        "zabici": 1,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "pass_priority",
+       "proj": null
+      }
+     ]
+    },
+    "warhammer-wrg|innistrad-brg seed 4013 p2 tura 4 ex aequo @0 → dane się różnią: {\"atakuje\":0,\"trafienie\":0,\"ginie\":0,\"zabici\":0,\"smiertelny\":0} vs {\"atakuje\":1,\"trafienie\":0,\"ginie\":1,\"zabici\":1,\"smiertelny\":0}",
+    {
+     "para": "warhammer-wrg|innistrad-brg",
+     "seed": 4013,
+     "gracz": "p2",
+     "turn": 4,
+     "step": "declare_attackers",
+     "chosen": "attack[]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "attack[]",
+       "score": 0
+      },
+      {
+       "cmd": "attack[permanent-4]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "attack[]",
+       "proj": {
+        "atakuje": 0,
+        "trafienie": 0,
+        "ginie": 0,
+        "zabici": 0,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "attack[permanent-4]",
+       "proj": {
+        "atakuje": 1,
+        "trafienie": 0,
+        "ginie": 1,
+        "zabici": 1,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "pass_priority",
+       "proj": null
+      }
+     ]
+    },
+    "forgotten-realms-br|worek-dziki seed 4019 p2 tura 4 ex aequo @0 → dane się różnią: {\"atakuje\":0,\"trafienie\":0,\"ginie\":0,\"zabici\":0,\"smiertelny\":0} vs {\"atakuje\":1,\"trafienie\":0,\"ginie\":1,\"zabici\":1,\"smiertelny\":0}",
+    {
+     "para": "forgotten-realms-br|worek-dziki",
+     "seed": 4019,
+     "gracz": "p2",
+     "turn": 4,
+     "step": "declare_attackers",
+     "chosen": "attack[]",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "attack[]",
+       "score": 0
+      },
+      {
+       "cmd": "attack[permanent-4]",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_spell(p2-opening-2->permanent-4)",
+       "score": -24
+      },
+      {
+       "cmd": "cast_spell(p2-opening-2->permanent-8)",
+       "score": -104
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "attack[]",
+       "proj": {
+        "atakuje": 0,
+        "trafienie": 0,
+        "ginie": 0,
+        "zabici": 0,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "attack[permanent-4]",
+       "proj": {
+        "atakuje": 1,
+        "trafienie": 0,
+        "ginie": 1,
+        "zabici": 1,
+        "smiertelny": 0
+       }
+      },
+      {
+       "cmd": "pass_priority",
+       "proj": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "cast_permanent",
+   "single": 0,
+   "decided": 140,
+   "tie_top": 6,
+   "tie_all": 0,
+   "suma": 146,
+   "noOp": 0,
+   "akcyjne": 6,
+   "rozroznialne": 0,
+   "rownowazne": 6,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p1",
+     "turn": 21,
+     "step": "main1",
+     "chosen": "cast_permanent(drawn-82->permanent-41)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-41)",
+       "score": 72.9
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-80)",
+       "score": 72.9
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-63)",
+       "score": 72
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-8)",
+       "score": 68.4
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->token-43)",
+       "score": 67.5
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->token-52)",
+       "score": 67.5
+      },
+      {
+       "cmd": "cast_permanent(drawn-39)",
+       "score": 65.70270000000001
+      },
+      {
+       "cmd": "activate_ability(permanent-8#1)",
+       "score": 14
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-41)",
+       "proj": {
+        "waluta": -4,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(drawn-82->permanent-80)",
+       "proj": {
+        "waluta": -4,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-bg|warhammer-ub",
+     "seed": 4009,
+     "gracz": "p2",
+     "turn": 12,
+     "step": "main1",
+     "chosen": "cast_permanent(drawn-5)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(drawn-5)",
+       "score": 68.4018
+      },
+      {
+       "cmd": "cast_permanent(drawn-23)",
+       "score": 68.4018
+      },
+      {
+       "cmd": "cast_permanent(p2-opening-4)",
+       "score": 66.60000000000001
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(land-24#1)",
+       "score": -4
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(drawn-5)",
+       "proj": {
+        "waluta": 2,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(drawn-23)",
+       "proj": {
+        "waluta": 2,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "wiedzmin-bg|tarkir-bg",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 5,
+     "step": "main1",
+     "chosen": "cast_permanent(p1-opening-4)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(p1-opening-4)",
+       "score": 65.70270000000001
+      },
+      {
+       "cmd": "cast_permanent(p1-opening-6)",
+       "score": 65.70270000000001
+      },
+      {
+       "cmd": "cast_permanent(drawn-11)",
+       "score": 57.6054
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(p1-opening-4)",
+       "proj": {
+        "waluta": 3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(p1-opening-6)",
+       "proj": {
+        "waluta": 3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-wur|wiedzmin-bg",
+     "seed": 4010,
+     "gracz": "p1",
+     "turn": 12,
+     "step": "main1",
+     "chosen": "cast_permanent(p1-opening-2)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(p1-opening-2)",
+       "score": 63.8973
+      },
+      {
+       "cmd": "cast_permanent(drawn-7)",
+       "score": 63.8973
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_spell(drawn-50->)",
+       "score": -70
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(p1-opening-2)",
+       "proj": {
+        "waluta": -3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(drawn-7)",
+       "proj": {
+        "waluta": -3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-wur|wiedzmin-bg",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 5,
+     "step": "main1",
+     "chosen": "cast_permanent(p2-opening-4)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(p2-opening-4)",
+       "score": 65.70270000000001
+      },
+      {
+       "cmd": "cast_permanent(p2-opening-6)",
+       "score": 65.70270000000001
+      },
+      {
+       "cmd": "cast_permanent(drawn-14)",
+       "score": 57.6054
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(p2-opening-4)",
+       "proj": {
+        "waluta": 3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(p2-opening-6)",
+       "proj": {
+        "waluta": 3,
+        "cele": 0,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "worek-basni|mirrodin-brg",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "main1",
+     "chosen": "cast_permanent(drawn-15->token-35)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_permanent(drawn-15->token-35)",
+       "score": 62.1
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->token-36)",
+       "score": 62.1
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->land-33)",
+       "score": 58.5
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->token-41)",
+       "score": -64.8
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->token-42)",
+       "score": -64.8
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->permanent-8)",
+       "score": -66.60000000000001
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->permanent-18)",
+       "score": -66.60000000000001
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_permanent(drawn-15->token-35)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_permanent(drawn-15->token-36)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_trigger_order",
+   "single": 0,
+   "decided": 0,
+   "tie_top": 6,
+   "tie_all": 0,
+   "suma": 6,
+   "noOp": 0,
+   "akcyjne": 6,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 6,
+   "przyklady": [
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 13,
+     "step": "end_of_combat",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 13,
+     "step": "end_of_combat",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "dominaria-wrg|mirrodin-wu",
+     "seed": 4013,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "main1",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p2",
+     "turn": 9,
+     "step": "declare_attackers",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p2",
+     "turn": 11,
+     "step": "declare_attackers",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p2",
+     "turn": 13,
+     "step": "declare_attackers",
+     "chosen": "resolve_trigger_order",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      },
+      {
+       "cmd": "resolve_trigger_order",
+       "proj": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "activate_ability",
+   "single": 0,
+   "decided": 39,
+   "tie_top": 6,
+   "tie_all": 0,
+   "suma": 45,
+   "noOp": 0,
+   "akcyjne": 6,
+   "rozroznialne": 0,
+   "rownowazne": 5,
+   "bezDanych": 1,
+   "przyklady": [
+    {
+     "para": "tarkir-bg|warhammer-ub",
+     "seed": 4009,
+     "gracz": "p2",
+     "turn": 18,
+     "step": "main1",
+     "chosen": "activate_ability(grave-74#0)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(grave-74#0)",
+       "score": 0
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(grave-74#0)",
+       "proj": {
+        "tap": 0,
+        "mana": 2,
+        "manowa": 0,
+        "cele": 0,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "pass_priority",
+       "proj": null
+      }
+     ]
+    },
+    {
+     "para": "kaladesh|zendikar-wu",
+     "seed": 4008,
+     "gracz": "p2",
+     "turn": 17,
+     "step": "main1",
+     "chosen": "activate_ability(permanent-22#0->permanent-45)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-45)",
+       "score": 16
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "score": 16
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-12)",
+       "score": 14
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-29#0)",
+       "score": -4
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-29)",
+       "score": -49
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-42)",
+       "score": -50
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-51)",
+       "score": -50
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-45)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      }
+     ]
+    },
+    {
+     "para": "kaladesh|zendikar-wu",
+     "seed": 4008,
+     "gracz": "p2",
+     "turn": 21,
+     "step": "main1",
+     "chosen": "activate_ability(permanent-22#0->permanent-60)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "score": 16
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-73)",
+       "score": 16
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-29#0)",
+       "score": -4
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-78)",
+       "score": -48
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-29)",
+       "score": -49
+      },
+      {
+       "cmd": "activate_ability(permanent-8#1)",
+       "score": null
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-73)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      }
+     ]
+    },
+    {
+     "para": "kaladesh|zendikar-wu",
+     "seed": 4008,
+     "gracz": "p2",
+     "turn": 23,
+     "step": "main1",
+     "chosen": "activate_ability(permanent-22#0->permanent-60)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "score": 16
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-73)",
+       "score": 16
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-29#0)",
+       "score": -4
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-92)",
+       "score": -48
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-29)",
+       "score": -49
+      },
+      {
+       "cmd": "activate_ability(permanent-8#1)",
+       "score": null
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-60)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "activate_ability(permanent-22#0->permanent-73)",
+       "proj": {
+        "tap": 1,
+        "mana": 1,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      }
+     ]
+    },
+    {
+     "para": "forgotten-realms-br|worek-dziki",
+     "seed": 4019,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "declare_attackers",
+     "chosen": "activate_ability(permanent-26#1->permanent-14)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-14)",
+       "score": 9
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-35)",
+       "score": 9
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-26)",
+       "score": -8
+      },
+      {
+       "cmd": "activate_ability(token-16#0)",
+       "score": -30
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-14)",
+       "proj": {
+        "tap": 1,
+        "mana": 0,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-35)",
+       "proj": {
+        "tap": 1,
+        "mana": 0,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      }
+     ]
+    },
+    {
+     "para": "forgotten-realms-br|worek-dziki",
+     "seed": 4019,
+     "gracz": "p1",
+     "turn": 11,
+     "step": "declare_attackers",
+     "chosen": "activate_ability(permanent-26#1->permanent-14)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-14)",
+       "score": 9
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-35)",
+       "score": 9
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-26)",
+       "score": -8
+      },
+      {
+       "cmd": "activate_ability(token-16#0)",
+       "score": -30
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-44)",
+       "score": -59
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-14)",
+       "proj": {
+        "tap": 1,
+        "mana": 0,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      },
+      {
+       "cmd": "activate_ability(permanent-26#1->permanent-35)",
+       "proj": {
+        "tap": 1,
+        "mana": 0,
+        "manowa": 0,
+        "cele": 1,
+        "kosztem": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "cast_spell",
+   "single": 0,
+   "decided": 37,
+   "tie_top": 5,
+   "tie_all": 0,
+   "suma": 42,
+   "noOp": 0,
+   "akcyjne": 5,
+   "rozroznialne": 0,
+   "rownowazne": 5,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "main1",
+     "chosen": "cast_spell(drawn-36->permanent-26)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_spell(drawn-36->permanent-26)",
+       "score": 64
+      },
+      {
+       "cmd": "cast_spell(drawn-36->permanent-35)",
+       "score": 64
+      },
+      {
+       "cmd": "cast_permanent(p1-opening-2)",
+       "score": 62.99550000000001
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-30#0->grave-6)",
+       "score": -9
+      },
+      {
+       "cmd": "activate_ability(permanent-30#0->grave-15)",
+       "score": -9
+      },
+      {
+       "cmd": "activate_ability(permanent-30#0->grave-17)",
+       "score": -9
+      },
+      {
+       "cmd": "cast_spell(drawn-8->land-2)",
+       "score": -10
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_spell(drawn-36->permanent-26)",
+       "proj": {
+        "waluta": -4,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-36->permanent-35)",
+       "proj": {
+        "waluta": -4,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "worek-legend|wiedzmin-bg",
+     "seed": 4012,
+     "gracz": "p1",
+     "turn": 14,
+     "step": "main1",
+     "chosen": "cast_spell(drawn-56->p2+permanent-16)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_spell(drawn-56->p2+permanent-16)",
+       "score": 33
+      },
+      {
+       "cmd": "cast_spell(drawn-56->p2+)",
+       "score": 33
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(land-27#0)",
+       "score": -4
+      },
+      {
+       "cmd": "activate_ability(land-8#0)",
+       "score": -14
+      },
+      {
+       "cmd": "cast_spell(drawn-56->p2+permanent-43)",
+       "score": -19
+      },
+      {
+       "cmd": "cast_spell(drawn-56->p2+permanent-45)",
+       "score": -19
+      },
+      {
+       "cmd": "cast_spell(drawn-56->p2+permanent-25)",
+       "score": -20
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_spell(drawn-56->p2+permanent-16)",
+       "proj": {
+        "waluta": -6,
+        "cele": 2,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-56->p2+)",
+       "proj": {
+        "waluta": -6,
+        "cele": 2,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p1",
+     "turn": 16,
+     "step": "main1",
+     "chosen": "cast_spell(drawn-67->permanent-64)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "score": 90
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "score": 90
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "score": 90
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "score": 90
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "score": 90
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "activate_ability(permanent-61#0)",
+       "score": -4
+      },
+      {
+       "cmd": "activate_ability(permanent-61#1)",
+       "score": -12
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(drawn-67->permanent-64)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 7,
+     "step": "main1",
+     "chosen": "cast_spell(p2-opening-0->token-28)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_spell(p2-opening-0->token-28)",
+       "score": 13
+      },
+      {
+       "cmd": "cast_spell(p2-opening-0->token-29)",
+       "score": 13
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_spell(p2-opening-0->permanent-34)",
+       "score": -97
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_spell(p2-opening-0->token-28)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(p2-opening-0->token-29)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    },
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p1",
+     "turn": 9,
+     "step": "declare_attackers",
+     "chosen": "cast_spell(p1-opening-1->permanent-17)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-17)",
+       "score": 85
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-27)",
+       "score": 85
+      },
+      {
+       "cmd": "pass_priority",
+       "score": 0
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-6)",
+       "score": -19
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-37)",
+       "score": -19
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->token-39)",
+       "score": -19
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-21)",
+       "score": -53
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-17)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      },
+      {
+       "cmd": "cast_spell(p1-opening-1->permanent-27)",
+       "proj": {
+        "waluta": -2,
+        "cele": 1,
+        "kicker": 0,
+        "kickerLandId": null,
+        "offspring": 0,
+        "tryb": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_trigger_target",
+   "single": 0,
+   "decided": 17,
+   "tie_top": 2,
+   "tie_all": 0,
+   "suma": 19,
+   "noOp": 0,
+   "akcyjne": 2,
+   "rozroznialne": 1,
+   "rownowazne": 1,
+   "bezDanych": 0,
+   "przyklady": [
+    "dominaria-ub|worek-mroczny seed 4012 p2 tura 9 ex aequo @12 → dane się różnią: {\"mine\":1,\"value\":5} vs {\"mine\":1,\"value\":6}",
+    {
+     "para": "dominaria-ub|worek-mroczny",
+     "seed": 4012,
+     "gracz": "p2",
+     "turn": 9,
+     "step": "declare_attackers",
+     "chosen": "resolve_trigger_target(permanent-6)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_target(permanent-6)",
+       "score": 12
+      },
+      {
+       "cmd": "resolve_trigger_target(permanent-27)",
+       "score": 12
+      },
+      {
+       "cmd": "resolve_trigger_target(permanent-37)",
+       "score": -4
+      },
+      {
+       "cmd": "resolve_trigger_target(token-39)",
+       "score": -4
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_target(permanent-6)",
+       "proj": {
+        "mine": 1,
+        "value": 5
+       }
+      },
+      {
+       "cmd": "resolve_trigger_target(permanent-27)",
+       "proj": {
+        "mine": 1,
+        "value": 6
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-wur|wiedzmin-bg",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 11,
+     "step": "main1",
+     "chosen": "resolve_trigger_target(grave-10)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_trigger_target(grave-10)",
+       "score": 35
+      },
+      {
+       "cmd": "resolve_trigger_target(grave-39)",
+       "score": 35
+      },
+      {
+       "cmd": "resolve_trigger_target(graveyard-13)",
+       "score": 34
+      },
+      {
+       "cmd": "resolve_trigger_target(graveyard-22)",
+       "score": 32
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_trigger_target(grave-10)",
+       "proj": {
+        "mine": 0,
+        "value": 5,
+        "zone": "open"
+       }
+      },
+      {
+       "cmd": "resolve_trigger_target(grave-39)",
+       "proj": {
+        "mine": 0,
+        "value": 5,
+        "zone": "open"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_sacrifice_choice",
+   "single": 0,
+   "decided": 0,
+   "tie_top": 2,
+   "tie_all": 0,
+   "suma": 2,
+   "noOp": 0,
+   "akcyjne": 2,
+   "rozroznialne": 0,
+   "rownowazne": 2,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "wiedzmin-bg|tarkir-bg",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 7,
+     "step": "main1",
+     "chosen": "resolve_sacrifice_choice(land-0)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_sacrifice_choice(land-0)",
+       "score": 34
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-12)",
+       "score": 34
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(permanent-21)",
+       "score": 32
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-4)",
+       "score": 30
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_sacrifice_choice(land-0)",
+       "proj": {
+        "kind": "land",
+        "value": 6
+       }
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-12)",
+       "proj": {
+        "kind": "land",
+        "value": 6
+       }
+      }
+     ]
+    },
+    {
+     "para": "tarkir-wur|wiedzmin-bg",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 7,
+     "step": "main1",
+     "chosen": "resolve_sacrifice_choice(land-0)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_sacrifice_choice(land-0)",
+       "score": 34
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-15)",
+       "score": 34
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(permanent-27)",
+       "score": 32
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-4)",
+       "score": 30
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_sacrifice_choice(land-0)",
+       "proj": {
+        "kind": "land",
+        "value": 6
+       }
+      },
+      {
+       "cmd": "resolve_sacrifice_choice(land-15)",
+       "proj": {
+        "kind": "land",
+        "value": 6
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_search_choice",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 2,
+   "tie_all": 0,
+   "suma": 3,
+   "noOp": 0,
+   "akcyjne": 2,
+   "rozroznialne": 0,
+   "rownowazne": 2,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "worek-legend|wiedzmin-bg",
+     "seed": 4012,
+     "gracz": "p2",
+     "turn": 6,
+     "step": "end",
+     "chosen": "resolve_search_choice(p2-library-23)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_search_choice(p2-library-23)",
+       "score": 25
+      },
+      {
+       "cmd": "resolve_search_choice(p2-library-32)",
+       "score": 25
+      },
+      {
+       "cmd": "resolve_search_choice(skip)",
+       "score": -40
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_search_choice(p2-library-23)",
+       "proj": {
+        "land": 1,
+        "cost": 0,
+        "power": 0,
+        "toughness": 0
+       }
+      },
+      {
+       "cmd": "resolve_search_choice(p2-library-32)",
+       "proj": {
+        "land": 1,
+        "cost": 0,
+        "power": 0,
+        "toughness": 0
+       }
+      }
+     ]
+    },
+    {
+     "para": "worek-basni|mirrodin-brg",
+     "seed": 4011,
+     "gracz": "p2",
+     "turn": 4,
+     "step": "main1",
+     "chosen": "resolve_search_choice(p2-library-37)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_search_choice(p2-library-37)",
+       "score": 55
+      },
+      {
+       "cmd": "resolve_search_choice(p2-library-34)",
+       "score": 55
+      },
+      {
+       "cmd": "resolve_search_choice(p2-library-31)",
+       "score": 25
+      },
+      {
+       "cmd": "resolve_search_choice(skip)",
+       "score": -40
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_search_choice(p2-library-37)",
+       "proj": {
+        "land": 1,
+        "cost": 0,
+        "power": 0,
+        "toughness": 0
+       }
+      },
+      {
+       "cmd": "resolve_search_choice(p2-library-34)",
+       "proj": {
+        "land": 1,
+        "cost": 0,
+        "power": 0,
+        "toughness": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_scry",
+   "single": 0,
+   "decided": 8,
+   "tie_top": 1,
+   "tie_all": 0,
+   "suma": 9,
+   "noOp": 0,
+   "akcyjne": 1,
+   "rozroznialne": 0,
+   "rownowazne": 1,
+   "bezDanych": 0,
+   "przyklady": [
+    {
+     "para": "srodziemie|theros",
+     "seed": 4010,
+     "gracz": "p2",
+     "turn": 16,
+     "step": "declare_attackers",
+     "chosen": "resolve_scry(keep)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_scry(keep)",
+       "score": 20
+      },
+      {
+       "cmd": "resolve_scry(keep;order:p2-library-18+p2-library-14)",
+       "score": 20
+      },
+      {
+       "cmd": "resolve_scry(bottom:p2-library-14)",
+       "score": 8
+      },
+      {
+       "cmd": "resolve_scry(bottom:p2-library-18)",
+       "score": 8
+      },
+      {
+       "cmd": "resolve_scry(bottom:p2-library-14+p2-library-18)",
+       "score": -4
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_scry(keep)",
+       "proj": {
+        "moved": 0,
+        "orderOriginal": 0
+       }
+      },
+      {
+       "cmd": "resolve_scry(keep;order:p2-library-18+p2-library-14)",
+       "proj": {
+        "moved": 0,
+        "orderOriginal": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_discard_choice",
+   "single": 0,
+   "decided": 4,
+   "tie_top": 1,
+   "tie_all": 0,
+   "suma": 5,
+   "noOp": 0,
+   "akcyjne": 1,
+   "rozroznialne": 1,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": [
+    "ravnica-wur|innistrad-wu seed 4011 p1 tura 15 ex aequo @16 → dane się różnią: {\"mine\":1,\"cost\":2,\"bezKoloru\":0,\"wartosc\":4} vs {\"mine\":1,\"cost\":1,\"bezKoloru\":0,\"wartosc\":2}",
+    {
+     "para": "ravnica-wur|innistrad-wu",
+     "seed": 4011,
+     "gracz": "p1",
+     "turn": 15,
+     "step": "main1",
+     "chosen": "resolve_discard_choice(drawn-44)",
+     "klasa": "tie_top",
+     "opcje": [
+      {
+       "cmd": "resolve_discard_choice(drawn-44)",
+       "score": 16
+      },
+      {
+       "cmd": "resolve_discard_choice(drawn-27)",
+       "score": 16
+      },
+      {
+       "cmd": "concede",
+       "score": null
+      }
+     ],
+     "tie": [
+      {
+       "cmd": "resolve_discard_choice(drawn-44)",
+       "proj": {
+        "mine": 1,
+        "cost": 2,
+        "bezKoloru": 0,
+        "wartosc": 4
+       }
+      },
+      {
+       "cmd": "resolve_discard_choice(drawn-27)",
+       "proj": {
+        "mine": 1,
+        "cost": 1,
+        "bezKoloru": 0,
+        "wartosc": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "resolve_mulligan_choice",
+   "single": 0,
+   "decided": 24,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 24,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "pass_priority",
+   "single": 0,
+   "decided": 4538,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 4538,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_combat",
+   "single": 0,
+   "decided": 226,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 226,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_mentor_target",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_optional_trigger_choice",
+   "single": 0,
+   "decided": 14,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 14,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "cast_flashback",
+   "single": 0,
+   "decided": 3,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 3,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_satyr_look_choice",
+   "single": 0,
+   "decided": 2,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 2,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_delve_exile",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_exploit_choice",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_damage_assignment",
+   "single": 0,
+   "decided": 3,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 3,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "cast_escape",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_escape_exile",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_enter_as_copy",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_reveal_exile_hand",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_reveal_exile_grave",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_manifest_dread",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_undercity_route",
+   "single": 0,
+   "decided": 2,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 2,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_room_target",
+   "single": 0,
+   "decided": 2,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 2,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "plot_card",
+   "single": 0,
+   "decided": 1,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 1,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  },
+  {
+   "kind": "resolve_optional_pay_choice",
+   "single": 0,
+   "decided": 3,
+   "tie_top": 0,
+   "tie_all": 0,
+   "suma": 3,
+   "noOp": 0,
+   "akcyjne": 0,
+   "rozroznialne": 0,
+   "rownowazne": 0,
+   "bezDanych": 0,
+   "przyklady": []
+  }
+ ]
+}

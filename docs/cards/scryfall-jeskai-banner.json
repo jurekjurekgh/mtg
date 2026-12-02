@@ -1,0 +1,32 @@
+{
+  "source": "https://api.scryfall.com/cards/684dc050-a66b-4364-9880-56f383db6c0a",
+  "print": "ktk",
+  "name": "Jeskai Banner",
+  "mana_cost": "{3}",
+  "cmc": 3,
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {U}, {R}, or {W}.\n{U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.",
+  "power": null,
+  "toughness": null,
+  "colors": [],
+  "color_identity": [
+    "R",
+    "U",
+    "W"
+  ],
+  "keywords": [],
+  "set": "ktk",
+  "set_name": "Khans of Tarkir",
+  "collector_number": "222",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/6/8/684dc050-a66b-4364-9880-56f383db6c0a.jpg?1783939048",
+    "normal": "https://cards.scryfall.io/normal/front/6/8/684dc050-a66b-4364-9880-56f383db6c0a.jpg?1783939048"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/684dc050-a66b-4364-9880-56f383db6c0a/rulings",
+  "weryfikacja": "2026-11-27: pola oraz rulings porównane ręcznie z odpowiedziami API; znormalizowany wycinek, nie pełna odpowiedź JSON (brak power/toughness zapisany jako null)."
+}

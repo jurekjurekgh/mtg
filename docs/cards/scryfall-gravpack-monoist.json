@@ -1,0 +1,34 @@
+{
+  "source": "https://api.scryfall.com/cards/2a968f01-36ef-4cf6-b1db-630c9cde2064",
+  "print": "eoe",
+  "name": "Gravpack Monoist",
+  "mana_cost": "{2}{B}",
+  "cmc": 3,
+  "type_line": "Creature — Human Scout",
+  "oracle_text": "Flying\nWhen this creature dies, create a tapped 2/2 colorless Robot artifact creature token.",
+  "power": "2",
+  "toughness": "1",
+  "colors": [
+    "B"
+  ],
+  "color_identity": [
+    "B"
+  ],
+  "keywords": [
+    "Flying"
+  ],
+  "set": "eoe",
+  "set_name": "Edge of Eternities",
+  "collector_number": "104",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/2/a/2a968f01-36ef-4cf6-b1db-630c9cde2064.jpg?1783905965",
+    "normal": "https://cards.scryfall.io/normal/front/2/a/2a968f01-36ef-4cf6-b1db-630c9cde2064.jpg?1783905965"
+  },
+  "pobrano": "2026-11-27",
+  "rulings": [],
+  "rulingsPobrano": "2026-11-27",
+  "rulingsSource": "https://api.scryfall.com/cards/2a968f01-36ef-4cf6-b1db-630c9cde2064/rulings",
+  "weryfikacja": "2026-11-27: pola oraz rulings porównane ręcznie z odpowiedziami API; znormalizowany wycinek, nie pełna odpowiedź JSON (brak power/toughness zapisany jako null)."
+}

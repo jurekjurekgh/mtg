@@ -951,3 +951,12 @@ test('E6/5: renderCombatWizard (blokujący) — wiersze z puli `blockCandidates`
   assert.deepEqual(calls, [{ type: 'declare_blockers', playerId: 'p2', assignments: { a1: ['b2', 'b3'] } }],
     'wizard buduje komendę z zaznaczeń puli, nie szuka jej w menu');
 });
+
+test('surveil: właściciel układa kolejność w cmentarzu, sonda wskazuje wysłaną komendę', () => {
+ const host=new ChoiceMiniEl('div'),calls=[];renderLookWizard(host,{kind:'surveil',cards:[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}],onComplete:c=>calls.push(c),probeKeyFor:built=>commandOptionKey({type:'resolve_surveil',playerId:'p1',...built})});
+ const click=prefix=>{const b=findAll(host,'button').find(x=>x.textContent.startsWith(prefix));assert.ok(b,`${prefix}: ${host.textContent}`);b.click();};
+ click('Na cmentarz');click('Na cmentarz');click('Na wierzch biblioteki');
+ assert.equal(calls.length,0);assert.match(host.textContent,/kolejność|Ułóż/);click('1. na cmentarzu: Beta');
+ const last=findAll(host,'button').find(x=>x.textContent.startsWith('2. na cmentarzu: Alpha'));assert.ok(last?.dataset.optionKey);const key=last.dataset.optionKey;last.click();
+ assert.deepEqual(calls,[{millIds:['b','a'],topOrder:['c']}]);assert.equal(key,commandOptionKey({type:'resolve_surveil',playerId:'p1',...calls[0]}));
+});

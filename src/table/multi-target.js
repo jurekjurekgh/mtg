@@ -17,8 +17,9 @@
  * Ten moduł NIE zmienia silnika ani protokołu: czyta gotowe komendy
  * i wyprowadza z nich niezależne wymiary decyzji — cele, X, dodatkowe koszty,
  * stun i obietnicę daru. Po zaznaczeniu wracamy do TEJ SAMEJ komendy z
- * legalCommands, więc walidacja silnika pozostaje jedynym źródłem prawdy o
- * legalności (L48: UI nie wymyśla ruchów, tylko inaczej je pokazuje).
+ * legalCommands. Wyjątek: podziały obrażeń mają ziarna, więc UI konstruuje
+ * wybrany podział z jednolitego szablonu i kandydatów; execute ponownie
+ * sprawdza legalność i płatność (L48).
  */
 
 /**
@@ -466,7 +467,8 @@ export function commandForSacrificeSelection(commands, { targets = [], sacrifice
 // `cast_spell` z `damageDivision: [{ id, amount }]` (dla botów), a człowiek
 // dostaje JEDEN kreator ze stepperami +/− przy kandydatach (ten sam komponent
 // co rozdzielanie obrażeń Inferno Titana) — nie ścianę setek wariantów.
-// Zatwierdzenie wraca do komendy z legalCommands (L48).
+// Zatwierdzenie wraca do komendy z legalCommands lub konstruuje podział
+// poza ziarnami; silnik ponownie waliduje przy rzucie (L48).
 // ===========================================================================
 
 /**
@@ -478,6 +480,10 @@ export function commandForSacrificeSelection(commands, { targets = [], sacrifice
 export function dividedCastPlanOf(commands) {
   const list = (commands ?? []).filter((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision));
   if (list.length < 2 || list.length !== (commands ?? []).length) return null;
+  // Konstrukcyjny podział wymaga jednolitego ogłoszenia: nie chowaj
+  // wyboru alternatywnego kosztu lub innego pola w kreatorze obrażeń.
+  const announcement = ({ damageDivision, ...rest }) => JSON.stringify(rest);
+  if (!list.every((cmd) => announcement(cmd) === announcement(list[0]))) return null;
   // N: niejednolity dar — commandForDivisionSelection nie zna `gifted`.
   if (!uniformGiftOf(list)) return null;
   if (!list.every((cmd) => cmd.objectId === list[0].objectId
@@ -499,12 +505,31 @@ export function dividedCastPlanOf(commands) {
   };
 }
 
-/** Komenda o dokładnie tym podziale (zbiór par id→porcja) albo null. */
+/** Komenda z oferty lub konstrukcyjny podział ze wspólnego szablonu.
+ * Ziarna ofert nie wyliczają wszystkich podziałów. Silnik jest ostateczną
+ * walidacją płatności/celów przy execute; UI ogranicza konstrukcję do
+ * kandydatów i budżetu widocznych w jednolitej grupie (CR 601.2d).
+ */
 export function commandForDivisionSelection(commands, { targetIds = [], amounts = [] } = {}) {
+  if (!Array.isArray(targetIds) || !Array.isArray(amounts) || targetIds.length !== amounts.length
+    || new Set(targetIds).size !== targetIds.length
+    || amounts.some((n) => !Number.isInteger(n) || n < 1)) return null;
   const wanted = new Map(targetIds.map((id, i) => [id, amounts[i]]));
-  return (commands ?? []).find((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision)
+  const existing = (commands ?? []).find((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision)
     && cmd.damageDivision.length === wanted.size
-    && cmd.damageDivision.every((entry) => wanted.get(entry.id) === entry.amount)) ?? null;
+    && cmd.damageDivision.every((entry) => wanted.get(entry.id) === entry.amount));
+  if (existing) return existing;
+  const plan = dividedCastPlanOf(commands);
+  if (!plan || targetIds.length < 1 || targetIds.length > plan.maxTargets
+    || targetIds.some((id) => !plan.candidateIds.includes(id))
+    || amounts.reduce((sum, n) => sum + n, 0) !== plan.total) return null;
+  // Nigdy nie gub trybu, dodatkowego kosztu lub opcji rzutu: wszystkie pola
+  // poza samym podziałem muszą być identyczne w całej grupie.
+  const template = ({ damageDivision, ...rest }) => rest;
+  const first = template(commands[0]);
+  const key = JSON.stringify(first);
+  if (!commands.every((cmd) => JSON.stringify(template(cmd)) === key)) return null;
+  return { ...first, damageDivision: targetIds.map((id, i) => ({ id, amount: amounts[i] })) };
 }
 
 // ===========================================================================
@@ -1201,7 +1226,7 @@ export function commandForEpicDiscardSelection(commands, selected, count) {
  * Furnace: „zniszcz artefakt” i „zniszcz ląd” to RÓŻNE tryby na tym samym
  * obiekcie) — stąd dopasowanie po zawartości, nie po rozłączności (M207).
  */
-export function chooseOneOrBothPlanOf(commands) {
+export function chooseOneOrBothPlanOf(commands, spell = null) {
   const options = commands ?? [];
   if (options.length < 2) return null;
   if (!options.every((cmd) => cmd?.type === 'cast_spell' && cmd.modeIndex != null
@@ -1308,10 +1333,14 @@ export function chooseOneOrBothPlanOf(commands) {
     slots.forEach((ids, i) => {
       if (cands.every((id) => ids.includes(id))) fits.push(i);
     });
-    if (fits.length !== 1) return null;
-    if (slotModes[fits[0]] != null) return null;
-    slotModes[fits[0]] = mode;
-    modeSlot.set(mode, [fits[0]]);
+    // Pule mogą się pokrywać w całości (jeden artifact creature token). Dane
+    // trybu jawnie określają wtedy slot; bez nich nie zgadujemy po kolejności.
+    const declared = spell?.modes?.[mode]?.oneOrBothSlot;
+    const slot = Number.isInteger(declared) && fits.includes(declared)
+      ? declared : (fits.length === 1 ? fits[0] : null);
+    if (slot == null || slotModes[slot] != null) return null;
+    slotModes[slot] = mode;
+    modeSlot.set(mode, [slot]);
   }
   if (slotModes.some((m) => m == null)) return null;
   // mapa WYBÓR→KOMENDA (klucz `a|b`, '' = gniazdo puste)

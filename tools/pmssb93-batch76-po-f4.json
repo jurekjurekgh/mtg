@@ -1,0 +1,1694 @@
+[
+  {
+    "id": "voice-early",
+    "card": "tormenting-voice",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Tormenting Voice, extra:Mountain | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "play_land",
+      "playerId": "p1",
+      "objectId": "extra"
+    },
+    "chosen": "play_land(extra:basic-mountain)",
+    "score": 103,
+    "options": [
+      {
+        "cmd": "play_land(extra:basic-mountain)",
+        "score": 103
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 11
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": []
+      },
+      {
+        "type": "play_land",
+        "playerId": "p1",
+        "objectId": "extra"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "voice-no-discard",
+    "card": "tormenting-voice",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Tormenting Voice | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "dwarves-alone",
+    "card": "seven-dwarves",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Seven Dwarves (2/2) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 65.70270000000001,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 65.70270000000001
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "dwarves-friends",
+    "card": "seven-dwarves",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend:Seven Dwarves (3/3), friend2:Seven Dwarves (3/3)\n    stół p2: enemy:Seven Dwarves (2/2)\n    ręka p1: spell:Seven Dwarves (2/2) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 65.70270000000001,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 65.70270000000001
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "halberdier-early",
+    "card": "keldon-halberdier",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=1 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Keldon Halberdier (4/1 first_strike) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "suspend_card",
+        "score": -16
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "suspend_card",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "halberdier-main2",
+    "card": "keldon-halberdier",
+    "context": "krok=main2 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=1 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Keldon Halberdier (4/1 first_strike) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "suspend_card",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "suspend_card",
+    "score": 24,
+    "options": [
+      {
+        "cmd": "suspend_card",
+        "score": 24
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "suspend_card",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "halberdier-full",
+    "card": "keldon-halberdier",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=5 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Keldon Halberdier (4/1 first_strike) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 72.9027,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 72.9027
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "suspend_card",
+        "score": -38
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "suspend_card",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "banner-early",
+    "card": "jeskai-banner",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Jeskai Banner | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 60.2973,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 60.2973
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "banner-draw-main",
+    "card": "jeskai-banner",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: banner:Jeskai Banner\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "activate_ability(banner#1)",
+        "score": -10
+      },
+      {
+        "cmd": "activate_ability(banner#0)",
+        "score": -30
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "activate_ability",
+        "playerId": "p1",
+        "objectId": "banner",
+        "abilityIndex": 0
+      },
+      {
+        "type": "activate_ability",
+        "playerId": "p1",
+        "objectId": "banner",
+        "abilityIndex": 1
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "banner-draw-end",
+    "card": "jeskai-banner",
+    "context": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: banner:Jeskai Banner\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "activate_ability",
+      "playerId": "p1",
+      "objectId": "banner",
+      "abilityIndex": 1
+    },
+    "chosen": "activate_ability(banner#1)",
+    "score": 14,
+    "options": [
+      {
+        "cmd": "activate_ability(banner#1)",
+        "score": 14
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "activate_ability(banner#0)",
+        "score": -30
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "activate_ability",
+        "playerId": "p1",
+        "objectId": "banner",
+        "abilityIndex": 0
+      },
+      {
+        "type": "activate_ability",
+        "playerId": "p1",
+        "objectId": "banner",
+        "abilityIndex": 1
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "monoist-unopposed",
+    "card": "gravpack-monoist",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Gravpack Monoist (2/1 flying) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 77.7009,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 77.7009
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "monoist-vs-creature",
+    "card": "gravpack-monoist",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Gravpack Monoist (2/1 flying) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 81.5709,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 81.5709
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "reflexes-own-main",
+    "card": "riverguards-reflexes",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend:Fugitive Wizard (1/1)\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Riverguard's Reflexes | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->friend)",
+        "score": -38
+      },
+      {
+        "cmd": "cast_spell(spell->foe)",
+        "score": -172
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "friend"
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "reflexes-own-end",
+    "card": "riverguards-reflexes",
+    "context": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend:Fugitive Wizard (1/1)\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Riverguard's Reflexes | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->friend)",
+        "score": -23
+      },
+      {
+        "cmd": "cast_spell(spell->foe)",
+        "score": -172
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "friend"
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "flames-two-targets",
+    "card": "flames-of-the-firebrand",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1), foe2:Fugitive Wizard (1/1)\n    ręka p1: spell:Flames of the Firebrand | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [],
+      "damageDivision": [
+        {
+          "id": "foe",
+          "amount": 1
+        },
+        {
+          "id": "foe2",
+          "amount": 1
+        },
+        {
+          "id": "p2",
+          "amount": 1
+        }
+      ]
+    },
+    "chosen": "cast_spell(spell->)",
+    "score": 67,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 67
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 59
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 59
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 41
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 39
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 31
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 27
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 11
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -31
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -33
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -67
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe2",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p2",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 1
+          },
+          {
+            "id": "foe2",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 2
+          },
+          {
+            "id": "foe2",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p2",
+            "amount": 1
+          },
+          {
+            "id": "foe",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p2",
+            "amount": 2
+          },
+          {
+            "id": "foe",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 1
+          },
+          {
+            "id": "foe",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 2
+          },
+          {
+            "id": "foe",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 1
+          },
+          {
+            "id": "foe2",
+            "amount": 1
+          },
+          {
+            "id": "p2",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "flames-lethal-player",
+    "card": "flames-of-the-firebrand",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=3 | mana p1=3 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Flames of the Firebrand | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [],
+      "damageDivision": [
+        {
+          "id": "p2",
+          "amount": 3
+        }
+      ]
+    },
+    "chosen": "cast_spell(spell->)",
+    "score": 999,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 999
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 64
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 50
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 31
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -12
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -31
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -33
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -67
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p2",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 1
+          },
+          {
+            "id": "p2",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 2
+          },
+          {
+            "id": "p2",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 1
+          },
+          {
+            "id": "foe",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "p1",
+            "amount": 2
+          },
+          {
+            "id": "foe",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [],
+        "damageDivision": [
+          {
+            "id": "foe",
+            "amount": 1
+          },
+          {
+            "id": "p2",
+            "amount": 1
+          },
+          {
+            "id": "p1",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "wizard-early",
+    "card": "fugitive-wizard",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=1 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Fugitive Wizard (1/1) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "spell"
+    },
+    "chosen": "cast_permanent(spell)",
+    "score": 63.90090000000001,
+    "options": [
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 63.90090000000001
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "wizard-competition",
+    "card": "fugitive-wizard",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Fugitive Wizard (1/1), dwarves:Seven Dwarves (2/2) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "dwarves"
+    },
+    "chosen": "cast_permanent(dwarves)",
+    "score": 65.70270000000001,
+    "options": [
+      {
+        "cmd": "cast_permanent(dwarves)",
+        "score": 65.70270000000001
+      },
+      {
+        "cmd": "cast_permanent(spell)",
+        "score": 63.90090000000001
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "spell"
+      },
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "dwarves"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-creature-main",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "foe"
+      ],
+      "modeIndex": 0
+    },
+    "chosen": "cast_spell(spell->foe,m0)",
+    "score": 82,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->foe,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-creature-end",
+    "card": "pinecone-strike",
+    "context": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "foe"
+      ],
+      "modeIndex": 0
+    },
+    "chosen": "cast_spell(spell->foe,m0)",
+    "score": 82,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->foe,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-two-objects",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1), food:Food\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "foe",
+        "food"
+      ],
+      "modeIndex": 2
+    },
+    "chosen": "cast_spell(spell->foe+food,m2)",
+    "score": 104,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->foe+food,m2)",
+        "score": 104
+      },
+      {
+        "cmd": "cast_spell(spell->foe,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "cast_spell(spell->food,m1)",
+        "score": 72
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "food"
+        ],
+        "modeIndex": 1
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe",
+          "food"
+        ],
+        "modeIndex": 2
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-same-robot",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: robot:Robot (2/2)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "robot"
+      ],
+      "modeIndex": 0
+    },
+    "chosen": "cast_spell(spell->robot,m0)",
+    "score": 80,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->robot,m0)",
+        "score": 80
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->robot+robot,m2)",
+        "score": -10
+      },
+      {
+        "cmd": "cast_spell(spell->robot,m1)",
+        "score": -40
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 1
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-large-robot",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: robot:Robot (4/4)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->robot,m0)",
+        "score": -30
+      },
+      {
+        "cmd": "cast_spell(spell->robot,m1)",
+        "score": -40
+      },
+      {
+        "cmd": "cast_spell(spell->robot+robot,m2)",
+        "score": -120
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 1
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-large-robot-end",
+    "card": "pinecone-strike",
+    "context": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: robot:Robot (4/4)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "robot"
+      ],
+      "modeIndex": 1
+    },
+    "chosen": "cast_spell(spell->robot,m1)",
+    "score": 88,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->robot,m1)",
+        "score": 88
+      },
+      {
+        "cmd": "cast_spell(spell->robot+robot,m2)",
+        "score": 8
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->robot,m0)",
+        "score": -30
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot"
+        ],
+        "modeIndex": 1
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "robot",
+          "robot"
+        ],
+        "modeIndex": 2
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-own-food",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: food:Food\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": [
+        "foe"
+      ],
+      "modeIndex": 0
+    },
+    "chosen": "cast_spell(spell->foe,m0)",
+    "score": 82,
+    "options": [
+      {
+        "cmd": "cast_spell(spell->foe,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "activate_ability(food#0)",
+        "score": 2
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->foe+food,m2)",
+        "score": -98
+      },
+      {
+        "cmd": "cast_spell(spell->food,m1)",
+        "score": -130
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe"
+        ],
+        "modeIndex": 0
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "food"
+        ],
+        "modeIndex": 1
+      },
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": [
+          "foe",
+          "food"
+        ],
+        "modeIndex": 2
+      },
+      {
+        "type": "activate_ability",
+        "playerId": "p1",
+        "objectId": "food",
+        "abilityIndex": 0
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "pine-not-token",
+    "card": "pinecone-strike",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: artifact:Jeskai Banner\n    ręka p1: spell:Pinecone Strike | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "scheming-empty",
+    "card": "taigams-scheming",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: spell:Taigam's Scheming | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "pass_priority",
+      "playerId": "p1"
+    },
+    "chosen": "pass_priority",
+    "score": 0,
+    "options": [
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -10
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": []
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  },
+  {
+    "id": "scheming-pressure",
+    "card": "taigams-scheming",
+    "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: foe:Goblin Piker (2/1)\n    ręka p1: spell:Taigam's Scheming, wizard:Fugitive Wizard (1/1) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "selected": {
+      "type": "cast_permanent",
+      "playerId": "p1",
+      "objectId": "wizard"
+    },
+    "chosen": "cast_permanent(wizard)",
+    "score": 67.5009,
+    "options": [
+      {
+        "cmd": "cast_permanent(wizard)",
+        "score": 67.5009
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": -10
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "legalActions": [
+      {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": []
+      },
+      {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "wizard"
+      },
+      {
+        "type": "pass_priority",
+        "playerId": "p1"
+      }
+    ],
+    "executed": true
+  }
+]

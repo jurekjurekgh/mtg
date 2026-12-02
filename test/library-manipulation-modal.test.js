@@ -40,13 +40,12 @@ const HELPERS = {
 
 // --- warstwa opisu: nazwy tam, gdzie legalne; liczby tam, gdzie FoW ---
 
-test('E4: card_milled — karty mielone/surveilowane do grobu nazwane dla OBU (grób publiczny)', () => {
-  // Surveil i czary mielące emitują per-kartę card_milled z cardId — TO jest
-  // kanał nazw w modalu (surveil_resolved zostaje podsumowaniem liczbowym,
-  // żeby nie dublować treści).
+test('E4: mill i surveil mają różne zdarzenia; nazwy kart w grobie są publiczne', () => {
   const text = describeGameEvent({ type: 'card_milled', playerId: 'p2', cardId: 'basic-island' }, HELPERS, NAMES);
   assert.match(text, /mieli/);
   assert.match(text, /Island/, `mill bez nazwy (grób publiczny): ${text}`);
+  const surveil = describeGameEvent({ type: 'card_put_into_graveyard_from_library', playerId: 'p2', cardId: 'basic-island', fromSurveil: true }, HELPERS, NAMES);
+  assert.match(surveil, /Island/); assert.doesNotMatch(surveil, /mieli/);
   const plain = describeGameEvent({ type: 'surveil_resolved', playerId: 'p1', milledCount: 1, total: 2 }, HELPERS, NAMES);
   assert.equal(plain, 'Kończysz surveil — 1 karta idzie do grobu');
 });

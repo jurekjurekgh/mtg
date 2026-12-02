@@ -64,8 +64,8 @@ test('D/2: karta bezkolorowa z pipami idzie na stronę, która może je zapłaci
 
 test('D/3: realny generator — Simian Simulacrum w Dominaria (WRG), nie w (UB)', () => {
   const files = buildDecks(registry);
-  const dominariaUb = files.get('dominaria-wu');
-  const dominariaWrg = files.get('dominaria-brg');
+  const dominariaUb = files.get('dominaria-ub');
+  const dominariaWrg = files.get('dominaria-wrg');
   assert.ok(dominariaUb && dominariaWrg,
     'podział Dominarii: strony to UB i WRG');
   assert.match(dominariaWrg, /1x Simian Simulacrum/,
@@ -80,8 +80,8 @@ test('D/3: realny generator — Simian Simulacrum w Dominaria (WRG), nie w (UB)'
   // dopisuje basic landy pod pipy, a te nie liczą się do progu).
   const nonland = (text) => parseDeckText(text, registry).cardIds
     .filter((cardId) => !cardId.startsWith('basic-')).length;
-  assert.ok(nonland(dominariaUb) >= MIN_NONLAND, `dominaria-wu ma ${nonland(dominariaUb)} kart nielandowych`);
-  assert.ok(nonland(dominariaWrg) >= MIN_NONLAND, `dominaria-brg ma ${nonland(dominariaWrg)} kart nielandowych`);
+  assert.ok(nonland(dominariaUb) >= MIN_NONLAND, `dominaria-ub ma ${nonland(dominariaUb)} kart nielandowych`);
+  assert.ok(nonland(dominariaWrg) >= MIN_NONLAND, `dominaria-wrg ma ${nonland(dominariaWrg)} kart nielandowych`);
 });
 
 test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zendikar RG', () => {

@@ -1,0 +1,119 @@
+{
+  "context": {
+    "phase": "main2 przed Scheming, po zagraniach lądu",
+    "ownLands": [
+      "Island",
+      "Mountain",
+      "Mountain",
+      "Mountain"
+    ],
+    "hand": [
+      "Taigam’s Scheming"
+    ],
+    "life": [
+      20,
+      20
+    ],
+    "otherBattlefield": "puste",
+    "viewedTopFive": [
+      "Fugitive Wizard",
+      "Goblin Piker",
+      "Hill Giant",
+      "Gravpack Monoist",
+      "Seven Dwarves"
+    ],
+    "note": "Przed surveil wierzch jest ukryty; po rozstrzygnięciu widoczny tylko dla kontrolera. Rywal i obrońca pasują; nie przewidujemy innych przebiegów."
+  },
+  "cast": {
+    "chosen": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "spell",
+      "targets": []
+    },
+    "options": [
+      {
+        "cmd": "cast_spell(spell->)",
+        "score": 56
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ]
+  },
+  "selection": {
+    "offerCount": 720,
+    "keepAllOffers": 120,
+    "chosen": {
+      "type": "resolve_surveil",
+      "playerId": "p1",
+      "millIds": [],
+      "topOrder": [
+        "c2",
+        "c4",
+        "c1",
+        "c3",
+        "c0"
+      ]
+    },
+    "options": [
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c4+c1+c3+c0)",
+        "score": 24.1312
+      },
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c4+c3+c1+c0)",
+        "score": 24.1312
+      },
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c4+c1+c0+c3)",
+        "score": 23.9584
+      },
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c4+c3+c0+c1)",
+        "score": 23.9584
+      },
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c1+c4+c3+c0)",
+        "score": 23.8912
+      },
+      {
+        "cmd": "resolve_surveil(keep;order:c2+c3+c4+c1+c0)",
+        "score": 23.8912
+      }
+    ],
+    "alternateOffered": {
+      "type": "resolve_surveil",
+      "playerId": "p1",
+      "millIds": [],
+      "topOrder": [
+        "c2",
+        "c4",
+        "c1",
+        "c3",
+        "c0"
+      ]
+    }
+  },
+  "branches": {
+    "bot": {
+      "draw": "hill-giant",
+      "chosen": {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "drawn-3"
+      },
+      "body": {
+        "cardId": "hill-giant",
+        "power": 3,
+        "toughness": 3
+      },
+      "openLands": 0
+    }
+  }
+}

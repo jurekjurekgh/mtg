@@ -1,3 +1,4 @@
+import { nextTimestamp } from './timestamps.js';
 import { event } from '../protocol/types.js';
 import { moveObjectDirectly } from './objects.js';
 import { deathZoneFor } from './zones.js';
@@ -2231,12 +2232,20 @@ export function canPayMadnessCost(state, playerId, object) {
   return hasColorRequirements(state, playerId, requirements, spellManaPurpose(object));
 }
 
-export function castPermanent(state, playerId, objectId, { faceDown = false, phyrexianPayWithLife = 0, exileTargetId = null, kicked = false, offspring = false, treasureAlt = false, warpCast = false, madnessCast = false, surgeCast = false, abilityWindowCast = false, delveExileIds = null, convokePayments = null, improvisePayments = null, xValue = 0 } = {}) {
+export function castPermanent(state, playerId, objectId, { faceDown = false, phyrexianPayWithLife = 0, exileTargetId = null, kicked = false, offspring = false, treasureAlt = false, warpCast = false, madnessCast = false, surgeCast = false, abilityWindowCast = false, suspendCast = false, delveExileIds = null, convokePayments = null, improvisePayments = null, xValue = 0 } = {}) {
   const player = state.players.find((entry) => entry.id === playerId);
   const object = state.objects.get(objectId);
   // Zaplotowana karta leży w exile (plotted: true) i rzuca się BEZ kosztu many
   // (CR 702.170 — „Cast it as a sorcery on a later turn without paying its
   // mana cost"). Batch 24: Spinewoods Paladin — plot dla permanentów.
+  const suspendedCast = Boolean(suspendCast && object?.zone === 'exile' && object.suspended
+    && object.timeCounters === 0 && state.pendingSuspendCast?.objectId === objectId
+    && state.pendingSuspendCast?.playerId === playerId);
+  if (suspendCast && !suspendedCast) throw new Error('Nielegalne okno rzutu suspend');
+  // Bez innych kosztów alternatywnych w darmowym rzucie.
+  if (suspendedCast && (faceDown || warpCast || madnessCast || treasureAlt || surgeCast || phyrexianPayWithLife)) {
+    throw new Error('Suspend wyklucza inne koszty alternatywne');
+  }
   const plotted = object?.zone === 'exile' && object.plotted;
   // Batch 47 (Caves of Chaos Adventurer, CR 309.7): karta wygnana impulse
   // po UKOŃCZONYM lochu gra się „without paying its mana cost" — tak jak
@@ -2273,7 +2282,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
   // `requireSpell` w spells.js) jest samodzielnym uprawnieniem do wzięcia
   // karty z exile — bez stempla `playableUntilTurn` na obiekcie, bo oknem
   // jest decyzja, a nie efekt trwający do końca tury.
-  if (!player || !object || object.controllerId !== playerId || (object.zone !== 'hand' && !plotted && !warpReady && !madnessLive && !impulseLive && !linkedExileCast && !abilityWindowCast)) throw new Error('Nielegalny permanent');
+  if (!player || !object || object.controllerId !== playerId || (object.zone !== 'hand' && !plotted && !warpReady && !madnessLive && !impulseLive && !linkedExileCast && !abilityWindowCast && !suspendedCast)) throw new Error('Nielegalny permanent');
   if (object.kind !== 'creature' && object.kind !== 'artifact' && object.kind !== 'enchantment') throw new Error('Ten obiekt nie jest zagrywalnym permanentem');
   // Flash (CR 702.8): permanent z flash można zagrać w każdej fazie (jak instant);
   // bez flash — tylko w swojej main phase (plot też rzuca się jako sorcery).
@@ -2293,10 +2302,10 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
   // (odrzucenie ponad limit ręki) i w turze przeciwnika. Bez wyjątku bramka
   // odrzucała rzut, a heuristic-bot zawsze
   // wybierał cast:true → crash sesji „Bot wybrał nielegalną komendę".
-  if (!hasFlash && !madnessCast && !abilityWindowCast && (state.turn.activePlayerId !== playerId || !['precombat_main', 'postcombat_main'].includes(state.turn.phase))) throw new Error('Zagranie poza main phase');
+  if (!hasFlash && !madnessCast && !abilityWindowCast && !suspendedCast && (state.turn.activePlayerId !== playerId || !['precombat_main', 'postcombat_main'].includes(state.turn.phase))) throw new Error('Zagranie poza main phase');
   // Timing sorcery (CR 307.1/117.1a): rzut permanenta bez flash wymaga
   // PUSTEGO stosu — czar idzie na stos i rozstrzyga się po rundzie passów.
-  if (!hasFlash && !madnessCast && !abilityWindowCast && state.zones.stack.length > 0) throw new Error('Zagranie przy niepustym stosie');
+  if (!hasFlash && !madnessCast && !abilityWindowCast && !suspendedCast && state.zones.stack.length > 0) throw new Error('Zagranie przy niepustym stosie');
   if (warpCast && !object.warp) throw new Error('Ta karta nie ma mechaniki warp');
   if (madnessCast && !object.madness) throw new Error('Ta karta nie ma mechaniki madness');
   // Surge (CR 702.117): koszt ALTERNATYWNY rzutu z ręki, legalny gdy ty (lub
@@ -2313,7 +2322,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
     }
   }
   if (warpCast && (faceDown || kicked || treasureAlt || phyrexianPayWithLife > 0)) throw new Error('Koszt warp wyklucza morph/kicker/phyrexian/skarby');
-  let cost = (plotted || freeImpulse) ? 0 : (warpCast ? (object.warp?.cost ?? object.manaCost ?? 0)
+  let cost = (plotted || freeImpulse || suspendedCast) ? 0 : (warpCast ? (object.warp?.cost ?? object.manaCost ?? 0)
     : (madnessCast ? (object.madness?.cost ?? object.manaCost ?? 0)
       : (surgeCast ? (object.surge?.cost ?? object.manaCost ?? 0) : (object.manaCost ?? 0))));
   if (faceDown) {
@@ -2374,7 +2383,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
       : surgeCast
         ? (object.surge?.colors ?? []).map((color) => [color])
         : null;
-  if (!plotted && !freeImpulse && !faceDown && !treasureAltCost && convokePayments == null) {
+  if (!plotted && !freeImpulse && !suspendedCast && !faceDown && !treasureAltCost && convokePayments == null) {
     // Audyt #168/A-1: przy convoke sprawdzamy pipy PO zweryfikowaniu
     // deklarowanych stworów i po odjęciu ich udziału z kosztu całkowitego
     // (także dla kosztu alternatywnego warp/madness/surge). Wczesna bramka
@@ -2467,7 +2476,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
   // = dwa pipy białe); walidacja dotyczy całej sumy PRZED mutacją.
   const kickerPips = (kicker?.colors ?? []).map((color) => [color]);
   const offspringRequirements = (offspringPaid?.colors ?? []).map((color) => [color]);
-  const requirements = (faceDown || plotted || freeImpulse) ? [] : altCostColors
+  const requirements = (faceDown || plotted || freeImpulse || suspendedCast) ? [] : altCostColors
     ? altCostColors
     : treasureAltCost
       ? (treasureAltCost.colors ?? []).map((color) => [color])
@@ -2561,7 +2570,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
   // M161/O2: przy madness/warp pipy AKTYWNEGO kosztu alternatywnego
   // (altCostColors — ta sama lista co bramka kolorów wyżej).
 
-  if (!faceDown && !plotted && !freeImpulse && !treasureAltCost
+  if (!faceDown && !plotted && !freeImpulse && !suspendedCast && !treasureAltCost
     && (convokePayments != null || (!warpCast && !madnessCast))
     && !hasColorRequirements(state, playerId, remainingCost.requirements, manaPurpose,
       remainingCost.excludeSourceIds ?? convokeCreatureIds)) {
@@ -2716,6 +2725,7 @@ export function castPermanent(state, playerId, objectId, { faceDown = false, phy
   consumePendingSpellDiscount(state, object);
   const stacked = Object.freeze({
     ...moved, ...patch, wasCast: true, manaFromTreasureSpent: treasureSpent, manaColorsSpent,
+    ...(suspendedCast && object.kind === 'creature' ? { suspendHasteController: playerId, suspendHasteTimestamp: nextTimestamp(state) } : {}),
     // CR 107.3a: wartość X jest faktem rzutu — czyta ją wejście z licznikami
     // („enters with X +1/+1 counters”) i efekty czytające `spellX`.
     ...(xDescriptor ? { spellX: xDeclared } : {}),

@@ -262,7 +262,7 @@ test('2D-3 (nonland_cards_milled + oncePerTurn + all-at-once batching): landy ni
   assert.equal(s2.objects.get('queen').counters['+1/+1'], 2, 'Królowa ma już 2 liczniki +1/+1');
 });
 
-test('2D-4 (surveil milluje nonland): zmielony nonland przez surveil odpala nonland_cards_milled', () => {
+test('2D-4: surveil odkłada nonland do grobu, ale NIE jest mill i nie wyzwala Królowej', () => {
   const state = baseState(33);
   addFromDef(state, 'queen', 'p1', synQueen, { zone: 'battlefield' });
   const synSurveil = defineCard({
@@ -285,9 +285,10 @@ test('2D-4 (surveil milluje nonland): zmielony nonland przez surveil odpala nonl
   assert.equal(execute(state, {
     type: 'resolve_surveil', playerId: 'p2', millIds: ['nl-surv-1', 'nl-surv-2'], topOrder: [],
   }).ok, true);
-  assert.equal(state.zones.stack.length, 1, 'surveil dwóch nonlandów do grobu wyzwala Królową raz');
-  passBoth(state);
-  assert.equal(state.objects.get('queen').counters['+1/+1'], 1);
+  // Surveil wybiera karty do grobu, nie instruuje gracza, by millował.
+  // Dawny test błędnie wymagał triggera; normalny mill nadal testuje 2D-3.
+  assert.equal(state.zones.stack.length, 0, 'surveil nie wyzwala Królowej');
+  assert.equal(state.objects.get('queen').counters['+1/+1'] ?? 0, 0);
 });
 
 test('2D-5 (L84 + bot + render + session): polskie opisy rad i nonland_cards_milled, celowanie zawsze w przeciwnika', () => {

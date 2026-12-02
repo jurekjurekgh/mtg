@@ -105,6 +105,23 @@ export const chooseTwoModes = (modes) => {
   return Object.freeze(pairs);
 };
 
+// Dwa niezależne tryby z pojedynczymi celami: oba wystąpienia „target”
+// mogą wskazać ten sam obiekt (CR 601.2c). Efekty obu zachowują swoje sloty.
+export const chooseOneOrBothTargetedModes = (modes) => {
+  if (modes.length !== 2 || modes.some(m => m.targets?.length !== 1 || m.variableTargets)) {
+    throw new Error('chooseOneOrBothTargetedModes: wymagane dwa tryby z jednym celem');
+  }
+  const remap = (m, index) => (m.effects ?? []).map(effect => {
+    if (effect.targetIndices || (effect.targetIndex != null && effect.targetIndex !== 0)) {
+      throw new Error('chooseOneOrBothTargetedModes: nieobsługiwany efekt wielocelowy');
+    }
+    return { ...effect, targetIndex: index };
+  });
+  return [ ...modes.map((mode, index) => ({ ...mode, oneOrBothSlot: index })), { name: `${modes[0].name} + ${modes[1].name}`,
+    targets: [...modes[0].targets, ...modes[1].targets], preserveTargetSlots: true,
+    effects: [...remap(modes[0], 0), ...remap(modes[1], 1)] } ];
+};
+
 export const REAL_CARDS = Object.freeze([
   defineCard({
     id: 'highland-game', name: 'Highland Game', set: 'KTK',
@@ -16049,6 +16066,111 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     artId: 674, plan: 'Star Wars',
     support: { status: 'supported', limitations: [] },
     notes: ['wyzwalacz = JEDNA zdolność z warunkiem spellTypesInclude (Aura/Equipment — podtypy linii typów); Junk = token_junk z katalogu; X z liczników źródła (LKI formerCounters przy śmierci)'],
+  }),
+
+  // Batch 76, pierwsza fala — dane z druków i rulingów w docs/cards.
+  defineCard({
+    id: 'tormenting-voice', name: 'Tormenting Voice', set: 'KTK',
+    types: ['Sorcery'], colors: ['R'], manaCost: 2,
+    oracleText: 'As an additional cost to cast this spell, discard a card.\nDraw two cards.',
+    imageUri: 'https://cards.scryfall.io/large/front/2/5/25af9ac1-a03b-4be7-b726-fb66427b1caa.jpg?1783939070',
+    spell: { timing: 'sorcery', additionalCost: { discardCards: 1 }, effects: [{ type: 'draw_cards', amount: 2 }] },
+    artId: 676, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'jeskai-banner', name: 'Jeskai Banner', set: 'KTK',
+    types: ['Artifact'], colors: [], manaCost: 3,
+    oracleText: '{T}: Add {U}, {R}, or {W}.\n{U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.',
+    imageUri: 'https://cards.scryfall.io/large/front/6/8/684dc050-a66b-4364-9880-56f383db6c0a.jpg?1783939048',
+    abilities: [
+      createAbility({ type: ABILITY_TYPE.activated, cost: { tap: true }, effect: { type: 'add_mana', amount: 1, colors: ['U', 'R', 'W'] } }),
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 3, colors: ['U', 'R', 'W'], tap: true, sacrificeSelf: true }, effect: { type: 'draw_cards', amount: 1 } }),
+    ],
+    artId: 679, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'riverguards-reflexes', name: "Riverguard's Reflexes", set: 'ECL',
+    types: ['Instant'], colors: ['W'], manaCost: 2,
+    oracleText: 'Target creature gets +2/+2 and gains first strike until end of turn. Untap it.',
+    imageUri: 'https://cards.scryfall.io/large/front/8/8/88a79f3e-ca74-467c-b0a8-22802ac5b465.jpg?1783904498',
+    spell: { timing: 'instant', targets: [{ type: 'creature' }], effects: [
+      { type: 'pump', power: 2, toughness: 2 },
+      { type: 'grant_keywords_until_end_of_turn', keywords: ['first_strike'] },
+      { type: 'untap_permanent' },
+    ] },
+    artId: 681, plan: 'Bloomburrow', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'fugitive-wizard', name: 'Fugitive Wizard', set: 'M15',
+    types: ['Creature'], subtypes: ['Human', 'Wizard'], colors: ['U'],
+    power: 1, toughness: 1, manaCost: 1, oracleText: '',
+    imageUri: 'https://cards.scryfall.io/large/front/5/2/520ad9d0-5f41-4183-a04e-58a61ad7202b.jpg?1783939193',
+    artId: 683, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'gravpack-monoist', name: 'Gravpack Monoist', set: 'EOE',
+    types: ['Creature'], subtypes: ['Human', 'Scout'], colors: ['B'],
+    power: 2, toughness: 1, manaCost: 3, keywords: ['flying'],
+    oracleText: 'Flying\nWhen this creature dies, create a tapped 2/2 colorless Robot artifact creature token.',
+    imageUri: 'https://cards.scryfall.io/large/front/2/a/2a968f01-36ef-4cf6-b1db-630c9cde2064.jpg?1783905965',
+    abilities: [createAbility({
+      type: ABILITY_TYPE.triggered, trigger: { event: 'dies' },
+      effect: [{ type: 'create_token', cardId: 'token_robot', name: 'Robot', kind: 'creature',
+        power: 2, toughness: 2, colors: [], types: ['Artifact', 'Creature'], subtypes: ['Robot'], tapped: true }],
+    })],
+    artId: 680, plan: 'The Edge', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'taigams-scheming', name: "Taigam's Scheming", set: 'KTK',
+    types: ['Sorcery'], colors: ['U'], manaCost: 2,
+    oracleText: 'Surveil 5. (Look at the top five cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)',
+    imageUri: 'https://cards.scryfall.io/large/front/8/7/87f4b533-7113-4b36-9c7a-e4cf798c88a9.jpg?1783939084',
+    spell: { timing: 'sorcery', effects: [{ type: 'surveil', amount: 5 }] },
+    artId: 685, plan: 'Tarkir', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'flames-of-the-firebrand', name: 'Flames of the Firebrand', set: 'J22',
+    types: ['Sorcery'], colors: ['R'], manaCost: 3,
+    oracleText: 'Flames of the Firebrand deals 3 damage divided as you choose among one, two, or three targets.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/9/19866e42-5248-42c5-a2a1-13fe0d646068.jpg?1783918943',
+    spell: { timing: 'sorcery', divided: { total: 3, targetType: 'any_target', minTargets: 1, maxTargets: 3 },
+      effects: [{ type: 'damage_divided_among_targets' }] },
+    artId: 682, plan: 'Kaladesh', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'seven-dwarves', name: 'Seven Dwarves', set: 'ELD',
+    types: ['Creature'], subtypes: ['Dwarf'], colors: ['R'], power: 2, toughness: 2, manaCost: 2,
+    oracleText: 'This creature gets +1/+1 for each other creature named Seven Dwarves you control.\nA deck can have up to seven cards named Seven Dwarves.',
+    imageUri: 'https://cards.scryfall.io/large/front/4/6/464adbae-70ea-48e1-b8ae-b404766f7a5a.jpg?1783932616',
+    abilities: [createAbility({ type: ABILITY_TYPE.static,
+      pump: { power: 'other_creatures_named', toughness: 'other_creatures_named', namedCreature: 'Seven Dwarves' } })],
+    artId: 677, plan: 'Thunder Junction', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'pinecone-strike', name: 'Pinecone Strike', set: 'HOB',
+    types: ['Instant'], colors: ['R'], manaCost: 2,
+    oracleText: 'Choose one or both —\n• Pinecone Strike deals 3 damage to target creature. If that creature would die this turn, exile it instead.\n• Destroy target artifact token.',
+    imageUri: 'https://cards.scryfall.io/large/front/e/a/ea174cea-40e5-424e-9734-e39aae6c6b17.jpg?1785496194',
+    spell: { timing: 'instant', modes: chooseOneOrBothTargetedModes([
+      { name: 'Obrażenia stwora', targets: [{ type: 'creature' }], effects: [
+        { type: 'exile_if_dies_this_turn' }, { type: 'damage', amount: 3 } ] },
+      { name: 'Zniszcz token artefaktu', targets: [{ type: 'artifact_token' }], effects: [{ type: 'destroy_permanent' }] },
+    ]) },
+    artId: 684, plan: 'Śródziemie', support: { status: 'supported', limitations: [] },
+  }),
+
+  defineCard({
+    id: 'keldon-halberdier', name: 'Keldon Halberdier', set: 'IMA',
+    types: ['Creature'], subtypes: ['Human', 'Warrior'], colors: ['R'],
+    power: 4, toughness: 1, manaCost: 5, keywords: ['first_strike'],
+    oracleText: 'First strike\nSuspend 4—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)',
+    imageUri: 'https://cards.scryfall.io/large/front/3/e/3ed95d07-5a9b-4fd9-85ff-9860f6a492d0.jpg?1783935527',
+    suspend: { cost: 1, colors: ['R'], timeCounters: 4 },
+    artId: 678, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
   }),
 ]);
 /**

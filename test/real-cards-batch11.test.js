@@ -689,10 +689,10 @@ test('Curate: surveil 2 blokuje grę, a resolve_surveil mieli wybrane karty i do
   // Wszystko poza resolve_surveil jest zablokowane.
   const blocked = execute(state, { type: 'pass_priority', playerId: 'p1' });
   assert.equal(blocked.ok, false);
-  // Warianty: 2 karty → podzbiory do grobu × permutacje reszty (5 wariantów).
+  // Warianty: 2 karty → każda kolejność grobu i wierzchu (6 wariantów).
   const view = playerView(state, 'p1');
   const variants = view.legalCommands.filter((cmd) => cmd.type === 'resolve_surveil');
-  assert.equal(variants.length, 5);
+  assert.equal(variants.length, 6);
   // Mielimy landa, Piker zostaje na wierzchu; potem dobranie i rozstrzygnięcie.
   const resolve = execute(state, { type: 'resolve_surveil', playerId: 'p1', millIds: ['lib1'] });
   assert.ok(resolve.ok);
@@ -702,7 +702,8 @@ test('Curate: surveil 2 blokuje grę, a resolve_surveil mieli wybrane karty i do
   assert.equal(state.zones.hand.filter((id) => state.objects.get(id).cardId === 'goblin-piker').length, 1, 'reszta na wierzchu = dobrana karta');
   assert.equal(byCard(state, 'curate').zone, 'graveyard', 'czar rozstrzygnięty po decyzji');
   assert.equal(state.zones.hand.length, 1, 'dobranie po surveil');
-  assert.ok(resolve.events.some((event) => event.type === 'card_milled'));
+  assert.ok(resolve.events.some((event) => event.type === 'card_put_into_graveyard_from_library'));
+  assert.ok(!resolve.events.some((event) => event.type === 'card_milled'));
   assert.ok(resolve.events.some((event) => event.type === 'card_drawn'));
   assert.ok(resolve.events.some((event) => event.type === 'spell_resolved'));
 });

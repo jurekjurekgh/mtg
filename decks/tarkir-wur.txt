@@ -12,8 +12,11 @@
 1x Lightwalker
 1x Pacifism
 1x Palace Familiar
+1x Taigam's Scheming
+1x Tormenting Voice
 1x Act of Treason
 1x Bloodfire Expert
+1x Jeskai Banner
 1x Jeskai Windscout
 1x Kill Shot
 1x Monastery Flock
@@ -30,6 +33,6 @@
 1x Vandalize
 1x Ainok Tracker
 5x Plains
-3x Island
+4x Island
 6x Mountain
 1x Forest

@@ -359,6 +359,7 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
   const rawMoved = {
     ...object, ...untilEndOfTurnReset, ...bestowReset, ...dfcFaceReset, ...exilePermissionReset, ...copyDisplayReset, ...faceDownRevealReset,
     id: newObjectId, zone: toZone, controllerId: controllerAfterMove,
+    ...(object.suspendHasteController && !(object.zone === 'stack' && toZone === 'battlefield' && controllerAfterMove === object.suspendHasteController) ? { suspendHasteController: null, suspendHasteTimestamp: null } : {}),
     // Crew Captain / enteredThisTurn: numer tury WEJŚCIA na pole bitwy.
     // Opuszczenie pola bitwy czyści flagę (nowy obiekt, CR 400.7).
     enteredOnTurn: toZone === 'battlefield' ? state.turn.number : null,

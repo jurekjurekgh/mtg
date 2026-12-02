@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "overallHash": "e299939c0ad448e2cae9127962b7d2c71a48154f675ce0df0b0c811480f0f4ec",
+  "overallHash": "3403b7393c882e97b0cede294385e806fe7c36b5e3799419695d75ed889c17e9",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
@@ -45,46 +45,39 @@
       }
     },
     {
-      "pair": "dominaria-brg|mirrodin-wu",
+      "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1000,
-      "hash": "113052b3c241f08d33e710b48dd0a7e1cdfc4f5b6dc53803dca77128373256a6",
-      "decisions": 232,
-      "scoreSum": 2969.1501,
+      "hash": "9d48fae46e8296040a98198f4dcca897af124a265d4a6173bc924ccdd1a06bd1",
+      "decisions": 151,
+      "scoreSum": 2600.4108,
       "chosenKinds": {
-        "activate_ability": 3,
-        "attack": 5,
-        "block": 9,
-        "cast_permanent": 6,
-        "cast_spell": 2,
-        "pass_priority": 187,
+        "attack": 4,
+        "block": 6,
+        "cast_permanent": 7,
+        "pass_priority": 119,
         "play_land": 6,
-        "resolve_combat": 9,
+        "resolve_combat": 6,
         "resolve_mulligan_choice": 1,
-        "resolve_reveal_exile_grave": 1,
-        "resolve_reveal_exile_hand": 1,
         "resolve_satyr_look_choice": 1,
         "resolve_trigger_target": 1
       }
     },
     {
-      "pair": "dominaria-brg|mirrodin-wu",
+      "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1001,
-      "hash": "62ba72a12a716b1653df1fbc59239bf0d23f6c4362002821f8946c65525dae4b",
-      "decisions": 197,
-      "scoreSum": 2857.8925,
+      "hash": "00032848450a737f018209590159d448880656eca248bf6fc09903f5e4c9ec01",
+      "decisions": 171,
+      "scoreSum": 2852.7336,
       "chosenKinds": {
-        "attack": 6,
-        "block": 7,
+        "attack": 5,
+        "block": 5,
         "cast_flashback": 1,
-        "cast_permanent": 3,
-        "cast_spell": 4,
-        "pass_priority": 157,
+        "cast_permanent": 5,
+        "cast_spell": 2,
+        "pass_priority": 135,
         "play_land": 6,
-        "resolve_combat": 9,
-        "resolve_mulligan_choice": 1,
-        "resolve_reveal_exile_grave": 1,
-        "resolve_reveal_exile_hand": 1,
-        "resolve_trigger_target": 1
+        "resolve_combat": 11,
+        "resolve_mulligan_choice": 1
       }
     },
     {

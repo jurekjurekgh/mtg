@@ -631,7 +631,15 @@ function staticBonuses(state, object) {
     if (!staticConditionHolds(state, object, ability.condition)) continue;
     // Dynamiczny pump (np. Emissary Escort): `power` bywa markerem zamiast
     // liczbą — wartość liczona z planszy, nie stała w definicji (CR 611.3a).
+    // CR 201.2a: brak nazwy nie pasuje; inne stwory muszą być pod tą samą kontrolą.
+    const namedCount = () => state.zones.battlefield.reduce((count, id) => {
+      const other = state.objects.get(id);
+      return count + Number(Boolean(other && other.zone === 'battlefield' && other.id !== object.id
+        && other.controllerId === object.controllerId && other.kind === 'creature' && !other.faceDown
+        && (other.cardName ?? other.name) === ability.pump?.namedCreature));
+    }, 0);
     let power = ability.pump?.power ?? 0;
+    if (power === 'other_creatures_named') power = namedCount();
     if (power === 'greatest_mana_among_other_artifacts') {
       power = greatestManaAmongOtherArtifacts(state, object);
     }
@@ -646,6 +654,7 @@ function staticBonuses(state, object) {
       power = allGraveyardsCardTypeCount(state);
     }
     let toughness = ability.pump?.toughness ?? 0;
+    if (toughness === 'other_creatures_named') toughness = namedCount();
     if (toughness === 'card_types_in_all_graveyards_plus_1') {
       toughness = allGraveyardsCardTypeCount(state) + 1;
     }
@@ -1377,6 +1386,9 @@ export function effectiveKeywords(object, state = null) {
     // CR 708.8: „Any effects that have been applied to the face-down permanent
     // still apply to the face-up permanent.”).
     for (const keyword of object.keywordGrants ?? []) grant(keyword, object.keywordGrantTs?.[keyword] ?? objectTs);
+    if (object.suspendHasteController && object.controllerId === object.suspendHasteController) {
+      grant('haste', object.suspendHasteTimestamp ?? objectTs);
+    }
     for (const entry of attachmentBonuses(state, object).keywordEntries) grant(entry.keyword, entry.ts);
   };
   if (object.faceDown) {

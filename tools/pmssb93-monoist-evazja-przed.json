@@ -1,0 +1,164 @@
+{
+  "context": {
+    "step": "main1 przeciwnika",
+    "life": [
+      2,
+      20
+    ],
+    "own": "Hill Giant 3/3 bez flying/reach, dwa Mountain, Pinecone",
+    "enemy": "odkręceni Monoist 2/1 flying i Hill Giant 3/3, brak otwartych lądów",
+    "assumptions": "Wróg atakuje pozostałym stworem, obrońca wybiera blok i pozostali pasują. Ukryta ręka i inne warianty ataku nie są przewidywane."
+  },
+  "chosen": {
+    "type": "cast_spell",
+    "playerId": "p1",
+    "objectId": "pine",
+    "targets": [
+      "giant"
+    ],
+    "modeIndex": 0
+  },
+  "options": [
+    {
+      "cmd": "cast_spell(pine->giant,m0)",
+      "score": 92
+    },
+    {
+      "cmd": "cast_spell(pine->mono,m0)",
+      "score": 84
+    },
+    {
+      "cmd": "pass_priority",
+      "score": 0
+    },
+    {
+      "cmd": "cast_spell(pine->guard,m0)",
+      "score": -142
+    },
+    {
+      "cmd": "concede",
+      "score": null
+    }
+  ],
+  "branches": {
+    "mono": {
+      "cast": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "mono"
+        ],
+        "modeIndex": 0
+      },
+      "attack": {
+        "type": "declare_attackers",
+        "playerId": "p2",
+        "attackerIds": [
+          "giant"
+        ]
+      },
+      "blocking": {
+        "chosen": {
+          "type": "declare_blockers",
+          "playerId": "p1",
+          "assignments": {
+            "giant": [
+              "guard"
+            ]
+          }
+        },
+        "options": [
+          {
+            "cmd": "block[giant<guard]",
+            "score": 41
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "block[]",
+            "score": -40
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      "life": [
+        2,
+        20
+      ],
+      "status": "active",
+      "battlefield": [
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "exile": [
+        "gravpack-monoist"
+      ],
+      "graveyard": [
+        "pinecone-strike",
+        "hill-giant",
+        "hill-giant"
+      ]
+    },
+    "giant": {
+      "cast": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "giant"
+        ],
+        "modeIndex": 0
+      },
+      "attack": {
+        "type": "declare_attackers",
+        "playerId": "p2",
+        "attackerIds": [
+          "mono"
+        ]
+      },
+      "blocking": {
+        "chosen": {
+          "type": "pass_priority",
+          "playerId": "p1"
+        },
+        "options": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "block[]",
+            "score": -40
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      "life": [
+        0,
+        20
+      ],
+      "status": "finished",
+      "battlefield": [
+        "basic-mountain",
+        "basic-mountain",
+        "hill-giant",
+        "gravpack-monoist"
+      ],
+      "exile": [
+        "hill-giant"
+      ],
+      "graveyard": [
+        "pinecone-strike"
+      ]
+    }
+  }
+}

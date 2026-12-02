@@ -418,6 +418,8 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'boardPayoffWeight',           // waga wartości licznika/dobrania/tokenu przy rzucie czaru/permanentu
   // PMSSB-39: payoffy z efektem tymczasowym (prowess, Jeskai Devotee, Kulrath Mystic).
   'tempPumpTrickValue',          // wartość pumpu, który zmienia wynik walki (skala tricku z czaru)
+  'tempPumpStackSaveBonus',      // ratunek przed pewnymi obrażeniami na stosie; 0 = dawny model
+  'namedCreatureEntryWeight',     // dynamiczny pump przy wejściu nazwanych stworów; 0 = dawny model
   'tempPumpFaceDamageValue',     // za punkt mocy pumpu przy niezablokowanym ataku (skala drainu ETB)
   'tempPumpBlockOdds',           // szansa, że wróg zablokuje atakującego, gdy ma do tego blokera
   // PMSSB-40: wymiar NIETAPNIĘCIA przy payoffach rzutu — rider `vigilance`
@@ -682,6 +684,13 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'cardDuplicateMaxCopies',      // ile kopii najwyżej zliczamy (limit zniżki)
   'surveilGraveSynergyPerSource',// dopłata za zmieloną kartę na każde źródło czytające z grobu
   'surveilGraveSynergyCap',      // limit dopłaty na kartę
+  'pureSurveilLastCardPenalty', // PMSSB93/F8, 0 = poprzednia wycena
+  'isolatedCombatChipPenalty', // PMSSB93/F9, 0 = poprzednia wycena
+  'setBaseTargetEnabled', // PMSSB93/F11, 0 = poprzednia wycena
+  'lastChanceDrawBonus', // PMSSB93/F12, 0 = poprzednia wycena
+  'imminentAttackRemovalBonus', // PMSSB93/F13, 0 = poprzednia wycena
+  'equivalentLethalReservePenalty', // tańszy legalny removal, 0 = dawny wybór
+  'forcedBlockTrickBonus', // PMSSB93/F14, 0 = poprzednia wycena
   // PMSSB-25 (mikro-pętla, F1) — druga miara jakości karty przy koszcie
   // „odrzuć". Reguła ciała (`handCardKeepValue`, M408/D) nie zna zasięgu many,
   // nasycenia lądów ani duplikatów, bo jest równoległą kopią wspólnej
@@ -762,6 +771,10 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // ilu kart w bibliotece trzymanie nie ma sensu (deck-out — trzeba domykać).
   'removalCheapTargetPenalty',
   'removalHoldLibraryFloor',
+  // PMSSB-93/F1: moc celowanego tokena względem kosztu czaru; 0 wyłącza wyjątek.
+  'removalTokenThreatCostMultiplier',
+  // PMSSB-93/F6: dodatkowy niezależny tryb removalu; 0 = poprzednia wycena.
+  'modalIndependentRemovalWeight',
   // PMSSB-32 — produkcja many (`add_mana`). Audyt okien zdolności many:
   // kiedy mana realnie przesuwa próg opłacalności, a kiedy jest „na zapas”
   // (M128). Dwa nowe wymiary po pomiarze PRZED:
@@ -1253,6 +1266,8 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   exploitNetMargin: 1,
   boardPayoffWeight: 0.5,
   tempPumpTrickValue: 18,
+  tempPumpStackSaveBonus: 18,
+  namedCreatureEntryWeight: 1,
   tempPumpFaceDamageValue: 4,
   tempPumpBlockOdds: 0.5,
   payoffUntappedBodyWeight: 1,
@@ -1375,6 +1390,13 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // ostrożność grobu dla karty na granicy opłacalności przy ≥25 kartach w bibliotece.
   surveilGraveSynergyPerSource: 2,
   surveilGraveSynergyCap: 4,
+  pureSurveilLastCardPenalty: 60,
+  isolatedCombatChipPenalty: 51,
+  setBaseTargetEnabled: 1,
+  lastChanceDrawBonus: 14,
+  imminentAttackRemovalBonus: 100,
+  equivalentLethalReservePenalty: 56,
+  forcedBlockTrickBonus: 20,
   // PMSSB-25/F1: 5 pkt — tyle, ile warta jest różnica między dwiema grywalnymi
   // kartami w regule ciała, więc „niechciana" wygrywa z każdą kartą grywalną
   // o ciele do ~10 (2×moc+wytrz), ale nie z regułą koloru właściciela (M408),
@@ -1445,6 +1467,10 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // gain_life); biblioteka: 10 kart ≈ 10 tur do wyliczenia.
   removalCheapTargetPenalty: 90,
   removalHoldLibraryFloor: 10,
+  // Tani removal przeznaczony do tokenów: 4 mocy za koszt 2 już grozi
+  // szybkim zegarem; drogie czary wymagają proporcjonalnie większego celu.
+  removalTokenThreatCostMultiplier: 2,
+  modalIndependentRemovalWeight: 1,
   // PMSSB-32 (wartości przemyślane, pomiar PRZED:
   // /home/user/scratch/pmssb32-mana-przed.mjs): nowe wymiary to DOPŁATY/KARY
   // nad starą arytmetyką (anty-over-fix — realne odblokowanie liczbowe z

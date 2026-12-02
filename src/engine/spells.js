@@ -278,6 +278,13 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
     }
     // Cel „artifact" (Shatter — Destroy, CR 701.8a): artefakt na polu bitwy (kind artifact
     // albo typ Artifact — uwzględnia artefaktowe stwory, np. Esper Stormblade).
+    if (spec?.type === 'artifact_token') {
+      if (!object || object.zone !== 'battlefield' || !object.isToken
+        || !(object.kind === 'artifact' || (object.types ?? []).includes('Artifact'))) {
+        throw new Error(`Nielegalny cel: ${targetId}`);
+      }
+      return object;
+    }
     if (spec?.type === 'artifact') {
       const isArtifact = object && object.zone === 'battlefield'
         && (object.kind === 'artifact' || (object.types ?? []).includes('Artifact'));
@@ -1524,6 +1531,12 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
       });
+    case 'artifact_token': return state.zones.battlefield.filter((objectId) => {
+      const object = state.objects.get(objectId);
+      return object?.zone === 'battlefield' && object.isToken
+        && (object.kind === 'artifact' || (object.types ?? []).includes('Artifact'))
+        && !hasHexproofAgainst(state, object, playerId);
+    });
     case 'artifact': return state.zones.battlefield.filter((objectId) => {
       const object = state.objects.get(objectId);
       return object?.zone === 'battlefield'
@@ -2384,8 +2397,9 @@ export function resolveTopOfStack(state) {
     } else {
       liveChosen = collectLegalTargets(state, modeTargets, object.chosenTargets ?? [],
         object.controllerId, object.colors ?? [], object)
-        .map((entry) => entry?.id ?? null)
-        .filter((id) => id !== null);
+        .map((entry) => entry?.id ?? null);
+      // Tryby z niezależnymi skutkami zachowują indeks nielegalnego celu.
+      if (!mode.preserveTargetSlots) liveChosen = liveChosen.filter((id) => id !== null);
     }
     // M271 (błąd #13, CR 608.2b): „If all its targets ... are now illegal,
     // the spell or ability doesn't resolve." Ścieżka ZDOLNOŚCI ma ten test
@@ -2404,7 +2418,7 @@ export function resolveTopOfStack(state) {
     const hadTargets = mode.variableTargets
       ? (object.chosenTargets ?? []).length > 0
       : (object.chosenTargets ?? []).some((tId) => tId != null);
-    if (hadTargets && liveChosen.length === 0) {
+    if (hadTargets && !liveChosen.some((id) => id != null)) {
       // M271 (błąd #14): także fizzle respektuje `exileInsteadOfGraveyard`;
       // flashback wygania przy KAŻDYM zejściu ze stosu (CR 702.34a).
       const zoneFizzle = spellExitZone(object, { flashedBack: Boolean(object.flashedBack) });
@@ -2589,6 +2603,10 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
     return null;
   }
   if (!Array.isArray(damageDivision)) throw new Error('Czar z podzielonymi obrażeniami wymaga damageDivision (CR 601.2d)');
+  // CR 601.2c/d: liczba i podział celów są wybierane przy rzucie.
+  if (damageDivision.length < (divided.minTargets ?? 0) || damageDivision.length > (divided.maxTargets ?? divided.total)) {
+    throw new Error('Nieprawidłowa liczba celów podziału obrażeń');
+  }
   const spec = Object.freeze({ type: divided.targetType ?? 'any_target' });
   const seen = new Set();
   let sum = 0;
@@ -2611,50 +2629,43 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
 }
 
 /**
- * Oferty podziału obrażeń (Fiery Justice) dla botów i panelu: każdy niepusty
- * zbiór celów (1..total) × każda kompozycja `total` na tyle części ≥1.
- * Pula kandydatów jest PRZYCIĘTA do `DIVIDED_POOL_CAP`, a kolejność niesie
- * treść (L-M203/2): najpierw stwory przeciwników, potem gracze i
- * planeswalkerzy, na końcu własne stwory — to one wypadają przy dużej planszy.
- * Walidacja przyjmuje KAŻDY legalny podział (oferta ⊆ walidacja, L48).
+ * Wszystkie legalne podziały dodatnich obrażeń między odrębne cele.
+ * CR 601.2c / 601.2d: wybór celów i kwot zapada podczas rzucania;
+ * bot i człowiek otrzymują te same kombinacje, bez obcięcia do ziaren.
+ * Walidacja płatności i celów nadal następuje w rzucie.
  */
-// Zgłoszenie F: pula kandydatów BEZ przycinania (dawniej DIVIDED_POOL_CAP = 8
-// odcinał kandydatów rankingiem). Kolejność ranków zostaje (pierwsze oferty).
 export function dividedDamageDivisions(state, playerId, object) {
   const divided = object.spell?.divided;
   if (!divided) return [];
-  const spec = { type: divided.targetType ?? 'any_target' };
-  const candidates = legalTargetCandidates(state, playerId, spec, object);
-  const isPlayer = (id) => state.players.some((p) => p.id === id);
-  const rank = (id) => {
-    if (isPlayer(id)) return id === playerId ? 3 : 1;
-    const target = state.objects.get(id);
-    if (target?.kind === 'creature') return target.controllerId === playerId ? 4 : 0;
-    return 2; // planeswalker
-  };
+  const candidates = legalTargetCandidates(state, playerId, { type: divided.targetType ?? 'any_target' }, object);
+  const isPlayer = id => state.players.some(p => p.id === id);
+  const rank = id => isPlayer(id) ? (id === playerId ? 3 : 1)
+    : state.objects.get(id)?.kind === 'creature' ? (state.objects.get(id).controllerId === playerId ? 4 : 0) : 2;
   const pool = [...candidates].sort((a, b) => rank(a) - rank(b));
   const total = divided.total;
+  const min = Math.max(1, divided.minTargets ?? 1);
+  const max = Math.min(divided.maxTargets ?? total, total, pool.length);
   const out = [];
-  // G, etap 3: ziarna zamiast iloczynu podzbiory x kompozycje (F): koncentracja
-  // na kazdym kandydacie solo + dla rosnacych zestawow czolowki rankingu
-  // koncentracja na pierwszym i podzial mozliwie rowny. Kreator konstruuje
-  // wlasne zestawy/kwoty, a validateDamageDivision waliduje przy rzucie --
-  // kompletnosc konstrukcyjna bez listy do uciacia.
-  const seenDiv = new Set();
-  const pushDiv = (entries) => {
-    const key = entries.map((e) => `${e.id}:${e.amount}`).join('|');
-    if (seenDiv.has(key)) return;
-    seenDiv.add(key);
-    out.push(entries);
+  // Indeksy rosnące eliminują duplikaty permutacji CELÓW; kompozycje
+  // dodatnich liczb nadal obejmują obie orientacje wszystkich podziałów.
+  const choose = (start, left, selected) => {
+    if (left === 0) {
+      const assign = (i, remaining, entries) => {
+        if (i === selected.length - 1) {
+          out.push([...entries, { id: selected[i], amount: remaining }]);
+          return;
+        }
+        const remainingSlots = selected.length - i - 1;
+        for (let amount = 1; amount <= remaining - remainingSlots; amount += 1) {
+          assign(i + 1, remaining - amount, [...entries, { id: selected[i], amount }]);
+        }
+      };
+      assign(0, total, []);
+      return;
+    }
+    for (let i = start; i <= pool.length - left; i += 1) choose(i + 1, left - 1, [...selected, pool[i]]);
   };
-  for (const id of pool) pushDiv([{ id, amount: total }]);
-  for (let k = 2; k <= Math.min(total, pool.length); k += 1) {
-    const set = pool.slice(0, k);
-    pushDiv(set.map((id, i) => ({ id, amount: i === 0 ? total - (k - 1) : 1 })));
-    const base = Math.floor(total / k);
-    const rest = total - base * k;
-    pushDiv(set.map((id, i) => ({ id, amount: base + (i < rest ? 1 : 0) })));
-  }
+  for (let count = min; count <= max; count += 1) choose(0, count, []);
   return out;
 }
 
@@ -3677,6 +3688,16 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
     // używają tego samego warunku (L48).
     const discardCost = object.spell.additionalCost?.discardCards ?? 0;
     if (discardCost > 0 && countDiscardableFor(state, playerId, id) < discardCost) continue;
+    if (targetSpec.length === 0 && object.spell.divided) {
+      for (const damageDivision of dividedDamageDivisions(state, playerId, object)) {
+        for (const sacId of sacrificePool) {
+          const cast = { objectId: id, targets: [], damageDivision };
+          if (sacId !== null) cast.sacrificeTargetId = sacId;
+          pushSpellCast(cast);
+        }
+      }
+      continue;
+    }
     if (targetSpec.length === 0) {
       for (const sacId of sacrificePool) {
         const cast = { objectId: id, targets: [] };

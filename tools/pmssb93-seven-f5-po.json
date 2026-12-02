@@ -1,0 +1,157 @@
+{
+  "scope": "syntetyczne kopie; singleton decku niezmieniony",
+  "scenes": [
+    {
+      "n": 0,
+      "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: —\n    stół p2: —\n    ręka p1: dwarf:Seven Dwarves (2/2), other:Garruk's Companion (3/2 trample) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+      "offers": [
+        {
+          "type": "cast_permanent",
+          "playerId": "p1",
+          "objectId": "dwarf"
+        },
+        {
+          "type": "cast_permanent",
+          "playerId": "p1",
+          "objectId": "other"
+        }
+      ],
+      "selected": {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "other"
+      },
+      "score": 67.5036,
+      "options": [
+        {
+          "cmd": "cast_permanent(other)",
+          "score": 67.5036
+        },
+        {
+          "cmd": "cast_permanent(dwarf)",
+          "score": 65.70270000000001
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": [
+        {
+          "card": "garruks-companion",
+          "power": 3,
+          "toughness": 2
+        }
+      ],
+      "dwarfOutcome": [
+        {
+          "card": "seven-dwarves",
+          "power": 2,
+          "toughness": 2
+        }
+      ],
+      "otherOutcome": [
+        {
+          "card": "garruks-companion",
+          "power": 3,
+          "toughness": 2
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "context": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=2 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: friend0:Seven Dwarves (3/3), friend1:Seven Dwarves (3/3)\n    stół p2: —\n    ręka p1: dwarf:Seven Dwarves (2/2), other:Garruk's Companion (3/2 trample) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+      "offers": [
+        {
+          "type": "cast_permanent",
+          "playerId": "p1",
+          "objectId": "dwarf"
+        },
+        {
+          "type": "cast_permanent",
+          "playerId": "p1",
+          "objectId": "other"
+        }
+      ],
+      "selected": {
+        "type": "cast_permanent",
+        "playerId": "p1",
+        "objectId": "dwarf"
+      },
+      "score": 73.8027,
+      "options": [
+        {
+          "cmd": "cast_permanent(dwarf)",
+          "score": 73.8027
+        },
+        {
+          "cmd": "cast_permanent(other)",
+          "score": 67.5036
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "selectedOutcome": [
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        },
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        },
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        }
+      ],
+      "dwarfOutcome": [
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        },
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        },
+        {
+          "card": "seven-dwarves",
+          "power": 4,
+          "toughness": 4
+        }
+      ],
+      "otherOutcome": [
+        {
+          "card": "seven-dwarves",
+          "power": 3,
+          "toughness": 3
+        },
+        {
+          "card": "seven-dwarves",
+          "power": 3,
+          "toughness": 3
+        },
+        {
+          "card": "garruks-companion",
+          "power": 3,
+          "toughness": 2
+        }
+      ]
+    }
+  ]
+}

@@ -194,6 +194,12 @@ import {
  *     cast_spell (seed 1001, pozycja 144). Porównanie pełnych dumpów przed/po:
  *     po usunięciu samego sufiksu trybu całe 293 wpisy są identyczne — nie
  *     zmieniła się sama decyzja. Świadoma regeneracja.
+ *   - e299939c… → 3403b739… (batch 76, Keldon): automat ADR 0024
+ *     przeliczył Dominarię z BRG/WU na WRG/UB. Dwie partie nowej talii WRG
+ *     mają odpowiednio 151/2600.4108 i 171/2852.7336 decyzji/sumy; stare BRG
+ *     232/2969.1501 i 197/2857.8925. Pozostałe cztery skróty bitowo identyczne.
+ *     To zmiana materiału testowego, nie dowód zmiany strategii bota. Pomiar
+ *     quick przed 609/672, po 600/672 na różnych próbkach (raport batcha 76).
  */
 
 test('golden-master: ślad bota == zamrożony fixture (bit w bit)', () => {

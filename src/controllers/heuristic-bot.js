@@ -2,7 +2,7 @@ import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
 import { optionalEffectVariants, counterIsHostile } from '../engine/effect-intent.js';
-import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES } from '../engine/permanents.js';
+import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { createRng } from '../engine/rng.js';
 import { sourceHasProtectionQuality } from '../engine/attachments.js';
 import { getSourceForObject, manaSourceOfCardDefinition } from '../engine/mana-sources.js';
@@ -3946,6 +3946,33 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     return { dPower, dToughness };
   };
+  // PMSSB-93/F5: wyłącznie bezwarunkowe samopompy liczące inne stwory o
+  // nazwie. Nazwa jest publiczna: token/kopia może mieć własną nazwę, zwykła
+  // odkryta karta bierze ją z rejestru. Nie liczymy zakrytych ani wrogich.
+  // Część wchodzącego ciała i część już obecnych odbiorców są osobne.
+  function namedCreatureEntryValue(view, def) {
+    if (!(P.namedCreatureEntryWeight > 0) || !def?.types?.includes('Creature')) return 0;
+    const own = (view.zones.battlefield ?? []).filter(o => o.controllerId === view.playerId
+      && o.kind === 'creature' && !o.faceDown);
+    const visibleName = (o) => o.name ?? cardDef(o.copiedFromCardId ?? o.cardId)?.name ?? null;
+    const statValue = (pump) => (pump?.power === 'other_creatures_named' ? P.creaturePowerWeight : 0)
+      + (pump?.toughness === 'other_creatures_named' ? P.creatureToughnessWeight : 0);
+    const applicable = (a) => a?.type === 'static' && !a.scope && !a.condition
+      && typeof a.pump?.namedCreature === 'string';
+    let value = 0;
+    for (const a of def.abilities ?? []) if (applicable(a)) {
+      value += statValue(a.pump) * own.filter(o => visibleName(o) === a.pump.namedCreature).length;
+    }
+    for (const o of own) {
+      if (o.abilitiesStripped) continue;
+      const abilities = o.copiedAbilities ?? cardDef(o.copiedFromCardId ?? o.cardId)?.abilities ?? [];
+      for (const a of abilities) if (applicable(a) && a.pump.namedCreature === def.name) {
+        value += P.boardPayoffWeight * statValue(a.pump);
+      }
+    }
+    return P.namedCreatureEntryWeight * value;
+  }
+
   /**
    * PMSSB-64 (L41): wartość słów kluczowych CIAŁA stworzenia — jedna funkcja dla rzutu z ręki,
    * warpu, adventure i szacunków planowania. Słowa z karty (`card.keywords` z widoku, awaryjnie
@@ -5425,8 +5452,21 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
 
   const permanentDoomedThisTurn = (view, obj) => {
     if (!obj) return false;
-    // (a) bloker ginący w walce
-    const outcome = combatOutcome(view, obj);
+    // (a) bloker ginący w walce — tylko przed obrażeniami, gdy obrażenia
+    // nie są już zapobiegane, a stwór nie przeżyje dzięki indestructible.
+    const combatPending = ['declare_blockers', 'combat_damage'].includes(view.turn.step)
+      && view.combat?.damageAssigned !== true;
+    const combatCanKill = combatPending && combatDamageRelevantNow(view)
+      && !hasKeyword(obj, 'indestructible') && !isDamagePrevented(view, obj, { combat: true });
+    const preventedSourceIds = (view.combat?.attackers ?? []).filter((id) => {
+      const attacker = objectOnBoard(view, id);
+      return attacker && targetProtectionBlocksSource(obj, attacker);
+    });
+    const outcome = combatCanKill ? combatOutcome(view, obj, {}, {
+      preventedSourceIds,
+      damageShield: shieldedAmount(view, obj.id),
+      shieldCounterCount: obj.counters?.shield ?? 0,
+    }) : null;
     if (outcome && (outcome.deadBlockers ?? []).includes(obj.id) && !outcome.attackerDies) return true;
     // (b) cel wrogiego czaru/zdolności usuwającej na stosie
     for (const entry of (view.zones.stack ?? [])) {
@@ -5450,9 +5490,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (effs.some((e) => REMOVE_ON_STACK_EFFECTS.has(e?.type)
         && (e.type !== 'destroy_if_least_power' || !leastPowerRemovalFizzles(view, obj))
         && (!indestructible || e.type === 'exile_permanent' || e.type === 'exile_target_creature'))) return true;
-      const dmg = effs.find((e) => e?.type === 'damage');
-      if (!indestructible && dmg && Number.isInteger(dmg.amount)
-        && dmg.amount >= ((obj.toughness ?? 0) - (obj.damage ?? 0))) return true;
+      const dmg = effs.find((e) => e?.type === 'damage' && targets[e.targetIndex ?? 0] === obj.id);
+      if (!indestructible && dmg && Number.isInteger(dmg.amount) && dmg.amount > 0) {
+        const unpreventable = dmg.cantBePrevented === true
+          || (dmg.cantBePreventedIfRaid === true && Boolean(view.playersAttackedThisTurn?.[entry.controllerId]));
+        const prevented = !unpreventable && isDamagePrevented(view, obj);
+        const shield = unpreventable ? 0 : shieldedAmount(view, obj.id);
+        if (!prevented && dmg.amount - shield >= ((obj.toughness ?? 0) - (obj.damage ?? 0))) return true;
+      }
     }
     return false;
   };
@@ -5466,17 +5511,61 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   const counterSavesHost = (view, host, delta) => {
     if (!host || host.controllerId !== view.playerId || !((delta?.toughness ?? 0) > 0)) return false;
-    const before = combatOutcome(view, host, {});
-    const after = combatOutcome(view, host, delta);
+    if (hasKeyword(host, 'indestructible')) return false;
+    const combatPending = ['declare_blockers', 'combat_damage'].includes(view.turn.step)
+      && view.combat?.damageAssigned !== true && combatDamageRelevantNow(view)
+      && !isDamagePrevented(view, host, { combat: true });
+    const combatSourceIds = [...(view.combat?.attackers ?? []),
+      ...Object.values(view.combat?.blockers ?? {}).flat()];
+    const preventedSourceIds = combatSourceIds.filter((id) => {
+      const opponent = objectOnBoard(view, id);
+      return opponent && targetProtectionBlocksSource(host, opponent);
+    });
+    const protection = { preventedSourceIds, damageShield: shieldedAmount(view, host.id),
+      shieldCounterCount: host.counters?.shield ?? 0 };
+    const before = combatPending ? combatOutcome(view, host, {}, protection) : null;
+    const after = combatPending ? combatOutcome(view, host, delta, protection) : null;
     if ((before?.deadBlockers ?? []).includes(host.id) && !(after?.deadBlockers ?? []).includes(host.id)) return true;
+    if ((view.combat?.attackers ?? []).includes(host.id) && before?.attackerDies && !after?.attackerDies) return true;
     const removal = (view.zones.stack ?? []).some((entry) => entry.controllerId !== view.playerId
       && (entry.targets ?? []).includes(host.id)
       && stackEntryEffects(entry).some((e) => REMOVE_ON_STACK_EFFECTS.has(e?.type)));
     if (removal) return false;
     const marked = host.damage ?? 0;
-    const incoming = incomingDamageOnStack(view, host.id);
+    const unpreventable = (view.zones.stack ?? []).some((entry) => (entry.targets ?? []).includes(host.id)
+      && stackEntryEffects(entry).some((effect) => effect?.type === 'damage' && effect.cantBePrevented === true));
+    if (!unpreventable && isDamagePrevented(view, host)) return false;
+    const incoming = Math.max(0, incomingDamageOnStack(view, host.id)
+      - (unpreventable ? 0 : shieldedAmount(view, host.id)));
     const toughness = host.toughness ?? 0;
     return incoming > 0 && marked + incoming >= toughness && marked + incoming < toughness + delta.toughness;
+  };
+
+  // PMSSB-93/F2: zachowawcza prognoza ratunku dodatnią wytrzymałością.
+  // Tylko pojedynczy znany wrogi efekt damage na stosie, jeden cel i brak
+  // innych efektów: nie udajemy symulacji wielu czarów, deathtouch, infect,
+  // zniszczenia, podziału obrażeń czy nieznanego źródła zdolności.
+  const tempPumpSavesFromStack = (view, host, delta) => {
+    if (!(P.tempPumpStackSaveBonus > 0) || !host || host.controllerId !== view.playerId
+      || host.kind !== 'creature' || !(delta?.toughness > 0)
+      || hasKeyword(host, 'indestructible') || hasKeyword(host, 'shroud') || hasKeyword(host, 'hexproof')) return false;
+    const stack = view.zones.stack ?? [];
+    if (stack.length !== 1) return false;
+    const entry = stack[0];
+    if (entry.controllerId === view.playerId || (entry.targets ?? []).length !== 1 || entry.targets[0] !== host.id) return false;
+    const effects = stackEntryEffects(entry);
+    if (effects.length !== 1 || effects[0]?.type !== 'damage' || (effects[0].targetIndex ?? 0) !== 0
+      || !Number.isInteger(effects[0].amount) || effects[0].amount <= 0
+      || effects[0].condition != null || effects[0].amountIfRaid != null || effects[0].amountIfAddendum != null) return false;
+    const source = entry.kind === 'spell' ? entry : objectOnBoard(view, entry.sourceId);
+    if (!source || hasKeyword(source, 'deathtouch') || hasKeyword(source, 'infect') || hasKeyword(source, 'wither')
+      || targetProtectionBlocksSource(host, source)) return false;
+    const unpreventable = effects[0].cantBePrevented === true
+      || (effects[0].cantBePreventedIfRaid === true && Boolean(view.playersAttackedThisTurn?.[entry.controllerId]));
+    if (!unpreventable && (isDamagePrevented(view, host) || (host.counters?.shield ?? 0) > 0)) return false;
+    const damage = Math.max(0, effects[0].amount - (unpreventable ? 0 : shieldedAmount(view, host.id)));
+    const before = (host.damage ?? 0) + damage;
+    return damage > 0 && before >= (host.toughness ?? 0) && before < (host.toughness ?? 0) + delta.toughness;
   };
 
   /**
@@ -6338,7 +6427,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     return !attackerCanBeBlocked(victim, blockers);
   };
-  const hardRemovalHeldForWorthierTarget = (view, card, victim, effect) => {
+  const hardRemovalHeldForWorthierTarget = (view, card, victim, effect, targetSpec = null) => {
     if (!victim || victim.controllerId === view.playerId) return false;
     // Właściciel: „trzymać takie czary na KREATURY" — lądy/artefakty mają
     // własne ekonomiki (M247 czysty ląd, landDenial, ETB artefaktów), a Raze
@@ -6348,6 +6437,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const spellCost = card?.manaCost ?? (card?.cardId ? cardDef(card.cardId)?.manaCost : 0) ?? 0;
     if (spellCost <= 0) return false;
     if (tmcWithAttachmentsOf(view, victim) >= spellCost) return false;
+    // PMSSB-93/F1: tokeny mają MV 0 niezależnie od realnego ciała. Wyjątek
+    // ograniczony do czaru INTENCJONALNIE celującego artifact token, końca
+    // tury rywala i dużego zegara w stosunku do kosztu. Mały token i drogi
+    // removal wciąż podlegają zasadzie właściciela. Indestructible nie
+    // staje się dobrym celem samego niszczenia.
+    if (targetSpec === 'artifact_token' && victim.isToken === true
+      && !myTurn(view) && view.turn.step === 'end'
+      && P.removalTokenThreatCostMultiplier > 0
+      && (victim.power ?? 0) >= spellCost * P.removalTokenThreatCostMultiplier
+      && !hasKeyword(victim, 'indestructible')) return false;
     // Wyjątki właściciela — najtańsze najpierw.
     if (myLife(view) < 10) return false;
     if (myLibraryCount(view) <= P.removalHoldLibraryFloor) return false;
@@ -7501,9 +7600,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Legalność szczegółowa (protekcja, hexproof…) zostaje przy silniku —
    * bramka potrzebuje jedynie kandydatów właściwej kategorii.
    */
-  const syntheticTargetCandidatesOf = (view, card) => {
-    const spell = card?.spell ?? (card?.cardId ? cardDef(card.cardId)?.spell : null);
-    const spec = spell?.targets?.[0];
+  const syntheticTargetCandidatesOf = (view, card, spec, chosen = []) => {
     if (!spec?.type) return targetCandidatesOf(view);
     const type = spec.type;
     const board = view.zones?.battlefield ?? [];
@@ -7523,6 +7620,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (type.includes('on_stack')) return ids(view.zones?.stack ?? []);
     if (type.includes('in_graveyard')) {
       let cards = view.zones?.graveyard ?? [];
+      if (spec.graveyardOfSlot != null) {
+        // Widok jawnego grobu niesie controllerId (po zmianie strefy =
+        // właściciel), ale niekoniecznie ownerId.
+        cards = cards.filter((o) => (o.ownerId ?? o.controllerId) === chosen[spec.graveyardOfSlot]);
+      }
       if (type.includes('creature')) cards = cards.filter((o) => hasType(o, 'Creature'));
       if (type.includes('instant_or_sorcery')) {
         cards = cards.filter((o) => (o.types ?? []).some((t) => t === 'Instant' || t === 'Sorcery'));
@@ -7612,17 +7714,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // udawać burn w gracza i fikcyjnie odblokowywać poświęcenie Sciona.
       if (offered.length === 0 && spellNeedsTarget(card)) {
         commands.length = 0;
-        const candidates = syntheticTargetCandidatesOf(view, card);
-        // Brak choćby kandydata właściwej kategorii = czar teraz nie do
-        // rzucenia, niezależnie od many: to NIE jest „nieznany kształt”
-        // z fallbackiem +1, tylko jednoznaczne „nie chcę/nie mogę rzucić”.
-        if (candidates.length === 0) return -60;
-        for (const targetId of candidates) {
-          for (const variant of syntheticVariants) commands.push({ ...variant, targets: [targetId] });
-        }
+        const spell = card?.spell ?? cardDef(card.cardId)?.spell;
+        // Zwykły rzut bez kickera: slot onlyIfKicked nie istnieje. Każdy
+        // wymagany slot musi mieć kandydata, a opcjonalny może pozostać pusty.
+        // Zachowujemy indeksy i regułę różnych celów jednego słowa „target”.
+        const specs = (spell?.targets ?? []).filter((spec) => !spec?.onlyIfKicked);
+        const tags = specs.map((spec, i) => spec?.targetWord ?? i);
+        const walk = (index, chosen) => {
+          // Sonda nie może zablokować decyzji na ogromnym iloczynie celów;
+          // oferty silnika, gdy istnieją, nadal są wyceniane bez przycinania.
+          if (commands.length >= 512) return;
+          if (index === specs.length) {
+            for (const variant of syntheticVariants) commands.push({ ...variant, targets: chosen });
+            return;
+          }
+          const spec = specs[index];
+          const sameGroupClosed = chosen.some((id, i) => tags[i] === tags[index] && id == null);
+          const candidates = sameGroupClosed ? [] : syntheticTargetCandidatesOf(view, card, spec, chosen);
+          if (spec?.optional) candidates.push(null);
+          for (const id of candidates) {
+            if (id != null && chosen.some((previous, i) => previous === id
+              && (tags[i] === tags[index] || spec?.anotherTarget))) continue;
+            walk(index + 1, [...chosen, id]);
+          }
+        };
+        walk(0, []);
+        // Brak pełnej kombinacji wymaganych celów = brak rzutu, nie fallback +1.
+        if (commands.length === 0) return -60;
       }
       for (const cmd of commands) {
         const value = scoreCommand(view, cmd);
+        // Twarde weto (-Infinity) to wycena, nie nieznany kształt +1.
+        if (value === NEVER) { if (best == null) best = NEVER; continue; }
         if (!Number.isFinite(value)) continue;
         best = best == null ? value : Math.max(best, value);
       }
@@ -8218,7 +8341,58 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // trzyma skalujący zasób zamiast marnować go na tani chumpa.
         if (!worth) return -90;
       }
-      return lethalEnemyCreatureValue(view, t);
+      // PMSSB-93/F13: samotny zwykły napastnik może w najbliższej walce
+      // zabić gracza bez blokerów; większy stwór z chorobą przyzwania nie
+      // powinien odciągać jedynej natychmiastowej odpowiedzi od tej groźby.
+      // To ograniczony szacunek na podstawie widocznej planszy, nie dowód,
+      // że wróg zaatakuje ani model nadchodzących sztuczek i efektów.
+      const attackersNow = enemyCreatures(view).filter(o => !o.tapped
+        && (!o.summoningSickness || (o.keywords ?? []).includes('haste')));
+      const imminentLethal = P.imminentAttackRemovalBonus > 0
+        && !myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+        && view.zones.stack.length === 0 && myCreatures(view).length === 0
+        && attackersNow.length === 1 && attackersNow[0].id === t.id
+        && !(t.keywords ?? []).length && !t.cantAttackStatic && !t.cantAttackAlone
+        && (cardDef(t.cardId)?.abilities ?? [null]).length === 0
+        && myLife(view) > 0 && combatPower(t) >= myLife(view);
+      // F16: druga ostrożna scena — dwaj zdolni do ataku przeciwnicy,
+      // jeden dostępny bloker. Ta sama projekcja legalnego przydziału co
+      // obrona przed crackbackiem rozpoznaje, że usunięcie latacza może
+      // ratować życie, a usunięcie większego naziemnego stwora nie. Nie
+      // prognozujemy dodatkowych zagrywek, aktywacji ani triggerów walki.
+      let savesByBlocking = false;
+      const defenders = myCreatures(view);
+      const foes = enemyCreatures(view);
+      if (!imminentLethal && P.imminentAttackRemovalBonus > 0
+        && !myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+        && view.zones.stack.length === 0 && view.zones.graveyard.length === 0
+        && view.zones.exile.length === 0 && !(view.preventDamageThisTurn ?? []).length
+        && !(view.damageShields ?? []).length && !view.zones.hand.some(o => o.controllerId !== view.playerId)
+        && opponentOpenMana(view) === 0 && defenders.length === 1 && foes.length === 2
+        && attackersNow.length === 2 && attackersNow.some(o => o.id === t.id)) {
+        const guard = defenders[0];
+        // Pusty zbiór albo wyłącznie dies → tapnięty token bez zdolności:
+        // żadna z tych zdolności nie tworzy nowego gotowego napastnika.
+        const safeDies = o => (cardDef(o.cardId)?.abilities ?? [null]).every(a => {
+          if (a?.type !== 'triggered' || a.trigger?.event !== 'dies') return false;
+          const eff = Array.isArray(a.effect) ? a.effect : [a.effect];
+          return eff.length > 0 && eff.every(e => e?.type === 'create_token' && e.tapped === true
+            && e.cardId && (cardDef(e.cardId)?.abilities ?? [null]).length === 0);
+        });
+        const simple = o => o && !(o.protection ?? []).length && !o.ward && !(o.counters?.shield > 0)
+          && !o.cantAttackStatic && !o.cantAttackAlone && !o.detained
+          && (o.keywords ?? []).every(k => k === 'flying') && safeDies(o);
+        const basicBoard = view.zones.battlefield.every(o => o.id === guard.id
+          || foes.some(e => e.id === o.id)
+          || (o.kind === 'land' && (o.types ?? []).includes('Basic')));
+        if (myLife(view) > 0 && !guard.tapped && !guard.cantBlock && simple(guard)
+          && foes.every(simple) && basicBoard) {
+          savesByBlocking = !survivesProjectedCrackback(view, attackersNow, [guard])
+            && survivesProjectedCrackback(view, attackersNow.filter(o => o.id !== t.id), [guard]);
+        }
+      }
+      return lethalEnemyCreatureValue(view, t)
+        + (imminentLethal || savesByBlocking ? P.imminentAttackRemovalBonus : 0);
     }
     // Nieletalny cios: w oknie walki ma wartość TYLKO gdy razem z moim
     // blokiem DOBIJA ten stwór (M — zgłoszenie właściciela 2026-10-09,
@@ -11346,6 +11520,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     // Dynamiczne deskryptory rozwiązuje pumpDelta z hostem jako source.
     const delta = pumpDelta(view, leg, host);
+    if (tempPumpSavesFromStack(view, recipient, delta)) return P.tempPumpStackSaveBonus + (recipient.power ?? 0);
     if (!(Number.isFinite(delta.power) && Number.isFinite(delta.toughness))) return 0;
     if (!(delta.power > 0 || delta.toughness > 0)) return 0;
     // PMSSB-40 (F3, L41): rider NOWYCH słów-kluczowych (świeżość M431 —
@@ -13057,7 +13232,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // gałęziach: `tap_for_mana` i rzuty mają wiele wyjść (patrz
     // `libraryDrainTax`), a kara należy się wariantowi niezależnie od ścieżki.
     const libraryTax = libraryDrainTax(view, cmd);
-    const finish = (score) => weightedScore(cmd.type, score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0));
+    let scoreCeiling = Infinity;
+    const finish = (score) => weightedScore(cmd.type, Math.min(scoreCeiling,
+      score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0)));
     // G (uwagi właściciela 2026-10-15): weto symetrycznego drenażu bibliotek —
     // Pyxis / Ghoulcaller's Bell przy mniejszej bibliotece niż przeciwnik lub <10 kartach.
     // D (PR #171): odmowa rzutu permanentu z niekorzystnym triggerem
@@ -13845,6 +14022,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           wynik += anticipatedTailValue(view, def, cmd);
           return finish(wynik);
         }
+        score += namedCreatureEntryValue(view, def);
         if (morphDef && maPayoffObrotu(def)) {
           // „Tylko w formie morph” (zgłoszenie G): rzut twarzą do góry karty
           // z payoffem obrotu wypala cały ambush tej karty. Wariant twarzą do
@@ -14454,6 +14632,63 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const isDamageOnly = effects.length > 0 && effects.every((e) => e?.type === 'damage'
           || e?.type === 'damage_divided_among_targets');
         if (isDamageOnly) score = -1;
+        // Gdy dwa aktualnie legalne czary zabijają ten sam zwykły cel,
+        // sama obecność znacznika exile-on-death nie może dodawać 51 pkt
+        // bazy i marnować lepszej/droższej odpowiedzi. Zachowujemy rider
+        // przy zdolnościach celu oraz realnych dodatkowych efektach/trybach.
+        // Nie używamy ukrytej ręki ani przewidywań kolejnego doboru.
+        const simpleDamage = effects.filter(e => e?.type === 'damage' && Number.isInteger(e.amount) && !e.condition);
+        const exileOnDeath = effects.filter(e => e?.type === 'exile_if_dies_this_turn' && !e.condition);
+        if (effects.length === 2 && simpleDamage.length === 1 && exileOnDeath.length === 1
+          && (simpleDamage[0].targetIndex ?? 0) === (exileOnDeath[0].targetIndex ?? 0)
+          && target && target.controllerId !== view.playerId && !target.ward && !hasKeyword(target, 'ward')
+          && (cardDef(target.cardId)?.abilities ?? [null]).length === 0
+          && damageIsLethal(view, target.id, simpleDamage[0].amount)
+          && !(view.zones.graveyard ?? []).length && !(view.zones.exile ?? []).length
+          && !(view.zones.stack ?? []).length
+          && (view.zones.battlefield ?? []).every(o => o.id === target.id
+            || (o.kind === 'land' && (o.types ?? []).includes('Basic')
+              && (cardDef(o.cardId)?.abilities ?? [null]).length === 0))) {
+          const cheaperKill = (view.legalCommands ?? []).some(other => {
+            if (other.type !== 'cast_spell' || other.objectId === cmd.objectId
+              || other.targets?.length !== 1 || other.targets[0] !== target.id) return false;
+            const otherCard = (view.zones.hand ?? []).find(o => o.id === other.objectId);
+            const otherDef = cardDef(otherCard?.cardId);
+            const otherEffects = otherDef?.spell?.effects ?? [];
+            return otherEffects.length === 1 && otherEffects[0]?.type === 'damage'
+              && Number.isInteger(otherEffects[0].amount) && !otherEffects[0].condition
+              && (otherEffects[0].targetIndex ?? 0) === 0
+              && (otherCard?.manaCost ?? Infinity) < (card?.manaCost ?? 0)
+              && damageIsLethal(view, target.id, otherEffects[0].amount);
+          });
+          if (cheaperKill) score -= P.equivalentLethalReservePenalty;
+        }
+        // PMSSB-93/F9: znacznik exile-on-death nie jest samodzielnym
+        // removalem. W wąskiej scenie bez innych jawnych zasobów nieletalny
+        // chip w atakującego bez blokera nie zmienia walki, ale rider dotąd
+        // niósł go na bazie 50. Nie uogólniamy na mieszane efekty, inne
+        // permanenty, karty w ręce ani potencjalne synergie; ×0 cofa zmianę.
+        const chipDamage = effects.find(e => e?.type === 'damage');
+        const exileRider = effects.find(e => e?.type === 'exile_if_dies_this_turn');
+        const isolatedBoard = target && (view.zones.battlefield ?? []).every(o => {
+          if (o.id === target.id) return true;
+          const def = cardDef(o.cardId);
+          return o.kind === 'land' && (o.types ?? []).includes('Basic')
+            && def && (def.abilities ?? []).length === 0;
+        });
+        if (effects.length === 2 && chipDamage && exileRider && isolatedBoard
+          && (chipDamage.targetIndex ?? 0) === (exileRider.targetIndex ?? 0)
+          && (chipDamage.targetIndex ?? 0) === 0 && Number.isInteger(chipDamage.amount)
+          && target.controllerId !== view.playerId
+          && (view.combat?.attackers ?? []).includes(target.id)
+          && (cardDef(target.cardId)?.abilities ?? [null]).length === 0
+          && !damageIsLethal(view, target.id, chipDamage.amount)
+          && (view.zones.hand ?? []).every(o => o.id === cmd.objectId)
+          && (view.zones.graveyard ?? []).length === 0
+          && (view.zones.exile ?? []).length === 0
+          && (view.zones.stack ?? []).length === 0) {
+          score -= P.isolatedCombatChipPenalty;
+        }
         score -= castSacrificePenalty(view);
         // PMSSB-36/C: wypłata triggerów-licznika na polu (Opus: instant/sorcery).
         score += boardCastPayoffValue(view, cmd, cmd.type === 'cast_adventure'
@@ -14782,8 +15017,33 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
                 // (trzymanie karty w ręce) wygrywał. Wyjątki (presja życia,
                 // deck-out, cel zjadliwy) w `hardRemovalHeldForWorthierTarget`.
                 // Wymiana ciał (exileSwap) ma własną ekonomikę — nie ruszamy.
-                if (!exileSwap && hardRemovalHeldForWorthierTarget(view, card, victim, effect)) {
-                  score -= P.removalCheapTargetPenalty;
+                if (!exileSwap && hardRemovalHeldForWorthierTarget(view, card, victim, effect, targetSpecAt(idx))) {
+                  // PMSSB-93/F6: drugi opcjonalny tryb na INNY cel nie wydaje
+                  // kolejnej karty, kiedy pierwszy sam usuwa wrogie ciało.
+                  // Tylko jawne one-or-both, stałe lethal damage i niszczalny
+                  // artifact token, bez tarcz i ward (może dodać koszt). Nie
+                  // ruszamy osobnego removalu ani celowania dwa razy w to samo.
+                  const independent = P.modalIndependentRemovalWeight > 0
+                    && spell.modes?.filter(m => m.oneOrBothSlot != null).length === 2
+                    && spell.modes?.[cmd.modeIndex]?.preserveTargetSlots === true
+                    && targetSpecAt(idx) === 'artifact_token' && victim.isToken === true
+                    && effect.type === 'destroy_permanent' && !victim.ward && !hasKeyword(victim, 'ward')
+                    && !hasKeyword(victim, 'indestructible') && !(victim.counters?.shield > 0)
+                    && !willRegenerate(view, victim.id)
+                    && effects.some(e => {
+                      if (e.type !== 'damage' || !Number.isInteger(e.amount) || e.amount <= 0 || e.condition) return false;
+                      const id = cmd.targets?.[e.targetIndex ?? 0];
+                      const other = objectOnBoard(view, id);
+                      if (!other || id === victim.id || other.controllerId === view.playerId
+                        || (other.kind !== 'creature' && !(other.types ?? []).includes('Creature'))
+                        || hasKeyword(other, 'indestructible') || (other.counters?.shield ?? 0) > 0
+                        || willRegenerate(view, other.id) || damageFullyPrevented(view, other)) return false;
+                      const dealt = e.amount - shieldedAmount(view, other.id);
+                      return dealt > 0 && dealt >= (other.toughness ?? 0) - (other.damage ?? 0);
+                    });
+                  const weight = independent ? Math.min(1, P.modalIndependentRemovalWeight) : 0;
+                  score -= P.removalCheapTargetPenalty * (1 - weight);
+                  if (weight > 0) score += weight * (P.removalEnemyBase + P.removalWorthWeight * worth + enemyRemovalTargetBonus(view, victim));
                 } else {
                   // PMSSB-63/S: w wymianie ciał (exileSwap) wygnanie wartościowe jak
                   // Austere: karta wroga + jego ciało; baza removalu nie dotyczy, bo
@@ -15486,6 +15746,23 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             if (pureBonusWindow && isPureDeckArranging) score += isSorcery ? 6 : 10;
             else if (isPureDeckArranging) score -= 60;
             else if (!pureBonusWindow) score -= 12;
+            // PMSSB-93/F8: jedyna karta w bibliotece, brak innych zasobów
+            // i tylko bazowe lądy — utrzymanie jej na wierzchu nie zmienia
+            // doboru, a zmielenie przyspiesza przegraną. Wąska heurystyka,
+            // nie ogólna reguła dla surveil: potencjalni beneficjenci na
+            // polu, w ręce, grobie lub wygnaniu przywracają dotychczasowy score.
+            const plainLandsOnly = (view.zones.battlefield ?? []).every(o => {
+              const def = cardDef(o.cardId);
+              return o.kind === 'land' && (o.types ?? []).includes('Basic')
+                && def && (def.abilities ?? []).length === 0;
+            });
+            if (effects.length === 1 && effect.type === 'surveil' && isSorcery
+              && myLibraryCount(view) === 1 && plainLandsOnly
+              && (view.zones.hand ?? []).every(o => o.id === cmd.objectId)
+              && (view.zones.graveyard ?? []).length === 0
+              && (view.zones.exile ?? []).length === 0) {
+              score -= P.pureSurveilLastCardPenalty;
+            }
           }
           // Batch 59 (Memory's Journey): „Target player shuffles up to three
           // target cards from their graveyard into their library". Efekt jest
@@ -15667,8 +15944,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             const inCombat = combatTrickWindow(view, target);
             const offense = isSavageOffenseWindow(view, target);
             const defense = isSavageDefenseWindow(view, target);
+            const stackSave = tempPumpSavesFromStack(view, target, delta);
             let trick;
-            if (inCombat && pumpChangesOutcome(view, target, delta)) trick = 18;
+            if (stackSave) trick = P.tempPumpStackSaveBonus;
+            else if (inCombat && pumpChangesOutcome(view, target, delta)) trick = 18;
             else if (offense) {
               // Offense przed deklaracją atakujących (beginning_of_combat) — wartość głównie z odkręcenia jeśli tapped
               trick = target.tapped ? 16 : 8;
@@ -15697,8 +15976,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               })();
               trick = hypotheticalSaves ? 14 : -75;
             } else trick = -75;
-            if (!combatDamageRelevantNow(view)
-              || (inCombat && !pumpChangesOutcome(view, target, delta))) trick = -75;
+            if (!stackSave && (!combatDamageRelevantNow(view)
+              || (inCombat && !pumpChangesOutcome(view, target, delta)))) trick = -75;
             score += trick + (target.power ?? 0);
           } else if (isPumpEffect && !isNegativePump(effect)
             && effect.type === 'buff_attacking_creatures') {
@@ -15752,7 +16031,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // a bezwarunkowe `!myTurnNow → 12` trzymało przy życiu pump
             // w upkeepie/draw przeciwnika na stwora, który nikogo nie
             // blokuje (M206/A1c dla zdolności wykazał ten sam błąd).
-            if (inCombat) trick = 18;
+            if (tempPumpSavesFromStack(view, target, pumpDelta(view, effect))) trick = P.tempPumpStackSaveBonus;
+            else if (inCombat) trick = 18;
             else if (['upkeep', 'draw', 'end', 'cleanup'].includes(view.turn.step)) trick = -60;
             else if (card?.spell?.timing === 'sorcery') {
               // M179/C (zlecenie właściciela): SORCERY nie poczeka na combat
@@ -15783,8 +16063,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // Pomiar PRZED: sam `first_strike` +56, `pump` + `first_strike`
             // −17 (bot nigdy nie rzucał Violent Urge).
             const siblingKw = siblingGrantedKeywords(scoredEffects, effect);
-            if (inCombat && !combinedOutcomeChanges(view, target,
-              { delta: pumpDelta(view, effect), keywords: siblingKw })) trick = -75;
+            if (inCombat && !tempPumpSavesFromStack(view, target, pumpDelta(view, effect))
+              && !combinedOutcomeChanges(view, target, { delta: pumpDelta(view, effect), keywords: siblingKw })) trick = -75;
             score += trick + (target.power ?? 0);
           } else if (isPumpEffect && !isNegativePump(effect)) {
             // Batch60: ujemny pump NIE wpada w tę klamrę — w całości posiada
@@ -15937,7 +16217,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && view.combat.attackingPlayerId !== view.playerId
             && (view.combat.attackers ?? []).length > 0
             && ['declare_attackers', 'declare_blockers'].includes(view.turn.step);
-          const surpriseBlocker = enemyDeclaredAttackers
+          // N: odkręcenie nie usuwa zakazu blokowania. Nie obiecuj triku
+          // obronnego stworowi zatrzymanemu lub pozbawionemu możliwości bloku
+          // (flagi efektywne z PlayerView, niezależnie od źródła zakazu).
+          const surpriseBlocker = enemyDeclaredAttackers && !trickTarget.cantBlock && !trickTarget.detained
             && (!trickTarget.tapped || spellUntapsFriendlyCreature);
           if (!combatTrickWindow(view, trickTarget) && !surpriseBlocker && !closesGame) {
             // Kara STAŁA, jak dotąd. Wersja proporcjonalna (max z motywacją
@@ -16075,6 +16358,64 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const tapsCreature = Boolean(ability?.cost?.tapCreature);
         const effects = Array.isArray(ability?.effect) ? ability.effect : ability?.effect ? [ability.effect] : [];
         const abilityEffectTypes = effects.map((e) => e?.type).filter(Boolean);
+        // O: wybór celów wyprzedza zapłatę kosztu (CR 602.2b), ale obiekt
+        // poświęcony jako koszt zmienia strefę i tożsamość (CR 400.7). Jeżeli
+        // WSZYSTKIE wybrane cele znikną już podczas zapłaty, cała zdolność
+        // nie rozstrzygnie się (CR 608.2b), nawet jej niecelowane efekty.
+        // To wyłącznie wycena bota — akcja nadal pozostaje legalna dla gracza.
+        const sacrificedIds = new Set([
+          ...(ability?.cost?.sacrificeSelf && source ? [source.id] : []),
+          ...(ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId ? [cmd.sacrificeCreatureId] : []),
+          ...(ability?.cost?.sacrificeLand && cmd.sacrificeLandId ? [cmd.sacrificeLandId] : []),
+          ...(ability?.cost?.sacrificeCreaturesByColors ? (cmd.sacrificeCreatureIds ?? []) : []),
+          ...(ability?.cost?.sacrificeEnchantedHost && source?.attachedTo ? [source.attachedTo] : []),
+        ]);
+        if ((cmd.targets ?? []).length > 0
+          && cmd.targets.every((id) => sacrificedIds.has(id))) scoreCeiling = -40;
+        // O: trwały licznik sam w sobie nie uzasadnia oddania zdrowego
+        // stwora. Zachowaj ciało do faktycznego zagrożenia, chyba że licznik
+        // ratuje inny cel albo pozwala zakończyć grę w obecnym ataku/turze.
+        // Dotyczy wyłącznie zdolności złożonej z dodatnich liczników statystyk;
+        // inne efekty (dobór, removal, mana itp.) mają własne modele wymiany.
+        const onlyPositiveStatCounters = effects.length > 0 && effects.every((effect) => {
+          if (effect?.type !== 'add_counter') return false;
+          const delta = counterStatDelta(effect.counter, effect.amount ?? 1);
+          return delta && delta.power >= 0 && delta.toughness >= 0
+            && (delta.power > 0 || delta.toughness > 0);
+        });
+        if (source && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && combatDamageRelevantNow(view) && view.combat?.defendingPlayerId === view.playerId
+          && view.combat.damageAssigned !== true
+          && ['declare_blockers', 'combat_damage'].includes(view.turn.step)) {
+          // Trample: po zniknięciu ostatniego blokera atakujący nadal może
+          // skierować całą moc w gracza. Nie zamieniaj bezpiecznego bloku na
+          // śmiertelne obrażenia tylko dla licznika na innym stworze.
+          const lethalTrample = Object.entries(view.combat?.blockers ?? {}).some(([id, blockers]) => {
+            if (blockers.length !== 1 || blockers[0] !== source.id) return false;
+            const attacker = objectOnBoard(view, id);
+            if (!attacker || !hasKeyword(attacker, 'trample')) return false;
+            const power = combatPower(attacker);
+            const shield = shieldedAmount(view, view.playerId);
+            return power - shield >= myLife(view)
+              && power - blockAbsorbedDamageOf(attacker, [source]) - shield < myLife(view);
+          });
+          if (lethalTrample) return finish(-40);
+        }
+        if (source && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && (source.kind === 'creature' || (source.types ?? []).includes('Creature'))
+          && !permanentDoomedThisTurn(view, source)) {
+          const urgent = effects.some((effect) => {
+            const target = objectOnBoard(view, (cmd.targets ?? [])[effect.targetIndex ?? 0]);
+            if (!target || target.controllerId !== view.playerId || target.id === source.id) return false;
+            const delta = counterStatDelta(effect.counter, effect.amount ?? 1);
+            if (counterSavesHost(view, target, delta)) return true;
+            const attacking = (view.combat?.attackers ?? []).includes(target.id);
+            return (attacking || (myTurn(view) && canCreatureAttackNow(target)))
+              && (target.power ?? 0) + delta.power >= (enemy(view)?.life ?? Infinity)
+              && attackHitsFace(view, target);
+          });
+          if (!urgent) return finish(-40);
+        }
         if (source && discardForSelfFlying(ability)) {
           const candidates = (view.zones?.hand ?? []).filter((card) => strandedByLands(view, card));
           if (candidates.length === 0 || !combatDamageRelevantNow(view) || permanentDoomedThisTurn(view, source)) return finish(-100 - P.abilityDiscardCostWeight * abilityDiscardLoss(view, ability?.cost, abilityObject));
@@ -16703,7 +17044,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // (`pumpChangesOutcome` — debuff wroga), L41: bliźniacze gałęzie
             // rozdzielone świadomie, nie przez przypadkowy warunek.
             const pumpNow = pumpDelta(view, effect);
-            if (inCombat) {
+            const stackSave = tempPumpSavesFromStack(view, recipient, pumpNow);
+            if (stackSave) value += P.tempPumpStackSaveBonus;
+            if (inCombat && !stackSave) {
               const pumpOk = recipient && recipient.controllerId === view.playerId
                 ? pumpImprovesOutcome(view, recipient, pendingPumpDelta(view, cmd, source), pumpNow)
                 : pumpChangesOutcome(view, recipient, pumpNow);
@@ -16722,7 +17065,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // turze i odbiorca może dołączyć (inaczej +1/+1 wygasa w cleanup,
             // CR 514.2, a źródło zostaje tapnięte — ten sam argument co wyżej).
             const sorceryPump = ability?.timing === 'sorcery';
-            if (!inCombat && myTurn(view) && !sorceryPump) value -= 26;
+            if (!inCombat && myTurn(view) && !sorceryPump && !stackSave) value -= 26;
             if (!inCombat && myTurn(view) && sorceryPump) {
               // M (zgłoszenie właściciela 2026-11-07, Basilisk Gate): okno
               // sorcery jest jedyne legalne (PMSSB-59/B wyżej), ale „odbiorca
@@ -16763,7 +17106,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // Tura przeciwnika: pump poza walka byl dotad darmowy (kara wyzej
             // dotyczy tylko wlasnej tury), wiec bot palil mane w jego upkeepie
             // na stwora, ktory nikogo nie blokowal.
-            if (!inCombat && !myTurn(view)) value -= 26;
+            if (!inCombat && !myTurn(view) && !stackSave) value -= 26;
             if (recipient && recipient.controllerId === view.playerId) {
               // Combat trick tylko przy OBRONIE (declare_blockers w turze
               // przeciwnika): tam tapowany bloker wciąż blokuje. W NASZYM
@@ -17538,12 +17881,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // t. 12 — Cloak of the Bat odblokowany progiem, wyceniony -2,7).
             // Dlatego dla takich źródeł odblokowanie musi mieć pokrycie w
             // WYCENIE KASTRU — tej samej, którą bot stosuje do ofert (L41).
-            if (unlocksSomething && (ability?.cost?.sacrificeSelf || net <= 0)) {
-              // PMSSB-32/A (F3): próg „karta stała się płatna” nie wystarcza,
-              // gdy aktywacja NIE daje jednostek (net <= 0) — wtedy jedynym
-              // zyskiem jest kolor, więc karta musi być tego warta w oczach
-              // bota (ta sama wycena kastru co oferty, L41).
-              unlocksSomething = unlockedCards.some((card) => castScoreForUnlock(view, card) > 0);
+            if (unlocksSomething) {
+              // L (seed 170924): także źródło wielokrotnego użytku może
+              // zmarnować manę, gdy czaru nie da się/chce rzucić. Poświęcony
+              // permanent nie będzie już legalnym celem w następnym wyborze.
+              const afterView = ability?.cost?.sacrificeSelf ? {
+                ...view, zones: { ...view.zones,
+                  battlefield: (view.zones?.battlefield ?? []).filter((o) => o.id !== source?.id) },
+              } : view;
+              unlocksSomething = unlockedCards.some((card) => castScoreForUnlock(afterView, card) > 0);
             }
             if (ability?.cost?.sacrificeSelf && unlocksSomething
               && manaSacrificeLosesLastBlock(view, source, unlockedCards)) {
@@ -18012,12 +18358,48 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (lastingMana && !freeWindow && !COMBAT_STEPS.has(view.turn.step) && !lethalNow) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
+        // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
+        // Darmowy ratunek wyraźnie cenniejszego ciała za poświęcane źródło
+        // musi ją przebić, inaczej bot przejdzie do obrażeń zamiast działać.
+        if (view.turn.step === 'combat_damage' && lethalNow && score > 0
+          && source && target && ability?.cost?.sacrificeSelf && onlyPositiveStatCounters
+          && abilityManaCost === 0 && discardLoss === 0
+          && permanentMaterialValue(target) > permanentMaterialValue(source)) {
+          score = Math.max(score, 51 + wardTax + libraryTax);
+        }
         // Kara za poświęcenie DEDYKOWANEGO źródła many dokładana jest dopiero
         // tutaj: ma odstraszyć od zagrania, które WYGLĄDA dobrze. Gdy zdolność
         // i tak kończy głęboko na minusie (Immersturm Skullcairn: −58),
         // dodatkowe −14 nie zmienia decyzji, a psuje istniejącą kotwicę.
         if (sacSelfIsManaSource && sacSelfLoss > 0 && score > P.manaSourceSacrificeWarnAboveScore) {
           score -= sacSelfLoss;
+        }
+        // PMSSB-93/F12: przy pustej ręce, bez własnych stworów i wobec
+        // pojedynczego zwykłego śmiertelnego napastnika czekanie z doborem
+        // na turę wroga uniemożliwia użycie dobranego stwora/sorcery przed
+        // atakiem. Nie znamy wierzchu: to szansa, nie obietnica ratunku.
+        // Bardzo wąski sygnał; nie zastępuje rozwiązywania walki ani nie
+        // odbiera premii innym możliwym zagraniom. Rezerwa = jawne lądy,
+        // bez poświęcanego artefaktu; kolory przyszłej karty nieznane.
+        const attackersNextTurn = enemyCreatures(view);
+        const loneThreat = attackersNextTurn.length === 1 ? attackersNextTurn[0] : null;
+        if (P.lastChanceDrawBonus > 0 && myTurn(view)
+          && ['main1', 'main2'].includes(view.turn.step)
+          && view.zones.stack.length === 0
+          && !view.zones.hand.some(o => o.controllerId === view.playerId)
+          && myCreatures(view).length === 0
+          && loneThreat && !(loneThreat.keywords ?? []).length
+          && !loneThreat.cantAttackStatic && !loneThreat.cantAttackAlone
+          && combatPower(loneThreat) >= myLife(view) && myLife(view) > 0
+          && myLibraryCount(view) > 4
+          && ability?.cost?.sacrificeSelf && ability?.cost?.tap
+          && Object.keys(ability.cost).every(k => ['mana', 'colors', 'generic', 'tap', 'sacrificeSelf'].includes(k))
+          && source && (source.types ?? []).includes('Artifact') && manaSourceOfView(source)
+          && !(source.types ?? []).includes('Creature')
+          && effects.length === 1 && effects[0]?.type === 'draw_cards'
+          && (effects[0].amount ?? 1) === 1
+          && ownOpenMana(view) >= abilityManaCost + 1) {
+          score += P.lastChanceDrawBonus;
         }
         return finish(score);
       }
@@ -18667,6 +19049,55 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             }
           }
         }
+        // PMSSB-93/F14: w szczególnie prostym stanie nie traktuj ataku
+        // jako przegranej wymiany, jeśli obrońca musi blokować lethal,
+        // a legalny trik w ręce wygrywa KAŻDY dostępny tu blok. To nie jest
+        // pełna prognoza combat tricków: jeden atakujący i bloker bez
+        // zdolności/keywordów, wyłącznie podstawowe lądy, pusta ręka i brak
+        // many wroga. Używamy faktycznej oferty rzutu i modelu first strike.
+        if (P.forcedBlockTrickBonus > 0 && attackers.length === 1
+          && myCreatures(view).length === 1 && enemyCreatures(view).length === 1
+          && blockers.length === 1 && view.zones.stack.length === 0
+          && view.zones.graveyard.length === 0 && view.zones.exile.length === 0
+          && !view.zones.hand.some(o => o.controllerId !== view.playerId)
+          && opponentOpenMana(view) === 0) {
+          const attacker = objectOnBoard(view, attackers[0]);
+          const blocker = blockers[0];
+          const plain = o => o && !(o.keywords ?? []).length && !(o.protection ?? []).length
+            && !(o.counters?.shield > 0)
+            && (cardDef(o.cardId)?.abilities ?? [null]).length === 0;
+          const basicBoard = view.zones.battlefield.every(o => o.id === attacker?.id || o.id === blocker.id
+            || (o.kind === 'land' && (o.types ?? []).includes('Basic')));
+          if (plain(attacker) && plain(blocker) && basicBoard
+            && myLife(view) > combatPower(blocker)
+            && enemyLife > 0 && faceDamageOf(attacker) >= enemyLife
+            && attackerCanBeBlocked(attacker, [blocker])
+            && !damageFullyPrevented(view, attacker) && !damageFullyPrevented(view, blocker)
+            && shieldedAmount(view, attacker.id) === 0 && shieldedAmount(view, blocker.id) === 0) {
+            const winsBlock = view.legalCommands.some(c => {
+              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || c.targets[0] !== attacker.id
+                || c.modeIndex != null) return false;
+              const hand = (view.zones.hand ?? []).find(o => o.id === c.objectId && o.controllerId === view.playerId);
+              const def = cardDef(hand?.cardId);
+              const spell = def?.spell;
+              const effects = spell?.effects ?? [];
+              if (spell?.timing !== 'instant' || def?.additionalCost || effects.length !== 3
+                || effects.some(e => (e.targetIndex ?? 0) !== 0)) return false;
+              const pump = effects.find(e => e.type === 'pump');
+              const strike = effects.find(e => e.type === 'grant_keywords_until_end_of_turn');
+              const untap = effects.find(e => e.type === 'untap_permanent');
+              if (!pump || !strike || !untap || !Number.isInteger(pump.power)
+                || !Number.isInteger(pump.toughness) || pump.power <= 0 || pump.toughness <= 0
+                || strike.keywords?.length !== 1 || strike.keywords[0] !== 'first_strike') return false;
+              const projected = { ...attacker, power: (attacker.power ?? 0) + pump.power,
+                toughness: (attacker.toughness ?? 0) + pump.toughness,
+                keywords: [...(attacker.keywords ?? []), 'first_strike'] };
+              const exchange = blockExchangeOf(projected, [blocker]);
+              return !exchange.attackerDies && (exchange.diedBlockerIds ?? []).includes(blocker.id);
+            });
+            if (winsBlock) score += P.forcedBlockTrickBonus;
+          }
+        }
         return finish(score);
       }
       case 'declare_blockers': {
@@ -18720,7 +19151,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // `blockExchangeOf`. Dotąd wycena porównywała gołe sumy mocy, więc
           // first strike atakującego nie istniał: bot dokładał blokerów do
           // „multi-block kill”, który nigdy nie następował, i ginęły wszystkie.
-          const exchange = blockExchangeOf(attackerObj, blockerObjs);
+          // Prewencja w widoku dotyczy celu obrażeń, nie źródła. Model
+          // wymiany musi ją uwzględnić również po rozstrzygnięciu triku:
+          // inaczej bot rzuca ochronę na blokera, a następnie uważa go za
+          // ginącego i przepuszcza atak. Zachowujemy statystyki do przypisania
+          // trample; niezniszczalność jest tu wyłącznie lokalnym modelem
+          // przeżycia obrażeń bojowych, nie zmianą obiektu ani zasad gry.
+          const combatProtected = (object) => isDamagePrevented(view, object, { combat: true });
+          const exchangeAttacker = combatProtected(attackerObj)
+            ? { ...attackerObj, keywords: [...(attackerObj.keywords ?? []), 'indestructible'] }
+            : attackerObj;
+          const exchangeBlockers = blockerObjs.map((blocker) => combatProtected(blocker)
+            ? { ...blocker, keywords: [...(blocker.keywords ?? []), 'indestructible'] }
+            : blocker);
+          const exchange = blockExchangeOf(exchangeAttacker, exchangeBlockers);
           const attackerDies = exchange.attackerDies;
           const blockerValueLost = exchange.blockerValueLost;
           // Zablokowane obrażenia = uratowane życie. Audyt PR #147, F1: z trample
@@ -18744,7 +19188,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && (cardDef(aura.cardId)?.abilities ?? []).some((ability) =>
               ability?.trigger?.event === 'enchanted_creature_dealt_damage'));
           if (attackerReflects && blockerObjs.length > 0) {
-            const reflected = Math.max(0, exchange.blockerDamage ?? 0);
+            const reflected = combatProtected(attackerObj) ? 0 : Math.max(0, exchange.blockerDamage ?? 0);
             let reflectCost = selfLifeLossPenalty(view, reflected);
             const life = myLife(view);
             if (life > 0 && reflected / life > P.reflectedDamageLifeRatio) {
@@ -19634,6 +20078,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           return finish(score);
         }
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
+        // F11: nowa baza może wzmacniać LUB osłabiać. Wartość opiera się na
+        // rzeczywistej różnicy efektywnego P/T wyliczonej w ofercie (liczniki,
+        // aury i efekty ciągłe nie znikają). Premia ataku dotyczy wyłącznie
+        // dodatniej zmiany mocy atakującego; ujemna jest stratą, nie premią.
+        if (P.setBaseTargetEnabled && target && cmd.setBaseStats) {
+          const { powerDelta, toughnessDelta, toughnessAfter } = cmd.setBaseStats;
+          const mine = target.controllerId === view.playerId;
+          let delta = 6 * (2 * powerDelta + toughnessDelta);
+          if (mine && (view.combat?.attackers ?? []).includes(target.id)) delta += 15 * powerDelta;
+          if (toughnessAfter <= 0 && (target.toughness ?? 0) > 0) delta -= 100;
+          return finish((mine ? delta : -delta) * P.setBaseTargetEnabled);
+        }
         // PMSSB-41/B (zgłoszenie właściciela): trigger ODKRĘCAJĄCY cel ma tę
         // samą miarę co czar i aktywacja (L41) — własny TAPNIĘTY stwór to
         // realna wartość, ląd odkręca się sam, cudzy permanent to kara.

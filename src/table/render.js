@@ -7,7 +7,7 @@ import { choiceRequest } from '../protocol/types.js';
 import { UNDERCITY_ROOMS, undercityRoomEffectText } from '../engine/effects.js';
 import { castsWithoutPayingMana, hasFreeCastStamp, impulseWindowOf } from '../engine/impulse-window.js';
 import { isPureManaAbilityCommand } from '../engine/mana-sources.js';
-import { activatableAbilities, CARD_TYPES } from '../engine/permanents.js';
+import { activatableAbilities, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { coloredPipsOf } from '../engine/mana-cost.js';
 import { DAY_NIGHT_TOKEN, UNDERCITY_DUNGEON } from '../cards/card-data.js';
 import {
@@ -178,7 +178,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   creature_or_planeswalker: 'stwór lub planeswalker',
   // M166/B (Cacophodon — untap target permanent).
   permanent: 'permanent', battle: 'bitwa',
-  artifact: 'artefakt', artifact_or_creature: 'artefakt lub stwór',
+  artifact: 'artefakt', artifact_token: 'token artefaktu', artifact_or_creature: 'artefakt lub stwór',
   artifact_or_enchantment: 'artefakt lub zaklęcie',
   artifact_or_enchantment_or_land: 'artefakt, zaklęcie lub ląd',
   artifact_or_creature_or_enchantment: 'artefakt, stwór lub zaklęcie',
@@ -466,7 +466,7 @@ export function actionMenuRank(type) {
 export function choiceRequestGroupKey(command) {
   // M87: tryby modalne (Steel Sabotage Kontr vs Odbicie) i warianty
   // poświęcenia (Village Rites) nie mogą wpadać do jednego „Cel czaru".
-  if (command.type === 'cast_spell' && (command.targets?.length || command.sacrificeTargetId || command.modeIndex != null)) {
+  if (command.type === 'cast_spell' && (command.targets?.length || command.sacrificeTargetId || command.modeIndex != null || command.damageDivision?.length)) {
     // K (zgłoszenie właściciela 2026-09-19b, Crumb and Get It): „opcje pokazują
     // mi się od razu w »Twoje działania« zamiast dopiero po rzuceniu karty
     // w modalu wyboru. Wszystkie czary, które wymagają decyzji podczas rzucania,
@@ -1175,6 +1175,7 @@ export { polishPluralCount };
 const DYNAMIC_PT_LABELS = Object.freeze({
   source_power: 'moc źródła',
   oil_counters: 'liczniki oil',
+  other_creatures_named: 'inne kontrolowane stwory o wskazanej nazwie',
   // B5 (audyt stołu 2026-09-09, G3): „mana value" to żargon reguł.
   greatest_mana_among_other_artifacts: 'wartość many innych artefaktów',
   card_types_in_all_graveyards: 'liczba typów kart w grobach',
@@ -3142,7 +3143,7 @@ function choiceSourceTitle(cmd, session, view, { manaHtml = true } = {}) {
   // stwory (You're Confronted by Robbers), wystawia ofertę „zero celów"
   // jako pierwszą opcję i spadał na „Wybierz: Wariant (8 opcji)".
   // Klasa L102/1: klucz i tytuł to dwie listy warunków o tej samej rodzinie.
-  if (cmd.type === 'cast_spell' && (cmd.targets?.length || cmd.modeIndex != null)) {
+  if (cmd.type === 'cast_spell' && (cmd.targets?.length || cmd.modeIndex != null || cmd.damageDivision?.length)) {
     const mode = (cmd.modeIndex != null && object.spell?.modes)
       ? object.spell.modes[cmd.modeIndex] : null;
     // H (uwaga właściciela 2026-09-23c): tytuł grupy celów czaru MUSI nieść
@@ -3153,7 +3154,7 @@ function choiceSourceTitle(cmd, session, view, { manaHtml = true } = {}) {
     const withCost = kosztZnany ? ` (koszt ${castCostWithKickerHtml(object, cmd, session, { manaHtml })})` : '';
     // Bez celów w tej ofercie tytuł nie może obiecywać wyboru celu —
     // decyzją jest sam TRYB czaru.
-    if (!cmd.targets?.length) {
+    if (!cmd.targets?.length && !cmd.damageDivision?.length) {
       return mode?.name ? `${name} — tryb: ${mode.name}${withCost}` : `Tryb czaru: ${name}${withCost}`;
     }
     return mode?.name ? `Cel czaru: ${name} — ${mode.name}${withCost}` : `Cel czaru: ${name}${withCost}`;
@@ -5007,7 +5008,8 @@ function combatRoleOf(object, combat, session) {
 
 // M175/A3: eksport dla testów pełnej ścieżki badge (m168 testował TYLKO
 // buildStateOverlay z ręcznie zbudowanym `info` i przeoczył martwą różnicę).
-export function cardInfo(session, object, combat = null) {
+export function cardInfo(session, object, combat = null, currentView = null) {
+  const preventionView = object.zone === 'battlefield' ? (currentView ?? session.view()) : null;
   const cardId = object.cardId;
   const faceDown = Boolean(object.faceDown);
   // Karta-fizyczna (np. Jwari) zachowuje swoje `cardId`; na polu bitwy
@@ -5190,6 +5192,13 @@ export function cardInfo(session, object, combat = null) {
       ? `animowany przez ${object.linkedAnimationSource.cardId ? session.nameOf(object.linkedAnimationSource.cardId) : 'zakrytą kartę'}`
       : null,
     cantRegenerateNow: Boolean(object.cantBeRegeneratedThisTurn),
+    // M: filtr prewencji jest publiczny w PlayerView. Ten sam predykat co
+    // silnik, także dla filtrów typu i zakrytych permanentów; szerszy zakres
+    // obrażeń obejmuje bojowy, więc nakładka pokazuje tylko jedną etykietę.
+    damagePrevention: preventionView
+      ? (isDamagePrevented(preventionView, object) ? 'all'
+        : (isDamagePrevented(preventionView, object, { combat: true }) ? 'combat' : null))
+      : null,
     // M258/K2 (zgłoszone w audycie M257; CR 202.3b): mana value permanentu
     // z TYLNĄ twarzą DFC w górę = koszt twarzy PRZEDNIEJ (tył nie ma
     // wydrukowanego kosztu — katalog trzyma 0). Obiekt/widok niesie
@@ -5630,6 +5639,8 @@ export function buildStateOverlay(visual, info) {
     if (info.tempControlNow) flags.push(['kw', 'kontrola do końca tury']);
     if (info.linkedAnimationLabel) flags.push(['kw', info.linkedAnimationLabel]);
     if (info.cantRegenerateNow) flags.push(['kw', 'bez regeneracji']);
+    if (info.damagePrevention === 'all') flags.push(['kw', 'zapobieganie wszystkim obrażeniom do końca tury']);
+    else if (info.damagePrevention === 'combat') flags.push(['kw', 'zapobieganie wszystkim obrażeniom bojowym do końca tury']);
     // PR #171/T (2026-10-21d, Azorius Justiciar): badge „nie może używać
     // zdolności aktywowanych" na stworach detained (CR 701.35). Spójny
     // z badge'ami „nie może atakować/ani blokować" — wszystkie trzy
@@ -6984,7 +6995,7 @@ function renderBattlefield(host, view, session, controllerId, enemy, onCardClick
     div(host, 'sub-label', label);
     const row = div(host, 'bfrow');
     for (const object of cards) {
-      tile(row, cardInfo(session, object, view.combat ?? null), {
+      tile(row, cardInfo(session, object, view.combat ?? null, view), {
         session, onCardClick, hover, onCardDoubleClick, extraClass: enemy ? 'enemy' : '',
       });
     }

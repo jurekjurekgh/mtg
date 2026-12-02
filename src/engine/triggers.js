@@ -3197,7 +3197,8 @@ function processTriggersScan(state, recentEvents) {
     if (ev.type === 'permanent_sacrificed' && ev.toZone !== 'exile') {
       markDescended(state.objects.get(ev.objectId));
     }
-    if (ev.type === 'card_discarded' || ev.type === 'card_milled') {
+    if (ev.type === 'card_discarded' || ev.type === 'card_milled'
+      || ev.type === 'card_put_into_graveyard_from_library') {
       const enteredGrave = state.objects.get(ev.objectId);
       markDescended(enteredGrave);
       // Wejście karty do grobu z ręki/biblioteki (nie z pola bitwy) — trigger
@@ -3247,6 +3248,17 @@ function processTriggersScan(state, recentEvents) {
           tryFire(state, ability, source, [], events, {
             manifestDreadGraveyardIds: Object.freeze([...(ev.graveyardIds ?? [])]),
           });
+        }
+      }
+    }
+    // CR 701.25d: pojedyncza ukończona czynność surveil wyzwala raz,
+    // również jeśli biblioteka była pusta. Nie reagujemy na początek wyboru.
+    if (ev.type === 'surveil_resolved' && ev.playerId != null) {
+      for (const source of state.objects.values()) {
+        if (source.zone !== 'battlefield' || source.controllerId !== ev.playerId) continue;
+        for (const ability of effectiveAbilities(source, state)) {
+          if (ability?.type !== 'triggered' || ability.trigger?.event !== 'you_surveil') continue;
+          tryFire(state, ability, source, [], events);
         }
       }
     }

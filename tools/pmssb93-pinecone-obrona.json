@@ -1,0 +1,192 @@
+{
+  "context": {
+    "turn": "main1 przeciwnika",
+    "life": 2,
+    "hand": [
+      "Pinecone Strike",
+      "Shock"
+    ],
+    "ownLands": [
+      "Mountain",
+      "Mountain"
+    ],
+    "opponentBattlefield": [
+      "Goblin Piker 2/1 bez choroby",
+      "Hill Giant 3/3 z chorobą"
+    ],
+    "otherVisibleResources": "brak stworów obrońcy, stos pusty, wróg nie ma odkręconej many",
+    "assumptions": "Przeciwnik pasuje i atakuje Pikerem, jeżeli może; reszta nie odpowiada. Nie jest to predykcja wrogiej ręki."
+  },
+  "zero": {
+    "chosen": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "pine",
+      "targets": [
+        "giant"
+      ],
+      "modeIndex": 0
+    },
+    "options": [
+      {
+        "cmd": "cast_spell(pine->giant,m0)",
+        "score": 92
+      },
+      {
+        "cmd": "cast_spell(pine->piker,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "cast_spell(shock->piker)",
+        "score": 31
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(shock->giant)",
+        "score": -81
+      },
+      {
+        "cmd": "cast_spell(shock->p1)",
+        "score": -109
+      },
+      {
+        "cmd": "cast_spell(shock->p2)",
+        "score": -111
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ]
+  },
+  "po": {
+    "chosen": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "pine",
+      "targets": [
+        "piker"
+      ],
+      "modeIndex": 0
+    },
+    "options": [
+      {
+        "cmd": "cast_spell(pine->piker,m0)",
+        "score": 182
+      },
+      {
+        "cmd": "cast_spell(shock->piker)",
+        "score": 131
+      },
+      {
+        "cmd": "cast_spell(pine->giant,m0)",
+        "score": 92
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(shock->giant)",
+        "score": -81
+      },
+      {
+        "cmd": "cast_spell(shock->p1)",
+        "score": -109
+      },
+      {
+        "cmd": "cast_spell(shock->p2)",
+        "score": -111
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ]
+  },
+  "manualShock": {
+    "type": "cast_spell",
+    "playerId": "p1",
+    "objectId": "shock",
+    "targets": [
+      "piker"
+    ]
+  },
+  "branches": {
+    "zero": {
+      "life": 0,
+      "status": "finished",
+      "giantInPlay": false,
+      "pikerInPlay": true
+    },
+    "po": {
+      "life": 2,
+      "status": "active",
+      "giantInPlay": true,
+      "pikerInPlay": false,
+      "nextMain": {
+        "chosen": {
+          "type": "pass_priority",
+          "playerId": "p1"
+        },
+        "options": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_spell(shock->giant)",
+            "score": -81
+          },
+          {
+            "cmd": "cast_spell(shock->p1)",
+            "score": -109
+          },
+          {
+            "cmd": "cast_spell(shock->p2)",
+            "score": -111
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    },
+    "manualShock": {
+      "life": 2,
+      "status": "active",
+      "giantInPlay": true,
+      "pikerInPlay": false,
+      "nextMain": {
+        "chosen": {
+          "type": "cast_spell",
+          "playerId": "p1",
+          "objectId": "pine",
+          "targets": [
+            "giant"
+          ],
+          "modeIndex": 0
+        },
+        "options": [
+          {
+            "cmd": "cast_spell(pine->giant,m0)",
+            "score": 92
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      "giantRemoved": true
+    }
+  }
+}

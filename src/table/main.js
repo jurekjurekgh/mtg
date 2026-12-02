@@ -986,7 +986,9 @@ function bootstrapTable() {
     // możliwych” zamiast trzech gotowców z celami „pierwsze z brzegu”.
     // PRZED castModePlanOf — plan bardziej wyspecjalizowany (kontrakt kaskady
     // M300/1: od najwęższego do ogólnego).
-    const oneOrBothPlan = chooseOneOrBothPlanOf(request.options ?? []);
+    const oneOrBothFirst = (request.options ?? [])[0];
+    const oneOrBothSpell = session.state?.objects?.get(oneOrBothFirst?.objectId)?.spell;
+    const oneOrBothPlan = chooseOneOrBothPlanOf(request.options ?? [], oneOrBothSpell);
     if (oneOrBothPlan) {
       const oneOrBothLabels = (oneOrBothPlan.slotModes ?? []).map((modeIndex) => {
         const src = session.state?.objects?.get(oneOrBothPlan.objectId);

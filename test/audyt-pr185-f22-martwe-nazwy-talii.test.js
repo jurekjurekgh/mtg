@@ -52,9 +52,9 @@ test('F-22/2: domyślne pary audytu znają talie, którymi gra test bramkowy (je
   // pary testu bramkowego są PODZBIOREM domyślnych, więc przeglądając wynik
   // narzędzia przeglądamy też to, co bramkuje test (a nie odwrotnie).
   const jawneWBramce = [
-    'ravnica-wur', 'innistrad-wu', 'dominaria-brg', 'mirrodin-wu', 'tarkir-bg',
+    'ravnica-wur', 'innistrad-wu', 'dominaria-wrg', 'mirrodin-wu', 'tarkir-bg',
     'warhammer-ub', 'wiedzmin-bg', 'srodziemie', 'theros', 'kaladesh',
-    'zendikar-wu', 'dominaria-wu', 'worek-mroczny',
+    'zendikar-wu', 'dominaria-ub', 'worek-mroczny',
   ];
   const domyslne = new Set(AUDIT_PAIRS.flat());
   const poza = jawneWBramce.filter((n) => !domyslne.has(n));
@@ -75,7 +75,7 @@ test('F-22/3: nakładanie audytu na próbkę benchmarkową jest ZMIERZONE i nie 
   // wszedł do `dominaria-wu`) — talie połówkowe zmieniły nazwy na
   // `dominaria-wu` / `dominaria-brg`, więc lista jest sortowana alfabetycznie,
   // a liczność (3) zostaje bez zmian: nakładanie nie urosło.
-  assert.deepEqual(nakladanie, ['dominaria-brg', 'dominaria-wu', 'forgotten-realms-br'],
+  assert.deepEqual(nakladanie, ['dominaria-ub', 'dominaria-wrg', 'forgotten-realms-br'],
     `nakładanie AUDIT_PAIRS na BENCH_DECKS (${BENCH_DECKS.join(', ')}) — pre-existing 3, jest ${nakladanie.length}`);
 });
 

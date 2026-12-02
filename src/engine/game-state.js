@@ -1478,6 +1478,13 @@ function suspendCastOffers(state, playerId, obj) {
   return freeSpellCastOffers(state, playerId, obj).map((offer) => ({ ...offer, cast: true }));
 }
 
+// Permancie bez celów i kosztów dodatkowych: obie ścieżki muszą mieć ten
+// sam zakres, dopóki nie zbudujemy generatora wariantów pozostałych kosztów.
+function simpleSuspendCreature(obj) {
+  return obj?.kind === 'creature' && !obj.aura && !obj.bestow && !obj.additionalCost
+    && !obj.xCost && !obj.kicker && !obj.offspring && !obj.phyrexianManaCost;
+}
+
 export function legalRoomTargetCandidates(state, pending) {
   const legal = [];
   for (const targetId of pending.candidateIds) {
@@ -2970,20 +2977,16 @@ export function execute(state, input) {
     // sprawdzany jest stan przejściowy).
     state.pendingSurveil = null;
     const before = state.events.length;
-    const milledGraveIds = [];
-    for (const id of surveil.objectIds) {
-      if (!millIds.includes(id)) continue;
-      const object = state.objects.get(id);
+    // CR 404.3: właściciel układa karty trafiające jednocześnie do jego
+    // cmentarza. millIds jest kolejnością od spodu do wierzchu cmentarza.
+    for (const id of millIds) {
       const graveId = `grave-${state.objectSequence++}`;
       const moved = moveObjectDirectly(state, id, 'graveyard', graveId);
-      milledGraveIds.push(graveId);
-      state.events.push(event('card_milled', {
-        playerId: surveil.playerId, fromId: id, objectId: graveId, cardId: moved.cardId, object: moved,
-      }));
-    }
-    if (milledGraveIds.length > 0) {
-      state.events.push(event('cards_milled', {
-        playerId: surveil.playerId, amount: milledGraveIds.length, ids: milledGraveIds, fromSurveil: true,
+      // CR 701.25a to wybór kart do grobu, nie akcja mill (CR 701.17a).
+      // Zdarzenie wejścia do jawnego grobu nadal pozwala obsłużyć zdolności
+      // reagujące na zmianę strefy i pokazać kartę w logu obu graczy.
+      state.events.push(event('card_put_into_graveyard_from_library', {
+        playerId: surveil.playerId, fromId: id, objectId: graveId, cardId: moved.cardId, object: moved, fromSurveil: true,
       }));
     }
     // Karty pozostawione na wierzchu w wybranej kolejności; reszta biblioteki
@@ -4068,13 +4071,17 @@ export function execute(state, input) {
     // Etap F/4: wspólna ścieżka rzutu bez kosztu many (cele, tryby, X = 0,
     // koszty dodatkowe); timing sorcery IGNOROWANY (CR 702.62a — rzut
     // w trakcie rozpatrywania zdolności, nawet w turze przeciwnika).
-    // KARTY SPOZA KATALOGU: jedyna karta z suspend (Mindstab) to sorcery —
-    // gdy pojawi się PERMANENT z suspend, rzut idzie ścieżką permanentu
-    // i stwór zyskuje haste (CR 702.62a), czego ta gałąź nie robi.
-    const suspendCast = castSpellWithoutManaCost(state, pending.playerId, pending.objectId, cmd, {
-      objectStamp: { freeSuspend: true }, eventStamp: { suspend: true },
-    });
-    if (suspendCast.reason) return reject(suspendCast.reason);
+    // Stwór bez kosztów dodatkowych idzie ścieżką permanenta; bardziej
+    // złożone warianty jawnie nie są oferowane ani przyjmowane.
+    if (simpleSuspendCreature(card)) {
+      try { castPermanent(state, pending.playerId, pending.objectId, { suspendCast: true }); }
+      catch (error) { return reject(`illegal_suspend_cast:${error.message}`); }
+    } else if (card.kind === 'spell') {
+      const suspendCast = castSpellWithoutManaCost(state, pending.playerId, pending.objectId, cmd, {
+        objectStamp: { freeSuspend: true }, eventStamp: { suspend: true },
+      });
+      if (suspendCast.reason) return reject(suspendCast.reason);
+    } else return reject('unsupported_suspend_permanent');
     state.pendingSuspendCast = null;
     if (pending.restorePriorityTo && state.players.some((p) => p.id === pending.restorePriorityTo)) {
       state.turn.priorityPlayerId = pending.restorePriorityTo;
@@ -6613,6 +6620,7 @@ export function execute(state, input) {
             const ownerId = object.tempControlOwner ?? object.ownerId ?? object.controllerId;
             const updated = Object.freeze({
               ...object, controllerId: ownerId,
+              ...(object.controllerId !== ownerId && object.suspendHasteController ? { suspendHasteController: null } : {}),
               tempControlUntilTurn: null, tempControlOwner: null,
             });
             state.objects.set(object.id, updated);
@@ -8372,9 +8380,8 @@ export function playerView(state, playerId) {
       }
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
-    // Oczekująca decyzja surveil (CR 701.25): warianty = podzbiór kart do
-    // grobu × permutacja reszty na wierzchu („in any order"). Przy większych
-    // przeglądach (N>4) kolejność pozostaje pierwotna (ograniczenie enumeracji).
+    // CR 701.25: dowolny podzbiór do grobu i dowolna kolejność reszty.
+    // Wszystkie kombinacje otrzymuje także bot, nie tylko kreator człowieka.
     const permutations = (arr) => {
       if (arr.length <= 1) return [arr];
       const out = [];
@@ -8390,9 +8397,10 @@ export function playerView(state, playerId) {
     }
     for (const millIds of variants) {
       const rest = state.pendingSurveil.objectIds.filter((id) => !millIds.includes(id));
-      const orders = rest.length <= 4 ? permutations(rest) : [rest];
-      for (const order of orders) {
-        const data = { millIds };
+      const orders = permutations(rest);
+      // CR 404.3: także kolejność kart włożonych do grobu jest wyborem.
+      for (const graveOrder of permutations(millIds)) for (const order of orders) {
+        const data = { millIds: graveOrder };
         if (order.length > 0) data.topOrder = order;
         legalCommands.push(command('resolve_surveil', playerId, data));
       }
@@ -8715,9 +8723,13 @@ export function playerView(state, playerId) {
     // legalny zestaw celów (i per tryb), jak epic.
     const pending = state.pendingSuspendCast;
     const obj = state.objects.get(pending.objectId);
-    if (obj && obj.zone === 'exile' && obj.suspended && obj.timeCounters === 0 && obj.kind === 'spell') {
-      for (const offer of suspendCastOffers(state, playerId, obj)) {
-        legalCommands.push(command('resolve_suspend_cast', playerId, offer));
+    if (obj && obj.zone === 'exile' && obj.suspended && obj.timeCounters === 0) {
+      if (obj.kind === 'spell') {
+        for (const offer of suspendCastOffers(state, playerId, obj)) {
+          legalCommands.push(command('resolve_suspend_cast', playerId, offer));
+        }
+      } else if (simpleSuspendCreature(obj)) {
+        legalCommands.push(command('resolve_suspend_cast', playerId, { cast: true, cardId: obj.id }));
       }
     }
   // M203/2: kolejność prezentacji = enumeracja (dawniej odwracał unshift).
@@ -8865,6 +8877,22 @@ export function playerView(state, playerId) {
     // obrażeniowych WIELOCELOWYCH katalog nie ma — pole tylko w ścieżce
     // jednocelowej (wielocelowa ma własny budżet `damage_divided`).
     const triggerDamageEffect = triggerTargetDamageEffectOf(intentAbility);
+    // F11: ustawienie BAZY nie jest ani zawsze buffem, ani zawsze debuffem.
+    // Dla pojedynczego, liczbowego efektu wyliczamy hipotetyczne P/T przez te
+    // same warstwy co resolution, bez mutowania obiektu ani licznika czasu.
+    // To oszacowanie przy wyborze celu, nie obietnica stanu przy rozstrzygnięciu.
+    const baseEffect = abilityEffs.length === 1 && abilityEffs[0]?.type === 'set_base_pt_until_end_of_turn'
+      ? abilityEffs[0] : null;
+    const triggerBaseStatField = (targetId) => {
+      if (!baseEffect || !Number.isFinite(baseEffect.power ?? 4) || !Number.isFinite(baseEffect.toughness ?? 4)) return {};
+      const target = state.objects.get(targetId);
+      if (!target || target.zone !== 'battlefield' || target.kind !== 'creature') return {};
+      const beforeP = effectivePower(target, state), beforeT = effectiveToughness(target, state);
+      const hypothetical = { ...target, tempBasePT: { power: baseEffect.power ?? 4, toughness: baseEffect.toughness ?? 4, ts: (state.timestampSeq ?? 0) + 1 } };
+      const afterP = effectivePower(hypothetical, state), afterT = effectiveToughness(hypothetical, state);
+      if (![beforeP, beforeT, afterP, afterT].every(Number.isFinite)) return {};
+      return { setBaseStats: { powerDelta: afterP - beforeP, toughnessDelta: afterT - beforeT, toughnessAfter: afterT } };
+    };
     const triggerDamageField = (targetId) => {
       if (!triggerDamageEffect) return {};
       // C (2026-11-04, Magma Pummeler): ten sam odczyt co rozstrzygnięcie
@@ -8903,7 +8931,7 @@ export function playerView(state, playerId) {
       // pierwszą ofertę), a odmowa („up to one"/„you may") jest OSTATNIA —
       // dawniej wymuszało to odwrócenie przez unshift.
       for (const targetId of legal) {
-        legalCommands.push(command('resolve_trigger_target', playerId, { targetId, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(targetId), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));
+        legalCommands.push(command('resolve_trigger_target', playerId, { targetId, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(targetId), ...triggerBaseStatField(targetId), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));
       }
       if (triggerTargetHead.allowNone) {
         legalCommands.push(command('resolve_trigger_target', playerId, { targetId: null, friendly: triggerFriendly, removesTarget: triggerRemovesTarget, ...triggerDamageField(null), ...(triggerDebuff ? { debuff: triggerDebuff } : {}), ...(triggerPump ? { pump: triggerPump } : {}), ...(triggerEvasionGrant ? { evasionGrant: true } : {}) }));

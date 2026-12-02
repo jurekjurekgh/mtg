@@ -1,0 +1,307 @@
+{
+  "scope": "bez alternatyw; jawne podstawowe źródła, ukryty wierzch, klon z pasującym rywalem",
+  "scenes": [
+    {
+      "n": 0,
+      "context": {
+        "step": "main2",
+        "active": "p1",
+        "priority": "p1",
+        "hand": [
+          "taigams-scheming"
+        ],
+        "battlefield": [
+          "Island",
+          "Mountain"
+        ],
+        "ownGrave": 0,
+        "oppBattlefield": 0
+      },
+      "selected": {
+        "type": "pass_priority",
+        "playerId": "p1"
+      },
+      "options": [
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(spell->)",
+          "score": -70
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "ownHand": [],
+        "ownLibrary": [],
+        "ownGrave": [
+          "taigams-scheming"
+        ],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": true
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "ownHand": [
+          "taigams-scheming"
+        ],
+        "ownLibrary": [],
+        "ownGrave": [],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": false
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "n": 1,
+      "context": {
+        "step": "main2",
+        "active": "p1",
+        "priority": "p1",
+        "hand": [
+          "taigams-scheming"
+        ],
+        "battlefield": [
+          "Island",
+          "Mountain"
+        ],
+        "ownGrave": 0,
+        "oppBattlefield": 0
+      },
+      "selected": {
+        "type": "pass_priority",
+        "playerId": "p1"
+      },
+      "options": [
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(spell->)",
+          "score": -4
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "ownHand": [],
+        "ownLibrary": [
+          "basic-swamp"
+        ],
+        "ownGrave": [
+          "taigams-scheming"
+        ],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": true
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "ownHand": [
+          "taigams-scheming"
+        ],
+        "ownLibrary": [
+          "basic-swamp"
+        ],
+        "ownGrave": [],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": false
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "context": {
+        "step": "main2",
+        "active": "p1",
+        "priority": "p1",
+        "hand": [
+          "taigams-scheming"
+        ],
+        "battlefield": [
+          "Island",
+          "Mountain"
+        ],
+        "ownGrave": 0,
+        "oppBattlefield": 0
+      },
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": []
+      },
+      "options": [
+        {
+          "cmd": "cast_spell(spell->)",
+          "score": 56
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "ownHand": [],
+        "ownLibrary": [
+          "basic-swamp",
+          "basic-swamp"
+        ],
+        "ownGrave": [
+          "taigams-scheming"
+        ],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": true
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "ownHand": [
+          "taigams-scheming"
+        ],
+        "ownLibrary": [
+          "basic-swamp",
+          "basic-swamp"
+        ],
+        "ownGrave": [],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": false
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "context": {
+        "step": "main2",
+        "active": "p1",
+        "priority": "p1",
+        "hand": [
+          "taigams-scheming"
+        ],
+        "battlefield": [
+          "Island",
+          "Mountain"
+        ],
+        "ownGrave": 0,
+        "oppBattlefield": 0
+      },
+      "selected": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "spell",
+        "targets": []
+      },
+      "options": [
+        {
+          "cmd": "cast_spell(spell->)",
+          "score": 56
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "castOutcome": {
+        "ownHand": [],
+        "ownLibrary": [
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp"
+        ],
+        "ownGrave": [
+          "taigams-scheming"
+        ],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": true
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": true
+          }
+        ]
+      },
+      "passOutcome": {
+        "ownHand": [
+          "taigams-scheming"
+        ],
+        "ownLibrary": [
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp",
+          "basic-swamp"
+        ],
+        "ownGrave": [],
+        "lands": [
+          {
+            "card": "basic-island",
+            "tapped": false
+          },
+          {
+            "card": "basic-mountain",
+            "tapped": false
+          }
+        ]
+      }
+    }
+  ]
+}
