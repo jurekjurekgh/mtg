@@ -1,3 +1,10 @@
+> **NADRZĘDNE SPROSTOWANIE WŁAŚCICIELA (2026-12-02):** pump nieblokowanego
+> atakującego oraz ratunek pumpem poza walką są poprawnymi zastosowaniami.
+> Poniższe wymaganie „wyłącznie nowego zabójstwa” było nadmierną interpretacją
+> agenta i jest wycofywane, wraz ze zmianami testów uzasadnionymi tym zakazem.
+> Nie traktować go jako obowiązującej polityki właściciela. Niezależny błąd
+> modelowania first strike zachowuje własny dowód. Aktualny plan: sekcja R.
+
 # PR #193 — korekta osądu Batch 76 po uwadze właściciela
 
 ## Co wycofujemy z poprzedniego podsumowania
