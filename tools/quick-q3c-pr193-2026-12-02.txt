@@ -1,0 +1,16 @@
+PR193/Q3c — 2026-12-02, node tools/benchmark.mjs (domyślny SZYBKI)
+Kod gry: c2d6d7d. Pełny B0 NIE był uruchamiany.
+672 mecze; 0 niedokończonych.
+
+Macierz win-rate (wiersz wygrywa z kolumną):
+                aggro heuristic    random
+  aggro             —     18.5%         —
+  heuristic     81.5%         —     96.7%
+  random            —      3.3%         —
+
+Heuristic 599/672 (89.1%), vs random 325/336, vs aggro 274/336.
+Aggro 62/336; random 11/336.
+Agregaty identyczne z f37d77a; nadal -1 zwycięstwo wobec wcześniejszych600.
+Brak tuningu wag, progów lub seedów. Brak regeneracji goldena.
+Czas648.2s przy równoległej pełnej bramie testów, nie miara speedupu.
+Pełna brama kodu:11159/11159; fast10875/10875; build80/6118.7kB.

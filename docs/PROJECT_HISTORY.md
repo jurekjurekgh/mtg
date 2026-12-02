@@ -20072,5 +20072,8 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   bez listy,100seedów/kartę jak dawne losowanie; heurystyka lokalnie pełne
   kombinacje, więc koszt szukania NIE zamknięty. RED1/4→GREEN7/7,
   fast10875/10875, build80/6118,7kB, builtHTML1seed/7celów/wybrany1+2/
-  0runtime,28scen i walka RC0. Pełny pakiet/quick w toku; starych wyników
-  f37d77a nie przenosimy. Q3d Pinecone i dalszy osądQ1/Q4 otwarte.
+  0runtime,28scen i walka RC0. Końcowe bramy c2d6d7d:full11159/11159,
+  quick599/672 (vsrandom325/336, vsaggro274/336),0niedokończonych — nowe
+  uruchomienie, bez poprawy agregatów wobec f37d77a. Oferty Flames przy50
+  stworach:24804komend/3910765B→1seed+descriptor/489B. Q3d Pinecone
+  i dalszy osądQ1/Q4 otwarte; PR draft, bez merge i pełnego B0.
