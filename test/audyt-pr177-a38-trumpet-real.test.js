@@ -52,8 +52,8 @@ test('A38: Kappa po ninjutsu dołącza po Trumpet Blast i nie dostaje wcześniej
  assert.ok(ninja);assert.ok(s.combat.attackers.includes(ninja.id));assert.equal(power(s,ninja.id),1);assert.equal(power(s,'two'),4);
  assert.ok([...s.objects.values()].some(o=>o.instanceId==='i-one'&&o.zone==='hand'));
 });
-test('A38: bot wykorzystuje Blast dopiero po bloku dającym nowe zabójstwo',()=>{
- const s=scene();put(s,'enemy','hill-giant','battlefield','p2');put(s,'blast','trumpet-blast','hand');for(let i=0;i<3;i++)put(s,'red'+i,'basic-mountain','battlefield');attack(s);pass(s);pass(s);act(s,{type:'declare_blockers',playerId:'p2',assignments:{one:['enemy']}});if(s.turn.priorityPlayerId!=='p1')pass(s);const choice=bot(s);
+test('A38: bot wykorzystuje Blast wobec dwóch rzeczywistych własnych atakujących',()=>{
+ const s=scene();put(s,'blast','trumpet-blast','hand');addMana(s,'p1',3,{colors:['R']});attack(s);const choice=bot(s);
  assert.equal(choice.type,'cast_spell',JSON.stringify(choice));assert.equal(choice.objectId,'blast');act(s,choice);finishStack(s);
  assert.equal(power(s,'one'),4);assert.equal(power(s,'two'),4);
 });

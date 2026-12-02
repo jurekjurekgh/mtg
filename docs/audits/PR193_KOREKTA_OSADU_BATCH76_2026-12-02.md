@@ -1,80 +1,65 @@
-> **NADRZĘDNE SPROSTOWANIE WŁAŚCICIELA (2026-12-02):** pump nieblokowanego
-> atakującego oraz ratunek pumpem poza walką są poprawnymi zastosowaniami.
-> Poniższe wymaganie „wyłącznie nowego zabójstwa” było nadmierną interpretacją
-> agenta i jest wycofywane, wraz ze zmianami testów uzasadnionymi tym zakazem.
-> Nie traktować go jako obowiązującej polityki właściciela. Niezależny błąd
-> modelowania first strike zachowuje własny dowód. Aktualny plan: sekcja R.
+# PR #193 — korekta osądu Batch 76 po uwagach właściciela
 
-# PR #193 — korekta osądu Batch 76 po uwadze właściciela
+## Obowiązujący osąd — sprostowanie nadmiernego zakazu
 
-## Co wycofujemy z poprzedniego podsumowania
+**Pompowanie nieblokowanego atakującego oraz ratowanie pumpem poza walką
+są poprawnymi zastosowaniami.** Właściciel wyraźnie sprostował ten punkt.
+Nie oznacza to, że każde takie zagranie jest opłacalne; decyzja wymaga
+osądu sytuacji, zagrożeń, kosztu karty/many i alternatyw.
 
-Ruch Reflexes z partii seed194 jest **błędem polityki bota**, nie tylko
-„obserwacją do dalszego osądu”. Poprzedni raport poprawnie opisał przebieg,
-lecz błędnie obniżył wagę findingu. Właściciel 2026-12-02 wskazał kryterium:
-buffujący combat trick na własnego stwora po deklaracjach przeciwnika,
-wyłącznie dla NOWEGO zabójstwa uczestniczącego w walce wrogiego stwora.
-Sam przyrost obrażeń w gracza, samo uratowanie własnego ciała i overkill nie
-spełniają tej polityki. To nie jest nowe ograniczenie legalności w CR.
+Agent błędnie zawęził zgłoszenie niegospodarnego Reflexes do wymogu
+„wyłącznie nowego zabójstwa” i błędnie zmienił istniejące testy pod ten
+zakaz. To nie obowiązująca polityka właściciela. **Wycofano całe weto
+`combatTrickCastVeto` i dodatkową gałąź punktowania zależną od tego weta.**
+Przywrócono istniejące scenariusze i oczekiwania sprzed `acbe639` w testach
+PMSSB22/40/82/85/93, A38, M179/M218, batch54/55, Epic Experiment i mgły.
+Zachowano niezależną korektę błędnej fixture bloków w teście mgły:
+odrzucone `declare_blockers` z polem `blockers` zastępuje jawna fixture
+wyceny po blokach. Nie traktujemy odrzuconej komendy jako wykonanego bloku.
+
+Nowe strażniki faktycznie wykonują pump nieblokowanego atakującego dla
+lethala oraz ratunek Brute Force przed Shockiem poza walką. Na kontrolerze
+z `ba8e57e` **RED 4/6** (oba poprawne zastosowania zablokowane); po usunięciu
+weta **GREEN 6/6**, z sąsiadami timingu/ratunku/M218/mgły **45/45**.
+Usunięto nowe asercje wymagające bezwzględnego zakazu tych kategorii.
 
 Przeczytanie 205 plików i zielone testy nie dowodzą „100% CR”, poprawności
 wszystkich modali ani poziomu pro-playera. **Nie udzielamy takiej gwarancji.**
-Poniższy osąd rozdziela fakty od brakujących dowodów. Inwentarz D/S z audytu
-#192 pozostaje opisem metody, nie certyfikatem poprawności.
+Inwentarz D/S opisuje metodę, nie certyfikat poprawności.
 
-## F-193/2 — przyczyna i zakres poprawki combat tricków
+## Zachowana niezależna poprawka CR510.4
 
-`pumpChangesOutcome` / `combinedOutcomeChanges` porównują całe wyniki
-symulacji, w tym `faceDamage` i przeżycie. Dodatkowo czar ma bazę i osobne
-premie za pump, keyword i untap. „Uczestniczy w walce” nie oznacza więc
-„warto wydać kartę”; stary model miał również jawne wyjątki ratunku poza
-walką. To prowadziło do obserwowanego ruchu i było utrwalone w dawnych testach.
+W rzeczywistej walce 1/4 first strike vs3/3 po pierwszym kroku wróg ma1
+obrażenie. Model ponownie liczył first strike i widział fikcyjne nowe
+zabójstwo po Reflexes. PlayerView dostał publiczną flagę
+`combat.regularDamageOnly` i kopię `firstStrikeAtStart` z istniejącego stanu.
+Po usunięciu weta OBA wspólne modele (`combatOutcome` i wariant z keywordami)
+przekazują timing do symulatora. Nie zmieniono reguł `resolveCombatDamage`.
 
-Dodano wspólną bramkę wybranego wariantu czaru przed punktowaniem:
-- po deskryptorach, nie po nazwach kart; instanty z dodatnim tymczasowym P/T
-  lub grantem first strike/double strike/deathtouch;
-- całość buffa na jednym odbiorcy, łącznie ze słowami kluczowymi; porównanie
-  śmierci wrogiego uczestnika przed/po zamiast różnicy dowolnego pola wyniku;
-- własny atak czeka na deklarację blokujących przeciwnika; w obronie
-  konieczny untap przyszłego blokera może nastąpić po deklaracji atakujących,
-  ale nadal musi kupować nowe zabójstwo;
-- uwzględnienie mgły, ochrony źródłowej, indestructible, tarcz prewencji,
-  shield i regeneracji ofiary przy ocenie zabójstwa;
-- baza, payoff rzutu, ratunek przed Shockiem i premia untapu nie omijają
-  bramki. Ten sam punkt wejścia obejmuje rzuty zwykłe i okna spoza ręki;
-- nie zmienia legalnych ofert silnika ani możliwości ręcznego rzutu.
+Po samym cofnięciu weta, bez przeniesienia timingu: **RED 5/6**, model
+znów wybierał bezwartościowe Reflexes (55 vs resolve_combat50). Po poprawce
+nie liczy ponownego first strike. Nowy first strike między krokami nie
+odbiera zwykłego ciosu stworowi nieobecnemu w snapshocie; double strike
+nadal ma wartość i daje rzeczywisty drugi cios, sprawdzony wykonaniem.
+**Granica dowodu:** w fixture double strike49 vs resolve_combat50 — nie
+narzucono, że nowe zabójstwo musi zawsze wygrać ranking, ani nie zmieniono
+wag dla testu. Ekonomia tej kombinacji pozostaje do osądu.
 
-**Granice klasyfikacji:** to nie jest blanket-ban wszystkich instantów
-z przyjaznym efektem. Czysta ochrona/prewencja, trwałe liczniki, sama ewazja,
-zdolności aktywowane oraz sorcery mają nadal własne modele. Fight/bite
-z riderem pumpa są aktywnym removalem (obrażenia niebojowe), nie trikiem
-czekającym na obrażenia bojowe. Nie przestawiono ich na nową politykę.
-Symulacja heurystyki nadal jest modelem, nie pełnym kontrfaktycznym silnikiem
-wszystkich replacementów, stosu i odpowiedzi przeciwnika.
+Podstawa: literalne CR510.4 z pobranego w tej sesji mirroru
+`nwgarne/mtg-data/rules/cr-raw.txt`, SHA256
+`d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674`.
 
-Nowy plik `test/owner-combat-trick-new-kill.test.js`: pierwszy pomiar
-**RED 2/7** (5 failure), po poprawce **GREEN 11/11**; dodatkowy pozytywny
-strażnik koniecznego untapu wykazał brak punktowania tej ścieżki i również
-przeszedł RED → GREEN. Nowe zabójstwa sprawdzane także rzeczywistym wykonaniem
-czaru i walki w silniku, w ataku i obronie; sprawdzona też odmowa/działanie
-w darmowym oknie z ręki. To pokrycie konkretnych scen, nie dowód wszystkich
-kastów i stanów.
+## Aktualne bramy po wycofaniu nadmiernego ograniczenia
 
-### Dlaczego zmieniły się istniejące testy
-
-Pierwszy fast dał 26 niezgodnych oczekiwań. Nie obniżono progów benchmarku,
-nie wyłączono asercji i nie regenerowano goldena:
-- dawne piny faceDamage/overkill/samego przeżycia oraz ratunku pumpem poza
-  walką zastąpiono odmową zgodną z jawną korektą właściciela;
-- kontrole kombinacji keywordów, kickera, gift i cast-payoffów przeniesiono
-  do pozycji spełniających politykę (nowe zabójstwo) albo do zwykłego
-  removalu, gdy badany wymiar w ogóle nie dotyczył combat tricka;
-- pozytywna próba Trumpet Blast zachowuje rzeczywiste wykonanie z nowym
-  blokiem i prawdziwymi lądami — pula many nie przetrwa zmiany kroku;
-- znaleziono niepoprawną fixture w teście mgły: odrzucone `declare_blockers`
-  z polem `blockers` zamiast `assignments`, bez sprawdzenia wyniku. Zastąpiono
-  ją jawną fixture wyceny PO blokach; nowe testy integracyjne osobno wykonują
-  legalne komendy i weryfikują każde przyjęcie.
+- fast **10852/10852**, 0 fail/cancel/skip; build **79 / 6104,4 kB**, RC=0;
+- golden-master i test modala **6/6**, bez regenerowania goldena,
+  zmiany seedów, progów ani wag;
+- pełna brama po sprostowaniu jeszcze nieuruchomiona; poprzednia miała
+  **11141/11145** (2 golden i2 modal), quick **603/672**. To wyniki
+  ODRZUCONEJ restrykcji i nie dowodzą jakości bieżącego drzewa;
+- replay seed194 z brakiem Reflexes (Survivor4 zamiast6) również dotyczy
+  odrzuconej restrykcji. **Nie jest dowodem naprawy ekonomii zgłoszonego
+  ruchu w aktualnym kodzie.** Nie oznaczamy tego findingu jako zamkniętego.
 
 ## Manualny przegląd dziesięciu kart — co rzeczywiście wiemy
 
@@ -107,8 +92,9 @@ mirroru i rulingi Keldona. Nie utożsamiamy wtórnego snapshotu z pełnym API.
 5. **Riverguard's Reflexes** — MV2, instant, +2/+2, first strike i untap
    JEDNEGO celu. Legalny target to nie tylko własny/tapnięty stwór; odmowa
    bota nie może tego zmieniać dla człowieka. Wykonanie/wygaśnięcie/fizzle
-   jest testowane, ale znaleziony błąd STRATEGII był realny. Nowa poprawka
-   usuwa pompowanie nieblokowanego atakującego i wymaga nowego zabójstwa.
+   jest testowane. Zgłoszone niegospodarne użycie wymaga osobnej oceny
+   korzyści, kosztu i alternatyw; nie zakazu pompowania nieblokowanych.
+   Przywrócono akceptowany ratunek przed Shockiem poza walką.
 6. **Fugitive Wizard** — MV1, 1/1, Human Wizard, brak tekstu Oracle.
    Pusty tekst jest prawidłowy. Brak dodatkowej mechaniki celowania/modalu.
    Porównano rozwój i konkurencję z lepszym ciałem; nie ma dowodu pełnego
@@ -175,47 +161,5 @@ Nie zmieniono wag ani nie dodano blanket-banu MV3→MV1, który blokowałby
 legalne, konieczne interwencje.
 
 K3 pozostaje otwarte w części reprezentacji ofert i pełnego osądu ekonomii.
-Nie deklarujemy ukończenia tylko dlatego, że poprawka Reflexes przechodzi
-testy. Wyniki bram i replaya po korekcie dopisujemy po faktycznym zakończeniu.
-
-Bramka pierwszego inkrementu polityki: fast **10857/10857**, 0 fail/skip,
-build **79 modułów / 6110,5 kB**, RC=0. Pełna brama i quick sprzed tej
-zmiany nie są przedstawiane jako końcowy wynik korekty.
-
-## Dodatkowa kontrola okna między first strike a zwykłymi obrażeniami
-
-Nowa kontrola wykazała drugi błąd modelu: 1/4 first strike przeciw3/3 po
-pierwszym kroku zadał już1 obrażenie. Stary helper symulował first strike
-PONOWNIE i Reflexes wyglądał jak nowe zabójstwo, choć sam first strike
-nie otrzymuje następnego ciosu. To ten sam wymóg sensownego triku, nie
-oddzielne usprawiedliwienie dla wydania karty.
-
-PlayerView nie niósł snapshotu `firstStrikeAtStart` ani informacji, że
-pierwszy krok już minął. Dodano publiczne kopie snapshotu i flagę
-`combat.regularDamageOnly` z istniejącego `pendingCombatSecondPass`.
-Model używa wówczas wyłącznie zwykłego przebiegu i historycznego snapshotu:
-nowe double strike umożliwia drugi cios, nowo nadany first strike nie
-odbiera zwykłego ciosu stworowi, który wcześniej first strike nie miał.
-Reguły `resolveCombatDamage` nie zmienione. Kontrole tych dwóch legalnych
-nowych zabójstw wykonują rzeczywistą walkę, nie tylko porównanie ocen.
-
-RED **12/14** → GREEN **15/15** nowych strażników (z sąsiadem M360 **18/18**).
-Podstawa: literalne **CR510.4** odczytane z pobranego w tej sesji mirroru
-`nwgarne/mtg-data/rules/cr-raw.txt`, SHA256
-`d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674`.
-To poprawka informacji i symulacji kontrolera, nie zmiana CR gry.
-
-## Odtworzenie zgłoszonej partii
-
-Na zbudowanej pierwszej poprawce polityki (`acbe639`) ponownie uruchomiono
-Worek Dziki vs Worek Baśni, seed194, explorer/policy193/tick-rate0,25/500.
-Przeczytano deduplikowane logi zdarzeń. W turze9 Survivor zadaje teraz4,
-nie6 obrażeń; gracz zostaje na10 zamiast8 życia. **Bot nie rzuca Reflexes**
-w tej partii (wcześniej1 rzut). Partia nadal kończy się wygraną bota;
-0 flag detektorów i brak niewycenionych ruchów. To dowód usunięcia
-konkretnego zachowania, nie dowód globalnej jakości wszystkich decyzji.
-Po doprecyzowaniu widoku drugiego kroku replay zostanie sprawdzony ponownie.
-
-Brama doprecyzowania drugiego kroku: fast **10861/10861**, 0 fail/cancel/skip,
-build **79 modułów / 6111,3 kB**, RC=0. Końcowy full i quick trwają; kod
-i testy są zamrożone od ich startu. Dopuszczone dalsze zmiany dokumentacyjne.
+Nie deklarujemy ukończenia na podstawie samych testów. Pierwotne zgłoszenie
+Reflexes nie jest zamknięte po wycofaniu nadmiernego ograniczenia.

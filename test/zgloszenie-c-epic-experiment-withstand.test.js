@@ -207,6 +207,7 @@ test('C4: Epic Experiment ogólnie rzuca pożyteczne czary (removal/pump/token/c
     ['shock', (s) => putCreature(s, 'e1', 'p1', 2, 2)],
     ['inspiration', null],
     ['raise-the-alarm', null],
+    ['fake-your-own-death', (s) => putCreature(s, 'c1', 'p2', 2, 2)],
   ]) {
     const state = botMainTurn();
     if (setup) setup(state);
@@ -220,7 +221,7 @@ test('C4: Epic Experiment ogólnie rzuca pożyteczne czary (removal/pump/token/c
   }
 
   // X=0 (Fireball), jałowy (Flurry of Wings poza walką), fog we własnej turze (Revealing Wind) → done: true
-  for (const cardId of ['fireball', 'flurry-of-wings', 'revealing-wind', 'fake-your-own-death']) {
+  for (const cardId of ['fireball', 'flurry-of-wings', 'revealing-wind']) {
     const state = botMainTurn();
     putCreature(state, 'c1', 'p2', 2, 2);
     putCreature(state, 'e1', 'p1', 2, 2);

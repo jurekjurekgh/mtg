@@ -45,7 +45,7 @@ function withEffects(effects) {
 const DELIRIUM_TYPES = [['Creature'], ['Sorcery'], ['Instant'], ['Land']];
 
 function scene({
-  registry = REG, delirium = false, foePower = 2, foeTough = 3, myPower = 2, myTough = 2, foeKeywords = [],
+  registry = REG, delirium = false, foePower = 2, foeTough = 2, myPower = 2, myTough = 2,
 } = {}) {
   const state = createGameState({ seed: 82, players: [{ id: 'p1' }, { id: 'p2' }] });
   state.turn = jumpToStep(state.turn, 'declare_blockers', 'p1');
@@ -86,7 +86,7 @@ function scene({
   addObject(state, {
     id: 'foe', instanceId: 'i-foe', cardId: 'synthetic-foe',
     controllerId: 'p2', ownerId: 'p2', zone: 'battlefield', kind: 'creature',
-    power: foePower, toughness: foeTough, manaCost: 3, abilities: [], keywords: foeKeywords,
+    power: foePower, toughness: foeTough, manaCost: 3, abilities: [], keywords: [],
     subtypes: [], types: ['Creature'], colors: ['G'], cardName: 'Foe',
   });
   state.combat = {
@@ -123,8 +123,8 @@ test('PMSSB-82/1: pump + first strike bije sam pump o wartość wymiany', () => 
   const def = REG.get('violent-urge');
   const pumpOnly = withEffects([def.spell.effects[0]]);
   const pumpAndFirstStrike = withEffects([def.spell.effects[0], def.spell.effects[1]]);
-  const sam = castScore(scene({ registry: pumpOnly, foeKeywords: ['first_strike'] }));
-  const razem = castScore(scene({ registry: pumpAndFirstStrike, foeKeywords: ['first_strike'] }));
+  const sam = castScore(scene({ registry: pumpOnly }));
+  const razem = castScore(scene({ registry: pumpAndFirstStrike }));
   assert.ok(razem - sam >= 40,
     `kombinacja (${razem}) musi być wyraźnie lepsza od samego pumpu (${sam})`);
 });

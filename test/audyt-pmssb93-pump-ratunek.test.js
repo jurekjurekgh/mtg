@@ -14,8 +14,8 @@ function scene({targetToughness=2,prevent=false,indestructible=false,damage=2}={
 }
 function decide(s,params){const d=decyzja(s,'p1',params);assert.ok(d.view.legalCommands.some(c=>JSON.stringify(c)===JSON.stringify(d.cmd)));return d;}
 function settle(s){for(let i=0;i<10&&s.zones.stack.length;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);assert.equal(s.zones.stack.length,0);}
-test('korekta właściciela: samo ratowanie pumpem przed Shockiem poza walką nie uzasadnia zużycia triku',()=>{
- const s=scene();const d=decide(s);assert.equal(d.cmd.type,'pass_priority',JSON.stringify(d.opcje));assert.ok(execute(s,d.cmd).ok);settle(s);assert.notEqual(s.objects.get('friend')?.zone,'battlefield');
+test('PMSSB93/F2: +2/+2 jako odpowiedź na śmiertelny Shock ratuje cel',()=>{
+ const s=scene();const d=decide(s);assert.equal(d.cmd.type,'cast_spell',JSON.stringify(d.opcje));assert.deepEqual(d.cmd.targets,['friend']);assert.ok(execute(s,d.cmd).ok);settle(s);assert.equal(s.objects.get('friend')?.zone,'battlefield');assert.equal(s.objects.get('friend')?.damage,2);
 });
 test('PMSSB93/F2: nie używaj pumpu, gdy Shock nie zabija, jest zapobiegany albo indestructible',()=>{
  assert.equal(decide(scene({targetToughness:3})).cmd.type,'pass_priority');assert.equal(decide(scene({prevent:true})).cmd.type,'pass_priority');assert.equal(decide(scene({indestructible:true})).cmd.type,'pass_priority');
@@ -27,11 +27,11 @@ test('PMSSB93/F2: wyzerowanie pokrętła usuwa wyjątek',()=>{
  assert.equal(decide(scene(),{tempPumpStackSaveBonus:0}).cmd.type,'pass_priority');
 });
 
-test('korekta właściciela: Savage Surge również nie omija polityki przez wyjątek ratunku',()=>{
+test('PMSSB93/F2: Savage Surge też ratuje — ta sama semantyka, nie nazwa karty',()=>{
  const s=scene();const trick=s.objects.get('trick');const def=stan({reka:[card('other','savage-surge')]}).objects.get('other');
  s.objects.set('trick',Object.freeze({...trick,cardId:def.cardId,cardName:def.cardName,spell:def.spell,colors:def.colors}));
  for(const id of ['plains1','plains2']){const o=s.objects.get(id);s.objects.set(id,Object.freeze({...o,cardId:'basic-forest',cardName:'Forest',subtypes:['Forest']}));}
- const d=decide(s);assert.equal(d.cmd.type,'pass_priority',JSON.stringify(d.opcje));assert.ok(execute(s,d.cmd).ok);settle(s);assert.notEqual(s.objects.get('friend')?.zone,'battlefield');
+ const d=decide(s);assert.equal(d.cmd.type,'cast_spell',JSON.stringify(d.opcje));assert.deepEqual(d.cmd.targets,['friend']);assert.ok(execute(s,d.cmd).ok);settle(s);assert.equal(s.objects.get('friend')?.zone,'battlefield');
 });
 
 test('PMSSB93/F2: aktywowany pump Snarling Wolfa ratuje 1/1 przed Shockiem',()=>{

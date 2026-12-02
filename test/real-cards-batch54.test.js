@@ -176,11 +176,6 @@ test('B54: opis PL i wycena bota rozróżniają efekt opłaconego kickera', asyn
   const def = registry.get('vampires-bite');
   assert.match(describeSpellEffects(def.spell), /jeśli opłacono kicker:/);
   const s = game(); put(s, 'bite', 'vampires-bite'); put(s, 'tgt', 'rotting-legion', 'p1', 'battlefield');
-  // Kicker mierzymy w dopuszczalnej wymianie: 4/4 → 7/4 vs 6/5.
-  put(s, 'blocker', 'segmented-krotiq', 'p2', 'battlefield');
-  s.turn = jumpToStep(s.turn, 'declare_blockers', 'p1');
-  s.turn.activePlayerId = s.turn.priorityPlayerId = 'p1';
-  s.combat = {attackingPlayerId: 'p1', attackers: ['tgt'], blockers: new Map([['tgt', ['blocker']]]), blockedAttackers: new Set(['tgt'])};
   addMana(s, 'p1', 4, { colors: ['B', 'B'] });
   const view = playerView(s, 'p1');
   const withoutRider = { ...view, zones: { ...view.zones, hand: view.zones.hand.map(o => o.id !== 'bite' ? o

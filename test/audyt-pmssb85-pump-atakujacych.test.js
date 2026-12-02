@@ -10,8 +10,7 @@
 // ma wycenę w ścieżce AKTYWACJI.
 // PO: odbiorcami są MOI atakujący (ADR 0017), wartość = suma po nich:
 //  • zablokowany — czy pump poprawia wymianę (`combinedOutcomeChanges`, L41),
-//  • historycznie nieblokowany — obrażenia w twarz; od 2026-12-02
-//    sama ta korzyść jest wetowana polityką właściciela (nowe zabójstwo).
+//  • nieblokowany — przyrost mocy jako obrażenia w twarz (2/pkt).
 // Pomiar PO: bez atakujących −20 (pod passem), dwóch atakujących +66.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,16 +103,15 @@ test('PMSSB-85/1: bez atakujących czar jest jałowy — pod passem', () => {
   assert.ok(cast < pass, `pusty zbiór atakujących (${cast} vs ${pass})`);
 });
 
-test('korekta właściciela: dwóch nieblokowanych atakujących nie uzasadnia wydania triku', () => {
+test('PMSSB-85/2: z dwoma atakującymi czar jest wart rzutu', () => {
   const { cast, pass } = score(scene({ attackers: 2 }));
-  assert.ok(cast < pass, `sam przyrost obrażeń gracza (${cast} vs ${pass})`);
+  assert.ok(cast > pass, `dwóch atakujących (${cast} vs ${pass})`);
 });
 
-test('korekta właściciela: liczba nieblokowanych atakujących nie omija bramki zabójstwa', () => {
+test('PMSSB-85/3: wartość rośnie z LICZBĄ atakujących', () => {
   const jeden = score(scene({ attackers: 1 })).cast;
   const dwa = score(scene({ attackers: 2 })).cast;
-  assert.equal(jeden, -Infinity);
-  assert.equal(dwa, -Infinity);
+  assert.ok(dwa > jeden, `każdy atakujący dokłada obrażenia (${dwa} vs ${jeden})`);
 });
 
 test('PMSSB-85/4: zablokowany atakujący liczy się przez wymianę, nie przez twarz', () => {

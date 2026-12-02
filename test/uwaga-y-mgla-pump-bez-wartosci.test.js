@@ -120,8 +120,8 @@ test('Y/1: pump w walce przy mgle to wyrzucona karta — bot PASUJE', () => {
 test('Y/2: ten sam pump bez mgły dalej jest rzucany (anty-over-fix)', () => {
   const state = game();
   put(state, 'bear', 'awaken-the-bear', 'p1', 'hand');
-  creature(state, 'atk', 'p1', 2, 2);
-  creature(state, 'blk', 'p2', 4, 4);
+  creature(state, 'atk', 'p1', 3, 3);
+  creature(state, 'blk', 'p2', 2, 2);
   declaredCombat(state, 'atk', 'blk');
   addMana(state, 'p1', 3);
   const { chosen } = decide(playerView(state, 'p1'));

@@ -19,6 +19,22 @@
 > w drzewie. Obowiązująca reguła: `docs/setup/TESTER_STOLU.md` → „Transkrypty
 > nie trafiają do repozytorium".
 
+## 2026-12-02 — Sprostowanie nadmiernego ograniczenia combat tricków (PR #193)
+
+- Właściciel sprostował: pump nieblokowanego atakującego i ratunek pumpem
+  poza walką to poprawne zastosowania. Wymóg „tylko nowe zabójstwo” był
+  nadmierną interpretacją agenta. Wycofano weto i zmiany dawnych oczekiwań
+  wynikające z tego zakazu. Nie zakazujemy kategorii dla jednego findingu.
+- Zachowano niezależną poprawkę modelu CR510.4 i propagację publicznego
+  timingu do OBU wspólnych modeli wyniku; first strike nie uderza drugi raz,
+  nowe first strike i double strike mają kontrole rzeczywistego wykonania.
+- RED4/6 na odrzuconym kontrolerze (lethal i ratunek zablokowane), potem
+  GREEN6/6; sam timing po cofnięciu weta RED5/6 → GREEN6/6; sąsiedzi45/45.
+  Fast10852/10852, build79/6104,4kB; golden/modal6/6 bez regeneracji/seedów.
+- Full11141/11145 i quick603/672 były na ODRZUCONEJ restrykcji; replay bez
+  Reflexes nie dowodzi naprawy ekonomii aktualnego kodu. R4 i K3 otwarte.
+  Szczegóły w raporcie `PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`.
+
 ## 2026-12-02 — Audyt PR #192 i pętla jakości (PR #193)
 
 - Gałąź `arena/9325668d-mtg`, baza `d8df6d5`; plan przed kodowaniem
