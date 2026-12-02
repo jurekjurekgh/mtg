@@ -19,6 +19,35 @@
 > w drzewie. Obowiązująca reguła: `docs/setup/TESTER_STOLU.md` → „Transkrypty
 > nie trafiają do repozytorium".
 
+## 2026-12-02 — Audyt PR #192 i pętla jakości (PR #193)
+
+- Gałąź `arena/9325668d-mtg`, baza `d8df6d5`; plan przed kodowaniem
+  `docs/plans/PLAN_2026-12-02-audyt-pr192.md`, raport
+  `docs/audits/AUDYT_PR192_2026-12-02.md`, handoff
+  `docs/setup/HANDOFF_2026-12-02.md`. PR nie został samodzielnie scalony.
+- Audyt 205/205 plików: 161 D (diffy/dokumenty/snapshoty), 44 S
+  (historyczne JSON/JSONL: parsowanie, schematy, wybory, generatory; nie
+  ręczna lektura wszystkich powtórzonych PlayerView). Bez potwierdzonej
+  regresji silnika; źródła CR i rulingi Keldona odświeżone online z jawnymi
+  ograniczeniami źródła w raporcie.
+- F-192/1 (`cb62c0a`): `--legacy` sondy Scheming PO filtrował do 601 ofert,
+  potem porównywał z 720. Jawne odesłanie do osobnej sondy PRZED zamiast
+  mylącej asercji. Dwa strażniki CLI RED 1/2 → GREEN 2/2, zwykła ścieżka
+  PO nadal wykonuje pełną ofertę oraz dobór/zagranie Hill Gianta.
+- Bieżące sondy: 16/16 RC=0, 3 sceny UI built-HTML bez runtimeErrors;
+  pełna ścieżka oferty/wyboru/execute Flames i Fiery Justice przy 6/12
+  stworach. Dwie partie Żywego Testera (seed193 greedy i seed194 explorer),
+  obie ukończone, bez flag i niewycenionych ruchów. Lektura decyzji/logów
+  oraz planszy ujawniła obserwację timingu Reflexes (do dalszego osądu,
+  nie potwierdzony finding). Nie dodano kart ani zmian wag/silnika/talii.
+- Bramy końcowe: fast **10846/10846**, full **11130/11130**, 0 fail/skip;
+  build **79 modułów / 6103,6 kB**, RC=0. Quick (nie B0): heuristic
+  **600/672 (89,3%)**, vs random **326/336 (97,0%)**, vs aggro
+  **274/336 (81,5%)**, 366,5 s; `tools/quick-audit-pr193-2026-12-02.txt`.
+  To pomiar odziedziczonego kodu gry, nie poprawa po zmianie CLI.
+- Bez wznowienia owner-closed #191, bez pełnego B0 i bez przywracania
+  wycofanego wymagania macierzy kontrastów/triage remisów.
+
 ## 2026-11-16 — Audyt techniczny PR #186 (PMSSB-90) i pętla jakości (PR #187, `arena/b87ffeb4-mtg`)
 
 - **Tryb (ADR 0020 / ADR 0021):** pełny audyt wszystkich 62 plików scalonego PR #186 (`c9a2200`, `+9574/−412`),
