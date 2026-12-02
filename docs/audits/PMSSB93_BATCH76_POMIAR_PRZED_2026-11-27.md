@@ -1,5 +1,7 @@
 # PMSSB-93: pomiar PRZED (w toku, nie DONE)
 
+> Historia pomiarów i kolejnych RED/PO; nagłówki „otwarte” oraz wzmianki „w toku” opisują stan w momencie wpisu. Końcowy osąd dziesięciu kart i faktycznie pozostawione ograniczenia: [PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md](PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md).
+
 Sonda `tools/pmssb93-batch76-sonda.mjs`, niezmienione heurystyki z `8356230`, wynik `tools/pmssb93-batch76-przed.json`. 28 syntetycznych stanów, wszystkie 10 kart mają co najmniej obserwację. Pula many już wyprodukowana, wszechkolorowa; to nie symulacja mana base ani prawdopodobieństwa dobrania. Obie biblioteki po 20, jawne życie, priorytet i stół w wyniku. Sonda sprawdza wykonanie KAŻDEJ oferty rzutu/aktywacji na osobnym klonie oraz rzeczywistego wyboru, a pełne oferty wraz z `damageDivision` zapisuje obok śladu bota. Ocena pojedynczego score nie dowodzi optymalnej gry. Żaden combat trick nie został tu nazwany sprawdzonym w walce, bo rzeczywistej deklaracji walki w tej pierwszej serii nie ma. Tryb bota jak w stole: lookahead 0, randomness 0.
 
 Kontrola jakości fixture: pierwsza próbna wersja błędnie pominęła typy drukowanego Robota, przez co nie widziała legalnego trybu artefaktu; przed zapisaniem pomiaru uzupełniono typy, zweryfikowano token oraz faktyczną ofertę obu wystąpień target. Kopie Seven Dwarves są syntetyczne, nie dowodzą możliwości budowy talii w lokalnym singletonie. Część pozycji dostępnych wariantów i kontrastów z roadmapy pozostaje niewykonana.
