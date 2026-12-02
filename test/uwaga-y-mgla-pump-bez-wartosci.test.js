@@ -93,8 +93,13 @@ const scoreOf = (options, prefix) => {
 /** Walka zadeklarowana: p1 atakuje `atk`, p2 blokuje `blk`. */
 function declaredCombat(state, atkId, blkId) {
   state.turn = jumpToStep(state.turn, 'declare_attackers', 'p1');
-  execute(state, { type: 'declare_attackers', playerId: 'p1', attackerIds: [atkId] });
-  execute(state, { type: 'declare_blockers', playerId: 'p2', blockers: { [atkId]: [blkId] } });
+  assert.ok(execute(state, { type: 'declare_attackers', playerId: 'p1', attackerIds: [atkId] }).ok);
+  // Jawna fixture wyceny PO blokach, nie pozorne wykonanie odrzuconej
+  // komendy z dawnym, niepoprawnym polem `blockers` zamiast `assignments`.
+  state.turn = jumpToStep(state.turn, 'declare_blockers', 'p1');
+  state.turn.activePlayerId = state.turn.priorityPlayerId = 'p1';
+  state.combat.blockers = new Map([[atkId, [blkId]]]);
+  state.combat.blockedAttackers = new Set([atkId]);
 }
 
 test('Y/1: pump w walce przy mgle to wyrzucona karta — bot PASUJE', () => {

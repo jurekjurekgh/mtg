@@ -1,3 +1,4 @@
+import { targetCommandForSelection } from '../protocol/target-choice.js';
 /**
  * M195/C + C1 (uwagi właściciela): WIELOCELOWOŚĆ JAKO LISTA WYBORU.
  *
@@ -479,7 +480,8 @@ export function commandForSacrificeSelection(commands, { targets = [], sacrifice
  */
 export function dividedCastPlanOf(commands) {
   const list = (commands ?? []).filter((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision));
-  if (list.length < 2 || list.length !== (commands ?? []).length) return null;
+  if (!list.length || list.length !== (commands ?? []).length
+    || (list.length < 2 && !list[0].divisionChoice)) return null;
   // Konstrukcyjny podział wymaga jednolitego ogłoszenia: nie chowaj
   // wyboru alternatywnego kosztu lub innego pola w kreatorze obrażeń.
   const announcement = ({ damageDivision, ...rest }) => JSON.stringify(rest);
@@ -488,6 +490,13 @@ export function dividedCastPlanOf(commands) {
   if (!uniformGiftOf(list)) return null;
   if (!list.every((cmd) => cmd.objectId === list[0].objectId
     && targetKey(cmd.targets ?? []) === targetKey(list[0].targets ?? []))) return null;
+  const descriptor = list[0].divisionChoice;
+  if (descriptor) {
+    return {type: 'cast_spell', objectId: list[0].objectId,
+      targets: [...(list[0].targets ?? [])], candidateIds: [...descriptor.candidateIds],
+      total: descriptor.total, minTargets: descriptor.minTargets,
+      maxTargets: descriptor.maxTargets, dividedMode: true};
+  }
   const candidateIds = [];
   for (const cmd of list) {
     for (const entry of cmd.damageDivision) if (!candidateIds.includes(entry.id)) candidateIds.push(entry.id);
@@ -520,12 +529,12 @@ export function commandForDivisionSelection(commands, { targetIds = [], amounts 
     && cmd.damageDivision.every((entry) => wanted.get(entry.id) === entry.amount));
   if (existing) return existing;
   const plan = dividedCastPlanOf(commands);
-  if (!plan || targetIds.length < 1 || targetIds.length > plan.maxTargets
+  if (!plan || targetIds.length < (plan.minTargets ?? 1) || targetIds.length > plan.maxTargets
     || targetIds.some((id) => !plan.candidateIds.includes(id))
     || amounts.reduce((sum, n) => sum + n, 0) !== plan.total) return null;
   // Nigdy nie gub trybu, dodatkowego kosztu lub opcji rzutu: wszystkie pola
   // poza samym podziałem muszą być identyczne w całej grupie.
-  const template = ({ damageDivision, ...rest }) => rest;
+  const template = ({ damageDivision, divisionChoice, ...rest }) => rest;
   const first = template(commands[0]);
   const key = JSON.stringify(first);
   if (!commands.every((cmd) => JSON.stringify(template(cmd)) === key)) return null;
@@ -1228,6 +1237,28 @@ export function commandForEpicDiscardSelection(commands, selected, count) {
  */
 export function chooseOneOrBothPlanOf(commands, spell = null) {
   const options = commands ?? [];
+  if (options.length && options.every(c => c?.type === 'cast_spell' && c.targetChoice)) {
+    // Warianty jednej intencji różnią się tylko trybem/wybranymi celami.
+    // Odmienne koszty/dary nie mogą zostać cicho sklejone w plan ról.
+    const announcement = ({targets, modeIndex, targetChoice, ...rest}) => JSON.stringify(rest);
+    if (!options.every(c => announcement(c) === announcement(options[0]))) return null;
+    const slots = [], slotModes = [];
+    for (const c of options) {
+      const d = c.targetChoice;
+      d.roleIndices.forEach((role, i) => {
+        slots[role] ??= [];
+        for (const id of d.slots[i]) if (!slots[role].includes(id)) slots[role].push(id);
+        if (d.roleIndices.length === 1) slotModes[role] = c.modeIndex;
+      });
+    }
+    // Obie role istnieją również wtedy, gdy legalna jest tylko druga.
+    const count = Math.max(2, slots.length);
+    return {chooseOneOrBothMode: true, type: 'cast_spell', objectId: options[0].objectId,
+      slots: Array.from({length: count}, (_, i) => slots[i] ?? []),
+      slotOptional: Array(count).fill(true), slotModes, roleCommands: options,
+      targets: [...new Set(slots.flat())], minTargets: 0, maxTargets: count,
+      hasX: false, itemLabel: 'cele', selectionHint: 'wskaż 0–1 cel na każdą pozycję (co najmniej jedną)'};
+  }
   if (options.length < 2) return null;
   if (!options.every((cmd) => cmd?.type === 'cast_spell' && cmd.modeIndex != null
     && Array.isArray(cmd.targets) && cmd.targets.length > 0)) return null;
@@ -1374,6 +1405,14 @@ export function chooseOneOrBothPlanOf(commands, spell = null) {
 /** Dobór komendy dla wyboru gniazd (null = brak wariantu, „Zatwierdź” gaśnie). */
 export function commandForChooseOneOrBoth(plan, slotChoice) {
   if (!plan?.chooseOneOrBothMode) return null;
+  if (plan.roleCommands) {
+    const picks = slotChoice ?? plan.slots.map(() => null);
+    if (!Array.isArray(picks) || picks.length !== plan.slots.length) return null;
+    const roles = picks.flatMap((id, i) => id == null ? [] : [i]);
+    const template = plan.roleCommands.find(c => c.targetChoice.roleIndices.length === roles.length
+      && c.targetChoice.roleIndices.every((role, i) => role === roles[i]));
+    return template ? targetCommandForSelection(template, roles.map(role => picks[role])) : null;
+  }
   const key = (slotChoice ?? plan.slots.map(() => null))
     .map((id) => (id == null ? '' : String(id))).join('|');
   return plan.bySelection.get(key) ?? null;

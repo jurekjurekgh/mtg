@@ -1,3 +1,5 @@
+import { targetCommandCount, targetCommandAt } from '../protocol/target-choice.js';
+import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
 import { createRng } from '../engine/rng.js';
 import { autoManaUnits, castBeyondAutoMana, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
 
@@ -45,8 +47,30 @@ export function createRandomBot({ seed, allowConcede = true }) {
         ? wykonywalne
         : wykonywalne.filter((cmd) => cmd.type !== 'concede');
       if (!pool.length) throw new Error('Widok nie zawiera legalnych komend poza kapitulacją');
-      const index = Math.floor(rng() * pool.length);
-      return pool[index];
+      // Wirtualna pełna lista: zachowana waga rzutu i jedna próbka RNG,
+      // ale bez materializowania podziałów. Unranking wylicza tylko wybór.
+      const countOf = cmd => cmd.targetChoice ? targetCommandCount(cmd) : divisionCommandCount(cmd);
+      const total = pool.reduce((n, cmd) => n + countOf(cmd), 0);
+      let rank = Math.floor(rng() * total), chosen;
+      for (const cmd of pool) {
+        const count = countOf(cmd);
+        if (rank >= count) {rank -= count; continue;}
+        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank); break;
+      }
+      if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
+        && Array.isArray(view.pendingSurveil.cards)) {
+        // Jedno ziarno nie znaczy „zawsze keep-all”. Tasowanie + losowa
+        // granica daje jednostajnie wszystkie (N+1)! partycje/kolejności,
+        // bez ich materializowania. Odczyt wyłącznie z jawnego descriptoru.
+        const ids = view.pendingSurveil.cards.map(card => card.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const cut = Math.floor(rng() * (ids.length + 1));
+        return {...chosen, millIds: ids.slice(0, cut), topOrder: ids.slice(cut)};
+      }
+      return chosen;
     },
   });
 }

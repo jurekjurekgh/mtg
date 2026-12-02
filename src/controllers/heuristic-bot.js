@@ -1,3 +1,5 @@
+import { targetCommandChoices } from '../protocol/target-choice.js';
+import { divisionChoices } from '../protocol/division-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -639,9 +641,14 @@ function simulateCombat(attacker, blockers, protection = {}) {
   let shieldRemaining = protection.damageShield ?? 0;
   let shieldCounterRemaining = protection.shieldCounterCount ?? 0;
   // lane 0 = first/double strike, lane 1 = regularny (double strike w obu).
-  const inLane = (s, lane) => (lane === 0
-    ? (s.firstStrike || s.doubleStrike)
-    : (!s.firstStrike || s.doubleStrike));
+  const inLane = (s, lane) => {
+    // CR 510.4: w drugim kroku first strike nie uderza ponownie. Nowo
+    // nadany first strike nie odbiera jednak normalnego uderzenia stworom,
+    // które nie miały go na początku pierwszego kroku (snapshot).
+    if (protection.regularDamageOnly) return lane === 1
+      && (!(protection.firstStrikeAtStart ?? []).includes(s.id) || s.doubleStrike);
+    return lane === 0 ? (s.firstStrike || s.doubleStrike) : (!s.firstStrike || s.doubleStrike);
+  };
   const preventedByProtection = (source, recipient) => {
     if (recipient?.id !== protection.protectedCreatureId) return false;
     if ((protection.preventedSourceIds ?? []).includes(source?.id)) return true;
@@ -730,7 +737,11 @@ function combatOutcome(view, recipient, delta = {}, protection = {}) {
   const combat = view.combat ?? null;
   const id = recipient?.id;
   if (!combat || !id) return null;
-  const protectionState = { ...protection, protectedCreatureId: protection.protectedCreatureId ?? id };
+  const protectionState = {
+    regularDamageOnly: combat.regularDamageOnly,
+    firstStrikeAtStart: combat.firstStrikeAtStart,
+    ...protection, protectedCreatureId: protection.protectedCreatureId ?? id,
+  };
   const battlefield = view.zones.battlefield ?? [];
   const viewObject = (oid) => battlefield.find((o) => o.id === oid) ?? null;
   const blockersOf = (attackerId) => (combat.blockers ?? {})[attackerId] ?? [];
@@ -1300,6 +1311,8 @@ function combatOutcomeWithKeywords(view, recipient, extraKeywords = [], delta = 
   const combat = view.combat ?? null;
   const id = recipient?.id;
   if (!combat || !id) return null;
+  const timing = { regularDamageOnly: combat.regularDamageOnly,
+    firstStrikeAtStart: combat.firstStrikeAtStart };
   const battlefield = view.zones.battlefield ?? [];
   const viewObject = (oid) => battlefield.find((o) => o.id === oid) ?? null;
   const blockersOf = (attackerId) => (combat.blockers ?? {})[attackerId] ?? [];
@@ -1312,7 +1325,7 @@ function combatOutcomeWithKeywords(view, recipient, extraKeywords = [], delta = 
       .filter(Boolean)
       .map((b) => (b.id === id ? duelStatsWithExtraKeywords(b, extraKeywords, delta) : duelStats(b)));
     const stats = duelStatsWithExtraKeywords(attacker, extraKeywords, delta);
-    return simulateCombat(stats, blockers);
+    return simulateCombat(stats, blockers, timing);
   }
   const blockedFor = Object.keys(combat.blockers ?? {}).find((aid) => (blockersOf(aid) ?? []).includes(id));
   if (!blockedFor) return null;
@@ -1322,7 +1335,7 @@ function combatOutcomeWithKeywords(view, recipient, extraKeywords = [], delta = 
     .map((oid) => viewObject(oid))
     .filter(Boolean)
     .map((b) => (b.id === id ? duelStatsWithExtraKeywords(b, extraKeywords, delta) : duelStats(b)));
-  return simulateCombat(duelStats(foe), blockers);
+  return simulateCombat(duelStats(foe), blockers, timing);
 }
 
 /**
@@ -1356,10 +1369,10 @@ function siblingGrantedKeywords(effects, effect) {
   return out;
 }
 
-function keywordChangesOutcome(view, recipient, extraKeywords = []) {
+function keywordChangesOutcome(view, recipient, extraKeywords = [], delta = {}) {
   if (!recipient || !extraKeywords.length) return false;
-  const before = combatOutcome(view, recipient, {});
-  const after = combatOutcomeWithKeywords(view, recipient, extraKeywords);
+  const before = combatOutcome(view, recipient, delta);
+  const after = combatOutcomeWithKeywords(view, recipient, extraKeywords, delta);
   if (!before || !after) return false;
   return JSON.stringify(before) !== JSON.stringify(after);
 }
@@ -2264,6 +2277,42 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
       }
     }
+    const surveil = view?.pendingSurveil;
+    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil')) {
+      // Silnik nie materializuje partycji i permutacji. Bot rozważa lokalnie
+      // podzbiory (2^N), a najlepszą kolejność dla KAŻDEGO liczy sortowaniem,
+      // nie przez N! permutacji. Wycena grobu nie rozróżnia jego kolejności;
+      // zachowaj tam kolejność źródłową. Człowiek nadal układa oba zbiory.
+      const cards = surveil.cards;
+      const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
+      const ids = cards.map(c => c.id);
+      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
+        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
+      const subsets = [[]];
+      for (const id of ids) {
+        const length = subsets.length;
+        for (let i = 0; i < length; i++) subsets.push([...subsets[i], id]);
+      }
+      for (const millIds of subsets) {
+        const rest = ids.filter(id => !millIds.includes(id));
+        // Rearrangement inequality: paruj największe wartości z największymi
+        // współczynnikami pozycji. Działa też dla niestandardowych wag/
+        // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
+        const positions = rest.map((_, index) => ({index, value: P.scryOrderWeight * (P.scryOrderDiscount ** index)}))
+          .sort((a, b) => b.value - a.value || a.index - b.index);
+        const ranked = rest.map((id, index) => ({id, index, value: values.get(id)}))
+          .sort((a, b) => b.value - a.value || a.index - b.index);
+        const best = [...rest];
+        positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
+        // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
+        for (const topOrder of [rest, best]) {
+          const key = JSON.stringify([millIds, topOrder]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          synthesized.push({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder});
+        }
+      }
+    }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
       const graveById = new Map((view.zones?.graveyard ?? []).map((o) => [o.id, o]));
@@ -2367,6 +2416,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const unitsAuto = castFiltersApplicable(view) ? autoManaJednostki(view) : null;
     const candidates = legal.filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
+    // Ziarno nie ogranicza rozpatrywanych podziałów. Kombinacje są
+    // lokalną przestrzenią kontrolera, nie kosztownym kontraktem engine/UI.
+    const expanded = candidates.flatMap(cmd => {
+      if (cmd.targetChoice) return [...targetCommandChoices(cmd)];
+      const {divisionChoice, ...template} = cmd;
+      return divisionChoice
+        ? [...divisionChoices(divisionChoice)].map(damageDivision => ({...template, damageDivision}))
+        : [cmd];
+    });
+    candidates.length = 0;
+    for (const cmd of expanded) candidates.push(cmd);
     candidates.push(...synthesizedAttackDeclarations(view, candidates));
     candidates.push(...synthesizedBlockDeclarations(view, candidates));
     candidates.push(...synthesizedTriggerTargetSets(view, candidates));
@@ -8290,6 +8350,86 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     + P.removalWorthWeight * ((t.power ?? 0) + (t.toughness ?? 0))
     + enemyRemovalTargetBonus(view, t);
 
+  /**
+   * Q1b: koszt karty za marginalny przyrost obrażeń, nie za cały atak.
+   * Wąski rozpoznany przypadek: jeden własny atakujący, sam czasowy pump /
+   * bojowe keywordy / untap, bez innych korzyści i bez wrogiego stosu.
+   * Pozostałe triki zachowują dotychczasową wycenę (ratunek, wymiana,
+   * ewazja przed blokami, cantrip i wypłaty triggerów rzutu).
+   */
+  function holdFaceOnlyCombatTrick(view, cmd, spell, effects, card) {
+    const combat = view.combat;
+    if (spell?.timing !== 'instant' || combat?.attackingPlayerId !== view.playerId
+      || cmd.targets?.length !== 1 || !effects.length || !combatDamageRelevantNow(view)) return false;
+    const recipient = objectOnBoard(view, cmd.targets[0]);
+    if (!recipient || !(combat.attackers ?? []).includes(recipient.id)) return false;
+    const delta = {power: 0, toughness: 0}, keywords = [];
+    for (const effect of effects) {
+      if ((effect.targetIndex ?? 0) !== 0) return false;
+      const pump = temporaryPumpOf(effect, view);
+      if (pump) {
+        if (!(pump.power >= 0 && pump.toughness >= 0)) return false;
+        delta.power += pump.power; delta.toughness += pump.toughness;
+      } else if (effect.type === 'grant_keywords_until_end_of_turn') {
+        if (!(effect.keywords ?? []).every(kw => ['first_strike', 'double_strike',
+          'deathtouch', 'trample', 'lifelink'].includes(kw))) return false;
+        keywords.push(...effect.keywords);
+      } else if (effect.type !== 'untap_permanent') return false;
+    }
+    // Nie znamy całego rozstrzygnięcia obcego/niebojowego stosu. Własny
+    // untap na własnym atakującym jest bezpieczny do przepuszczenia; cel
+    // pochodzi z publicznego widoku Q1a, nie z ukrytego stanu silnika.
+    if ((view.zones.stack ?? []).some(entry => entry.controllerId !== view.playerId
+      || !(entry.targets ?? []).length
+      || !entry.targets.every(id => (combat.attackers ?? []).includes(id))
+      || !stackEntryEffects(entry).length
+      || !stackEntryEffects(entry).every(e => e.type === 'untap_permanent'))) return false;
+    if (tempPumpSavesFromStack(view, recipient, delta)) return false;
+    if (boardCastPayoffValue(view, cmd, card?.cardId ? cardDef(card.cardId) : undefined, 'spell') > 0) return false;
+    // Nie płać przed darmowym własnym untapem ani przed wyborem realnych
+    // blokerów. Bez stosu i bez możliwego bloku nie narzucamy czekania
+    // korzystnemu face-pumpowi wyłącznie z powodu nazwy kroku.
+    if (view.turn.step === 'declare_attackers'
+      && ((view.zones.stack ?? []).length || enemyHasUntappedGroundBlockerFor(view, recipient))) return true;
+    if (!['declare_attackers', 'declare_blockers', 'combat_damage'].includes(view.turn.step)) return false;
+    // Untap może też zostawić blokera na turę przeciwnika. To dodatkowy
+    // wymiar, nie czysty face-pump; nie kasujemy tej korzyści nową bramką.
+    if (recipient.tapped && !recipient.cantBlock && effects.some(e => e.type === 'untap_permanent')
+      && enemyCreatures(view).some(o => !o.cantAttackStatic && !o.detained
+        && !(o.keywords ?? []).includes('defender') && combatPower(o) > 0)) return false;
+    if (!(combat.unblockedAttackers ?? []).includes(recipient.id)) return false;
+    const before = combatOutcome(view, recipient);
+    const after = combatOutcomeWithKeywords(view, recipient, keywords, delta);
+    if (!before || !after || before.attackerDies !== after.attackerDies
+      || JSON.stringify(before.deadBlockers) !== JSON.stringify(after.deadBlockers)
+      || before.attackerLifeGain !== after.attackerLifeGain
+      || before.blockerLifeGain !== after.blockerLifeGain) return false;
+    let baseline = 0;
+    for (const id of combat.attackers ?? []) {
+      const attacker = objectOnBoard(view, id);
+      // Infect/wither nie są tu zwykłym zegarem życia. Nie zgadujemy też
+      // obrażeń po zniknięciu ostatniego blokera bez trample (CR510.1c).
+      if (!attacker || (attacker.keywords ?? []).some(kw => ['infect', 'wither'].includes(kw))
+        || ((combat.blockedAttackers ?? []).includes(id)
+          && !(combat.blockers?.[id] ?? []).length)) return false;
+      baseline += combatOutcome(view, attacker)?.faceDamage ?? 0;
+    }
+    const foe = enemy(view);
+    if (!foe) return false;
+    const remaining = (foe.life ?? 20) - baseline;
+    if (remaining <= 0) return true; // atak już zabija, overkill nie kupuje nic
+    const gain = after.faceDamage - before.faceDamage;
+    // Dwa uzasadnienia wydania karty: dodatni bilans przyrostu vs karta
+    // i szacowany koszt many ALBO istotny postęp zegara (jak skalowalny
+    // burn). Oba mogą być NIELETALNE. Wagi i próg pochodzą z istniejących
+    // miar, nie z identyfikatora karty/seed194. MV jest szacunkiem kosztu,
+    // nie symulacją optymalnej płatności/redukcji kosztów.
+    const net = gain * P.tempPumpFaceDamageValue - P.drawCardValue
+      - (card?.manaCost ?? 0) * P.creatureManaCostWeight;
+    const residualView = {...view, players: view.players.map(p => p.id === foe.id ? {...p, life: remaining} : p)};
+    return net <= 0 && damageTargetValue(residualView, foe.id, gain, true) <= 0;
+  }
+
   const damageTargetValue = (view, targetId, amount, scaling = false, lifeRecovered = 0, chipPenalty = 0, unpreventable = false) => {
     const amt = Number.isInteger(amount) ? amount : 0;
     const recovered = Number.isInteger(lifeRecovered) && lifeRecovered > 0 ? lifeRecovered : 0;
@@ -12416,7 +12556,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * - first_strike/double_strike/deathtouch tylko gdy zmienia wynik walki
    *   (helper keywordChangesOutcome z Etapu 2).
    */
-  function keywordGrantWindowValue(view, recipient, fresh) {
+  function keywordGrantWindowValue(view, recipient, fresh, delta = {}) {
     const combat = view.combat ?? null;
     const attacking = Boolean(combat?.attackers?.includes(recipient.id));
     const blocking = Object.values(combat?.blockers ?? {}).some((ids) => (ids ?? []).includes(recipient.id));
@@ -12485,7 +12625,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // obrażeń (CR 510.4), z FS zabija i przeżywa.
         if (!(attacking || blocking)) {
           value += -10;
-        } else if (keywordChangesOutcome(view, recipient, [kw])) {
+        } else if (keywordChangesOutcome(view, recipient, [kw], delta)) {
           value += kw === 'deathtouch' ? 8 : kw === 'trample' ? 2 + (recipient.power ?? 0) : 6;
         } else {
           // Okno jest, ale skutek zerowy — jak pump 1/1 vs 5/5 (kryterium
@@ -16093,7 +16233,22 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
                 score += (myTurn(view) && view.turn.phase === 'precombat_main' && canAttackNow(recipient))
                   ? 4 + 2 * freshKw.length : -40;
               } else {
-                score += keywordGrantWindowValue(view, recipient, freshKw);
+                // Q2: keyword jest częścią TEGO SAMEGO rozstrzygnięcia co
+                // P/T. Sam double strike może nie zabijać, lecz z pumpem
+                // już tak; nie karz użytecznej kombinacji jak jałowego grantu.
+                // Tylko rzeczywiście wybrany odbiorca i aktywne nogi wariantu.
+                const delta = { power: 0, toughness: 0 };
+                for (const sibling of scoredEffects) {
+                  if (sibling.condition?.wasKicked && !cmd.kicked) continue;
+                  if (sibling.condition?.wasGifted && !cmd.gifted) continue;
+                  const applies = sibling.type === 'buff_attacking_creatures'
+                    ? view.combat?.attackers?.includes(recipient.id)
+                    : cmd.targets?.[sibling.targetIndex ?? 0] === recipient.id;
+                  if (!applies) continue;
+                  const pump = temporaryPumpOf(sibling, view, card);
+                  if (pump) { delta.power += pump.power; delta.toughness += pump.toughness; }
+                }
+                score += keywordGrantWindowValue(view, recipient, freshKw, delta);
               }
             }
           }
@@ -16312,6 +16467,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // czeka na EOT przeciwnika / nie wydaje many kontestowanej przez
         // inny czar. Premia `instantDrawFoeEndBonus` wyżej zostaje bez zmian.
         score += instantDrawHoldDelta(view, spell, effects, cmd, card);
+        if (holdFaceOnlyCombatTrick(view, cmd, spell, scoredEffects, card)) score = Math.min(score, -1);
         return finish(score);
       }
       case 'activate_ability': {

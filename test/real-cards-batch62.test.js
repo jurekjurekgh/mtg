@@ -1,3 +1,4 @@
+import {legalSpellCasts} from '../src/engine/spells.js';
 // Batch 62 (2026-10-02) — karty właściciela: 176 FIN, 178 EOE, 192 OGW,
 // 194 GPT, 196 THS, 198 SOS, 203 2XM, 205 DTK, 208 RIX, 210 2X2 — razem 10 kart.
 //
@@ -860,7 +861,8 @@ test('B62/210: Fiery Justice — w jednym rzucie obrażenia idą do gracza i do 
 
 test('B62/210: Fiery Justice — oferta: każdy cel ≥1, suma 5, bez powtórzeń, zawiera podział na 5 celów', () => {
   const state = fjScene();
-  const all = fjVariants(state);
+  assert.equal(fjVariants(state).length, 1, '1 seed + pełny descriptor, nie lista podziałów');
+  const all = legalSpellCasts(state,'p1').filter(c=>c.objectId==='fj');
   assert.ok(all.length >= 8, `ziarna podziałów (koncentracje + równe): ${all.length}`);
   for (const c of all) {
     assert.equal(c.damageDivision.reduce((s, d) => s + d.amount, 0), 5);
@@ -919,7 +921,8 @@ test('B62/210: Fiery Justice — hexproof/protection: cel obrażeń z hexproof n
   const state = fjScene();
   state.objects.set('g1', Object.freeze({ ...state.objects.get('g1'), keywords: ['hexproof'] }));
   const withG1 = fjVariants(state).filter((c) => c.damageDivision.some((d) => d.id === 'g1'));
-  assert.equal(withG1.length, 0, 'oferta nie zawiera celu z hexproof');
+  assert.equal(withG1.length, 0, 'ziarno nie zawiera celu z hexproof');
+  assert.ok(fjVariants(state).every(c=>!c.divisionChoice.candidateIds.includes('g1')), 'pełna pula też wyklucza hexproof');
   const base = cmdOf(state, [['g2', 5]]);
   assert.equal(execute(state, { ...base, damageDivision: [{ id: 'g1', amount: 5 }] }).ok, false);
 });

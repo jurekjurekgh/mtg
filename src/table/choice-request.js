@@ -1186,7 +1186,7 @@ export function renderCombatWizard(host, { kind, view, session, options, blockCa
  * realizuje „among one, two, or three"), maksymalnie `maxTargets`.
  * onComplete dostaje { targetIds, amounts } w kolejności kandydatów.
  */
-export function renderDamageDivisionWizard(host, { view, session, candidateIds, total, maxTargets = 3, sourceName = null, allowZeroTargets = false, onComplete, onCancel, onOpenCard = null, onHoverCard = null, onHoverCardEnd = null }) {
+export function renderDamageDivisionWizard(host, { view, session, candidateIds, total, minTargets = 1, maxTargets = 3, sourceName = null, allowZeroTargets = false, onComplete, onCancel, onOpenCard = null, onHoverCard = null, onHoverCardEnd = null }) {
   clearChoiceElement(host);
   choiceNode(host, 'div', 'choice-request-intro',
     `${sourceName ? `${sourceName} — ` : ''}podziel ${total} obraż${total === 1 ? 'enie' : (total >= 2 && total <= 4 ? 'enia' : 'eń')} między maks. ${maxTargets} celów (suma musi wynosić ${total})${allowZeroTargets ? ' — możesz też nie wybrać żadnego celu (obrażenia przepadają)' : ''}:`);
@@ -1200,7 +1200,7 @@ export function renderDamageDivisionWizard(host, { view, session, candidateIds, 
   // Zgłoszenie E (2026-11-05): decyzja triggera „up to N” wolno też zamknąć
   // bez celu (obrażenia przepadają) — tylko gdy wołający na to pozwala
   // (rzut czaru dzielonego nadal wymaga co najmniej jednego celu).
-  const legal = () => (sum() === total && chosenCount() >= 1 && chosenCount() <= maxTargets)
+  const legal = () => (sum() === total && chosenCount() >= minTargets && chosenCount() <= maxTargets)
     || (allowZeroTargets && chosenCount() === 0);
   // M292: warunki legalności dokładań wyjeżdżą z handlerów przycisków do
   // predykatów pickera — ten sam warunek rządzi wtedy i akcją, i stanem `disabled`,

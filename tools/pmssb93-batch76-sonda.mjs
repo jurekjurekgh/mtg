@@ -1,3 +1,4 @@
+import {targetCommandForSelection} from '../src/protocol/target-choice.js';
 // PMSSB-93: pomiar rzeczywistych ofert/wyborów, nie ocena przez samą liczbę punktów.
 // Plansze syntetyczne; kolorowa pula wszechkolorowa oznacza pełną elastyczność
 // już wyprodukowanej many, NIE symuluje źródeł ani przyszłej krzywej many.
@@ -53,9 +54,10 @@ export function measure(){return specs.map(a=>{
  if(!offers.some(c=>c.type==='pass_priority')) throw Error(`${a.id}: brak pass`);
  if(a.card && !s.objects.get('spell')) throw Error(`${a.id}: brak karty`);
  if(a.tokens?.some(id=>!s.objects.get(id)?.isToken || !s.objects.get(id)?.types?.includes('Artifact')))throw Error(`${a.id}: błąd fixture tokena`);
- if(a.id==='pine-same-robot' && !offers.some(c=>c.modeIndex===2 && c.targets?.[0]==='robot' && c.targets?.[1]==='robot'))throw Error('brak legalnej podwójnej oferty na token');
+ if(a.id==='pine-same-robot' && !offers.some(c=>c.modeIndex===2 && (c.targetChoice ? Boolean(targetCommandForSelection(c,['robot','robot'])) : c.targets?.[0]==='robot' && c.targets?.[1]==='robot')))throw Error('brak legalnej podwójnej oferty na token');
  for(const c of offers.filter(c=>['cast_spell','cast_permanent','suspend_card','activate_ability','play_land'].includes(c.type))){const result=execute(structuredClone(s),c);if(!result.ok)throw Error(`${a.id}: oferta ${JSON.stringify(c)} odrzucona: ${result.reason}`);}
- const selected=d.cmd;if(!offers.some(c=>JSON.stringify(c)===JSON.stringify(selected)))throw Error(`${a.id}: wybór poza ofertą`);const result=execute(s,selected);
+ const selected=d.cmd;const announcement=({damageDivision,divisionChoice,...rest})=>JSON.stringify(rest);
+ if(!offers.some(c=>JSON.stringify(c)===JSON.stringify(selected) || (c.divisionChoice&&announcement(c)===announcement(selected)) || (c.targetChoice&&JSON.stringify(targetCommandForSelection(c,selected.targets))===JSON.stringify(selected))))throw Error(`${a.id}: wybór bez odpowiadającego szablonu`);const result=execute(s,selected);
  if(!result.ok)throw Error(`${a.id}: wybrana oferta nie wykonuje się: ${result.reason}`);
  return {id:a.id,card:a.card??'jeskai-banner',context:opisStanu(makeScenario(a)),selected,chosen:d.wybrano,score:d.score,options:d.opcje,legalActions:offers.filter(c=>['cast_spell','cast_permanent','suspend_card','activate_ability','play_land','pass_priority'].includes(c.type)),executed:result.ok};
 });}

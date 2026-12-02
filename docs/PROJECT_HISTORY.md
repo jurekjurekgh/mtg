@@ -19,6 +19,51 @@
 > w drzewie. Obowiązująca reguła: `docs/setup/TESTER_STOLU.md` → „Transkrypty
 > nie trafiają do repozytorium".
 
+## 2026-12-02 — Sprostowanie nadmiernego ograniczenia combat tricków (PR #193)
+
+- Właściciel sprostował: pump nieblokowanego atakującego i ratunek pumpem
+  poza walką to poprawne zastosowania. Wymóg „tylko nowe zabójstwo” był
+  nadmierną interpretacją agenta. Wycofano weto i zmiany dawnych oczekiwań
+  wynikające z tego zakazu. Nie zakazujemy kategorii dla jednego findingu.
+- Zachowano niezależną poprawkę modelu CR510.4 i propagację publicznego
+  timingu do OBU wspólnych modeli wyniku; first strike nie uderza drugi raz,
+  nowe first strike i double strike mają kontrole rzeczywistego wykonania.
+- RED4/6 na odrzuconym kontrolerze (lethal i ratunek zablokowane), potem
+  GREEN6/6; sam timing po cofnięciu weta RED5/6 → GREEN6/6; sąsiedzi45/45.
+  Fast10852/10852, build79/6104,4kB; golden/modal6/6 bez regeneracji/seedów.
+- Full11141/11145 i quick603/672 były na ODRZUCONEJ restrykcji; replay bez
+  Reflexes nie dowodzi naprawy ekonomii aktualnego kodu. R4 i K3 otwarte.
+  Szczegóły w raporcie `PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`.
+
+## 2026-12-02 — Audyt PR #192 i pętla jakości (PR #193)
+
+- Gałąź `arena/9325668d-mtg`, baza `d8df6d5`; plan przed kodowaniem
+  `docs/plans/PLAN_2026-12-02-audyt-pr192.md`, raport
+  `docs/audits/AUDYT_PR192_2026-12-02.md`, handoff
+  `docs/setup/HANDOFF_2026-12-02.md`. PR nie został samodzielnie scalony.
+- Audyt 205/205 plików: 161 D (diffy/dokumenty/snapshoty), 44 S
+  (historyczne JSON/JSONL: parsowanie, schematy, wybory, generatory; nie
+  ręczna lektura wszystkich powtórzonych PlayerView). Bez potwierdzonej
+  regresji silnika; źródła CR i rulingi Keldona odświeżone online z jawnymi
+  ograniczeniami źródła w raporcie.
+- F-192/1 (`cb62c0a`): `--legacy` sondy Scheming PO filtrował do 601 ofert,
+  potem porównywał z 720. Jawne odesłanie do osobnej sondy PRZED zamiast
+  mylącej asercji. Dwa strażniki CLI RED 1/2 → GREEN 2/2, zwykła ścieżka
+  PO nadal wykonuje pełną ofertę oraz dobór/zagranie Hill Gianta.
+- Bieżące sondy: 16/16 RC=0, 3 sceny UI built-HTML bez runtimeErrors;
+  pełna ścieżka oferty/wyboru/execute Flames i Fiery Justice przy 6/12
+  stworach. Dwie partie Żywego Testera (seed193 greedy i seed194 explorer),
+  obie ukończone, bez flag i niewycenionych ruchów. Lektura decyzji/logów
+  oraz planszy ujawniła obserwację timingu Reflexes (do dalszego osądu,
+  nie potwierdzony finding). Nie dodano kart ani zmian wag/silnika/talii.
+- Bramy końcowe: fast **10846/10846**, full **11130/11130**, 0 fail/skip;
+  build **79 modułów / 6103,6 kB**, RC=0. Quick (nie B0): heuristic
+  **600/672 (89,3%)**, vs random **326/336 (97,0%)**, vs aggro
+  **274/336 (81,5%)**, 366,5 s; `tools/quick-audit-pr193-2026-12-02.txt`.
+  To pomiar odziedziczonego kodu gry, nie poprawa po zmianie CLI.
+- Bez wznowienia owner-closed #191, bez pełnego B0 i bez przywracania
+  wycofanego wymagania macierzy kontrastów/triage remisów.
+
 ## 2026-11-16 — Audyt techniczny PR #186 (PMSSB-90) i pętla jakości (PR #187, `arena/b87ffeb4-mtg`)
 
 - **Tryb (ADR 0020 / ADR 0021):** pełny audyt wszystkich 62 plików scalonego PR #186 (`c9a2200`, `+9574/−412`),
@@ -20003,3 +20048,55 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
 - 2026-11-27 — PMSSB-92/B: PEŁNA PĘTLA strojenia Batcha 75 wg §PMSSB-90/91 (sesja `arena/307361fc-mtg`, PR #190). Właściciel zakwestionował pierwszą deklarację „PMSSB-92 DONE" — tabela mechanik (B3) rozliczała deskryptory, nie pętlę; nadrabiane jawnie. **Sonda** `tools/pmssb92-batch75-sonda.mjs` (wzorzec pmssb91: biblioteka 20, odsiew nielegalnych ataków, `--scen`/`--json`): 40 scenariuszy / 11 kart (10 kart batcha + token Junk) w wymiarach T/C/S/K; pomiar PO `tools/pmssb92-batch75-pomiar-po.txt` (40 rekordów, RC=0); token Junk poza `createCardDeck` — addObject ręczny z `abilities` z REGISTRY. **F-92/2 NAPRAWIONY GENERYCZNIE**: łańcuch kwot obrażeń w wycenie cast_spell nie czytał `amount:'creatures_you_control'` (string → `: 0`; pomiar PRZED instrumentacją DBG: salwa CM 84,00 STAŁE niezależnie od 0/1/2/4/6 własnych stworów) — gałąź z lustrzanym odczytem `creaturesControlledInView` (L41, jedno źródło z silnikiem `creaturesControlledBy`, effects.js); PO: salwa −80 zakaz przy 1 stworze, kill 33 przy 2, plateau klampem overkillu; suspect CM-02 „czar bez sensu" odwrócony (Fear of Burning Alive = enchantment creature → destroy legalny, 100). **F-92/3 harness blokowy NAPRAWIONY**: INV-02/HUR-02/VAP-02 miały pusty pomiar (deklaracja ataku przy kroku `declare_blockers` nielegalna; atakujący byli poza `pole`) — wzorzec pmssb91 G-02: krok `declare_attackers` + wrogowie Z KATALOGU (poprzednie etykiety „3/3"/„6/6"/„lotnik 2/1" niezgodne: grollub 3/3, grizzled 4/4, nefarious-imp 2/1 flying) + `jumpToStep` declare_blockers (jak silnik, game-state.js CR 508.2); PO zgodne z pro: tap → `block[]`, FS 3/3 → block 14, FS 4/4 → trzymaj (oferta −3), nielegalny blok NIEenumerowany, lotnik → block 7. **F-92/1 (koszt many flashbacku) ROZSTRZYGNIĘTY JAKO AKCEPTOWALNY (M429)**: naprawa odjęciem `spell.flashback.cost` przebudowała pomiar (zdrowa ręka → Outcasts 68,41 > flashback 62,98), ale łamała kotwicę 58/C32 (`audyt-pmssb58-kombinacje`: ręka i flashback tej samej wypłaty mają IDENTYCZNĄ cenę — koszt many celowo niewyceniany; RED 73≠72) → cofnięta; idle 7 many = alternatywny koszt 0, podłoga „flashback ≥ 60 przy pustej ręce" pinowana. **M431-suffix**: warianty trybów „Choose one" nierozróżnialne w śladzie (klasa L34/L40) — `summarize` castów dopisuje `,m<N>` gdy `modeIndex != null`; 10 plików testowych przeniesione na dual-match (pełna etykieta LUB sufiks trybu); golden-master fixture regenerowany świadomie — **6/6 partii bitowo identyczne w decisions/scoreSum/chosenKinds** (zmieniły się etykiety wariantów, w tym jedna wybrana (szczegóły F-190/12 w `docs/audits/AUDYT_PR190_2026-11-27.md`); rejestr regeneracji w `test/bot-scoring-snapshot.test.js`). **SPE-01 przebudowany**: equip {1} = „only as a sorcery" (CR 702.6b) — beginning_of_combat nie jest oknem (PRZED: equip w ogóle nie w ofercie); main1+mana 2 → bot wyposaża 4/4 (21,00 > 1/1 15,00). **Piny** `test/audyt-pmssb92-batch75.test.js` (13) budują scenariusze Z SONDY (import SCENARIUSZE/stan/decyzja — zero duplikacji stanu, L41). **Dowód mutacyjny** (kopie /tmp, restore sha256 bit w bit): MUT-1 bez gałęzi kwoty → 1 RED; MUT-2 bez sufiksu → 4 RED; MUT-3 harness bez jumpToStep → 3 RED; po restore 13/13 GREEN. **Kontrole**: L41 (lustrzany helper, rozliczenie silnika 0/1/2/4/6 stworów), M429 (revert po RED kotwicy; heuristic-params nietknięty), S11 (golden-master 6/6 bez odwróconej decyzji; benchmark quick PO naprawach **90,5% (608/672) / vs random 97,0% / niedokończone 0** — bez zmian względem b75c, `tools/quick-2026-11-27-pmssb92.txt`). Audyt macierzowy z werdyktami pro i tablicą pomiaru PO: `docs/PMSSB.md` §PMSSB-92/B. Bramy: `npm run test:all` 10 906/10 906 RC=0 (10 893 + 13 pinów PMSSB-92).
 
 - 2026-11-27 — PR #191: na decyzję właściciela zakończono pętlę audytu PR #190 po przeglądzie 40 commitów, bez twierdzenia o pełnym ukończeniu E1–E3. Wycofano syntetyczne rozszerzenia restrykcji blokowania, łączenia filtrów triggerów i fragmenty kosztów bez obecnego nośnika; zachowano rzeczywiste poprawki i testy (m.in. Noble/Vault, Gutsy/Memory's Journey, Translator i Phyrexian, Krumar oraz heurystykę Vaporkina). Klasyfikacja i granice: `docs/audits/PR190_PRZEGLAD_40_COMMITOW_2026-11-27.md`. Bramy na nieruchomym kodzie: fast 10 663/10 663, build 79 modułów / 6051,9 kB, test:all 10 947/10 947; pełnego B0 nie uruchamiano.
+
+
+- 2026-12-02 — PR193, dalsze pętle audytu Batch76 (do f37d77a): Q2 wycena
+  keywordu z pumpem tego samego wybranego odbiorcy49→65 zamiast resolve50;
+  Q3a surveil1seed+descriptor zamiast720/5040 ofert, pełna legalność obu
+  kolejności i wizard mimo1seedu; Q3b odrzucenie błędnych typów odpowiedzi
+  przed mutacją; Q1a publiczne kopiowane cele triggera; Q1b marginalna
+  ekonomia/timing czystego face-triku, bez zakazu nieletalnych pumpów czy
+  ratunku poza walką. Stare pozytywne asercje zachowane;68/68 sąsiadów.
+  Seed194 końcowego builtHTML bez przedwczesnego Reflexes: Survivor4 nie6,
+  życie17→14→10, wynik-1:21. Fast10868/10868, full11152/11152,0fail/skip,
+  build79/6113kB, CI pass. Quick599/672 (−1 wobec600), vsrandom325/336,
+  vsaggro274/336; zlokalizowano zmienioną partię seed2029 Eldraine vs
+  ForgottenRealms, bez wyjątku/tuningu pod wynik.6pełnych śladów snapshotu
+  identyczne z6636e42 bez regeneracji. Flames/Pinecone nadal enumerują
+  kombinacje (24804/2500 przy50tokenach) — Q3 i dalszy osąd10 kart otwarte,
+  żadnego twierdzenia100%CR/pro-level. Raport i handoff2026-12-02 aktualne.
+
+- 2026-12-02 — PR193/Q3c: PlayerView divided damage1seed+pełny descriptor
+  na ogłoszenie zamiast kombinacji (Flames3/10/50 stworów); kreator również
+  singletonu, osobne ogłoszenia/odbiorcy FJ nie giną. Random virtualunrank
+  bez listy,100seedów/kartę jak dawne losowanie; heurystyka lokalnie pełne
+  kombinacje, więc koszt szukania NIE zamknięty. RED1/4→GREEN7/7,
+  fast10875/10875, build80/6118,7kB, builtHTML1seed/7celów/wybrany1+2/
+  0runtime,28scen i walka RC0. Końcowe bramy c2d6d7d:full11159/11159,
+  quick599/672 (vsrandom325/336, vsaggro274/336),0niedokończonych — nowe
+  uruchomienie, bez poprawy agregatów wobec f37d77a. Oferty Flames przy50
+  stworach:24804komend/3910765B→1seed+descriptor/489B. Q3d Pinecone
+  i dalszy osądQ1/Q4 otwarte; PR draft, bez merge i pełnego B0.
+
+- 2026-12-02 — PR193/Q3d: modalne niezależne role celów jako targetChoice,
+  Pinecone3ziarna zamiastN+N+N² (50tokenów2600→3, JSON242781→1572B).
+  Pełny enumerator oracle/walidacja/resolve bez zmian. Konstrukcyjny wizard
+  także singletonu i obu ról tego samego tokena; osobne ogłoszenia zachowane.
+  Random virtualindex jak dawna lista; heurystyka nadal pełny lokalny iloczyn.
+  RED2/7→GREEN9/9; fast10884/10884, build81/6123,9kB;4rolebuiltHTML+
+  Flames1+2/28scen/walka RC0. Full/quick jeszcze do ponowienia.
+
+- 2026-12-02 — Q3d bramy b623083:full11168/11168,quick599/672
+  (325random/274aggro,0unfinished),CI pass. Następnie findingQ3e:
+  kreator many odrzucał nieoferowane konstrukcyjne wybory (dotyczył teżQ3c),
+  czego sondy z gotową pulą nie widziały. Rewalidacja przez aktualny descriptor
+  i pełny klucz wariantu naprawiona, execute bez zmian. RED2/3→GREEN3/3,
+  sąsiedzi28/28, fast10887/10887,build81/6125,1kB. BuiltHTML oba wybory
+  opłacone ze źródeł→stos1; mutacja starego porównania REDstos0 w obu scenach.
+  FullQ3e w toku, quick po patchu płatności UI nie ponawiano; bot bez zmian.
+
+- 2026-12-02 — końcowe bramyQ3e na0defc6e:full11171/11171,
+  0fail/cancel/skip;fast10887,build81/6125,1kB. Trzy sondy builtHTML
+  (w tym prawdziwa płatność obu konstrukcyjnych wyborów),28scen i walka
+  RC0. Quick599/672 dotyczyb623083, poUIpatchu nie ponawiany. Q3d/Q3e
+  wykonane, ale lokalna kombinatoryka bota/szerszy osądQ1/Q4 nadal otwarte.

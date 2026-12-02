@@ -1,3 +1,4 @@
+import {commandForDivisionSelection} from '../src/table/multi-target.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
@@ -95,8 +96,8 @@ test('682 Flames of the Firebrand: 2+1 zabija dwa stwory i nie dopuszcza zerowyc
   put(s,'x','goblin-piker','battlefield','p2'); put(s,'y','fugitive-wizard','battlefield','p2');
   addMana(s,'p1',3,{colors:['R']});
   const offers=commands(s).filter(c=>c.type==='cast_spell' && c.objectId==='flames');
-  const split=offers.find(c=>c.damageDivision?.some(d=>d.id==='x' && d.amount===2) && c.damageDivision?.some(d=>d.id==='y' && d.amount===1));
-  assert.ok(split,'silnik oferuje 2+1');
+  assert.equal(offers.length,1);const split=commandForDivisionSelection(offers,{targetIds:['x','y'],amounts:[2,1]});
+  assert.ok(split,'kreator konstruuje legalne 2+1');
   assert.equal(execute(s,{type:'cast_spell',playerId:'p1',objectId:'flames',targets:[],damageDivision:[]}).ok,false,'co najmniej jeden cel');
   assert.ok(execute(s,split).ok); resolve(s);
   assert.ok(!s.objects.has('x') || s.objects.get('x').zone!=='battlefield');

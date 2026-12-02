@@ -990,7 +990,9 @@ function bootstrapTable() {
     const oneOrBothSpell = session.state?.objects?.get(oneOrBothFirst?.objectId)?.spell;
     const oneOrBothPlan = chooseOneOrBothPlanOf(request.options ?? [], oneOrBothSpell);
     if (oneOrBothPlan) {
-      const oneOrBothLabels = (oneOrBothPlan.slotModes ?? []).map((modeIndex) => {
+      const oneOrBothLabels = oneOrBothPlan.slots.map((_, role) => {
+        const modeIndex = oneOrBothPlan.slotModes?.[role]
+          ?? oneOrBothSpell?.modes?.findIndex(mode => mode.oneOrBothSlot === role);
         const src = session.state?.objects?.get(oneOrBothPlan.objectId);
         return src?.spell?.modes?.[modeIndex]?.name ?? `cel ${modeIndex + 1}`;
       });
@@ -1262,6 +1264,7 @@ function bootstrapTable() {
         session,
         candidateIds: dividedPlan.candidateIds,
         total: dividedPlan.total,
+        minTargets: dividedPlan.minTargets ?? 1,
         maxTargets: dividedPlan.maxTargets,
         sourceName: dividedSource?.cardId ? session.nameOf(dividedSource.cardId) : null,
         onOpenCard: openCardFullscreen,

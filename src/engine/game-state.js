@@ -2961,6 +2961,11 @@ export function execute(state, input) {
     if (cmd.type !== 'resolve_surveil') return reject('surveil_unresolved');
     if (cmd.playerId !== state.pendingSurveil.playerId) return reject('surveil_not_your_decision');
     const surveil = state.pendingSurveil;
+    // Opcjonalne pole można pominąć, ale przesłany payload musi być listą.
+    // Inaczej błędna odpowiedź zamykała decyzję jak domyślne keep-all,
+    // ignorując faktyczny wybór kontrolera/kreatora (Q3b).
+    if (cmd.millIds !== undefined && !Array.isArray(cmd.millIds)) return reject('illegal_surveil_choice');
+    if (cmd.topOrder !== undefined && !Array.isArray(cmd.topOrder)) return reject('illegal_surveil_order');
     const millIds = Array.isArray(cmd.millIds) ? cmd.millIds : [];
     if (new Set(millIds).size !== millIds.length || millIds.some((id) => !surveil.objectIds.includes(id))) {
       return reject('illegal_surveil_choice');
@@ -7919,10 +7924,17 @@ export function playerView(state, playerId) {
           // slot dla applyEffect, NIE cel. Eksponowanie go sprawiało, że stos
           // pokazywał „→ cel: <źródło>". Ujawniamy cele tylko, gdy zdolność
           // je faktycznie ma (ability.targets).
+          // Q1a: trigger też ogłasza cele przy umieszczeniu na stosie
+          // (CR 603.3d). Jego wewnętrzna lista może jednak przenosić
+          // odbiorcę nietargetowego efektu, więc wymagamy specyfikacji celu.
+          // Kopia chroni zapisany wybór i widok drugiego gracza.
           targets: object.chosenTargets
             ?? ((object.activatedEntry?.ability?.targets?.length)
               ? object.activatedEntry.targets
-              : undefined),
+              : ((object.triggerEntry?.ability?.trigger?.requiresTarget
+                  || object.triggerEntry?.ability?.targets?.length)
+                ? [...(object.triggerEntry.targets ?? [])]
+                : undefined)),
           ...(!hiddenFromViewer && Array.isArray(object.damageDivision)
             ? { damageDivision: object.damageDivision.map((part) => ({ ...part })) } : {}),
           abilityIndex: object.activatedEntry?.abilityIndex,
@@ -8380,31 +8392,12 @@ export function playerView(state, playerId) {
       }
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
-    // CR 701.25: dowolny podzbiór do grobu i dowolna kolejność reszty.
-    // Wszystkie kombinacje otrzymuje także bot, nie tylko kreator człowieka.
-    const permutations = (arr) => {
-      if (arr.length <= 1) return [arr];
-      const out = [];
-      for (let i = 0; i < arr.length; i += 1) {
-        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
-        for (const perm of permutations(rest)) out.push([arr[i], ...perm]);
-      }
-      return out;
-    };
-    const variants = [[]];
-    for (const objectId of state.pendingSurveil.objectIds) {
-      variants.push(...variants.slice().map((chosen) => [...chosen, objectId]));
-    }
-    for (const millIds of variants) {
-      const rest = state.pendingSurveil.objectIds.filter((id) => !millIds.includes(id));
-      const orders = permutations(rest);
-      // CR 404.3: także kolejność kart włożonych do grobu jest wyborem.
-      for (const graveOrder of permutations(millIds)) for (const order of orders) {
-        const data = { millIds: graveOrder };
-        if (order.length > 0) data.topOrder = order;
-        legalCommands.push(command('resolve_surveil', playerId, data));
-      }
-    }
+    // CR 701.25/404.3: podział i obie kolejności buduje kontroler/kreator
+    // z pendingSurveil.cards. To ZIARNO, nie komplet legalnych rozwiązań;
+    // execute waliduje faktyczne millIds/topOrder bez (N+1)! ofert.
+    legalCommands.push(command('resolve_surveil', playerId, {
+      millIds: [], topOrder: [...state.pendingSurveil.objectIds],
+    }));
   } else if (state.status === 'active' && !blockedByOthersDecision && activeRevealOrder) {
     // Stomping Slabs — reveal top N + ułóż na spodzie w dowolnej kolejności.
     // Oferujemy kolejność „jak w reveal" (top→bottom) — deterministyczna
@@ -9553,7 +9546,7 @@ export function playerView(state, playerId) {
     for (const cast of legalSpellCasts(state, playerId, {
       ...ofertaUnitsUA,
       withReservedLife: (life) => manualManaOfferUnits(state, playerId, life),
-    })) {
+    }, {compactDivisions: true, compactTargets: true})) {
       legalCommands.push(command('cast_spell', playerId, cast));
     }
     for (const cast of legalCleaveCasts(state, playerId, ofertaUnitsUA)) {
@@ -10792,6 +10785,10 @@ export function playerView(state, playerId) {
         return !blocked;
       }),
       damageAssigned: Boolean(state.combat.damageAssigned),
+      // Publiczny timing CR 510.4: po first strike nie symuluj ponownie
+      // pierwszego kroku; snapshot decyduje, kto może zadać zwykłe obrażenia.
+      regularDamageOnly: Boolean(state.pendingCombatSecondPass),
+      firstStrikeAtStart: [...(state.combat.firstStrikeAtStart ?? [])],
     } : null,
   });
 }
