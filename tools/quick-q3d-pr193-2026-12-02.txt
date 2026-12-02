@@ -1,0 +1,10 @@
+PR193/Q3d — 2026-12-02, node tools/benchmark.mjs (domyślny SZYBKI)
+Kod gry b623083. Pełnego B0 nie uruchamiano.
+672 mecze,0niedokończonych. Heuristic599/672 (89.1%),
+vsrandom325/336 (96.7%),vsaggro274/336 (81.5%).
+Aggro62/336,random11/336. Agregaty jak Q3c/f37d77a, nadal -1 wobec600.
+Bez tuningu seedów/wag/progów/goldenregen.
+Czas681.9s przy równoległej pełnej bramie, nie miara przyspieszenia.
+Full11168/11168,fast10884/10884,build81/6123.9kB,CI pass.
+Późniejszy Q3e poprawia tylko adapter płatności człowieka, nie kontrolery;
+nie przedstawiać tej tabeli jako nowego uruchomienia po Q3e.

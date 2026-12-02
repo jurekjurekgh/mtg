@@ -20085,3 +20085,12 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   Random virtualindex jak dawna lista; heurystyka nadal pełny lokalny iloczyn.
   RED2/7→GREEN9/9; fast10884/10884, build81/6123,9kB;4rolebuiltHTML+
   Flames1+2/28scen/walka RC0. Full/quick jeszcze do ponowienia.
+
+- 2026-12-02 — Q3d bramy b623083:full11168/11168,quick599/672
+  (325random/274aggro,0unfinished),CI pass. Następnie findingQ3e:
+  kreator many odrzucał nieoferowane konstrukcyjne wybory (dotyczył teżQ3c),
+  czego sondy z gotową pulą nie widziały. Rewalidacja przez aktualny descriptor
+  i pełny klucz wariantu naprawiona, execute bez zmian. RED2/3→GREEN3/3,
+  sąsiedzi28/28, fast10887/10887,build81/6125,1kB. BuiltHTML oba wybory
+  opłacone ze źródeł→stos1; mutacja starego porównania REDstos0 w obu scenach.
+  FullQ3e w toku, quick po patchu płatności UI nie ponawiano; bot bez zmian.

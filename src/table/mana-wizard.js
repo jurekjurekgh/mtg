@@ -1,3 +1,5 @@
+import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { divisionCommandForSelection } from '../protocol/division-choice.js';
 import { getSourceForObject } from '../engine/mana-sources.js';
 import { castsWithoutPayingMana } from '../engine/impulse-window.js';
 import { escapeHtml, manaSymbolsHtml, xCostSymbols } from './mana-icons.js';
@@ -1249,7 +1251,14 @@ export function isWizardCommandLegal(view, paidCommand) {
     if (!paidCommand.delveExileIds.every((id) => graveIds.has(id))) return false;
   }
   const targetKey = wizardVariantKeyOf(paidCommand);
-  return (view.legalCommands ?? []).some((c) => wizardVariantKeyOf(c) === targetKey);
+  return (view.legalCommands ?? []).some((c) => {
+    // Konstrukcyjny wybór nie musi być ziarnem. Odtwórz go z AKTUALNEJ
+    // puli, potem porównaj pełny klucz trybu/kosztu/celów jak dotąd.
+    // Nie ignoruj targets/damageDivision we wszystkich zwykłych komendach.
+    const selected = c.targetChoice ? targetCommandForSelection(c, paidCommand.targets)
+      : c.divisionChoice ? divisionCommandForSelection(c, paidCommand.damageDivision) : c;
+    return selected != null && wizardVariantKeyOf(selected) === targetKey;
+  });
 }
 
 /**

@@ -414,3 +414,33 @@ wykryto dodatkowy finding płatności opisany w planie Q3e (isWizardCommandLegal
 wymaga literalnej komendy w ziarnach); wymaga naprawy, nie zmiany reguł. Otwarte: lokalny koszt
 kombinatoryczny heurystyki, osobne okna rzutów (pełna reprezentacja), szerszy
 osąd Q1/Q4. Bez nowych kart/wag/capów/goldenregen/pełnego B0/merge.
+
+
+## Q3e — naprawiona integracja z kreatorem many
+
+Finding: isWizardCommandLegal porównywał tylko klucz literalnej oferty.
+Nieoferowany poprawny wybór ról/obrażeń przechodził execute i kreator celów,
+ale po zebraniu many kończył jako not_legal. To błąd adaptera reprezentacji
+obejmujący również Q3c, pominięty przez wcześniejsze sondy z gotową pulą.
+
+Naprawa: odtworzenie wybranej intencji z AKTUALNEGO targetChoice lub
+podziału z divisionChoice, dopiero potem ten sam pełny klucz trybu/kosztu/
+celów. Nie usunięto targets/damageDivision ze wszystkich kluczy. Zwykła
+ścieżka oraz dotychczasowe wyłączenia składników delve/crew/convoke zostają;
+execute nadal ostatnim autorytetem. Nieaktualny hexproof/cel, inny tryb/
+koszt, brak celu, zła suma/kwoty/duplikaty są odrzucane bez wydania many.
+
+RED3testów:2pass/1fail→GREEN3/3; z sąsiadami płatności+Q3c/Q3d28/28.
+Dodatkowy dowód mutacyjny builtHTML: przywrócenie TYLKO dawnego literalnego
+porównania w kopii HTML daje osobno RED Pinecone i Flames: po2/3tapnięciach
+stos0 zamiast1. Na poprawnym kodzie oba dokładne wybory na stosie, mana0,
+2/3lądy tapped,0command_rejected/runtime. Sonda rzeczywiście otwiera
+kreator many (różne profile źródeł), nie zadowala się auto-tapem ani pulą.
+Stare4sceny ról i Flames1+2 także ponowione RC0. Sonda jest w
+`tools/table-tester/constructed-choice-mana-ui-probe.mjs`.
+
+Fast10887/10887,0fail/cancel/skip; build81/6125,1kB.
+Pełny pakiet dla Q3e jeszcze w toku. Quick599/672 wykonany dla b623083
+(Q3d); Q3e nie zmienia engine, kontrolerów, kart ani talii. Nowego pomiaru
+quick po poprawce samej płatności UI nie deklarujemy. Nadal otwarte lokalne
+materializowanie kombinacji bota i szerszy osądQ1/Q4, PR draft bez merge.

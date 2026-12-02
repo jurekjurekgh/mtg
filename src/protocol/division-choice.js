@@ -69,3 +69,17 @@ export function divisionCommandAt(cmd, rank) {
 }
 
 export { divisionChoices };
+
+/** Odtworzenie wybranego podziału z aktualnej puli, bez enumeracji. */
+export function divisionCommandForSelection(cmd, damageDivision) {
+  const d = cmd?.divisionChoice;
+  if (!d || !Array.isArray(damageDivision)) return null;
+  const {min, max} = bounds(d);
+  if (damageDivision.length < min || damageDivision.length > max
+    || damageDivision.some(e => !e || !d.candidateIds.includes(e.id)
+      || !Number.isInteger(e.amount) || e.amount < 1)
+    || new Set(damageDivision.map(e => e.id)).size !== damageDivision.length
+    || damageDivision.reduce((sum, e) => sum + e.amount, 0) !== d.total) return null;
+  const {divisionChoice, ...template} = cmd;
+  return {...template, damageDivision: damageDivision.map(({id, amount}) => ({id, amount}))};
+}
