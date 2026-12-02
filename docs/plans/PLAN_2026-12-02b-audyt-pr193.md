@@ -18,7 +18,7 @@ audyt musi sprawdzić stan po #193 wobec stanu na jego starcie.
 
 - [x] E0 — bazowe `npm test` i `npm run build`; osobny commit tego planu,
   push i draft PR przed zmianami kodu.
-- [ ] E1 — mapa 45 plików wobec diffu #193, przegląd logiki każdego
+- [x] E1 — mapa 45 plików wobec diffu #193, przegląd logiki każdego
   zmienionego pliku (engine, kontrolery, stoł, testy, narzędzia,
   dokumentacja); raport `docs/audits/AUDYT_PR193_2026-12-02.md`.
   Rozróżniać przejrzane od oczekujących; testy nie zastępują czytania diffu.
@@ -27,7 +27,7 @@ audyt musi sprawdzić stan po #193 wobec stanu na jego starcie.
   commit + push. Przed zmianami regułowymi źródła online wg ADR 0030.
 - [ ] E3 — po audycie dozwolona pętla jakości: Żywy Tester na zbudowanym
   artefakcie (także lektura transkryptów), poprawa narzędzia przy brakach.
-- [ ] E4 — pełna brama `npm run test:all` na nieruchomym drzewie,
+- [x] E4 — pełna brama `npm run test:all` na nieruchomym drzewie,
   szybki benchmark, aktualizacja opisu PR, historii i świeży handoff.
 
 ## Kryteria i ryzyka
@@ -48,3 +48,14 @@ Na `28eec66`: fast **10887/10887**, 0 fail/skip (~210 s); build
 ## Stan audytu
 
 Wnioski i stany etapów dopisuje się tu kumulacyjnie po każdym etapie.
+
+## Stan po audycie
+
+- [x] E1 — audyt 45 plików, raport `docs/audits/AUDYT_PR193_2026-12-02.md`.
+  Brak potwierdzonej regresji. Znalezienie latentne `choose()` (n≥56,
+  bez zasięgu w katalogu ≤52) — bez zmiany kodu, LESSONS L196.
+- [ ] E2 — brak potwierdzonej regresji do naprawy: brak RED→GREEN.
+- [ ] E3 — pętla jakości: do wyraźnego zlecenia właściciela (Żywy Tester
+  na zbudowanej aplikacji).
+- [x] E4 — pełna brama `npm run test:all` **11171/11171**, RC=0.
+  Bazowe fast **10887/10887**, build **81 modułów / 6125,1 kB**.
