@@ -7924,10 +7924,17 @@ export function playerView(state, playerId) {
           // slot dla applyEffect, NIE cel. Eksponowanie go sprawiało, że stos
           // pokazywał „→ cel: <źródło>". Ujawniamy cele tylko, gdy zdolność
           // je faktycznie ma (ability.targets).
+          // Q1a: trigger też ogłasza cele przy umieszczeniu na stosie
+          // (CR 603.3d). Jego wewnętrzna lista może jednak przenosić
+          // odbiorcę nietargetowego efektu, więc wymagamy specyfikacji celu.
+          // Kopia chroni zapisany wybór i widok drugiego gracza.
           targets: object.chosenTargets
             ?? ((object.activatedEntry?.ability?.targets?.length)
               ? object.activatedEntry.targets
-              : undefined),
+              : ((object.triggerEntry?.ability?.trigger?.requiresTarget
+                  || object.triggerEntry?.ability?.targets?.length)
+                ? [...(object.triggerEntry.targets ?? [])]
+                : undefined)),
           ...(!hiddenFromViewer && Array.isArray(object.damageDivision)
             ? { damageDivision: object.damageDivision.map((part) => ({ ...part })) } : {}),
           abilityIndex: object.activatedEntry?.abilityIndex,

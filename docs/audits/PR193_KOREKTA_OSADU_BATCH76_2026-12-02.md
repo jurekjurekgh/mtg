@@ -230,3 +230,13 @@ więcej), nie nazywamy go końcową bramą następnych zmian. Quick tego etapu:
 bez zmiany progów/próbki. Full i quick równolegle z fast miały znacznie
 większy czas CPU/ścienny niż pojedyncze przebiegi; nie jest to pomiar
 regresji wydajności samej gry.
+
+## Q1a — ogłoszone cele triggera w publicznym widoku
+
+Rzeczywista deklaracja Players+Survivor → wybór untapu Survivor: stos niósł
+efekt untap_permanent, ale targets było undefined dla obu graczy. RED1/3
+→ GREEN3/3: obaj znają cel, kopie list nie modyfikują stanu/obcego widoku,
+trigger bez specyfikacji celu nadal NIE wystawia wewnętrznego odbiorcy
+jako celu. Zdolność po passach rzeczywiście odtapowuje wybranego Survivor.
+CR603.3d odsyła do ogłaszania celów jak przy rzucie; brak przecieku ręki.
+Fast10861/10861, build79/6107,9kB; sam widok nie zmienia jeszcze osądu Q1.
