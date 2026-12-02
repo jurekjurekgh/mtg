@@ -1,3 +1,4 @@
+import { targetCommandAt } from '../protocol/target-choice.js';
 import { divisionChoiceAt } from '../protocol/division-choice.js';
 import { isBattle } from './battles.js';
 import { holdReplacementResolution } from './destruction.js';
@@ -3415,7 +3416,7 @@ export function countDiscardableFor(state, playerId, castObjectId) {
     && state.objects.get(handId)?.controllerId === playerId).length;
 }
 
-export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { compactDivisions = false } = {}) {
+export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { compactDivisions = false, compactTargets = false } = {}) {
   const player = state.players.find((entry) => entry.id === playerId);
   const casts = [];
   if (!player) return casts;
@@ -3633,8 +3634,9 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
       // M203/2: przy konwencji „prezentacja = enumeracja" (playerView doklada
       // przez `push`) tryby wchodza wprost w kolejnosci z Oracle — mode 0
       // pierwszy (domyslna sugestia; Fortify: Ofensywa przed Obroną).
+      const compactModeTargets = compactTargets && object.spell.modes.every(independentModalTargets);
       for (let modeIndex = 0; modeIndex < object.spell.modes.length; modeIndex += 1) {
-        for (const cast of legalModeCasts(state, playerId, id, modeIndex, object.spell.modes[modeIndex])) {
+        for (const cast of legalModeCasts(state, playerId, id, modeIndex, object.spell.modes[modeIndex], {compactTargets: compactModeTargets})) {
           casts.push(cast);
         }
       }
@@ -3946,7 +3948,19 @@ export function validateVariableTargets(state, playerId, mode, chosen, object, s
   return chosen.slice();
 }
 
-export function legalModeCasts(state, playerId, objectId, modeIndex, mode) {
+// Pozycje o zależnych pulach lub jednym wspólnym targetWord nie są
+// niezależnymi rolami. Nie publikuj też mieszanki ziaren i pełnych trybów.
+function independentModalTargets(mode) {
+  const spec = mode.targets ?? [];
+  const tags = spec.map((sp, i) => sp.targetWord ?? i);
+  return !mode.variableTargets && spec.length > 0
+    && (Number.isInteger(mode.oneOrBothSlot) || mode.preserveTargetSlots === true)
+    && (!Number.isInteger(mode.oneOrBothSlot) || spec.length === 1)
+    && new Set(tags).size === tags.length
+    && spec.every(sp => !sp.optional && !sp.anotherTarget && sp.graveyardOfSlot == null);
+}
+
+export function legalModeCasts(state, playerId, objectId, modeIndex, mode, {compactTargets = false} = {}) {
   const casts = [];
   if (mode.variableTargets) {
     // Batch 43 (Sea God's Scorn): „up to three target creatures and/or
@@ -4004,6 +4018,16 @@ export function legalModeCasts(state, playerId, objectId, modeIndex, mode) {
     return casts;
   }
   const source = state.objects.get(objectId);
+  // Jedynie istniejące role one-or-both. Zależności/grupy/opcjonalność NIE
+  // są iloczynem: pozostają przy pełnym, niezależnym enumeratorze poniżej.
+  if (compactTargets && independentModalTargets(mode)) {
+    const targetChoice = {
+      slots: spec.map(sp => [...legalTargetCandidates(state, playerId, sp, source)]),
+      roleIndices: Number.isInteger(mode.oneOrBothSlot) ? [mode.oneOrBothSlot] : spec.map((_, i) => i),
+    };
+    const seed = targetCommandAt({objectId, targets: [], modeIndex, targetChoice}, 0);
+    return seed ? [{...seed, targetChoice}] : [];
+  }
   for (const combo of legalTargetCombos(state, playerId, spec, source)) casts.push({ objectId, targets: combo, modeIndex });
   return casts;
 }

@@ -811,7 +811,11 @@ function buildChoiceRequestEntries(commands, view) {
       entries.push({request, first: command});
       continue;
     }
-    const key = choiceRequestGroupKey(command);
+    const baseKey = choiceRequestGroupKey(command);
+    // Role jednego rzutu współdzielą kreator, inne ogłoszenie/koszt ma
+    // własny request (zamiast fallbacku rzucającego pierwsze cele ziarna).
+    const roleAnnouncement = ({targets, modeIndex, targetChoice, ...rest}) => JSON.stringify(rest);
+    const key = baseKey && command.targetChoice ? `${baseKey}:${roleAnnouncement(command)}` : baseKey;
     if (!key) {
       entries.push({ command });
       continue;
@@ -827,7 +831,7 @@ function buildChoiceRequestEntries(commands, view) {
   return entries.map((entry) => {
     // Wpisy-wizardy (walka M66, Index M65) mają request — przepuścić wprost.
     if (entry.request) return entry;
-    if (!entry.group || (entry.group.commands.length < 2 && !entry.group.commands[0]?.divisionChoice && !isPlainPermanentXCommand(entry.group.commands[0]))) {
+    if (!entry.group || (entry.group.commands.length < 2 && !entry.group.commands[0]?.divisionChoice && !entry.group.commands[0]?.targetChoice && !isPlainPermanentXCommand(entry.group.commands[0]))) {
       return { command: entry.group?.commands[0] ?? entry.command };
     }
     // =====================================================================

@@ -1,3 +1,4 @@
+import { targetCommandCount, targetCommandAt } from '../protocol/target-choice.js';
 import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
 import { createRng } from '../engine/rng.js';
 import { autoManaUnits, castBeyondAutoMana, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
@@ -48,12 +49,13 @@ export function createRandomBot({ seed, allowConcede = true }) {
       if (!pool.length) throw new Error('Widok nie zawiera legalnych komend poza kapitulacją');
       // Wirtualna pełna lista: zachowana waga rzutu i jedna próbka RNG,
       // ale bez materializowania podziałów. Unranking wylicza tylko wybór.
-      const total = pool.reduce((n, cmd) => n + divisionCommandCount(cmd), 0);
+      const countOf = cmd => cmd.targetChoice ? targetCommandCount(cmd) : divisionCommandCount(cmd);
+      const total = pool.reduce((n, cmd) => n + countOf(cmd), 0);
       let rank = Math.floor(rng() * total), chosen;
       for (const cmd of pool) {
-        const count = divisionCommandCount(cmd);
+        const count = countOf(cmd);
         if (rank >= count) {rank -= count; continue;}
-        chosen = divisionCommandAt(cmd, rank); break;
+        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank); break;
       }
       if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
         && Array.isArray(view.pendingSurveil.cards)) {

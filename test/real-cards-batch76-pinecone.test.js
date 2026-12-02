@@ -16,7 +16,7 @@ function resolve(s){for(let i=0;i<10&&s.zones.stack.length;i++)assert.ok(execute
 test('684 Pinecone: oba, pojedyncze tryby, tylko token-artefakt i ten sam cel w obu trybach',()=>{
  const s=game();put(s,'c','goblin-piker','battlefield','p2');put(s,'artifact','jeskai-banner','battlefield','p2');token(s,'treasure');token(s,'robot',true);
  const os=offers(s);assert.ok(os.some(c=>c.modeIndex===0&&c.targets[0]==='c'));assert.ok(os.some(c=>c.modeIndex===1&&c.targets[0]==='treasure'));
- assert.ok(os.some(c=>c.modeIndex===2&&c.targets[0]==='robot'&&c.targets[1]==='robot'),'CR 601.2c: dwa wystąpienia target');
+ const same=commandForChooseOneOrBoth(chooseOneOrBothPlanOf(os),['robot','robot']);assert.ok(same,'CR 601.2c: dwa wystąpienia target');assert.equal(execute(structuredClone(s),same).ok,true);
  assert.ok(!os.some(c=>c.modeIndex===1&&c.targets.includes('artifact')),'nietokenowy artefakt jest nielegalny');
  assert.equal(execute(s,{type:'cast_spell',playerId:'p1',objectId:'pine',modeIndex:1,targets:['artifact']}).ok,false);
 });

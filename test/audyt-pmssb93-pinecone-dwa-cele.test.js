@@ -1,13 +1,14 @@
+import {legalSpellCasts} from '../src/engine/spells.js';
 // F6: osobne wartościowe cele bez drugiego kosztu karty. Mana w puli.
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {game,put,addMana,decide,run,playerView} from './helpers/pmssb58.js';
-import {addObject} from '../src/engine/game-state.js';
+import {addObject,execute} from '../src/engine/game-state.js';
 function scene({robotOwner='p2',robotKeywords=[],robotCounters=0,victim='goblin-piker',shield=0,step='end',active='p2'}={}){
  const s=game({step,active,priority:'p1'});put(s,'pine','pinecone-strike','p1','hand');if(victim)put(s,'victim',victim,'p2');
  addObject(s,{id:'robot',instanceId:'i-robot',cardId:'token_robot',ownerId:robotOwner,controllerId:robotOwner,zone:'battlefield',kind:'creature',types:['Artifact','Creature'],power:2,toughness:2,abilities:[],keywords:robotKeywords,subtypes:[]});
  s.objects.set('robot',Object.freeze({...s.objects.get('robot'),isToken:true,counters:{'+1/+1':robotCounters}}));if(shield)s.damageShields=[{targetId:'victim',remaining:shield}];addMana(s,'p1',2,{colors:['R']});return s;
 }
-function choice(s,params){const d=decide(s,{params});assert.ok(d.view.legalCommands.some(c=>JSON.stringify(c)===JSON.stringify(d.cmd)));return d.cmd;}
+function choice(s,params){const d=decide(s,{params});assert.ok([...d.view.legalCommands.filter(c=>!c.targetChoice),...legalSpellCasts(s,'p1').map(c=>({type:'cast_spell',playerId:'p1',...c}))].some(c=>JSON.stringify(c)===JSON.stringify(d.cmd)));assert.equal(execute(structuredClone(s),d.cmd).ok,true);return d.cmd;}
 function settle(s){for(let i=0;i<8&&s.zones.stack.length;i++)run(s,playerView(s,s.turn.priorityPlayerId).legalCommands.find(c=>c.type==='pass_priority'));assert.equal(s.zones.stack.length,0);}
 test('F6: dwa różne stworzenia usuwane jedną kartą',()=>{
  for(const args of [{},{step:'main1',active:'p1'}]){const s=scene(args),c=choice(s);assert.equal(c.modeIndex,2);assert.deepEqual(c.targets,['victim','robot']);run(s,c);settle(s);assert.notEqual(s.objects.get('victim')?.zone,'battlefield');assert.notEqual(s.objects.get('robot')?.zone,'battlefield');}

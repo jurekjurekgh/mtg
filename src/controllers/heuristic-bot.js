@@ -1,3 +1,4 @@
+import { targetCommandChoices } from '../protocol/target-choice.js';
 import { divisionChoices } from '../protocol/division-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
@@ -2418,6 +2419,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Ziarno nie ogranicza rozpatrywanych podziałów. Kombinacje są
     // lokalną przestrzenią kontrolera, nie kosztownym kontraktem engine/UI.
     const expanded = candidates.flatMap(cmd => {
+      if (cmd.targetChoice) return [...targetCommandChoices(cmd)];
       const {divisionChoice, ...template} = cmd;
       return divisionChoice
         ? [...divisionChoices(divisionChoice)].map(damageDivision => ({...template, damageDivision}))

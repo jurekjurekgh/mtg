@@ -20077,3 +20077,11 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   uruchomienie, bez poprawy agregatów wobec f37d77a. Oferty Flames przy50
   stworach:24804komend/3910765B→1seed+descriptor/489B. Q3d Pinecone
   i dalszy osądQ1/Q4 otwarte; PR draft, bez merge i pełnego B0.
+
+- 2026-12-02 — PR193/Q3d: modalne niezależne role celów jako targetChoice,
+  Pinecone3ziarna zamiastN+N+N² (50tokenów2600→3, JSON242781→1572B).
+  Pełny enumerator oracle/walidacja/resolve bez zmian. Konstrukcyjny wizard
+  także singletonu i obu ról tego samego tokena; osobne ogłoszenia zachowane.
+  Random virtualindex jak dawna lista; heurystyka nadal pełny lokalny iloczyn.
+  RED2/7→GREEN9/9; fast10884/10884, build81/6123,9kB;4rolebuiltHTML+
+  Flames1+2/28scen/walka RC0. Full/quick jeszcze do ponowienia.

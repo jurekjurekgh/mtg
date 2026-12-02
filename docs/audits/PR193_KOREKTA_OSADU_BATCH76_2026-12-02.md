@@ -363,3 +363,51 @@ lokalny koszt heurystyki (również surveil), migracja osobnych ścieżek
 free/outside-hand, jeśli otrzymają nośnik divided, oraz szersza ocena Q1/Q4.
 Nie dodano kart, wag, seedowych wyjątków ani limitów legalności; PR193
 pozostaje draft/open, bez merge i bez pełnego B0.
+
+
+## Q3d — role celów Pinecone bez materializacji iloczynu
+
+Wykonano1–4 i pierwszą bramę5 roadmapy. Zwykły PlayerView dostaje po
+jednym wykonywalnym ziarnie per legalny tryb/ogłoszenie oraz
+`targetChoice={slots,roleIndices}`. Dane pochodzą z istniejących
+`oneOrBothSlot/preserveTargetSlots`, nie z nazwy karty. Zależne pule,
+optional, anotherTarget, wspólny targetWord i variableTargets nie są
+iloczynem: zachowują pełną dawną enumerację; cały zestaw trybów pozostaje
+w jednej reprezentacji. Pełny default legalSpellCasts/legalModeCasts nadal
+niezależnym oracle, walidacja i rozstrzyganie bez zmian.
+
+Czysty iterator/count/unranking zachowuje kolejność starego enumeratora.
+Random100seedów×8kolejnych wyborów×3rozmiary puli daje dokładnie dawne
+komendy, dodatkowo100×8 wyborów w widoku z Pinecone ORAZ Flames identyczne.
+Heurystyka ma te same pełne wyceny/kolejność/wybór co oracle i wykonuje
+multikill. **Nadal lokalnie materializuje iloczyn** — nie jest to rozwiązanie
+kosztu szukania. Aggro nadal używa pierwszego ziarna.
+
+UI nie buduje mapy par: konstrukcyjnie wybiera tryb i cele według obsadzonych
+ról. Singleton otwiera kreator; ta sama karta w dwóch rolach dopuszczona;
+pusta druga/pierwsza pula nie ukrywa legalnego pojedynczego trybu. Różne
+koszty/ogłoszenia są rozdzielane w grupowaniu. Zmieniono tylko3 stare
+miejsca testów wymagające literalnego członkostwa w pełnej ofercie; zachowano
+wszystkie werdykty trybów, lethala, tarcz, ward, indestructible i partialfizzle.
+Sonda sprawdza konstrukcyjny szablon ORAZ execute wybranej komendy.
+
+Pierwszy RED7testów miał błąd fixture oracle (powielała listę per każde
+ziarno trybu0). Po poprawie fixture na nadal starym kodzie: **2pass/5fail**.
+GREEN nowy plik **9/9**, sąsiedzi Pinecone/divided/surveil54/54 przed ostatnim
+strażnikiem mixedrandom. Fast **10884/10884**,0fail/cancel/skip; build
+**81modułów/6123,9kB**. BuiltHTML:4sceny (nieoferowana para r3/r2, ten sam
+r3/r3, tylko stworzenie, tylko token artefaktu),0runtime; także poprzedni
+wizard Flames1+2 nadal RC0. Sondy28scen i walka RC0.
+
+Pomiar JSON samych ofert Pinecone, nie całego widoku:
+
+| Artifact creature tokeny | Dawne komendy N+N+N² | Nowe komendy | Dawny JSON [B] | Nowy JSON [B] |
+|---:|---:|---:|---:|---:|
+|3|15|3|1351|472|
+|10|120|3|10941|612|
+|50|2600|3|242781|1572|
+
+Pełna brama/quick dla tego kodu jeszcze do wykonania. Dotychczasowe wyniki
+11159/599 dotyczą Q3c, nie zastępują nowego pomiaru. Otwarte: lokalny koszt
+kombinatoryczny heurystyki, osobne okna rzutów (pełna reprezentacja), szerszy
+osąd Q1/Q4. Bez nowych kart/wag/capów/goldenregen/pełnego B0/merge.
