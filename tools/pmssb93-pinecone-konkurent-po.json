@@ -1,0 +1,222 @@
+{
+  "context": "main2 p1, obie strony 20 życia, dwa Mountain, Pinecone i Shock w ręce, wróg Goblin Piker 2/1, cztery Mountain i ukryty Hill Giant; reszta 20 Swamp w każdej bibliotece",
+  "limitations": "Warunkowe natychmiastowe odpowiedzi, a nie dowód wyższości wobec passu; Hill Giant jest ukryty, nie wolno zakładać znajomości wierzchu/ręki ani braku odpowiedzi w prawdziwej grze.",
+  "decision": {
+    "chosen": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "shock",
+      "targets": [
+        "piker"
+      ]
+    },
+    "options": [
+      {
+        "cmd": "cast_spell(shock->piker)",
+        "score": 31
+      },
+      {
+        "cmd": "cast_spell(pine->piker,m0)",
+        "score": 26
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(shock->p1)",
+        "score": -109
+      },
+      {
+        "cmd": "cast_spell(shock->p2)",
+        "score": -111
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ]
+  },
+  "branches": {
+    "shock": {
+      "initialCast": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "shock",
+        "targets": [
+          "piker"
+        ]
+      },
+      "openMountainsAfter": 1,
+      "opponentCast": {
+        "type": "cast_permanent",
+        "playerId": "p2",
+        "objectId": "giant"
+      },
+      "nextMain": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "permanent-5"
+        ],
+        "modeIndex": 0
+      },
+      "nextOptions": [
+        {
+          "cmd": "cast_spell(pine->permanent-5,m0)",
+          "score": 92
+        },
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "giantRemoved": true,
+      "life": [
+        20,
+        20
+      ]
+    },
+    "pine": {
+      "initialCast": {
+        "type": "cast_spell",
+        "playerId": "p1",
+        "objectId": "pine",
+        "targets": [
+          "piker"
+        ],
+        "modeIndex": 0
+      },
+      "openMountainsAfter": 0,
+      "opponentCast": {
+        "type": "cast_permanent",
+        "playerId": "p2",
+        "objectId": "giant"
+      },
+      "nextMain": {
+        "type": "pass_priority",
+        "playerId": "p1"
+      },
+      "nextOptions": [
+        {
+          "cmd": "pass_priority",
+          "score": 0
+        },
+        {
+          "cmd": "cast_spell(shock->permanent-5)",
+          "score": -81
+        },
+        {
+          "cmd": "cast_spell(shock->p1)",
+          "score": -109
+        },
+        {
+          "cmd": "cast_spell(shock->p2)",
+          "score": -111
+        },
+        {
+          "cmd": "concede",
+          "score": null
+        }
+      ],
+      "giantRemoved": false,
+      "life": [
+        20,
+        20
+      ]
+    }
+  },
+  "passAfterGiant": {
+    "enemyCast": {
+      "type": "cast_permanent",
+      "playerId": "p2",
+      "objectId": "giant"
+    },
+    "chosen": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "pine",
+      "targets": [
+        "permanent-2"
+      ],
+      "modeIndex": 0
+    },
+    "options": [
+      {
+        "cmd": "cast_spell(pine->permanent-2,m0)",
+        "score": 92
+      },
+      {
+        "cmd": "cast_spell(pine->piker,m0)",
+        "score": 82
+      },
+      {
+        "cmd": "cast_spell(shock->piker)",
+        "score": 31
+      },
+      {
+        "cmd": "pass_priority",
+        "score": 0
+      },
+      {
+        "cmd": "cast_spell(shock->permanent-2)",
+        "score": -81
+      },
+      {
+        "cmd": "cast_spell(shock->p1)",
+        "score": -109
+      },
+      {
+        "cmd": "cast_spell(shock->p2)",
+        "score": -111
+      },
+      {
+        "cmd": "concede",
+        "score": null
+      }
+    ],
+    "attack": {
+      "type": "declare_attackers",
+      "playerId": "p2",
+      "attackerIds": [
+        "piker"
+      ]
+    },
+    "lifeAfterAttack": 18,
+    "nextMain": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "shock",
+      "targets": [
+        "piker"
+      ]
+    },
+    "pikerRemoved": true
+  },
+  "passThenShock": {
+    "manualShock": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "shock",
+      "targets": [
+        "piker"
+      ]
+    },
+    "nextMain": {
+      "type": "cast_spell",
+      "playerId": "p1",
+      "objectId": "pine",
+      "targets": [
+        "permanent-2"
+      ],
+      "modeIndex": 0
+    },
+    "lifeAfterAttack": 20,
+    "giantRemoved": true
+  }
+}

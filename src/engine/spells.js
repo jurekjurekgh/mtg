@@ -2629,63 +2629,43 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
 }
 
 /**
- * Ziarna podziału obrażeń dla botów i panelu, nie pełna enumeracja.
- * Pula kandydatów nie jest przycięta, a kolejność niesie
- * treść (L-M203/2): najpierw stwory przeciwników, potem gracze i
- * planeswalkerzy, na końcu własne stwory — to one wypadają przy dużej planszy.
- * Walidacja przyjmuje KAŻDY legalny podział (oferta ⊆ walidacja, L48).
+ * Wszystkie legalne podziały dodatnich obrażeń między odrębne cele.
+ * CR 601.2c / 601.2d: wybór celów i kwot zapada podczas rzucania;
+ * bot i człowiek otrzymują te same kombinacje, bez obcięcia do ziaren.
+ * Walidacja płatności i celów nadal następuje w rzucie.
  */
-// Zgłoszenie F: pula kandydatów BEZ przycinania (dawniej DIVIDED_POOL_CAP = 8
-// odcinał kandydatów rankingiem). Kolejność ranków zostaje (pierwsze oferty).
 export function dividedDamageDivisions(state, playerId, object) {
   const divided = object.spell?.divided;
   if (!divided) return [];
-  const spec = { type: divided.targetType ?? 'any_target' };
-  const candidates = legalTargetCandidates(state, playerId, spec, object);
-  const isPlayer = (id) => state.players.some((p) => p.id === id);
-  const rank = (id) => {
-    if (isPlayer(id)) return id === playerId ? 3 : 1;
-    const target = state.objects.get(id);
-    if (target?.kind === 'creature') return target.controllerId === playerId ? 4 : 0;
-    return 2; // planeswalker
-  };
+  const candidates = legalTargetCandidates(state, playerId, { type: divided.targetType ?? 'any_target' }, object);
+  const isPlayer = id => state.players.some(p => p.id === id);
+  const rank = id => isPlayer(id) ? (id === playerId ? 3 : 1)
+    : state.objects.get(id)?.kind === 'creature' ? (state.objects.get(id).controllerId === playerId ? 4 : 0) : 2;
   const pool = [...candidates].sort((a, b) => rank(a) - rank(b));
   const total = divided.total;
+  const min = Math.max(1, divided.minTargets ?? 1);
+  const max = Math.min(divided.maxTargets ?? total, total, pool.length);
   const out = [];
-  // G, etap 3: ziarna zamiast iloczynu podzbiory x kompozycje (F): koncentracja
-  // na kazdym kandydacie solo + dla rosnacych zestawow czolowki rankingu
-  // koncentracja na pierwszym i podzial mozliwie rowny. Kreator konstruuje
-  // wlasne zestawy/kwoty, a validateDamageDivision waliduje przy rzucie --
-  // kompletnosc konstrukcyjna bez listy do uciacia.
-  const seenDiv = new Set();
-  const pushDiv = (entries) => {
-    if (entries.length < (divided.minTargets ?? 0) || entries.length > (divided.maxTargets ?? total)) return;
-    const key = entries.map((e) => `${e.id}:${e.amount}`).sort().join('|');
-    if (seenDiv.has(key)) return;
-    seenDiv.add(key);
-    out.push(entries);
-  };
-  for (const id of pool) pushDiv([{ id, amount: total }]);
-  // PMSSB-93/F4: ziarno pary miało koncentrację wyłącznie na pierwszym
-  // kandydacie. Przy 1/1 i 2/2 brakowało 1+2 i bot zabijał tylko jednego.
-  // Każdy kandydat otrzymuje parę z najwyżej rangowanym INNYM celem;
-  // orientacje koncentracji i podział zbliżony do równego są liniowe w
-  // rozmiarze pola, nie są pełną enumeracją podzbiorów ani kompozycji.
-  if ((divided.maxTargets ?? total) >= 2 && total >= 2 && pool.length >= 2) {
-    for (const id of pool) {
-      const other = pool[0] === id ? pool[1] : pool[0];
-      for (const amount of new Set([1, total - 1, Math.floor(total / 2), Math.ceil(total / 2)])) {
-        pushDiv([{ id, amount }, { id: other, amount: total - amount }]);
-      }
+  // Indeksy rosnące eliminują duplikaty permutacji CELÓW; kompozycje
+  // dodatnich liczb nadal obejmują obie orientacje wszystkich podziałów.
+  const choose = (start, left, selected) => {
+    if (left === 0) {
+      const assign = (i, remaining, entries) => {
+        if (i === selected.length - 1) {
+          out.push([...entries, { id: selected[i], amount: remaining }]);
+          return;
+        }
+        const remainingSlots = selected.length - i - 1;
+        for (let amount = 1; amount <= remaining - remainingSlots; amount += 1) {
+          assign(i + 1, remaining - amount, [...entries, { id: selected[i], amount }]);
+        }
+      };
+      assign(0, total, []);
+      return;
     }
-  }
-  for (let k = 2; k <= Math.min(divided.maxTargets ?? total, total, pool.length); k += 1) {
-    const set = pool.slice(0, k);
-    pushDiv(set.map((id, i) => ({ id, amount: i === 0 ? total - (k - 1) : 1 })));
-    const base = Math.floor(total / k);
-    const rest = total - base * k;
-    pushDiv(set.map((id, i) => ({ id, amount: base + (i < rest ? 1 : 0) })));
-  }
+    for (let i = start; i <= pool.length - left; i += 1) choose(i + 1, left - 1, [...selected, pool[i]]);
+  };
+  for (let count = min; count <= max; count += 1) choose(0, count, []);
   return out;
 }
 

@@ -366,6 +366,7 @@ function renderPeekWizard(host, spec) {
     stay: [],            // zostające na wierzchu (kolejność z listy)
     chosenId: undefined, // flow 'pick': wybrana karta, null = żadna
     ordered: [],         // sorter: kolejność wskazana przez gracza
+    graveOrdered: [],    // CR 404.3: kolejność wkładania do cmentarza
     index: 0,            // flow 'decide': której karty dotyczy krok
     looked: !spec.gate,  // gate: czy gracz już zajrzał
     skipped: false,
@@ -373,11 +374,12 @@ function renderPeekWizard(host, spec) {
   /** Kopia stanu — po to, żeby policzyć „co będzie PO tym kliknięciu". */
   const view = (over = {}) => ({
     marked: new Map(state.marked), off: [...state.off], stay: [...state.stay],
-    chosenId: state.chosenId, ordered: [...state.ordered], index: state.index,
+    chosenId: state.chosenId, ordered: [...state.ordered], graveOrdered: [...state.graveOrdered], index: state.index,
     looked: state.looked, skipped: state.skipped, ...over,
   });
   const orderPool = (v) => (spec.order ? spec.order.pool(v, list) : []);
   const orderAsked = (v) => Boolean(spec.order) && spec.order.ask(v, orderPool(v).length);
+  const graveOrderAsked = (v) => spec.orderGrave === true && v.off.length > 1;
   /**
    * Sortera nie pytamy, gdy nie wnosi nic (0 albo 1 karta — „in any order",
    * scry/surveil, CR 701.22/701.25): wtedy kolejność bierzemy z listy, tak jak robił to
@@ -467,7 +469,7 @@ function renderPeekWizard(host, spec) {
     const next = view(bucket === 'off'
       ? { index: state.index + 1, off: [...state.off, id] }
       : { index: state.index + 1, stay: [...state.stay, id] });
-    if (next.index < list.length || orderAsked(next)) return null;
+    if (next.index < list.length || orderAsked(next) || graveOrderAsked(next)) return null;
     return keyFor(finalView(next));
   };
 
@@ -536,10 +538,10 @@ function renderPeekWizard(host, spec) {
         return {
           label: spec.order.itemLabel(pos, card?.name ?? id),
           // To kliknięcie kończy sorter, gdy do pełnej permutacji brakuje jednej.
-          key: pos === pool.length ? keyFor(finalView(view({ ordered: [...state.ordered, id] }))) : null,
+          key: pos === pool.length && !graveOrderAsked(state) ? keyFor(finalView(view({ ordered: [...state.ordered, id] }))) : null,
           onClick: () => {
             state.ordered.push(id);
-            if (state.ordered.length === pool.length) finish(view());
+            if (state.ordered.length === pool.length) stepGraveOrFinish();
             else stepOrder();
           },
         };
@@ -547,7 +549,30 @@ function renderPeekWizard(host, spec) {
     });
   };
 
-  const stepOrderOrFinish = () => (orderAsked(state) ? stepOrder() : finish(view()));
+  // Karty surveil trafiają jednocześnie do cmentarza; CR 404.3 daje
+  // właścicielowi wybór ich kolejności. Od spodu do wierzchu dokładania.
+  const stepGraveOrder = () => {
+    const remaining = state.off.filter(id => !state.graveOrdered.includes(id));
+    renderStep({
+      intro: 'Ułóż karty na cmentarzu — wybieraj od najniższej do najwyższej:',
+      chips: true,
+      options: remaining.map(id => {
+        const card = list.find(c => c.id === id);
+        const pos = state.graveOrdered.length + 1;
+        return {
+          label: `${pos}. na cmentarzu: ${card?.name ?? id}`,
+          key: pos === state.off.length ? keyFor(finalView(view({ graveOrdered: [...state.graveOrdered, id] }))) : null,
+          onClick: () => {
+            state.graveOrdered.push(id);
+            if (state.graveOrdered.length === state.off.length) finish(view());
+            else stepGraveOrder();
+          },
+        };
+      }),
+    });
+  };
+  const stepGraveOrFinish = () => graveOrderAsked(state) ? stepGraveOrder() : finish(view());
+  const stepOrderOrFinish = () => (orderAsked(state) ? stepOrder() : stepGraveOrFinish());
   const stepAdvance = () => {
     if (state.index + 1 < list.length) {
       state.index += 1;
@@ -609,6 +634,7 @@ export function renderLookWizard(host, { kind, cards, onComplete, onCancel, prob
   return renderPeekWizard(host, {
     cards: list,
     flow: kind === 'index' ? 'order-only' : 'decide',
+    orderGrave: kind === 'surveil',
     decide: kind === 'index' ? null : {
       toBad: labels.toBad,
       toGood: labels.toGood,
@@ -637,7 +663,7 @@ export function renderLookWizard(host, { kind, cards, onComplete, onCancel, prob
     payload: (v) => {
       const topOrder = v.ordered.length > 0 ? [...v.ordered] : [...v.stay];
       if (kind === 'index') return { order: topOrder };
-      if (kind === 'surveil') return { millIds: [...v.off], topOrder };
+      if (kind === 'surveil') return { millIds: v.graveOrdered.length ? [...v.graveOrdered] : [...v.off], topOrder };
       return { bottomIds: [...v.off], topOrder };
     },
     onOpenCard,

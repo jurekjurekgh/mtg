@@ -13,8 +13,9 @@ test('PMSSB93/F4: każde ziarno wykonuje się na klonie i nie duplikuje podział
  const s=scene();const offers=playerView(s,'p1').legalCommands.filter(c=>c.type==='cast_spell'&&c.objectId==='flames');const seen=new Set();
  for(const c of offers){const key=c.damageDivision.map(d=>`${d.id}:${d.amount}`).sort().join('|');assert.ok(!seen.has(key),key);seen.add(key);assert.ok(execute(structuredClone(s),c).ok,JSON.stringify(c));}
 });
-test('PMSSB93/F4: liczba ziaren rośnie liniowo, bez enumeracji wszystkich par',async()=>{
+test('Flames: pełna liczba podziałów dla dowolnych 8 celów',async()=>{
  const {dividedDamageDivisions}=await import('../src/engine/spells.js');
- const count=n=>{const s=stan({pole:Array.from({length:n},(_,i)=>({id:`f${i}`,karta:'goblin-piker',gracz:'p2'})),reka:[{id:'flames',karta:'flames-of-the-firebrand'}]});return dividedDamageDivisions(s,'p1',s.objects.get('flames')).length;};
- const a=count(30),b=count(60);assert.ok(b<=2*a+8,`${a} → ${b}`);assert.ok(b<=6*(60+2),`${b}`);
+ const s=stan({pole:Array.from({length:6},(_,i)=>({id:`f${i}`,karta:'goblin-piker',gracz:'p2'})),reka:[{id:'flames',karta:'flames-of-the-firebrand'}]});
+ // 6 stworów + 2 graczy: n singletonów + 2*C(n,2) par + C(n,3) trójek.
+ assert.equal(dividedDamageDivisions(s,'p1',s.objects.get('flames')).length,8+2*28+56);
 });

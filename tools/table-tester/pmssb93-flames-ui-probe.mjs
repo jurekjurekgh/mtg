@@ -47,7 +47,7 @@ await wait(100);
 const view = w.__p93fixture.setup();
 const offers = view.legalCommands.filter(c => c.type === 'cast_spell' && c.objectId === 'flames');
 assert.ok(offers.length > 2);
-assert.ok(!offers.some(c => c.damageDivision.length === 2 && c.damageDivision.some(d => d.id === 'y' && d.amount === 1) && c.damageDivision.some(d => d.id === 'z' && d.amount === 2)), 'wybrany podział nie jest ziarnem ofert');
+assert.ok(offers.some(c => c.damageDivision.length === 2 && c.damageDivision.some(d => d.id === 'y' && d.amount === 1) && c.damageDivision.some(d => d.id === 'z' && d.amount === 2)), 'wybrany podział jest w ofercie');
 const buttons = [...doc.querySelectorAll('#actions button.action')].filter(b => b.textContent.includes('Flames of the Firebrand'));
 assert.equal(buttons.length, 1, 'jedna akcja rzutu, nie lista ziaren');
 assert.ok(buttons[0].classList.contains('choice-request-trigger'));

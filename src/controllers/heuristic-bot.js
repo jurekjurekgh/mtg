@@ -14632,6 +14632,37 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const isDamageOnly = effects.length > 0 && effects.every((e) => e?.type === 'damage'
           || e?.type === 'damage_divided_among_targets');
         if (isDamageOnly) score = -1;
+        // Gdy dwa aktualnie legalne czary zabijają ten sam zwykły cel,
+        // sama obecność znacznika exile-on-death nie może dodawać 51 pkt
+        // bazy i marnować lepszej/droższej odpowiedzi. Zachowujemy rider
+        // przy zdolnościach celu oraz realnych dodatkowych efektach/trybach.
+        // Nie używamy ukrytej ręki ani przewidywań kolejnego doboru.
+        const simpleDamage = effects.filter(e => e?.type === 'damage' && Number.isInteger(e.amount) && !e.condition);
+        const exileOnDeath = effects.filter(e => e?.type === 'exile_if_dies_this_turn' && !e.condition);
+        if (effects.length === 2 && simpleDamage.length === 1 && exileOnDeath.length === 1
+          && (simpleDamage[0].targetIndex ?? 0) === (exileOnDeath[0].targetIndex ?? 0)
+          && target && target.controllerId !== view.playerId && !target.ward && !hasKeyword(target, 'ward')
+          && (cardDef(target.cardId)?.abilities ?? [null]).length === 0
+          && damageIsLethal(view, target.id, simpleDamage[0].amount)
+          && !(view.zones.graveyard ?? []).length && !(view.zones.exile ?? []).length
+          && !(view.zones.stack ?? []).length
+          && (view.zones.battlefield ?? []).every(o => o.id === target.id
+            || (o.kind === 'land' && (o.types ?? []).includes('Basic')
+              && (cardDef(o.cardId)?.abilities ?? [null]).length === 0))) {
+          const cheaperKill = (view.legalCommands ?? []).some(other => {
+            if (other.type !== 'cast_spell' || other.objectId === cmd.objectId
+              || other.targets?.length !== 1 || other.targets[0] !== target.id) return false;
+            const otherCard = (view.zones.hand ?? []).find(o => o.id === other.objectId);
+            const otherDef = cardDef(otherCard?.cardId);
+            const otherEffects = otherDef?.spell?.effects ?? [];
+            return otherEffects.length === 1 && otherEffects[0]?.type === 'damage'
+              && Number.isInteger(otherEffects[0].amount) && !otherEffects[0].condition
+              && (otherEffects[0].targetIndex ?? 0) === 0
+              && (otherCard?.manaCost ?? Infinity) < (card?.manaCost ?? 0)
+              && damageIsLethal(view, target.id, otherEffects[0].amount);
+          });
+          if (cheaperKill) score -= P.equivalentLethalReservePenalty;
+        }
         // PMSSB-93/F9: znacznik exile-on-death nie jest samodzielnym
         // removalem. W wąskiej scenie bez innych jawnych zasobów nieletalny
         // chip w atakującego bez blokera nie zmienia walki, ale rider dotąd

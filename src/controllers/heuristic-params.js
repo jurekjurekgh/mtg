@@ -689,6 +689,7 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'setBaseTargetEnabled', // PMSSB93/F11, 0 = poprzednia wycena
   'lastChanceDrawBonus', // PMSSB93/F12, 0 = poprzednia wycena
   'imminentAttackRemovalBonus', // PMSSB93/F13, 0 = poprzednia wycena
+  'equivalentLethalReservePenalty', // tańszy legalny removal, 0 = dawny wybór
   'forcedBlockTrickBonus', // PMSSB93/F14, 0 = poprzednia wycena
   // PMSSB-25 (mikro-pętla, F1) — druga miara jakości karty przy koszcie
   // „odrzuć". Reguła ciała (`handCardKeepValue`, M408/D) nie zna zasięgu many,
@@ -1394,6 +1395,7 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   setBaseTargetEnabled: 1,
   lastChanceDrawBonus: 14,
   imminentAttackRemovalBonus: 100,
+  equivalentLethalReservePenalty: 56,
   forcedBlockTrickBonus: 20,
   // PMSSB-25/F1: 5 pkt — tyle, ile warta jest różnica między dwiema grywalnymi
   // kartami w regule ciała, więc „niechciana" wygrywa z każdą kartą grywalną

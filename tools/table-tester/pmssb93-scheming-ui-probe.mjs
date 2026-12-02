@@ -50,5 +50,6 @@ assert.equal(w.__p93fixture.snap().pending.objectIds.length,5);const action=[...
 function clickText(text){const button=[...modal.querySelectorAll('button.choice-request-option')].find(b=>b.textContent.includes(text));assert.ok(button,`${text} / ${modal.textContent}`);button.click();}
 for(const choice of ['Na wierzch','Na cmentarz','Na wierzch','Na cmentarz','Na wierzch'])clickText(choice);
 for(const name of ['Fugitive Wizard','Shock','Island'])clickText(name);
-await wait(200);const done=w.__p93fixture.snap();assert.equal(done.pending,null);assert.deepEqual(JSON.parse(JSON.stringify(done.library.map(o=>o.cardId))),['fugitive-wizard','shock','basic-island']);assert.deepEqual(JSON.parse(JSON.stringify(done.grave.map(o=>o.cardId))).sort(),['basic-mountain','goblin-piker','taigams-scheming'].sort());assert.deepEqual(JSON.parse(JSON.stringify(done.hand)),[]);assert.deepEqual(errors,[]);
-console.log(JSON.stringify({cards:5,milled:['basic-mountain','goblin-piker'],top:['fugitive-wizard','shock','basic-island'],drawn:0,runtimeErrors:0}));dom.window.close();
+for(const name of ['Goblin Piker','Mountain'])clickText(name);
+await wait(200);const done=w.__p93fixture.snap();assert.equal(done.pending,null);assert.deepEqual(JSON.parse(JSON.stringify(done.library.map(o=>o.cardId))),['fugitive-wizard','shock','basic-island']);assert.deepEqual(JSON.parse(JSON.stringify(done.grave.map(o=>o.cardId))),['goblin-piker','basic-mountain','taigams-scheming']);assert.deepEqual(JSON.parse(JSON.stringify(done.hand)),[]);assert.deepEqual(errors,[]);
+console.log(JSON.stringify({cards:5,graveOrder:['goblin-piker','basic-mountain'],top:['fugitive-wizard','shock','basic-island'],drawn:0,runtimeErrors:0}));dom.window.close();

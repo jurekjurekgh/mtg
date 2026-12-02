@@ -2977,8 +2977,9 @@ export function execute(state, input) {
     // sprawdzany jest stan przejściowy).
     state.pendingSurveil = null;
     const before = state.events.length;
-    for (const id of surveil.objectIds) {
-      if (!millIds.includes(id)) continue;
+    // CR 404.3: właściciel układa karty trafiające jednocześnie do jego
+    // cmentarza. millIds jest kolejnością od spodu do wierzchu cmentarza.
+    for (const id of millIds) {
       const graveId = `grave-${state.objectSequence++}`;
       const moved = moveObjectDirectly(state, id, 'graveyard', graveId);
       // CR 701.25a to wybór kart do grobu, nie akcja mill (CR 701.17a).
@@ -8379,11 +8380,8 @@ export function playerView(state, playerId) {
       }
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
-    // Oczekująca decyzja surveil (CR 701.25): podzbiór kart do grobu ×
-    // kolejność reszty. PMSSB-93/F15: przy dokładnie pięciu przeglądanych
-    // oferujemy też 5! układów bez oddawania karty (326 wyborów łącznie).
-    // Dla N>5 zachowujemy dotychczasowy limit reszty ≤4 — bez N! eksplozji.
-    // Walidator akceptuje także inne poprawne kolejności dla większych N.
+    // CR 701.25: dowolny podzbiór do grobu i dowolna kolejność reszty.
+    // Wszystkie kombinacje otrzymuje także bot, nie tylko kreator człowieka.
     const permutations = (arr) => {
       if (arr.length <= 1) return [arr];
       const out = [];
@@ -8399,10 +8397,10 @@ export function playerView(state, playerId) {
     }
     for (const millIds of variants) {
       const rest = state.pendingSurveil.objectIds.filter((id) => !millIds.includes(id));
-      const maxOrder = state.pendingSurveil.objectIds.length === 5 ? 5 : 4;
-      const orders = rest.length <= maxOrder ? permutations(rest) : [rest];
-      for (const order of orders) {
-        const data = { millIds };
+      const orders = permutations(rest);
+      // CR 404.3: także kolejność kart włożonych do grobu jest wyborem.
+      for (const graveOrder of permutations(millIds)) for (const order of orders) {
+        const data = { millIds: graveOrder };
         if (order.length > 0) data.topOrder = order;
         legalCommands.push(command('resolve_surveil', playerId, data));
       }
