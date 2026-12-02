@@ -8337,6 +8337,86 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     + P.removalWorthWeight * ((t.power ?? 0) + (t.toughness ?? 0))
     + enemyRemovalTargetBonus(view, t);
 
+  /**
+   * Q1b: koszt karty za marginalny przyrost obrażeń, nie za cały atak.
+   * Wąski rozpoznany przypadek: jeden własny atakujący, sam czasowy pump /
+   * bojowe keywordy / untap, bez innych korzyści i bez wrogiego stosu.
+   * Pozostałe triki zachowują dotychczasową wycenę (ratunek, wymiana,
+   * ewazja przed blokami, cantrip i wypłaty triggerów rzutu).
+   */
+  function holdFaceOnlyCombatTrick(view, cmd, spell, effects, card) {
+    const combat = view.combat;
+    if (spell?.timing !== 'instant' || combat?.attackingPlayerId !== view.playerId
+      || cmd.targets?.length !== 1 || !effects.length || !combatDamageRelevantNow(view)) return false;
+    const recipient = objectOnBoard(view, cmd.targets[0]);
+    if (!recipient || !(combat.attackers ?? []).includes(recipient.id)) return false;
+    const delta = {power: 0, toughness: 0}, keywords = [];
+    for (const effect of effects) {
+      if ((effect.targetIndex ?? 0) !== 0) return false;
+      const pump = temporaryPumpOf(effect, view);
+      if (pump) {
+        if (!(pump.power >= 0 && pump.toughness >= 0)) return false;
+        delta.power += pump.power; delta.toughness += pump.toughness;
+      } else if (effect.type === 'grant_keywords_until_end_of_turn') {
+        if (!(effect.keywords ?? []).every(kw => ['first_strike', 'double_strike',
+          'deathtouch', 'trample', 'lifelink'].includes(kw))) return false;
+        keywords.push(...effect.keywords);
+      } else if (effect.type !== 'untap_permanent') return false;
+    }
+    // Nie znamy całego rozstrzygnięcia obcego/niebojowego stosu. Własny
+    // untap na własnym atakującym jest bezpieczny do przepuszczenia; cel
+    // pochodzi z publicznego widoku Q1a, nie z ukrytego stanu silnika.
+    if ((view.zones.stack ?? []).some(entry => entry.controllerId !== view.playerId
+      || !(entry.targets ?? []).length
+      || !entry.targets.every(id => (combat.attackers ?? []).includes(id))
+      || !stackEntryEffects(entry).length
+      || !stackEntryEffects(entry).every(e => e.type === 'untap_permanent'))) return false;
+    if (tempPumpSavesFromStack(view, recipient, delta)) return false;
+    if (boardCastPayoffValue(view, cmd, card?.cardId ? cardDef(card.cardId) : undefined, 'spell') > 0) return false;
+    // Nie płać przed darmowym własnym untapem ani przed wyborem realnych
+    // blokerów. Bez stosu i bez możliwego bloku nie narzucamy czekania
+    // korzystnemu face-pumpowi wyłącznie z powodu nazwy kroku.
+    if (view.turn.step === 'declare_attackers'
+      && ((view.zones.stack ?? []).length || enemyHasUntappedGroundBlockerFor(view, recipient))) return true;
+    if (!['declare_attackers', 'declare_blockers', 'combat_damage'].includes(view.turn.step)) return false;
+    // Untap może też zostawić blokera na turę przeciwnika. To dodatkowy
+    // wymiar, nie czysty face-pump; nie kasujemy tej korzyści nową bramką.
+    if (recipient.tapped && !recipient.cantBlock && effects.some(e => e.type === 'untap_permanent')
+      && enemyCreatures(view).some(o => !o.cantAttackStatic && !o.detained
+        && !(o.keywords ?? []).includes('defender') && combatPower(o) > 0)) return false;
+    if (!(combat.unblockedAttackers ?? []).includes(recipient.id)) return false;
+    const before = combatOutcome(view, recipient);
+    const after = combatOutcomeWithKeywords(view, recipient, keywords, delta);
+    if (!before || !after || before.attackerDies !== after.attackerDies
+      || JSON.stringify(before.deadBlockers) !== JSON.stringify(after.deadBlockers)
+      || before.attackerLifeGain !== after.attackerLifeGain
+      || before.blockerLifeGain !== after.blockerLifeGain) return false;
+    let baseline = 0;
+    for (const id of combat.attackers ?? []) {
+      const attacker = objectOnBoard(view, id);
+      // Infect/wither nie są tu zwykłym zegarem życia. Nie zgadujemy też
+      // obrażeń po zniknięciu ostatniego blokera bez trample (CR510.1c).
+      if (!attacker || (attacker.keywords ?? []).some(kw => ['infect', 'wither'].includes(kw))
+        || ((combat.blockedAttackers ?? []).includes(id)
+          && !(combat.blockers?.[id] ?? []).length)) return false;
+      baseline += combatOutcome(view, attacker)?.faceDamage ?? 0;
+    }
+    const foe = enemy(view);
+    if (!foe) return false;
+    const remaining = (foe.life ?? 20) - baseline;
+    if (remaining <= 0) return true; // atak już zabija, overkill nie kupuje nic
+    const gain = after.faceDamage - before.faceDamage;
+    // Dwa uzasadnienia wydania karty: dodatni bilans przyrostu vs karta
+    // i szacowany koszt many ALBO istotny postęp zegara (jak skalowalny
+    // burn). Oba mogą być NIELETALNE. Wagi i próg pochodzą z istniejących
+    // miar, nie z identyfikatora karty/seed194. MV jest szacunkiem kosztu,
+    // nie symulacją optymalnej płatności/redukcji kosztów.
+    const net = gain * P.tempPumpFaceDamageValue - P.drawCardValue
+      - (card?.manaCost ?? 0) * P.creatureManaCostWeight;
+    const residualView = {...view, players: view.players.map(p => p.id === foe.id ? {...p, life: remaining} : p)};
+    return net <= 0 && damageTargetValue(residualView, foe.id, gain, true) <= 0;
+  }
+
   const damageTargetValue = (view, targetId, amount, scaling = false, lifeRecovered = 0, chipPenalty = 0, unpreventable = false) => {
     const amt = Number.isInteger(amount) ? amount : 0;
     const recovered = Number.isInteger(lifeRecovered) && lifeRecovered > 0 ? lifeRecovered : 0;
@@ -16374,6 +16454,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // czeka na EOT przeciwnika / nie wydaje many kontestowanej przez
         // inny czar. Premia `instantDrawFoeEndBonus` wyżej zostaje bez zmian.
         score += instantDrawHoldDelta(view, spell, effects, cmd, card);
+        if (holdFaceOnlyCombatTrick(view, cmd, spell, scoredEffects, card)) score = Math.min(score, -1);
         return finish(score);
       }
       case 'activate_ability': {

@@ -240,3 +240,42 @@ trigger bez specyfikacji celu nadal NIE wystawia wewnętrznego odbiorcy
 jako celu. Zdolność po passach rzeczywiście odtapowuje wybranego Survivor.
 CR603.3d odsyła do ogłaszania celów jak przy rzucie; brak przecieku ręki.
 Fast10861/10861, build79/6107,9kB; sam widok nie zmienia jeszcze osądu Q1.
+
+## Q1b — timing i marginalna ekonomia face-pumpa
+
+RED3/7→GREEN7/7 na realnych deklaracjach, triggerze, blokach i obrażeniach.
+Przed poprawką Reflexes→Survivor58,→Players57, pass0 (resolve_combat50).
+Powodem nie była nielegalność: stała baza czaru i bonus okna wygrywały za
+sam przyrost2 obrażeń, dublując wartość już zapewnionego ataku.
+
+Nowy wąski model nie blokuje legalnych komend: rozpoznaje jednocelowy,
+własny trik z czasowym pumpem/bojowymi keywordami/untapem, bez ridera,
+wrogiego stosu, cantripa, wypłat triggerów rzutu ani zmiany wymiany/lifelinku.
+Czeka przed własnym darmowym untapem i realnym wyborem blokerów. Bez stosu
+i możliwych blokerów korzystny pump nadal może być zagrany od razu.
+Po blokach pyta o PRZYROST obrażeń, nie całe obrażenia celu. Porównuje go
+z istniejącą wartością karty i szacunkiem many (MV) w tych samych jednostkach
+co payoff pumpu; alternatywnie akceptuje istotny postęp zegara według
+istniejącej miary skalowalnego burnu na życie pozostałe po bazowym ataku.
+To szacunek, nie symulator płatności/redukcji i nie gwarancja optymalności.
+
+Seed194: baza7, życie17, przyrost2. Net2×4−6−2=0, po bazie zostaje10;
+2/10 nie uzasadnia wydania skalowalnego zasobu. Bot zachowuje kartę.
+Ta sama plansza przy życiu12: baza7, zostaje5, przyrost2/5 wart rzutu,
+rzeczywisty wynik3 (NIE lethal). Brute Force przy17 daje10 obrażeń zamiast7,
+wynik7: nieletalny pozytywny przykład. Atak bazowo zabijający nie przepala
+karty na overkill; lethal liczy wszystkich atakujących, nie tylko cel.
+
+Pierwsza implementacja miała regresje4/10868: zbyt szerokie czekanie przed
+blokami, pomijanie korzystnego bilansu +3 oraz untapu do przyszłej obrony.
+Naprawiono kod, NIE stare asercje. Zestaw68/68 obejmuje niezmienione
+PMSSB22/S2, M179/A1b/E5, M218/1e, face-lethal, stack-save poza walką,
+pozytywne wymiany i timing CR510.4. Fast **10868/10868**, build79/6113kB.
+Żadne wagi, seedy, progi, fixture ani golden-master nie zmienione.
+
+Ponowny replay seed194 z KOŃCOWEGO builtHTML zakończony: Players3,
+Survivor4, życie17→14→10, bez rzutu Reflexes w tej sekwencji. Kolejna tura
+kończy mecz -1:21, nie -3:21.0 flag/wyjątków/niewycenionych decyzji jest
+dodatkową kontrolą techniczną; dowodem naprawy konkretnej sceny jest
+odczyt transkryptu i test wykonania z zachowaną kartą. Nie ekstrapolujemy
+tego na „wszystkie gry pro-level”. Q3 Flames/Pinecone i Q4 nadal otwarte.
