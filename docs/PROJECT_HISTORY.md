@@ -20094,3 +20094,9 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   sąsiedzi28/28, fast10887/10887,build81/6125,1kB. BuiltHTML oba wybory
   opłacone ze źródeł→stos1; mutacja starego porównania REDstos0 w obu scenach.
   FullQ3e w toku, quick po patchu płatności UI nie ponawiano; bot bez zmian.
+
+- 2026-12-02 — końcowe bramyQ3e na0defc6e:full11171/11171,
+  0fail/cancel/skip;fast10887,build81/6125,1kB. Trzy sondy builtHTML
+  (w tym prawdziwa płatność obu konstrukcyjnych wyborów),28scen i walka
+  RC0. Quick599/672 dotyczyb623083, poUIpatchu nie ponawiany. Q3d/Q3e
+  wykonane, ale lokalna kombinatoryka bota/szerszy osądQ1/Q4 nadal otwarte.

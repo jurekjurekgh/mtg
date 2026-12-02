@@ -440,7 +440,8 @@ Stare4sceny ról i Flames1+2 także ponowione RC0. Sonda jest w
 `tools/table-tester/constructed-choice-mana-ui-probe.mjs`.
 
 Fast10887/10887,0fail/cancel/skip; build81/6125,1kB.
-Pełny pakiet dla Q3e jeszcze w toku. Quick599/672 wykonany dla b623083
+Pełny pakiet końcowego kodu **0defc6e:11171/11171**,0fail/cancel/skip.
+Sondy28scen i walka również ponowione RC0. Quick599/672 wykonany dla b623083
 (Q3d); Q3e nie zmienia engine, kontrolerów, kart ani talii. Nowego pomiaru
 quick po poprawce samej płatności UI nie deklarujemy. Nadal otwarte lokalne
 materializowanie kombinacji bota i szerszy osądQ1/Q4, PR draft bez merge.
