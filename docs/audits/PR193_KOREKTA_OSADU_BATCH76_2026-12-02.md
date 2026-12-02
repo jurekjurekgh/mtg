@@ -279,3 +279,34 @@ kończy mecz -1:21, nie -3:21.0 flag/wyjątków/niewycenionych decyzji jest
 dodatkową kontrolą techniczną; dowodem naprawy konkretnej sceny jest
 odczyt transkryptu i test wykonania z zachowaną kartą. Nie ekstrapolujemy
 tego na „wszystkie gry pro-level”. Q3 Flames/Pinecone i Q4 nadal otwarte.
+
+## Q4 — zamrożona brama f37d77a i jawny wynik jakości
+
+Full **11152/11152**,0fail/cancel/skip, RC0,741,3s. Fast10868/10868,
+build79/6113kB. CI tego kodu pass (run46874277635/job143436250017).
+Ponownie porównano sześć PEŁNYCH śladów snapshotu: bitowo identyczne
+z6636e42, bez regeneracji. Scheming builtHTML ponownie poprawny wizard,
+grób Piker/Mountain, top Wizard/Shock/Island,0runtimeErrors.
+
+Quick **599/672 (89,1%)**, vsrandom325/336 (96,7%), vsaggro274/336 (81,5%),
+0 niedokończonych,669,2s. To **−1 wygrana** względem wcześniejszych600,
+nie „brak regresji jakości”. Izolacja16 gier c576af7→f37d77a: jedyny rozjazd
+Eldraine heuristic(p1) vs Forgotten Realms random(p2),seed2029. Pierwsza
+różnica: tura25, Insatiable na trample3/4 — przed blokami→czekanie; później
+pump nadal rzucany po blokach. Wcześniej losowy obrońca wybrał3bloki,
+później1; dalszy zegar, trupy, cel countera Forge i wynik różne.
+Nie dowodzi to, że czekanie było gorszą lokalną decyzją, ale też nie pozwala
+ogłosić globalnej poprawy. Bez wyjątku pod seed, tuningu wag/progów/próbki.
+
+Replay seed195 (takie same worki/profil/policy193, tick0,25): ukończony
+naturalnie, wynik-1:16,0flag/niewycenionych. Przeczytano m.in. użycie
+Clawing Torment i Downwind Ambusher na Seven Dwarves oraz końcowy atak;
+większość10 kart batcha nie wystąpiła — nie zaliczamy ich pokrycia tą grą.
+Ponowione28scen sondy Batch76 i realne wymiana/ratunek Reflexes: RC0.
+
+Pomiar rozmiaru ofert (5/10/25/50 artifact creature tokenów): Flames
+84/364/3654/24804 podziały, Pinecone tryb obu25/100/625/2500 par.
+Czasy pojedynczej konstrukcji nie są benchmarkiem UI: to tylko wzrost
+rozmiaru wejścia do UI/bota. Odwrócony nieenumerowany podział Flames
+wykonany — walidacja nie wymaga członkostwa na liście ofert, ale nadal
+je generuje. Q3 ogólne i dalsza ekonomia Q1 pozostają otwarte.
