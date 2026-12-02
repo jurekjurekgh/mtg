@@ -689,10 +689,11 @@ test('Curate: surveil 2 blokuje grę, a resolve_surveil mieli wybrane karty i do
   // Wszystko poza resolve_surveil jest zablokowane.
   const blocked = execute(state, { type: 'pass_priority', playerId: 'p1' });
   assert.equal(blocked.ok, false);
-  // Warianty: 2 karty → każda kolejność grobu i wierzchu (6 wariantów).
+  // Jedno ziarno + descriptor; wszystkie 6 wyborów dwóch kart pozostaje
+  // legalne w execute, nie trzeba ich materializować w PlayerView.
   const view = playerView(state, 'p1');
   const variants = view.legalCommands.filter((cmd) => cmd.type === 'resolve_surveil');
-  assert.equal(variants.length, 6);
+  assert.equal(variants.length, 1);
   // Mielimy landa, Piker zostaje na wierzchu; potem dobranie i rozstrzygnięcie.
   const resolve = execute(state, { type: 'resolve_surveil', playerId: 'p1', millIds: ['lib1'] });
   assert.ok(resolve.ok);

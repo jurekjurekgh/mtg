@@ -2275,6 +2275,42 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
       }
     }
+    const surveil = view?.pendingSurveil;
+    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil')) {
+      // Silnik nie materializuje partycji i permutacji. Bot rozważa lokalnie
+      // podzbiory (2^N), a najlepszą kolejność dla KAŻDEGO liczy sortowaniem,
+      // nie przez N! permutacji. Wycena grobu nie rozróżnia jego kolejności;
+      // zachowaj tam kolejność źródłową. Człowiek nadal układa oba zbiory.
+      const cards = surveil.cards;
+      const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
+      const ids = cards.map(c => c.id);
+      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
+        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
+      const subsets = [[]];
+      for (const id of ids) {
+        const length = subsets.length;
+        for (let i = 0; i < length; i++) subsets.push([...subsets[i], id]);
+      }
+      for (const millIds of subsets) {
+        const rest = ids.filter(id => !millIds.includes(id));
+        // Rearrangement inequality: paruj największe wartości z największymi
+        // współczynnikami pozycji. Działa też dla niestandardowych wag/
+        // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
+        const positions = rest.map((_, index) => ({index, value: P.scryOrderWeight * (P.scryOrderDiscount ** index)}))
+          .sort((a, b) => b.value - a.value || a.index - b.index);
+        const ranked = rest.map((id, index) => ({id, index, value: values.get(id)}))
+          .sort((a, b) => b.value - a.value || a.index - b.index);
+        const best = [...rest];
+        positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
+        // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
+        for (const topOrder of [rest, best]) {
+          const key = JSON.stringify([millIds, topOrder]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          synthesized.push({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder});
+        }
+      }
+    }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
       const graveById = new Map((view.zones?.graveyard ?? []).map((o) => [o.id, o]));

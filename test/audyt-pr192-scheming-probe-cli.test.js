@@ -24,8 +24,8 @@ test('Scheming PO: bez flagi nadal wykonuje pełną ofertę i rzeczywisty dobór
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const report = JSON.parse(result.stdout);
-  assert.equal(report.selection.offerCount, 720);
-  assert.equal(report.selection.keepAllOffers, 120);
+  assert.equal(report.selection.offerCount, 1);
+  assert.equal(report.selection.keepAllOffers, 1);
   assert.equal(report.branches.bot.draw, 'hill-giant');
   assert.equal(report.branches.bot.body.cardId, 'hill-giant');
 });

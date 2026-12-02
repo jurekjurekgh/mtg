@@ -790,10 +790,12 @@ function buildChoiceRequestEntries(commands, view) {
     // oryginalną kolejnością (nie enumeruje 5! permutacji) — bezpośrednie
     // zagranie byłoby no-opem. Pakujemy ją w request, żeby klik otwierał
     // wizard przestawiania kart (M65; patrz lookWizardKindOf 'index').
-    if (command.type === 'resolve_index_choice') {
+    // Surveil także ma pojedyncze ziarno: jeden wiersz oferty NIE znaczy,
+    // że keep-all jest jedynym legalnym wyborem. Zawsze otwórz kreator.
+    if (command.type === 'resolve_index_choice' || command.type === 'resolve_surveil') {
       const request = choiceRequest({
-        id: `choice-${view.turn.number}-${view.turn.step}-index`,
-        type: 'index',
+        id: `choice-${view.turn.number}-${view.turn.step}-${command.type}`,
+        type: command.type === 'resolve_surveil' ? 'surveil' : 'index',
         options: [command],
       });
       entries.push({ request, first: command });

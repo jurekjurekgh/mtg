@@ -114,6 +114,8 @@ mirroru i rulingi Keldona. Nie utożsamiamy wtórnego snapshotu z pełnym API.
    zachowanych na bibliotece też ma znaczenie. Poprawiono CR701.25,
    sprawdzono wybór i rzeczywisty następny dobór/zagranie w scenie. To NIE
    usprawiedliwia materializowania wszystkich 720 wariantów w PlayerView.
+   Dalszy inkrement Q3 zastępuje tę listę jednym ziarnem i pełną walidacją
+   faktycznego wyboru (opis poniżej).
 9. **Flames of the Firebrand** — MV3, sorcery; 3 obrażenia w 1–3 cele,
    każdy z co najmniej1, bez powtórzenia w tym jednym wystąpieniu „target”.
    Podział ogłaszany przy rzucie, nie rozstrzyganiu; pozostałe legalne cele
@@ -134,11 +136,12 @@ mirroru i rulingi Keldona. Nie utożsamiamy wtórnego snapshotu z pełnym API.
   oferty w wybór trybu, slotów, kwot i kolejności. Built-HTML sondy Pinecone,
   Flames i Scheming sprawdziły przejście do wykonanej komendy, nie tylko
   osobny renderer. Nie jest to niezależny test wizualny przeglądarki.
-- **Kontrakt engine/bota nadal enumeruje oferty** w `legalCommands`, a UI
+- **Rzuty Flames/Pinecone nadal enumerują oferty** w `legalCommands`, a UI
   dopasowuje wybór do gotowej oferty. Walidacja faktycznie wybranej komendy
-  przy `execute` istnieje, ale NIE zastąpiła enumeracji. Na pytanie
-  „czy bez tworzenia wszystkich kombinacji?” odpowiedź brzmi **NIE**.
-  Nie naprawiono tego kosmetyką modalu i nie zaliczamy jako spełnionego.
+  przy `execute` istnieje, ale NIE zastąpiła enumeracji tych rzutów.
+  Nie zaliczamy ogólnego wymagania jako spełnionego. **Surveil po Q3 jest
+  wyjątkiem:** PlayerView niesie jedno ziarno i descriptor, bot/kreator
+  budują własne millIds/topOrder, silnik waliduje je przy wykonaniu.
 - **Flames**: zbiór celów jest kanoniczny (rosnące indeksy w generatorze),
   więc przestawienie identycznego przypisania nie mnoży oferty. Podziały
   A:1/B:2 i A:2/B:1 mają inny skutek i oba muszą być możliwe. Wykonanie
@@ -147,10 +150,14 @@ mirroru i rulingi Keldona. Nie utożsamiamy wtórnego snapshotu z pełnym API.
   co B-damage/A-destroy. To nie wymienne pozycje; deduplikowanie ich przez
   sortowanie byłoby błędem. Same-role listy wielocelowe należy odróżniać od
   takich ról. Nie wydajemy globalnego certyfikatu dla wszystkich kreatorów.
-- **Surveil**: permutacje kolejności biblioteki i grobu są semantyczne, nie
-  duplikaty celów. UI ma sorter, ale generator nadal tworzy (N+1)! wariantów
-  (5→720, 6→5040). To odrębny problem reprezentacji/wyboru do rozwiązania,
-  nie powód usunięcia legalnej kolejności ani narzucenia capa.
+- **Surveil**: obie kolejności mają znaczenie w CR, nie wolno ich wyrzucać.
+  W Q3 usunięto (N+1)! ofert (5→720,6→5040) z PlayerView. Jedno ziarno
+  keep-all nie jest limitem legalnych decyzji. Kreator działa na całej
+  przeglądanej puli, execute przyjmuje obie dowolne kolejności. Heurystyczny
+  kontroler nadal lokalnie rozważa 2^N podzbiorów, lecz optymalną kolejność
+  każdego wyznacza sortowaniem wg istniejącej skali, bez N! permutacji.
+  To nie twierdzenie o wielomianowej złożoności całego wyboru. Losowy
+  kontroler losuje permutację i granicę podziału bez materializacji listy.
 
 ## Ekonomia i poziom pro-playera — otwarta część kontroli
 
@@ -168,3 +175,42 @@ legalne, konieczne interwencje.
 K3 pozostaje otwarte w części reprezentacji ofert i pełnego osądu ekonomii.
 Nie deklarujemy ukończenia na podstawie samych testów. Pierwotne zgłoszenie
 Reflexes nie jest zamknięte po wycofaniu nadmiernego ograniczenia.
+
+## Q3 — dowody zmiany reprezentacji surveil
+
+RED **1/4** (trzy niezgodności:720 ofert, rozmiar menu i permutacyjne
+kandydatury) → nowe strażniki GREEN **5/5** po rozszerzeniu o kontroler losowy.
+Publiczna ścieżka sprawdzona dla5/6/10 kart: zawsze1 ziarno, pełne karty
+widoczne tylko decydentowi. Wszystkie24 partycje/kolejności trzech kart
+wykonane na klonach; złe/zdublowane/obce ID i niepełne kolejności odrzucone
+bez zmiany biblioteki i pending. Porównanie maksimum punktacji z niezależną
+pełną enumeracją dla3/5 kart, wag0/ujemnej i dyskonta>1: bez spadku maksimum.
+Nie porównywano tylko hasha jednej wybranej odpowiedzi.
+
+Built HTML: pełny wizard wybrał dwie karty do grobu w odwróconej kolejności
+i ustawił pozostałe Fugitive Wizard/Shock/Island. Wykonana komenda, poprawne
+strefy i0 runtimeErrors. Jeden seed nadal MUSI otwierać wizard, nie wykonać
+automatycznie keep-all — dodano osobny strażnik tej pułapki w grupowaniu UI.
+Curate nadal dobiera dopiero po wyborze. Zmienione asercje liczby ofert
+w starych testach dotyczą reprezentacji, nie ograniczenia legalnych wyborów.
+Pierwszy fast10856/10857 ujawnił jeszcze jedną historyczną asercję6 ofert
+Curate; po aktualizacji kontraktu jej plik **36/36**. Powtórzony fast
+**10857/10857**, 0 fail/cancel/skip; build **79 / 6107,1kB**, RC=0.
+
+Dodatkowo ponowiono28 scen głównej sondy batcha i wykonanie wszystkich jej
+ofert na klonach. Osąd wyników: brak discarda blokuje Voice; Dwarves wygrywa
+z Wizardem; Banner trzyma zasób w main, dobiera na końcu; Halberdier czeka
+z suspend na main2, przy pełnej manie wystawia ciało. Flames realizuje
+multikill/lethal; Pinecone nie niszczy nie-tokenowego Bannera ani własnego
+Food. To sceny syntetyczne z elastyczną pulą, nie dowód planowania many.
+
+Pełne sześć śladów snapshotu przed/po (6636e42 vs Q2+Q3) bitowo identyczne:
+255/293/151/171/151/164 decyzji, overallHash3403b739…, bez regeneracji goldena.
+Nie dowodzi to braku zmian poza tymi sześcioma grami.
+
+Replay seed194 na aktualnym built HTML: nadal rzut Reflexes na Survivor,
+6 obrażeń zamiast4, bot wygrywa -3:21; brak flag i niewycenionych ruchów.
+**Q1/R4 nadal otwarte.** Nie ukrywamy tego wyniku za zielonymi detektorami.
+Zidentyfikowano przedwczesne okno własnych deklaracji ze stosem triggera
+untapu; trzeba oddzielnie ocenić pilność rzutu i koszt odkrycia triku.
+Nie przywracamy zakazu pompowania nieblokowanego ani ratunku poza walką.

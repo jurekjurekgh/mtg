@@ -46,7 +46,21 @@ export function createRandomBot({ seed, allowConcede = true }) {
         : wykonywalne.filter((cmd) => cmd.type !== 'concede');
       if (!pool.length) throw new Error('Widok nie zawiera legalnych komend poza kapitulacją');
       const index = Math.floor(rng() * pool.length);
-      return pool[index];
+      const chosen = pool[index];
+      if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
+        && Array.isArray(view.pendingSurveil.cards)) {
+        // Jedno ziarno nie znaczy „zawsze keep-all”. Tasowanie + losowa
+        // granica daje jednostajnie wszystkie (N+1)! partycje/kolejności,
+        // bez ich materializowania. Odczyt wyłącznie z jawnego descriptoru.
+        const ids = view.pendingSurveil.cards.map(card => card.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const cut = Math.floor(rng() * (ids.length + 1));
+        return {...chosen, millIds: ids.slice(0, cut), topOrder: ids.slice(cut)};
+      }
+      return chosen;
     },
   });
 }

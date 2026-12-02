@@ -8380,31 +8380,12 @@ export function playerView(state, playerId) {
       }
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
-    // CR 701.25: dowolny podzbiór do grobu i dowolna kolejność reszty.
-    // Wszystkie kombinacje otrzymuje także bot, nie tylko kreator człowieka.
-    const permutations = (arr) => {
-      if (arr.length <= 1) return [arr];
-      const out = [];
-      for (let i = 0; i < arr.length; i += 1) {
-        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
-        for (const perm of permutations(rest)) out.push([arr[i], ...perm]);
-      }
-      return out;
-    };
-    const variants = [[]];
-    for (const objectId of state.pendingSurveil.objectIds) {
-      variants.push(...variants.slice().map((chosen) => [...chosen, objectId]));
-    }
-    for (const millIds of variants) {
-      const rest = state.pendingSurveil.objectIds.filter((id) => !millIds.includes(id));
-      const orders = permutations(rest);
-      // CR 404.3: także kolejność kart włożonych do grobu jest wyborem.
-      for (const graveOrder of permutations(millIds)) for (const order of orders) {
-        const data = { millIds: graveOrder };
-        if (order.length > 0) data.topOrder = order;
-        legalCommands.push(command('resolve_surveil', playerId, data));
-      }
-    }
+    // CR 701.25/404.3: podział i obie kolejności buduje kontroler/kreator
+    // z pendingSurveil.cards. To ZIARNO, nie komplet legalnych rozwiązań;
+    // execute waliduje faktyczne millIds/topOrder bez (N+1)! ofert.
+    legalCommands.push(command('resolve_surveil', playerId, {
+      millIds: [], topOrder: [...state.pendingSurveil.objectIds],
+    }));
   } else if (state.status === 'active' && !blockedByOthersDecision && activeRevealOrder) {
     // Stomping Slabs — reveal top N + ułóż na spodzie w dowolnej kolejności.
     // Oferujemy kolejność „jak w reveal" (top→bottom) — deterministyczna
