@@ -1,0 +1,16 @@
+PR193 — 2026-12-02, node tools/benchmark.mjs (profil domyślny SZYBKI)
+Kod gry: d8df6d5, bez zmian engine/bota/talii w PR193.
+Pełny B0 NIE był uruchamiany.
+
+Macierz win-rate (wiersz wygrywa z kolumną):
+                aggro heuristic    random
+  aggro             —     18.5%         —
+  heuristic     81.5%         —     97.0%
+  random            —      3.0%         —
+
+Razem (wszystkie pary):
+  aggro     18.5% zwycięstw (62/336)
+  heuristic 89.3% zwycięstw (600/672)
+  random    3.0% zwycięstw (10/336)
+
+Rozegrano 672 meczów w 366.5 s (~545.4 ms/mecz).
