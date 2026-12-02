@@ -407,7 +407,10 @@ Pomiar JSON samych ofert Pinecone, nie całego widoku:
 |10|120|3|10941|612|
 |50|2600|3|242781|1572|
 
-Pełna brama/quick dla tego kodu jeszcze do wykonania. Dotychczasowe wyniki
-11159/599 dotyczą Q3c, nie zastępują nowego pomiaru. Otwarte: lokalny koszt
+Końcowe bramy b623083:full **11168/11168**,0fail/cancel/skip; quick
+**599/672** (325/336random,274/336aggro),0unfinished. Nowy pomiar zgodny
+z agregatami Q3c, nadal−1 wobec600. CI pass. To nie zamyka całej integracji:
+wykryto dodatkowy finding płatności opisany w planie Q3e (isWizardCommandLegal
+wymaga literalnej komendy w ziarnach); wymaga naprawy, nie zmiany reguł. Otwarte: lokalny koszt
 kombinatoryczny heurystyki, osobne okna rzutów (pełna reprezentacja), szerszy
 osąd Q1/Q4. Bez nowych kart/wag/capów/goldenregen/pełnego B0/merge.
