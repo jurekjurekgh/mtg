@@ -1988,3 +1988,15 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 **Reguła:** wyodrębniając kwotę/wycenę z kilku zbiorów do jednego helpera, fallback dla efektów SPOZA nowej mapy musi odtwarzać dotychczasowe zachowanie DLA KAŻDEGO zbioru, z którego helper przejmuje wywołania — nie tylko głównego (przyjęcie `Set.has` głównego zbioru dało 0 zamiast 1 dla SYMMETRIC i FACE_DOWN: podłoga10 przestała wetować Ghoulcaller's Bell i Pyxis, kara cloaków zniknęła). Pełna suita po zmianie jest obowiązkowa nawet gdy nowy test jest zielony (L136). **Strażnik:** `test/zgloszenie-j2-jedna-bramka-drenazu.test.js` U/2, `test/uwagi-pyxis-biblioteka-2026-10-15.test.js` G/b1–b3, `test/uwaga-z-gry-2026-09-23d-veiled-ascension-cloak-may.test.js` F1v2/2.
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L195)
+
+## L196 (2026-12-02) — helper kombinatoryczny: precyzja `Math.round` ułamkowego jest latentna, sprawdź zasięg przed użyciem
+
+**Reguła:** `choose(n,k)` computed via `Math.round(iloczyn ułamkowy)` jest
+dokładne dokładnie do n ≤ 55 (dla k ≤ n); od n ≥ 56 pojawia się brak
+precyzji dziesiętnej (np. `choose(56,23)` daje 3167295784216201 zamiast
+3167295784216200). Dla kombinatorycznego helpera z pulą kandydatów
+sprawdzamy zasięg aktualnego katalogu (L41/L136) i, jeśli pula może
+przekroczyć 55, używamy `BigInt` (L48: precyzja, nie pośpiech).
+**Strażnik:** `src/protocol/division-choice.js` `choose()`; audyt PR #193
+§znalezienie latentne. W obecnym katalogu (pule ≤52) zasięgu nie ma —
+bez zmiany kodu, bez rozszerzeń z własnej inicjatywy.
