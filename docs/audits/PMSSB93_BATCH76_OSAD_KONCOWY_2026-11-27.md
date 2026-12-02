@@ -27,6 +27,6 @@ Ten dokument zamyka **manualny przegląd dziesięciu przydzielonych kart**, nie 
 ## Weryfikacja i granice zakończenia
 
 - Przed późniejszą korektą, na kodzie F15/F16: `npm run test:all` **11120/11120**; osobno dodano później test limitu N=6. Ponownie uruchomiono wszystkie `test/audyt-pmssb93-*.test.js` i `test/real-cards-batch76-*.test.js`: **125/125**.
-- Build 79 modułów / 6101,1 kB, sondy UI Pinecone 4/4, Scheming 1/1 i Flames 1/1 bez błędów runtime. Są to kontrolowane stany, nie dowód optymalności pełnych partii.
+- Po korekcie: pełna bramka **11128/11128**; build 79 modułów / 6103,6 kB, sondy UI Pinecone 4/4, Scheming 1/1 i Flames 1/1 bez błędów runtime. Są to kontrolowane stany, nie dowód optymalności pełnych partii.
 - F1–F16 i późniejsza korekta pełnej oferty i wyboru removalu mają dowody w dzienniku. Wnioski o wyniku przyszłej gry nie zakładają znajomości ukrytych kart.
 - Ręczna ocena powyższych dziesięciu kart i zidentyfikowane uzasadnione poprawki są przekazane do przeglądu; PR pozostaje otwarty, bez scalenia. Singleton Seven Dwarves pozostaje bez zmian.
