@@ -72,17 +72,8 @@ test('publiczny widok niesie snapshot pierwszego kroku bez referencji do stanu',
   v.combat.firstStrikeAtStart.push('enemy');
   assert.deepEqual(s.combat.firstStrikeAtStart, ['ours']);
 });
-test('po pierwszym kroku nowe double strike ma wartość i daje rzeczywiste zabójstwo (anty-overfix)', () => {
-  const s = afterFirstStrike('violent-urge');
-  const d = decide(s);
-  const option = d.entry.options.find(o => o.cmd === 'cast_spell(trick->ours)');
-  assert.ok(option?.score > 0, JSON.stringify(d.entry.options));
-  // Nie narzucamy nowej polityki „nowy kill musi zawsze wygrać”. W tej
-  // fixture ma49 vs resolve_combat50 — ranking to odrębny problem ekonomii.
-  // Sprawdzamy, że timing nie zeruje wartości double strike oraz engine
-  // faktycznie wykonuje drugi cios; nie zmieniamy wag dla tego testu.
-  const cmd = d.view.legalCommands.find(c => c.objectId === 'trick' && c.targets?.[0] === 'ours');
-  castAndResolve(s, {cmd, entry: d.entry});
+test('po pierwszym kroku pump + nowe double strike wygrywa z resolve i daje rzeczywiste zabójstwo', () => {
+  castAndResolve(afterFirstStrike('violent-urge'));
 });
 
 test('first strike nadany dopiero między krokami nie odbiera zwykłego uderzenia — snapshot, nie obecny keyword', () => {

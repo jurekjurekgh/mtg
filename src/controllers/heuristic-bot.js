@@ -1367,10 +1367,10 @@ function siblingGrantedKeywords(effects, effect) {
   return out;
 }
 
-function keywordChangesOutcome(view, recipient, extraKeywords = []) {
+function keywordChangesOutcome(view, recipient, extraKeywords = [], delta = {}) {
   if (!recipient || !extraKeywords.length) return false;
-  const before = combatOutcome(view, recipient, {});
-  const after = combatOutcomeWithKeywords(view, recipient, extraKeywords);
+  const before = combatOutcome(view, recipient, delta);
+  const after = combatOutcomeWithKeywords(view, recipient, extraKeywords, delta);
   if (!before || !after) return false;
   return JSON.stringify(before) !== JSON.stringify(after);
 }
@@ -12427,7 +12427,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * - first_strike/double_strike/deathtouch tylko gdy zmienia wynik walki
    *   (helper keywordChangesOutcome z Etapu 2).
    */
-  function keywordGrantWindowValue(view, recipient, fresh) {
+  function keywordGrantWindowValue(view, recipient, fresh, delta = {}) {
     const combat = view.combat ?? null;
     const attacking = Boolean(combat?.attackers?.includes(recipient.id));
     const blocking = Object.values(combat?.blockers ?? {}).some((ids) => (ids ?? []).includes(recipient.id));
@@ -12496,7 +12496,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // obrażeń (CR 510.4), z FS zabija i przeżywa.
         if (!(attacking || blocking)) {
           value += -10;
-        } else if (keywordChangesOutcome(view, recipient, [kw])) {
+        } else if (keywordChangesOutcome(view, recipient, [kw], delta)) {
           value += kw === 'deathtouch' ? 8 : kw === 'trample' ? 2 + (recipient.power ?? 0) : 6;
         } else {
           // Okno jest, ale skutek zerowy — jak pump 1/1 vs 5/5 (kryterium
@@ -16104,7 +16104,22 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
                 score += (myTurn(view) && view.turn.phase === 'precombat_main' && canAttackNow(recipient))
                   ? 4 + 2 * freshKw.length : -40;
               } else {
-                score += keywordGrantWindowValue(view, recipient, freshKw);
+                // Q2: keyword jest częścią TEGO SAMEGO rozstrzygnięcia co
+                // P/T. Sam double strike może nie zabijać, lecz z pumpem
+                // już tak; nie karz użytecznej kombinacji jak jałowego grantu.
+                // Tylko rzeczywiście wybrany odbiorca i aktywne nogi wariantu.
+                const delta = { power: 0, toughness: 0 };
+                for (const sibling of scoredEffects) {
+                  if (sibling.condition?.wasKicked && !cmd.kicked) continue;
+                  if (sibling.condition?.wasGifted && !cmd.gifted) continue;
+                  const applies = sibling.type === 'buff_attacking_creatures'
+                    ? view.combat?.attackers?.includes(recipient.id)
+                    : cmd.targets?.[sibling.targetIndex ?? 0] === recipient.id;
+                  if (!applies) continue;
+                  const pump = temporaryPumpOf(sibling, view, card);
+                  if (pump) { delta.power += pump.power; delta.toughness += pump.toughness; }
+                }
+                score += keywordGrantWindowValue(view, recipient, freshKw, delta);
               }
             }
           }

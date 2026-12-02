@@ -41,9 +41,14 @@ znów wybierał bezwartościowe Reflexes (55 vs resolve_combat50). Po poprawce
 nie liczy ponownego first strike. Nowy first strike między krokami nie
 odbiera zwykłego ciosu stworowi nieobecnemu w snapshocie; double strike
 nadal ma wartość i daje rzeczywisty drugi cios, sprawdzony wykonaniem.
-**Granica dowodu:** w fixture double strike49 vs resolve_combat50 — nie
-narzucono, że nowe zabójstwo musi zawsze wygrać ranking, ani nie zmieniono
-wag dla testu. Ekonomia tej kombinacji pozostaje do osądu.
+Dalsza kontrola Q2 wykazała rozjazd: model statystyk uwzględniał kombinację,
+ale model keywordu nie. Sam double strike nie dobijał ofiary, z +1/+0
+już tak, a bot dostawał karę za pozornie jałowy keyword. Dodano kontekst
+P/T z aktywnych nóg tego samego wariantu na faktycznie wybranego odbiorcę.
+RED5/6 (Violent49 vs resolve50) → GREEN6/6 (65 vs50), teraz test WYMAGA
+wyboru bota i rzeczywistego zabójstwa. Wagi, progi i fixture nietknięte.
+Fast10852/10852, build79/6105,5kB; sąsiedzi40/40. Nie dowodzi to optimum
+wszystkich kombinacji; potwierdza naprawę konkretnej niespójności modelu.
 
 Podstawa: literalne CR510.4 z pobranego w tej sesji mirroru
 `nwgarne/mtg-data/rules/cr-raw.txt`, SHA256
