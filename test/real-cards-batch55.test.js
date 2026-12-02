@@ -877,9 +877,13 @@ test('B55/B5: 612 Crumb and Get It — bot: dar w oknie walki, czysty koszt poza
     put(s, 'crumb', 'crumb-and-get-it');
     put(s, 'tgt', 'skymarch-bloodletter', 'p1', 'battlefield');
     put(s, 'blocker', 'typhoid-rats', 'p2', 'battlefield');
+    // Syntetyczny bloker 3/3 deathtouch: nowe zabójstwo po +3/+3;
+    // gift-indestructible dodatkowo pozwala przeżyć.
+    s.objects.set('blocker', Object.freeze({...s.objects.get('blocker'), power: 3, toughness: 3}));
     addMana(s, 'p1', 1, { colors: ['W'] });
-    // Okno bojowe: mój stwór jest zadeklarowanym atakującym (CR 508.1).
-    s.combat = { attackers: ['tgt'], blockers: new Map(), attackingPlayerId: 'p1' };
+    s.turn = jumpToStep(s.turn, 'declare_blockers', 'p1');
+    s.turn.activePlayerId = s.turn.priorityPlayerId = 'p1';
+    s.combat = { attackers: ['tgt'], blockers: new Map([['tgt', ['blocker']]]), attackingPlayerId: 'p1' };
     return s;
   };
   const pozaWalka = () => {
@@ -901,8 +905,9 @@ test('B55/B5: 612 Crumb and Get It — bot: dar w oknie walki, czysty koszt poza
   assert.ok(scoreVariant(wWalce(), false) < scoreVariant(wWalce(), true),
     'w oknie walki wariant z darem musi być wyceniony wyżej niż bez daru');
   const bezWalki = pozaWalka();
-  assert.ok(scoreVariant(bezWalki, true) < scoreVariant(bezWalki, false),
-    'poza walką obietnica daru to czysty koszt — wariant z darem wyceniony niżej');
+  assert.equal(scoreVariant(bezWalki, true), -Infinity);
+  assert.equal(scoreVariant(bezWalki, false), -Infinity,
+    'poza walką oba warianty są wetowane, gift nie omija bramki');
 
   // A w pełnej ofercie poza walką bot daru nie bierze (pump „na zapas" to
   // marnowanie karty — bot może wtedy odpuścić rzut; to nie jest przedmiotem

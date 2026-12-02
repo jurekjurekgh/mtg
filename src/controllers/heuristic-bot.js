@@ -9863,6 +9863,115 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * deskryptora. Bez tego okna wyceniały `spell.effects` (puste dla czarów
    * modalnych) i nie odróżniały wariantów (audyt PR #93, znalezisko F).
    */
+  /**
+   * Korekta właściciela 2026-12-02: combat trick nie kupuje samego wzrostu
+   * faceDamage ani samego przeżycia. Musi stworzyć NOWE zabójstwo wrogiego
+   * uczestnika walki po deklaracjach przeciwnika. To polityka kontrolera,
+   * nie ograniczenie legalności czaru (człowiek nadal może rzucić go w main).
+   * Jedna bramka na cały wybrany wariant, także rzut spoza ręki: baza czaru,
+   * untap, first strike i inne premie nie mogą osobno przebić odmowy.
+   */
+  function combatTrickCastVeto(view, cmd) {
+    const isCast = cmd.type.startsWith('cast_') || FREE_CAST_WINDOW_TYPES.has(cmd.type)
+      || cmd.type === 'resolve_madness_cast' || cmd.type === 'resolve_exile_cast';
+    if (!isCast || cmd.decline || cmd.done || cmd.cast === false) return false;
+    const card = zoneCard(view, cmd.objectId ?? cmd.cardId);
+    const def = card && cardDef(card.cardId);
+    const baseSpell = card?.spell ?? def?.spell;
+    const spell = cmd.type === 'cast_adventure'
+      ? (card?.adventure?.spell ?? def?.adventure?.spell) : baseSpell;
+    if (spell?.timing !== 'instant') return false;
+    const effects = unwrapConditionals(view, cmd.modeIndex != null
+      ? (spell.modes?.[cmd.modeIndex]?.effects ?? [])
+      : (cmd.type === 'cast_cleave' ? spell.cleave?.effects : spell.effects) ?? [])
+      .filter(e => effectConditionHolds(view, e) !== false
+        && (!e.condition?.wasKicked || cmd.kicked === true)
+        && (!e.condition?.wasGifted || cmd.gifted === true));
+    // Fight/bite z riderem pumpa to aktywny removal, nie trik zależny od
+    // obrażeń bojowych; zachowuje własną ocenę celu i opłacalności.
+    if (effects.some(e => ['fight', 'damage_from_target_power'].includes(e.type))) return false;
+    // Tymczasowy dodatni P/T oraz keywordy śmiertelności; nie obejmuje
+    // czystej ochrony, prewencji, trwałych liczników ani samej ewazji.
+    const isTrickLeg = e => {
+      const delta = temporaryPumpOf(e, view, card);
+      return (delta && delta.power >= 0 && delta.toughness >= 0
+        && (delta.power > 0 || delta.toughness > 0))
+        || (e.type === 'grant_keywords_until_end_of_turn'
+          && (e.keywords ?? []).some(k => ['first_strike', 'double_strike', 'deathtouch'].includes(k)));
+    };
+    const trickLegs = effects.filter(isTrickLeg);
+    if (!trickLegs.length) return false;
+    if (!combatDamageRelevantNow(view) || !view.combat || view.combat.damageAssigned
+      || !['declare_attackers', 'declare_blockers', 'combat_damage'].includes(view.turn.step)) return true;
+    // We własnym ataku poczekaj na WYBÓR blokerów, a nie samą deklarację
+    // własnych atakujących. W obronie po deklaracji atakujących można
+    // odkręcić przyszłego blokera, lecz trzeba wykazać nowe zabójstwo.
+    if (myTurn(view) && view.turn.step === 'declare_attackers') return true;
+    const recipients = new Map();
+    for (const leg of trickLegs) {
+      const ids = leg.type === 'buff_attacking_creatures' ? view.combat.attackers
+        : cmd.targets ? [cmd.targets[leg.targetIndex ?? 0]]
+          : (view.zones.battlefield ?? []).map(o => o.id); // etap wyboru karty przed celami
+      for (const id of ids ?? []) {
+        const recipient = objectOnBoard(view, id);
+        if (recipient?.controllerId === view.playerId) recipients.set(id, recipient);
+      }
+    }
+    for (const recipient of recipients.values()) {
+      const applies = e => e.type === 'buff_attacking_creatures'
+        ? view.combat.attackers.includes(recipient.id)
+        : !cmd.targets || cmd.targets[e.targetIndex ?? 0] === recipient.id;
+      const legs = effects.filter(applies);
+      const delta = { power: 0, toughness: 0 };
+      const keywords = [];
+      for (const leg of legs) {
+        const pump = temporaryPumpOf(leg, view, card)
+          ?? (leg.type === 'add_counter' ? counterStatDelta(leg.counter, leg.amount ?? 1) : null);
+        if (pump) { delta.power += pump.power; delta.toughness += pump.toughness; }
+        if (leg.type === 'grant_keywords_until_end_of_turn') keywords.push(...(leg.keywords ?? []));
+        keywords.push(...(temporaryPumpOf(leg, view, card) ? leg.keywords ?? [] : []));
+      }
+      const buffed = { ...recipient, power: recipient.power + delta.power,
+        toughness: recipient.toughness + delta.toughness,
+        keywords: [...new Set([...(recipient.keywords ?? []), ...keywords])] };
+      const afterView = { ...view, zones: { ...view.zones,
+        battlefield: view.zones.battlefield.map(o => o.id === recipient.id ? buffed : o) } };
+      const combats = [];
+      if (combatTrickWindow(view, recipient)) combats.push(view.combat);
+      else if (!myTurn(view) && view.turn.step === 'declare_attackers'
+        && recipient.tapped && legs.some(e => e.type === 'untap_permanent')) {
+        // Tylko konieczny untap przed naszym blokiem; zwykły pump może
+        // poczekać na faktyczne przypisanie własnego blokera.
+        const ready = { ...buffed, tapped: false };
+        for (const id of view.combat.attackers ?? []) {
+          const attacker = objectOnBoard(view, id);
+          if (!attacker || recipient.cantBlock || !attackerCanBeBlocked(attacker, [ready])) continue;
+          combats.push({ ...view.combat, blockers: { ...view.combat.blockers, [id]: [recipient.id] } });
+        }
+      }
+      for (const combat of combats) {
+        const attacking = combat.attackers.includes(recipient.id);
+        const enemyIds = attacking ? combat.blockers[recipient.id] ?? []
+          : Object.keys(combat.blockers).filter(id => combat.blockers[id].includes(recipient.id));
+        for (const id of enemyIds) {
+          const enemy = objectOnBoard(view, id);
+          if (!enemy || enemy.controllerId === view.playerId || hasKeyword(enemy, 'indestructible')
+            || willRegenerate(view, id) || isDamagePrevented(view, enemy, {combat: true})) continue;
+          const friends = attacking ? [recipient]
+            : (combat.blockers[id] ?? []).map(oid => objectOnBoard(view, oid)).filter(Boolean);
+          const protection = { protectedCreatureId: id,
+            preventedSourceIds: friends.filter(o => targetProtectionBlocksSource(enemy, o)).map(o => o.id),
+            damageShield: shieldedAmount(view, id), shieldCounterCount: enemy.counters?.shield ?? 0 };
+          const before = combatOutcome({ ...view, combat }, recipient, {}, protection);
+          const after = combatOutcome({ ...afterView, combat }, buffed, {}, protection);
+          const dies = outcome => attacking ? outcome?.deadBlockers.includes(id) : outcome?.attackerDies;
+          if (before && after && !dies(before) && dies(after)) return false;
+        }
+      }
+    }
+    return true;
+  }
+
   function freeCastVariantEffects(card, cmd) {
     const spell = card?.spell ?? null;
     if (!spell) return [];
@@ -13197,6 +13306,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // usuwa te warianty już w `botCommandCandidates`, lecz komendy sondowe
     // (np. odblokowanie many) również nie mogą uznać ofiary >1/1 za plan.
     if (!botMayPayCreatureSacrificeCost(view, cmd)) return weightedScore(cmd.type, NEVER);
+    if (combatTrickCastVeto(view, cmd)) return weightedScore(cmd.type, NEVER);
     // M320/NA2: ward (CR 702.21) — dopłata za celowanie we wrogi permanent
     // z ward. Odejmowana od WYNIKU każdego wariantu (finish), więc warianty
     // różnią się kosztem ward jak każdym innym; brak many na dopłatę →
@@ -16032,7 +16142,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // w upkeepie/draw przeciwnika na stwora, który nikogo nie
             // blokuje (M206/A1c dla zdolności wykazał ten sam błąd).
             if (tempPumpSavesFromStack(view, target, pumpDelta(view, effect))) trick = P.tempPumpStackSaveBonus;
-            else if (inCombat) trick = 18;
+            else if (inCombat || (!myTurnNow && view.turn.step === 'declare_attackers'
+              && target.tapped && scoredEffects.some(e => e.type === 'untap_permanent'
+                && (e.targetIndex ?? 0) === (effect.targetIndex ?? 0)))) {
+              // Wcześniejsza wspólna bramka potwierdziła NOWE zabójstwo.
+              // Konieczny untap blokera nie może czekać do naszego bloku.
+              trick = 18;
+            }
             else if (['upkeep', 'draw', 'end', 'cleanup'].includes(view.turn.step)) trick = -60;
             else if (card?.spell?.timing === 'sorcery') {
               // M179/C (zlecenie właściciela): SORCERY nie poczeka na combat

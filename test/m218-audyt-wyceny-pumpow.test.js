@@ -113,14 +113,15 @@ test('M218/1d: bot NIE rzuca instant-pump w PODTRZYMANIU przeciwnika (nikt nie a
     `pump w upkeepie przeciwnika: ${JSON.stringify(choice)}`);
 });
 
-test('M218/1e: bot rzuca instant-pump na WŁASNYM ATKAKUJĄCYM po deklaracji atakujących, gdy brak blokerów', () => {
-  // Kontrola pozytywna nr 2: atakujący 1/1, wróg nie ma czym zablokować —
+test('M218/1e: sam nieblokowany atakujący nie uzasadnia zużycia instant-pumpa', () => {
+  // Dawna kontrola faceDamage zastąpiona polityką właściciela 2026-12-02.
+  // Atakujący 1/1, wróg nie ma czym zablokować —
   // +3/+3 zamienia 1 obrażenie w 4 (zadawane już po deklaracji, więc efekt
-  // nie może być "spoiled"). Okno: declare_attackers.
+  // nadal nie tworzy nowego zabójstwa. Okno: declare_attackers.
   const state = board('declare_attackers', { attacking: true, blocker: false });
   const choice = createHeuristicBot({ seed: 11 }).chooseCommand(playerView(state, 'p2'), {});
-  assert.ok(castsBruteForce(choice),
-    `pump na otwartego atakującego po deklaracji: ${JSON.stringify(choice)}`);
+  assert.ok(!castsBruteForce(choice),
+    `samo dodatkowe faceDamage nie wystarcza: ${JSON.stringify(choice)}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -348,24 +349,24 @@ test('M218/2c: pump NIE rzucany, gdy nasz bloker 1/1 i tak ginie od 5/5', () => 
     `pump blokera bez zmiany wyniku: ${JSON.stringify(choice)}`);
 });
 
-test('M218/2d: pump na 1/1 deathtouch+trample vs 5/5 rzucany (face 0→3)', () => {
+test('M218/2d: deathtouch już zabija blokera — samo face 0→3 nie uzasadnia pumpu', () => {
   // Deathtouch: 1 obrażenie wystarcza na zabicie blokera (CR 702.2b), więc
   // nadmiar z trample po lethal idzie na twarz (CR 702.19). Bez pumpu: 1/1
   // zadaje 1 (5/5 ginie od deathtouch), ale sam ginie od 5 — face 0.
   // Z +3/+3: 4/4 — lethal nadal 1, nadmiar 3 na twarz, ginie od 5 → face 3.
   const state = duelBoard({ botAttacks: true, botPower: 1, botToughness: 1, botKeywords: ['deathtouch', 'trample'], foePower: 5, foeToughness: 5 });
   const choice = createHeuristicBot({ seed: 23 }).chooseCommand(playerView(state, 'p2'), {});
-  assert.ok(castsHand(choice, 'brute-force'),
-    `trample+deathtouch ma realny efekt — pump wybrany: ${JSON.stringify(choice)}`);
+  assert.ok(!castsHand(choice, 'brute-force'),
+    `bloker ginie również bez pumpu: ${JSON.stringify(choice)}`);
 });
 
-test('M218/2e: pump na 3/3 trample vs 2/2 rzucany (face 1→4)', () => {
+test('M218/2e: już zabijany bloker — samo face 1→4 nie uzasadnia pumpu', () => {
   // Bez pumpu: lethal 2, nadmiar 1 na twarz — 3/3 przeżywa (otrzyma 2).
   // Z +3/+3: face 4 → realna zmiana.
   const state = duelBoard({ botAttacks: true, botPower: 3, botToughness: 3, botKeywords: ['trample'], foePower: 2, foeToughness: 2 });
   const choice = createHeuristicBot({ seed: 23 }).chooseCommand(playerView(state, 'p2'), {});
-  assert.ok(castsHand(choice, 'brute-force'),
-    `trample nadmiarowy: ${JSON.stringify(choice)}`);
+  assert.ok(!castsHand(choice, 'brute-force'),
+    `nadmiarowe obrażenia to nie nowe zabójstwo: ${JSON.stringify(choice)}`);
 });
 
 test('M218/2f: pump na 3/3 BEZ trample vs 2/2 NIE rzucany (wynik bez zmian)', () => {

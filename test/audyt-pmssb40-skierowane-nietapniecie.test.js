@@ -181,10 +181,11 @@ test('E1 Tackle Artist: licznik z rzutu instant/sorcery bez zmian przy obu warto
   const s = game();
   lands(s, 1);
   put(s, 'ta', 'tackle-artist', 'p1', 'battlefield', READY);
-  put(s, 'h0', 'titans-strength');
+  // Test dotyczy triggera rzutu, nie zakazanego pompowania w main1.
+  put(s, 'h0', 'shock');
   put(s, 'atk', 'hill-giant', 'p1', 'battlefield', READY);
-  put(s, 'b', 'maritime-guard', 'p2', 'battlefield', READY);
-  const label = 'cast_spell(h0->atk)';
+  put(s, 'b', 'goblin-piker', 'p2', 'battlefield', READY);
+  const label = 'cast_spell(h0->b)';
   const bazowy = zysk(s, label);
   assert.ok(bazowy > 0, 'payoff Tackle Artist nadal działa');
   assert.equal(zysk(s, label, { payoffUntappedBodyWeight: 0 }), bazowy);

@@ -117,7 +117,7 @@ test('A1a: bot NIE rzuca instant-trika (Awaken the Bear) we własnej main — cz
     `trik w main = strata okna (wybrał: ${chosen.type})`);
 });
 
-test('A1b: bot RZUCA instant-trik na WŁASNEGO zadeklarowanego atakującego (pump+trample)', () => {
+test('A1b: bot zachowuje instant-trik na nieblokowanego atakującego (polityka 2026-12-02)', () => {
   const state = game('p2');
   putCard(state, 'bear-spell', 'awaken-the-bear', 'p2', 'hand');
   putCard(state, 'me', 'highland-game', 'p2');
@@ -130,8 +130,8 @@ test('A1b: bot RZUCA instant-trik na WŁASNEGO zadeklarowanego atakującego (pum
   const cast = view.legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'bear-spell' && c.targets?.[0] === 'me');
   assert.ok(cast, 'oferta trika w walce');
   const chosen = createHeuristicBot({ seed: 1 }).chooseCommand(view);
-  assert.ok(chosen.type === 'cast_spell' && chosen.objectId === 'bear-spell' && chosen.targets?.[0] === 'me',
-    `trik na atakującym = właściwe okno (wybrał: ${JSON.stringify(chosen)})`);
+  assert.ok(!(chosen.type === 'cast_spell' && chosen.objectId === 'bear-spell'),
+    `samo istnienie atakującego nie uzasadnia triku: ${JSON.stringify(chosen)}`);
 });
 
 // ---- C: sorcery-triki — Główna 1 przed atakiem, nie postcombat ----------------
@@ -359,6 +359,10 @@ test('E5: bot RZUCA Savage Surge (+2/+2 do końca tury) na własnego atakująceg
   assert.ok(execute(state, attack).ok);
   state.turn = jumpToStep(state.turn, 'declare_blockers', 'p1');
   state.turn.priorityPlayerId = 'p1';
+  // Sam skok kroku nie deklaruje blokera. Giant 3/3 przed buffem nie zabija
+  // Krotiqa 6/5, po +2/+2 zadaje mu śmiertelne 5.
+  state.combat.blockers = new Map([['atk', ['foe']]]);
+  state.combat.blockedAttackers = new Set(['atk']);
   const view = playerView(state, 'p1');
   const chosen = createHeuristicBot({ seed: 3 }).chooseCommand(view);
   assert.equal(chosen.type, 'cast_spell', `bot powinien rzucić Savage Surge (wybrał: ${JSON.stringify(chosen)})`);

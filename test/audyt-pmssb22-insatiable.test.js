@@ -109,21 +109,21 @@ test('PMSSB-22/S1: moja main1 bez walki — NIE rzucać (pump poza oknem)', () =
   putCreature(state, 'mine', 'p2', 2, 2);
   const { choice, options } = decide(state);
   assert.equal(choice.type, 'pass_priority', `poza walką trik wyparuje: ${JSON.stringify(choice)}`);
-  // 50 (baza czaru) − 75 (okno poza walką, M179/A1) + 2 (moc celu).
-  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -23);
+  // Twarda polityka właściciela ma pierwszeństwo przed dawną arytmetyką pumpu.
+  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -Infinity);
 });
 
-// --- S2: właściwe okno — własny atakujący po deklaracji ataku ---
-test('PMSSB-22/S2: mój atakujący nieblokowany — rzucać (+3/+3 = więcej obrażeń)', () => {
+// Korekta właściciela 2026-12-02: samo faceDamage i samo przeżycie
+// nie wystarczają; wymagane nowe zabójstwo wrogiego uczestnika walki.
+// --- S2: właściwa faza bez wymiany stworów nadal nie wystarcza ---
+test('PMSSB-22/S2: mój atakujący nieblokowany — zachowuje kartę mimo dodatkowych obrażeń', () => {
   const state = baseState();
   putCard(state, 'ia', 'insatiable-appetite', 'p2', 'hand');
   putCreature(state, 'mine', 'p2', 2, 2);
   ownCombat(state, { attackers: ['mine'] });
   const { choice, options } = decide(state);
-  assert.equal(choice.type, 'cast_spell');
-  assert.deepEqual(choice.targets, ['mine']);
-  // 50 + 18 (okno walki) + 2 (moc celu).
-  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), 70);
+  assert.equal(choice.type, 'pass_priority');
+  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -Infinity);
 });
 
 // --- S3: okno walki to warunek konieczny, nie wystarczający (M218/2) ---
@@ -135,9 +135,9 @@ test('PMSSB-22/S3: 1/1 zablokowany przez 5/5 — buff NIC nie zmienia, NIE rzuca
   ownCombat(state, { attackers: ['mine'], blockers: new Map([['mine', ['foe']]]), blockedAttackers: new Set(['mine']) });
   const { choice, options } = decide(state);
   assert.equal(choice.type, 'pass_priority', `buff 4/4 nadal ginie i nie zabija: ${JSON.stringify(choice)}`);
-  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -24);
-  // Cel wroga: −60 (wzmacnianie przeciwnika) − 50 (klamra M179/E) + 50 (baza).
-  assert.equal(scoreOf(options, 'cast_spell(ia->foe)'), -65);
+  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -Infinity);
+  // Żaden wariant wzmocnienia przeciwnika nie spełnia bramki nowego zabójstwa.
+  assert.equal(scoreOf(options, 'cast_spell(ia->foe)'), -Infinity);
 });
 
 // --- S4: tura przeciwnika, mój bloker — właściwe okno i właściwy cel ---
@@ -163,8 +163,9 @@ test('PMSSB-22/S5: tura Czarodziejki — NIGDY na jej kreaturę (zgłoszenie wł
   foeCombat(state, { attackers: ['hers'], blockers: new Map([['hers', ['mine']]]), blockedAttackers: new Set(['hers']) });
   const { choice, options } = decide(state);
   assert.notDeepEqual(choice.targets ?? [], ['hers'], 'osłanianie/wzmacnianie przeciwniczki = błąd z logu');
-  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), 70);
-  assert.equal(scoreOf(options, 'cast_spell(ia->hers)'), -62);
+  assert.notEqual(choice.type, 'cast_spell', '2/2 już zabija 2/2 — samo uratowanie blokera nie wystarcza');
+  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -Infinity);
+  assert.equal(scoreOf(options, 'cast_spell(ia->hers)'), -Infinity);
 });
 
 // --- S6: overkill — buff nie zmienia wyniku ---
@@ -176,7 +177,7 @@ test('PMSSB-22/S6: 4/4 już zabija 2/2 — overkill, NIE rzucać', () => {
   ownCombat(state, { attackers: ['mine'], blockers: new Map([['mine', ['foe']]]), blockedAttackers: new Set(['mine']) });
   const { choice, options } = decide(state);
   assert.equal(choice.type, 'pass_priority', `zablokowany — nadwyżka mocy nie wchodzi w twarz: ${JSON.stringify(choice)}`);
-  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -21);
+  assert.equal(scoreOf(options, 'cast_spell(ia->mine)'), -Infinity);
 });
 
 // --- S7: delta ZALEŻY od Food na polu (pumpDelta, F1) ---
