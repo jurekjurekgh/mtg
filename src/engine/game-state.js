@@ -10792,6 +10792,10 @@ export function playerView(state, playerId) {
         return !blocked;
       }),
       damageAssigned: Boolean(state.combat.damageAssigned),
+      // Publiczny timing CR 510.4: po first strike nie symuluj ponownie
+      // pierwszego kroku; snapshot decyduje, kto może zadać zwykłe obrażenia.
+      regularDamageOnly: Boolean(state.pendingCombatSecondPass),
+      firstStrikeAtStart: [...(state.combat.firstStrikeAtStart ?? [])],
     } : null,
   });
 }

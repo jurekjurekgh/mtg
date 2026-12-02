@@ -174,3 +174,41 @@ testy. Wyniki bram i replaya po korekcie dopisujemy po faktycznym zakończeniu.
 Bramka pierwszego inkrementu polityki: fast **10857/10857**, 0 fail/skip,
 build **79 modułów / 6110,5 kB**, RC=0. Pełna brama i quick sprzed tej
 zmiany nie są przedstawiane jako końcowy wynik korekty.
+
+## Dodatkowa kontrola okna między first strike a zwykłymi obrażeniami
+
+Nowa kontrola wykazała drugi błąd modelu: 1/4 first strike przeciw3/3 po
+pierwszym kroku zadał już1 obrażenie. Stary helper symulował first strike
+PONOWNIE i Reflexes wyglądał jak nowe zabójstwo, choć sam first strike
+nie otrzymuje następnego ciosu. To ten sam wymóg sensownego triku, nie
+oddzielne usprawiedliwienie dla wydania karty.
+
+PlayerView nie niósł snapshotu `firstStrikeAtStart` ani informacji, że
+pierwszy krok już minął. Dodano publiczne kopie snapshotu i flagę
+`combat.regularDamageOnly` z istniejącego `pendingCombatSecondPass`.
+Model używa wówczas wyłącznie zwykłego przebiegu i historycznego snapshotu:
+nowe double strike umożliwia drugi cios, nowo nadany first strike nie
+odbiera zwykłego ciosu stworowi, który wcześniej first strike nie miał.
+Reguły `resolveCombatDamage` nie zmienione. Kontrole tych dwóch legalnych
+nowych zabójstw wykonują rzeczywistą walkę, nie tylko porównanie ocen.
+
+RED **12/14** → GREEN **15/15** nowych strażników (z sąsiadem M360 **18/18**).
+Podstawa: literalne **CR510.4** odczytane z pobranego w tej sesji mirroru
+`nwgarne/mtg-data/rules/cr-raw.txt`, SHA256
+`d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674`.
+To poprawka informacji i symulacji kontrolera, nie zmiana CR gry.
+
+## Odtworzenie zgłoszonej partii
+
+Na zbudowanej pierwszej poprawce polityki (`acbe639`) ponownie uruchomiono
+Worek Dziki vs Worek Baśni, seed194, explorer/policy193/tick-rate0,25/500.
+Przeczytano deduplikowane logi zdarzeń. W turze9 Survivor zadaje teraz4,
+nie6 obrażeń; gracz zostaje na10 zamiast8 życia. **Bot nie rzuca Reflexes**
+w tej partii (wcześniej1 rzut). Partia nadal kończy się wygraną bota;
+0 flag detektorów i brak niewycenionych ruchów. To dowód usunięcia
+konkretnego zachowania, nie dowód globalnej jakości wszystkich decyzji.
+Po doprecyzowaniu widoku drugiego kroku replay zostanie sprawdzony ponownie.
+
+Brama doprecyzowania drugiego kroku: fast **10861/10861**, 0 fail/cancel/skip,
+build **79 modułów / 6111,3 kB**, RC=0. Końcowy full i quick trwają; kod
+i testy są zamrożone od ich startu. Dopuszczone dalsze zmiany dokumentacyjne.

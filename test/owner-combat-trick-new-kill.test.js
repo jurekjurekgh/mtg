@@ -111,3 +111,41 @@ test('zakończona walka nie uzasadnia triku mimo pozostawionej mapy uczestników
   const d = decide(s), view = {...d.view, turn: {...d.view.turn, step: 'end_of_combat'}};
   assert.notEqual(decide(s, {view}).cmd.objectId, 'trick');
 });
+
+function afterFirstStrike(cid = 'riverguards-reflexes', normalRecipient = false) {
+  // Syntetyczne P/T na rzeczywistych obiektach: 1/4 first strike vs 3/3.
+  // Po pierwszym kroku wróg ma 1 obrażenie; sam first strike już nie uderzy.
+  const s = game({step: 'declare_attackers', lib: 20});
+  put(s, 'ours', 'goblin-piker', 'p1', 'battlefield', {power: normalRecipient ? 2 : 1, toughness: 4,
+    keywords: normalRecipient ? [] : ['first_strike'], summoningSickness: false});
+  put(s, 'enemy', 'hill-giant', 'p2', 'battlefield', normalRecipient ? {power: 1, toughness: 4, keywords: ['first_strike']} : {});
+  put(s, 'trick', cid, 'p1', 'hand');
+  lands(s, 2, 'basic-plains'); lands(s, 2, 'basic-mountain');
+  if (cid === 'violent-urge') for (const [i, id] of ['goblin-piker', 'shock', 'taigams-scheming', 'basic-forest'].entries()) put(s, 'grave' + i, id, 'p1', 'graveyard');
+  run(s, {type: 'declare_attackers', playerId: 'p1', attackerIds: ['ours']});
+  pass(s); pass(s);
+  run(s, {type: 'declare_blockers', playerId: 'p2', assignments: {ours: ['enemy']}});
+  for (let i = 0; i < 8 && !playerView(s, s.turn.priorityPlayerId).legalCommands.some(c => c.type === 'resolve_combat'); i++) pass(s);
+  run(s, playerView(s, s.turn.priorityPlayerId).legalCommands.find(c => c.type === 'resolve_combat'));
+  assert.ok(s.pendingCombatSecondPass);
+  assert.equal(s.objects.get('enemy').damage, normalRecipient ? 0 : 1);
+  return s;
+}
+
+test('po pierwszym kroku obrażeń sam first strike nie kupuje drugiego uderzenia — zachowuje Reflexes', () => hold(afterFirstStrike()));
+test('publiczny widok niesie snapshot pierwszego kroku bez referencji do stanu', () => {
+  const s = afterFirstStrike(), v = playerView(s, 'p1'), foe = playerView(s, 'p2');
+  assert.equal(v.combat.regularDamageOnly, true);
+  assert.deepEqual(v.combat.firstStrikeAtStart, ['ours']);
+  assert.deepEqual(foe.combat.firstStrikeAtStart, ['ours']);
+  v.combat.firstStrikeAtStart.push('enemy');
+  assert.deepEqual(s.combat.firstStrikeAtStart, ['ours']);
+});
+test('po pierwszym kroku nowe double strike nadal kupuje rzeczywiste zabójstwo (anty-overfix)', () => {
+  const s = afterFirstStrike('violent-urge');
+  castAndResolve(s);
+});
+
+test('first strike nadany dopiero między krokami nie odbiera zwykłego uderzenia — snapshot, nie obecny keyword', () => {
+  castAndResolve(afterFirstStrike('riverguards-reflexes', true));
+});

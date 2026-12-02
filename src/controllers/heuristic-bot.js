@@ -639,9 +639,14 @@ function simulateCombat(attacker, blockers, protection = {}) {
   let shieldRemaining = protection.damageShield ?? 0;
   let shieldCounterRemaining = protection.shieldCounterCount ?? 0;
   // lane 0 = first/double strike, lane 1 = regularny (double strike w obu).
-  const inLane = (s, lane) => (lane === 0
-    ? (s.firstStrike || s.doubleStrike)
-    : (!s.firstStrike || s.doubleStrike));
+  const inLane = (s, lane) => {
+    // CR 510.4: w drugim kroku first strike nie uderza ponownie. Nowo
+    // nadany first strike nie odbiera jednak normalnego uderzenia stworom,
+    // które nie miały go na początku pierwszego kroku (snapshot).
+    if (protection.regularDamageOnly) return lane === 1
+      && (!(protection.firstStrikeAtStart ?? []).includes(s.id) || s.doubleStrike);
+    return lane === 0 ? (s.firstStrike || s.doubleStrike) : (!s.firstStrike || s.doubleStrike);
+  };
   const preventedByProtection = (source, recipient) => {
     if (recipient?.id !== protection.protectedCreatureId) return false;
     if ((protection.preventedSourceIds ?? []).includes(source?.id)) return true;
@@ -9858,12 +9863,6 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
-   * Efekty WYBRANEGO wariantu czaru w oknie rzutu spoza ręki: tryb modalny
-   * niesie własne efekty (`modes[i].effects`), a czar niemodalny — listę z
-   * deskryptora. Bez tego okna wyceniały `spell.effects` (puste dla czarów
-   * modalnych) i nie odróżniały wariantów (audyt PR #93, znalezisko F).
-   */
-  /**
    * Korekta właściciela 2026-12-02: combat trick nie kupuje samego wzrostu
    * faceDamage ani samego przeżycia. Musi stworzyć NOWE zabójstwo wrogiego
    * uczestnika walki po deklaracjach przeciwnika. To polityka kontrolera,
@@ -9960,6 +9959,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const friends = attacking ? [recipient]
             : (combat.blockers[id] ?? []).map(oid => objectOnBoard(view, oid)).filter(Boolean);
           const protection = { protectedCreatureId: id,
+            regularDamageOnly: view.combat.regularDamageOnly,
+            firstStrikeAtStart: view.combat.firstStrikeAtStart,
             preventedSourceIds: friends.filter(o => targetProtectionBlocksSource(enemy, o)).map(o => o.id),
             damageShield: shieldedAmount(view, id), shieldCounterCount: enemy.counters?.shield ?? 0 };
           const before = combatOutcome({ ...view, combat }, recipient, {}, protection);
@@ -9972,6 +9973,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return true;
   }
 
+  /**
+   * Efekty WYBRANEGO wariantu czaru w oknie rzutu spoza ręki: tryb modalny
+   * niesie własne efekty (`modes[i].effects`), a czar niemodalny — listę z
+   * deskryptora. Bez tego okna wyceniały `spell.effects` (puste dla czarów
+   * modalnych) i nie odróżniały wariantów (audyt PR #93, znalezisko F).
+   */
   function freeCastVariantEffects(card, cmd) {
     const spell = card?.spell ?? null;
     if (!spell) return [];
