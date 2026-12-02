@@ -85,3 +85,18 @@ test('losowy kontroler też buduje wybór zamiast ograniczać się do keep-all; 
   }
   assert.ok(choices.size > 5, 'nie ograniczono losowania do ziarna');
 });
+
+test('walidacja faktycznej komendy: błędny typ list nie jest milcząco zatwierdzanym domyślnym wyborem', () => {
+  const s = scene(3), before = [...s.zones.library];
+  for (const data of [{millIds: 'c0'}, {millIds: null}, {millIds: 0},
+    {millIds: {}, topOrder: ['c2', 'c1', 'c0']}, {topOrder: 'c0'},
+    {topOrder: null}, {topOrder: {0: 'c2', 1: 'c1', 2: 'c0'}}]) {
+    const result = execute(s, {type: 'resolve_surveil', playerId: 'p1', ...data});
+    assert.equal(result.ok, false, JSON.stringify(data));
+    assert.deepEqual(s.zones.library, before);
+    assert.ok(s.pendingSurveil, 'błędna odpowiedź nie zamyka decyzji');
+  }
+  // Pominięte pola nadal oznaczają legalne keep-all w kolejności źródłowej.
+  run(s, {type: 'resolve_surveil', playerId: 'p1'});
+  assert.deepEqual(s.zones.library, before);
+});

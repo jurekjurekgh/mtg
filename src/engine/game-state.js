@@ -2961,6 +2961,11 @@ export function execute(state, input) {
     if (cmd.type !== 'resolve_surveil') return reject('surveil_unresolved');
     if (cmd.playerId !== state.pendingSurveil.playerId) return reject('surveil_not_your_decision');
     const surveil = state.pendingSurveil;
+    // Opcjonalne pole można pominąć, ale przesłany payload musi być listą.
+    // Inaczej błędna odpowiedź zamykała decyzję jak domyślne keep-all,
+    // ignorując faktyczny wybór kontrolera/kreatora (Q3b).
+    if (cmd.millIds !== undefined && !Array.isArray(cmd.millIds)) return reject('illegal_surveil_choice');
+    if (cmd.topOrder !== undefined && !Array.isArray(cmd.topOrder)) return reject('illegal_surveil_order');
     const millIds = Array.isArray(cmd.millIds) ? cmd.millIds : [];
     if (new Set(millIds).size !== millIds.length || millIds.some((id) => !surveil.objectIds.includes(id))) {
       return reject('illegal_surveil_choice');

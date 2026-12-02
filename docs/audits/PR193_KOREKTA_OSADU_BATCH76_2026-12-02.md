@@ -214,3 +214,19 @@ Replay seed194 na aktualnym built HTML: nadal rzut Reflexes na Survivor,
 Zidentyfikowano przedwczesne okno własnych deklaracji ze stosem triggera
 untapu; trzeba oddzielnie ocenić pilność rzutu i koszt odkrycia triku.
 Nie przywracamy zakazu pompowania nieblokowanego ani ratunku poza walką.
+
+## Q3b — walidacja faktycznej odpowiedzi
+
+Przesłane string/null/object w millIds/topOrder były po cichu zastępowane
+pustym/domniemanym wyborem i zatwierdzały decyzję. To nie walidacja wyboru
+kontrolera. Dodano odrzucenie nie-tablicowych przesłanych pól przed mutacją;
+brak pola nadal legalnie oznacza domyślny wybór. RED5/6 → GREEN6/6;
+łącznie Curate i triggery50/50; fast10858/10858, build79/6107,5kB.
+
+Full z etapu Q2+Q3a: **11141/11141**, 0fail/cancel/skip, RC0. Zaczął się
+przed Q3b i NIE obejmuje dodatkowego testu typów (bieżący komplet ma o1
+więcej), nie nazywamy go końcową bramą następnych zmian. Quick tego etapu:
+**600/672**, 89,3%; vs random326/336 (97%), vs aggro274/336 (81,5%),
+bez zmiany progów/próbki. Full i quick równolegle z fast miały znacznie
+większy czas CPU/ścienny niż pojedyncze przebiegi; nie jest to pomiar
+regresji wydajności samej gry.
