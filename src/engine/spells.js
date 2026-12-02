@@ -1,3 +1,4 @@
+import { divisionChoiceAt } from '../protocol/division-choice.js';
 import { isBattle } from './battles.js';
 import { holdReplacementResolution } from './destruction.js';
 import { event } from '../protocol/types.js';
@@ -2629,19 +2630,29 @@ export function validateDamageDivision(state, playerId, object, damageDivision) 
 }
 
 /**
- * Wszystkie legalne podziały dodatnich obrażeń między odrębne cele.
+ * Pełna pula wyboru podziału dodatnich obrażeń między odrębne cele.
  * CR 601.2c / 601.2d: wybór celów i kwot zapada podczas rzucania;
- * bot i człowiek otrzymują te same kombinacje, bez obcięcia do ziaren.
+ * bot i człowiek mają tę samą przestrzeń, bez obcięcia legalnych wyborów.
  * Walidacja płatności i celów nadal następuje w rzucie.
  */
-export function dividedDamageDivisions(state, playerId, object) {
+export function dividedDamageChoice(state, playerId, object) {
   const divided = object.spell?.divided;
-  if (!divided) return [];
+  if (!divided) return null;
   const candidates = legalTargetCandidates(state, playerId, { type: divided.targetType ?? 'any_target' }, object);
   const isPlayer = id => state.players.some(p => p.id === id);
   const rank = id => isPlayer(id) ? (id === playerId ? 3 : 1)
     : state.objects.get(id)?.kind === 'creature' ? (state.objects.get(id).controllerId === playerId ? 4 : 0) : 2;
   const pool = [...candidates].sort((a, b) => rank(a) - rank(b));
+  return {candidateIds: pool, total: divided.total,
+    minTargets: Math.max(1, divided.minTargets ?? 1),
+    maxTargets: Math.min(divided.maxTargets ?? divided.total, divided.total, pool.length)};
+}
+
+/** Pełna enumeracja pozostaje diagnostycznym oracle, NIE ścieżką widoku. */
+export function dividedDamageDivisions(state, playerId, object) {
+  const divided = object.spell?.divided;
+  if (!divided) return [];
+  const pool = dividedDamageChoice(state, playerId, object).candidateIds;
   const total = divided.total;
   const min = Math.max(1, divided.minTargets ?? 1);
   const max = Math.min(divided.maxTargets ?? total, total, pool.length);
@@ -3404,7 +3415,7 @@ export function countDiscardableFor(state, playerId, castObjectId) {
     && state.objects.get(handId)?.controllerId === playerId).length;
 }
 
-export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
+export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { compactDivisions = false } = {}) {
   const player = state.players.find((entry) => entry.id === playerId);
   const casts = [];
   if (!player) return casts;
@@ -3688,10 +3699,17 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
     // używają tego samego warunku (L48).
     const discardCost = object.spell.additionalCost?.discardCards ?? 0;
     if (discardCost > 0 && countDiscardableFor(state, playerId, id) < discardCost) continue;
+    // Q3c: widok niesie jedno wykonywalne ziarno i pełną pulę, nie
+    // kombinacje podziałów. Niezależne cele/koszty nadal osobnymi ofertami.
+    const divisionChoice = compactDivisions && object.spell.divided
+      ? dividedDamageChoice(state, playerId, object) : null;
+    const divisionsForOffer = () => divisionChoice
+      ? [divisionChoiceAt(divisionChoice, 0)].filter(Boolean)
+      : dividedDamageDivisions(state, playerId, object);
     if (targetSpec.length === 0 && object.spell.divided) {
-      for (const damageDivision of dividedDamageDivisions(state, playerId, object)) {
+      for (const damageDivision of divisionsForOffer()) {
         for (const sacId of sacrificePool) {
-          const cast = { objectId: id, targets: [], damageDivision };
+          const cast = { objectId: id, targets: [], damageDivision, ...(divisionChoice ? {divisionChoice} : {}) };
           if (sacId !== null) cast.sacrificeTargetId = sacId;
           pushSpellCast(cast);
         }
@@ -3733,14 +3751,14 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
     // podajemy adapter) — bez drugiego, rozjeżdżającego się klasyfikatora.
     const effectFriendly = triggerTargetEffectFriendly({ effect: object.spell.effects ?? [] });
     const targetOrderPreference = effectFriendly ? 'ownFirst' : 'opponentFirst';
-    // Fiery Justice: każda para (cel z deskryptora × podział obrażeń) to osobna
-    // oferta; bez podziałów (pusta pula) czar nie ma czego dzielić — milczy.
-    const divisions = object.spell.divided ? dividedDamageDivisions(state, playerId, object) : [null];
+    // Niezależny cel (np. życia) zachowuje osobną ofertę. Podział jest
+    // pełną enumeracją diagnostyczną albo descriptor+seed w widoku.
+    const divisions = object.spell.divided ? divisionsForOffer() : [null];
     for (const combo of legalTargetCombos(state, playerId, targetSpec, object, targetOrderPreference)) {
       for (const damageDivision of divisions) {
         for (const sacId of sacrificePool) {
           const cast = { objectId: id, targets: combo };
-          if (damageDivision) cast.damageDivision = damageDivision;
+          if (damageDivision) {cast.damageDivision = damageDivision; if (divisionChoice) cast.divisionChoice = divisionChoice;}
           if (sacId !== null) cast.sacrificeTargetId = sacId;
           pushSpellCast(cast);
         }

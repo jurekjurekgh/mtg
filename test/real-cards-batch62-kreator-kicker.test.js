@@ -133,7 +133,7 @@ test('B62/210 UI: kreator oddaje komendę z legalCommands dla wybranego podział
   });
 });
 
-test('PMSSB93/F3: pełna oferta Flames zawiera 1+2; kreator potrafi też skonstruować komendę przy niepełnej próbce', async () => {
+test('PMSSB93/F3:1 seed Flames, kreator konstruuje nieoferowany podział1+2', async () => {
   const { stan } = await import('../tools/pmssb92-batch75-sonda.mjs');
   const { addMana } = await import('../src/engine/resources.js');
   const { playerView, execute } = await import('../src/engine/game-state.js');
@@ -141,7 +141,7 @@ test('PMSSB93/F3: pełna oferta Flames zawiera 1+2; kreator potrafi też skonstr
   addMana(s,'p1',3,{colors:['R']});
   const offers=playerView(s,'p1').legalCommands.filter(c=>c.type==='cast_spell'&&c.objectId==='flames');
   const wanted=c=>c.damageDivision.length===2 && c.damageDivision.some(e=>e.id==='y'&&e.amount===1) && c.damageDivision.some(e=>e.id==='z'&&e.amount===2);
-  assert.ok(offers.some(wanted),'podział należy do pełnej oferty');
+  assert.equal(offers.length,1);assert.ok(!offers.some(wanted),'podział nie musi być ziarnem');
   const partial=offers.filter(c=>!wanted(c));const plan=dividedCastPlanOf(partial);assert.ok(plan);
   withMiniDom(host=>{
     let done=null;renderDamageDivisionWizard(host,{view:playerView(s,'p1'),session:SESSION,candidateIds:plan.candidateIds,total:plan.total,maxTargets:plan.maxTargets,onComplete:r=>{done=commandForDivisionSelection(partial,r);}});

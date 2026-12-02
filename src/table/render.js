@@ -801,6 +801,16 @@ function buildChoiceRequestEntries(commands, view) {
       entries.push({ request, first: command });
       continue;
     }
+    // Każde niezależne ogłoszenie ma własny kreator. Nie łącz odbiorcy
+    // życia, kosztu czy trybu w grupę, której fallback rzuciłby samo ziarno.
+    if (command.divisionChoice) {
+      const request = choiceRequest({
+        id: `choice-${view.turn.number}-${view.turn.step}-division-${groupIndex++}`,
+        type: choiceRequestType([command]), options: [command],
+      });
+      entries.push({request, first: command});
+      continue;
+    }
     const key = choiceRequestGroupKey(command);
     if (!key) {
       entries.push({ command });
@@ -817,7 +827,7 @@ function buildChoiceRequestEntries(commands, view) {
   return entries.map((entry) => {
     // Wpisy-wizardy (walka M66, Index M65) mają request — przepuścić wprost.
     if (entry.request) return entry;
-    if (!entry.group || (entry.group.commands.length < 2 && !isPlainPermanentXCommand(entry.group.commands[0]))) {
+    if (!entry.group || (entry.group.commands.length < 2 && !entry.group.commands[0]?.divisionChoice && !isPlainPermanentXCommand(entry.group.commands[0]))) {
       return { command: entry.group?.commands[0] ?? entry.command };
     }
     // =====================================================================

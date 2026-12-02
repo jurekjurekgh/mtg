@@ -479,7 +479,8 @@ export function commandForSacrificeSelection(commands, { targets = [], sacrifice
  */
 export function dividedCastPlanOf(commands) {
   const list = (commands ?? []).filter((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision));
-  if (list.length < 2 || list.length !== (commands ?? []).length) return null;
+  if (!list.length || list.length !== (commands ?? []).length
+    || (list.length < 2 && !list[0].divisionChoice)) return null;
   // Konstrukcyjny podział wymaga jednolitego ogłoszenia: nie chowaj
   // wyboru alternatywnego kosztu lub innego pola w kreatorze obrażeń.
   const announcement = ({ damageDivision, ...rest }) => JSON.stringify(rest);
@@ -488,6 +489,13 @@ export function dividedCastPlanOf(commands) {
   if (!uniformGiftOf(list)) return null;
   if (!list.every((cmd) => cmd.objectId === list[0].objectId
     && targetKey(cmd.targets ?? []) === targetKey(list[0].targets ?? []))) return null;
+  const descriptor = list[0].divisionChoice;
+  if (descriptor) {
+    return {type: 'cast_spell', objectId: list[0].objectId,
+      targets: [...(list[0].targets ?? [])], candidateIds: [...descriptor.candidateIds],
+      total: descriptor.total, minTargets: descriptor.minTargets,
+      maxTargets: descriptor.maxTargets, dividedMode: true};
+  }
   const candidateIds = [];
   for (const cmd of list) {
     for (const entry of cmd.damageDivision) if (!candidateIds.includes(entry.id)) candidateIds.push(entry.id);
@@ -520,12 +528,12 @@ export function commandForDivisionSelection(commands, { targetIds = [], amounts 
     && cmd.damageDivision.every((entry) => wanted.get(entry.id) === entry.amount));
   if (existing) return existing;
   const plan = dividedCastPlanOf(commands);
-  if (!plan || targetIds.length < 1 || targetIds.length > plan.maxTargets
+  if (!plan || targetIds.length < (plan.minTargets ?? 1) || targetIds.length > plan.maxTargets
     || targetIds.some((id) => !plan.candidateIds.includes(id))
     || amounts.reduce((sum, n) => sum + n, 0) !== plan.total) return null;
   // Nigdy nie gub trybu, dodatkowego kosztu lub opcji rzutu: wszystkie pola
   // poza samym podziałem muszą być identyczne w całej grupie.
-  const template = ({ damageDivision, ...rest }) => rest;
+  const template = ({ damageDivision, divisionChoice, ...rest }) => rest;
   const first = template(commands[0]);
   const key = JSON.stringify(first);
   if (!commands.every((cmd) => JSON.stringify(template(cmd)) === key)) return null;

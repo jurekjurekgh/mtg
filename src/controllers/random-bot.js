@@ -1,3 +1,4 @@
+import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
 import { createRng } from '../engine/rng.js';
 import { autoManaUnits, castBeyondAutoMana, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
 
@@ -45,8 +46,15 @@ export function createRandomBot({ seed, allowConcede = true }) {
         ? wykonywalne
         : wykonywalne.filter((cmd) => cmd.type !== 'concede');
       if (!pool.length) throw new Error('Widok nie zawiera legalnych komend poza kapitulacją');
-      const index = Math.floor(rng() * pool.length);
-      const chosen = pool[index];
+      // Wirtualna pełna lista: zachowana waga rzutu i jedna próbka RNG,
+      // ale bez materializowania podziałów. Unranking wylicza tylko wybór.
+      const total = pool.reduce((n, cmd) => n + divisionCommandCount(cmd), 0);
+      let rank = Math.floor(rng() * total), chosen;
+      for (const cmd of pool) {
+        const count = divisionCommandCount(cmd);
+        if (rank >= count) {rank -= count; continue;}
+        chosen = divisionCommandAt(cmd, rank); break;
+      }
       if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
         && Array.isArray(view.pendingSurveil.cards)) {
         // Jedno ziarno nie znaczy „zawsze keep-all”. Tasowanie + losowa

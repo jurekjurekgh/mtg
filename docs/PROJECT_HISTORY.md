@@ -20065,3 +20065,12 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   identyczne z6636e42 bez regeneracji. Flames/Pinecone nadal enumerują
   kombinacje (24804/2500 przy50tokenach) — Q3 i dalszy osąd10 kart otwarte,
   żadnego twierdzenia100%CR/pro-level. Raport i handoff2026-12-02 aktualne.
+
+- 2026-12-02 — PR193/Q3c: PlayerView divided damage1seed+pełny descriptor
+  na ogłoszenie zamiast kombinacji (Flames3/10/50 stworów); kreator również
+  singletonu, osobne ogłoszenia/odbiorcy FJ nie giną. Random virtualunrank
+  bez listy,100seedów/kartę jak dawne losowanie; heurystyka lokalnie pełne
+  kombinacje, więc koszt szukania NIE zamknięty. RED1/4→GREEN7/7,
+  fast10875/10875, build80/6118,7kB, builtHTML1seed/7celów/wybrany1+2/
+  0runtime,28scen i walka RC0. Pełny pakiet/quick w toku; starych wyników
+  f37d77a nie przenosimy. Q3d Pinecone i dalszy osądQ1/Q4 otwarte.

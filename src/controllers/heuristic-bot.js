@@ -1,3 +1,4 @@
+import { divisionChoices } from '../protocol/division-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -2414,6 +2415,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const unitsAuto = castFiltersApplicable(view) ? autoManaJednostki(view) : null;
     const candidates = legal.filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
+    // Ziarno nie ogranicza rozpatrywanych podziałów. Kombinacje są
+    // lokalną przestrzenią kontrolera, nie kosztownym kontraktem engine/UI.
+    const expanded = candidates.flatMap(cmd => {
+      const {divisionChoice, ...template} = cmd;
+      return divisionChoice
+        ? [...divisionChoices(divisionChoice)].map(damageDivision => ({...template, damageDivision}))
+        : [cmd];
+    });
+    candidates.length = 0;
+    for (const cmd of expanded) candidates.push(cmd);
     candidates.push(...synthesizedAttackDeclarations(view, candidates));
     candidates.push(...synthesizedBlockDeclarations(view, candidates));
     candidates.push(...synthesizedTriggerTargetSets(view, candidates));

@@ -1262,6 +1262,7 @@ function bootstrapTable() {
         session,
         candidateIds: dividedPlan.candidateIds,
         total: dividedPlan.total,
+        minTargets: dividedPlan.minTargets ?? 1,
         maxTargets: dividedPlan.maxTargets,
         sourceName: dividedSource?.cardId ? session.nameOf(dividedSource.cardId) : null,
         onOpenCard: openCardFullscreen,
