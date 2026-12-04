@@ -16,6 +16,7 @@ import { createBattlefieldToken } from '../src/engine/tokens.js';
 import { createHeuristicBot, isNegativePump, temporaryPumpOf } from '../src/controllers/heuristic-bot.js';
 import { describeSpellEffects, cardInfo, rulesText } from '../src/table/render.js';
 import { describeGameEvent } from '../src/table/session.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const registry = createCardRegistry();
 const offers = s => playerView(s, s.turn.priorityPlayerId).legalCommands;
@@ -305,7 +306,8 @@ for (const flying of [true, false]) test(`B63/Snarespinner bot: ${flying ? 'opł
   const noTrigger = structuredClone(view);
   noTrigger.zones.battlefield.find(o => o.id === 'spider').activatableAbilities = [];
   const control = createHeuristicBot({ seed: 63 }); control.chooseCommand(noTrigger);
-  const value = b => b.trace().at(-1).options.find(o => o.cmd === 'block[attacker<spider]')?.score;
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację bloku — wariant wyceniamy wprost.
+  const value = b => variantOption(b, b === bot ? view : noTrigger, b.trace().at(-1).options, 'block[attacker<spider]')?.score;
   assert.ok(Number.isFinite(value(bot)) && Number.isFinite(value(control)));
   if (flying) assert.ok(value(bot) > value(control), 'trigger musi podnieść wycenę, nie tylko dać ten sam wybór z premii reach');
   else assert.equal(value(bot), value(control), 'nie wolno przewidywać pompy przeciw nielotnikowi');

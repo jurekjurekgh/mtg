@@ -15,6 +15,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { effectivePower, effectiveToughness } from '../src/engine/permanents.js';
 import { jumpToStep } from '../src/engine/turn.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -99,8 +100,8 @@ test('E/1 RED produkcyjny: Benediction otwiera samotny atak 2/2 w jedyne 5/4', (
 
   // Samotność jest istotna: wariant z oboma 2/2 nie odpala żadnego triggera
   // attacks_alone i nadal ma pozostać poniżej passu.
-  const allIn = bot.trace().at(-1)?.options.find((option) =>
-    option.cmd === 'attack[bot-a,bot-b]');
+  // 2026-12-04 (PR #195): wariant spoza zbudowanej deklaracji — `scoreOf`.
+  const allIn = variantOption(bot, view, bot.trace().at(-1)?.options, 'attack[bot-a,bot-b]');
   assert.ok(allIn && allIn.score < 0,
     `dwóch atakujących nie może pożyczyć efektu attacks_alone: ${JSON.stringify(allIn)}`);
 

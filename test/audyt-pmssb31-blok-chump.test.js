@@ -30,6 +30,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { createCardDeck } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const registry = createCardRegistry();
 
@@ -67,12 +68,13 @@ function walka({ atakujacy, tokeny = 4, tapped = false, zycie = 20, obronca = nu
 
 function opcje(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 7, ...(params ? { params } : {}) });
-  const wybrany = bot.chooseCommand(playerView(state, 'p2'), {});
+  const view = playerView(state, 'p2');
+  const wybrany = bot.chooseCommand(view, {});
   const wszystkie = bot.trace().at(-1)?.options ?? [];
   return {
     wybrany: etykieta(wybrany),
     wynik: (etykieta) => {
-      const znaleziona = wszystkie.find((o) => o.cmd === etykieta);
+      const znaleziona = variantOption(bot, view, wszystkie, etykieta);
       assert.ok(znaleziona, `brak opcji ${etykieta} w: ${wszystkie.map((o) => o.cmd).join(' | ')}`);
       return znaleziona.score;
     },
@@ -91,7 +93,11 @@ test('PMSSB-31/A1: chump 3/3 tokenem 1/1 bije pass (PRZED był remis 0 = 0)', ()
 
 test('PMSSB-31/A2: 4 tokeny vs 4/4 + 3/3 — bot blokuje OBA ataki, nie topi wszystkich w 4/4', () => {
   const o = opcje(walka({ atakujacy: DWIE }));
-  assert.equal(o.wybrany, 'block[a44<tok0 a33<tok1]');
+  // 2026-12-04 (konstrukcja zamiast porównania wariantów): bot buduje blok
+  // kryterium per bloker i dobiera wolne tokeny do „grupy zabójczej” na 3/3
+  // (wycena 8 > 7 za sam chump — tego wariantu nie było w dawnej liście).
+  // Sedno pinu bez zmian: OBA ataki zablokowane, 4/4 dostaje jednego tokena.
+  assert.equal(o.wybrany, 'block[a44<tok0 a33<tok1+tok2+tok3]');
   assert.ok(o.wynik('block[a44<tok0 a33<tok1]') > o.wynik('block[a44<tok0+tok1+tok2+tok3]'),
     'zatrzymanie całych 7 obrażeń dwoma tokenami musi bić zabicie 4/4 czterema');
 });
@@ -152,6 +158,7 @@ test('PMSSB-31/B4 (naprawione O2 z audytu PR #148): przy 7 życia blok OBU atak�
   const o = opcje(walka({ atakujacy: DWIE, zycie: 7 }));
   assert.ok(o.wynik('block[a44<tok0 a33<tok1]') > o.wynik('block[a44<tok0]'),
     'zatrzymane 7 > 4 — blok obu musi być ŚCIŚLE lepszy');
-  assert.equal(o.wybrany, 'block[a44<tok0 a33<tok1]', 'bot blokuje OBA ataki');
+  // 2026-12-04: jak w A2 — wolne tokeny dochodzą do grupy zabójczej na 3/3.
+  assert.equal(o.wybrany, 'block[a44<tok0 a33<tok1+tok2+tok3]', 'bot blokuje OBA ataki');
   assert.ok(o.wynik('block[a44<tok0 a33<tok1]') > 30, 'premia za uratowanie życia działa');
 });

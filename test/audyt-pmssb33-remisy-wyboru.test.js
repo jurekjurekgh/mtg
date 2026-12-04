@@ -41,6 +41,7 @@ import assert from 'node:assert/strict';
 import { addObject, createGameState, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
 
 /** Ciało bez karty katalogu (P/T + kontrola) — wzorzec z pętli PMSSB-31/32. */
 function cialo(state, id, power, toughness, controllerId) {
@@ -83,16 +84,17 @@ function blok(ciala, blokerzy) {
 /** Wybór bota + wyniki ofert po etykiecie (p1 przy ataku, p2 przy bloku). */
 function opcje(state, playerId) {
   const bot = createHeuristicBot({ seed: 7 });
-  const wybrany = bot.chooseCommand(playerView(state, playerId), {});
+  const view = playerView(state, playerId);
+  const wybrany = bot.chooseCommand(view, {});
   const wszystkie = bot.trace().at(-1)?.options ?? [];
   return {
     wybrany: etykieta(wybrany),
     wynik: (label) => {
-      const trafiona = wszystkie.find((o) => o.cmd === label);
+      const trafiona = variantOption(bot, view, wszystkie, label);
       assert.ok(trafiona, `brak opcji ${label} w: ${wszystkie.map((o) => o.cmd).join(' | ')}`);
       return trafiona.score;
     },
-    oferta: (label) => wszystkie.find((o) => o.cmd === label),
+    oferta: (label) => variantOption(bot, view, wszystkie, label),
   };
 }
 

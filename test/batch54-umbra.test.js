@@ -210,9 +210,11 @@ test('606 bot: prognoza obrażeń używa toughness przy zachowaniu publicznego p
  const {createHeuristicBot}=await import('../src/controllers/heuristic-bot.js');
  const s=board();s.turn=jumpToStep(s.turn,'declare_attackers','p1');
  const v=playerView(s,'p1'),cmd={type:'declare_attackers',playerId:'p1',attackerIds:['host']};
- const bot=createHeuristicBot({seed:606,randomness:0});bot.chooseCommand({...v,legalCommands:[cmd,{...cmd}]});
+ // 2026-12-04 (PR #195): bot składa ziarna ataku w JEDNĄ deklarację, więc
+ // sztuczny remis dwóch kopii nie powstaje — projekcję czytamy wprost.
+ const bot=createHeuristicBot({seed:606,randomness:0});
  assert.equal(v.zones.battlefield.find(o=>o.id==='host').power,2);
- assert.equal(bot.trace().at(-1).tie[0].proj.trafienie,6);
+ assert.equal(bot.tieProjectionOf(v,cmd).trafienie,6);
 });
 // CR510.1/510.2, https://mtg.wiki/page/Combat_damage_step (2026-08-07 edition):
 // assignment precedes simultaneous damage in the combat damage step.

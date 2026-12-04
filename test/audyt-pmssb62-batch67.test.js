@@ -8,6 +8,7 @@ import { createCardRegistry, REAL_CARDS, VIRTUAL_BASIC_LANDS } from '../src/card
 import { createRegistry } from '../src/cards/registry.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
 
 /**
  * PMSSB-62 — audyt scoringu po pętli dla mechanik batcha 67 (10 kart).
@@ -101,8 +102,9 @@ function scored(state, botOptions = {}) {
     seed: SEED + 1, randomness: 0, lookahead: 0,
     registry: state.__registry ?? REG, ...botOptions,
   });
-  bot.chooseCommand(playerView(state, state.turn.priorityPlayerId));
-  return bot.trace().at(-1)?.options ?? [];
+  const view = playerView(state, state.turn.priorityPlayerId);
+  bot.chooseCommand(view);
+  return Object.assign(bot.trace().at(-1)?.options ?? [], { bot, view });
 }
 
 function scoreWhere(rows, predicate, description) {
@@ -324,8 +326,10 @@ function ringAttack({ registry = REG, dyskryminujaca = false } = {}) {
       }
     } });
 }
-const attackScore = (options, ids) => scoreWhere(scored(ringAttack(options)),
-  (cmd) => cmd === `attack[${ids}]`, `atak [${ids}]`);
+const attackScore = (options, ids) => {
+  const rows = scored(ringAttack(options));
+  return variantOption(rows.bot, rows.view, rows, `attack[${ids}]`).score;
+};
 
 test('PMSSB-62/F7: battle cry wchodzi do wyceny DEKLARACJI ataku (CR 702.91a)', () => {
   const razem = attackScore({}, ['ring', 'other']);

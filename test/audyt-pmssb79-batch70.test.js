@@ -23,6 +23,7 @@ import { execute, playerView } from '../src/engine/game-state.js';
 import { describeGameEvent } from '../src/table/session.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
 
 const bot = (params) => createHeuristicBot({ seed: 79, ...(params ? { params } : {}) });
 const BASE = DEFAULT_HEURISTIC_PARAMS;
@@ -30,9 +31,10 @@ const BASE = DEFAULT_HEURISTIC_PARAMS;
 /** Wybrany wariant + tabela score'ów przy danym stole. */
 function decision(state, playerId = 'p2', params) {
   const engine = bot(params);
-  const chosen = engine.chooseCommand(playerView(state, playerId), {});
+  const view = playerView(state, playerId);
+  const chosen = engine.chooseCommand(view, {});
   const options = engine.trace().at(-1)?.options ?? [];
-  return { chosen, options, scoreOf: (cmd) => options.find((o) => o.cmd === cmd)?.score ?? null };
+  return { chosen, options, scoreOf: (cmd) => variantOption(engine, view, options, cmd)?.score ?? null };
 }
 
 // ── 1. Converge (Kaleidoscorch) — NAPRAWIONE ────────────────────────────────
@@ -103,14 +105,14 @@ test('PMSSB-79/3b: licznik z cmentarza — pokrętło 0 wraca do płaskiej dawne
 // ── 4. Ewazja po typie blokera (Fen Hauler) — NAPRAWIONE ───────────────────
 test('PMSSB-79/4a: ewazja po typie — artefakt-stwór 6/6 nie blokuje Fen Haulera', () => {
   const artefakt = probeEvasion({ artifactBlocker: true, size: 6 });
-  const score = artefakt.options.find((o) => o.cmd === 'attack[hauler]')?.score ?? null;
+  const score = variantOption(artefakt.bot, artefakt.view, artefakt.options, 'attack[hauler]')?.score ?? null;
   assert.ok(score != null && score > 0,
     `atak w nieblokowalność musi być dodatni: ${score}`);
 });
 
 test('PMSSB-79/4b: ewazja po typie — zwykły stwór 6/6 NADAL blokuje (kontrola negatywna)', () => {
   const zwykly = probeEvasion({ artifactBlocker: false, size: 6 });
-  const score = zwykly.options.find((o) => o.cmd === 'attack[hauler]')?.score ?? null;
+  const score = variantOption(zwykly.bot, zwykly.view, zwykly.options, 'attack[hauler]')?.score ?? null;
   assert.ok(score != null && score < 0,
     `bez artefaktu-blokera atak 5/5 w 6/6 musi być nieopłacalny: ${score}`);
 });

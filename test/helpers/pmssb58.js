@@ -8,6 +8,7 @@ import {addMana} from '../../src/engine/resources.js';
 import {createBattlefieldToken} from '../../src/engine/tokens.js';
 import {createHeuristicBot} from '../../src/controllers/heuristic-bot.js';
 import {targetCommandForSelection} from '../../src/protocol/target-choice.js';
+import { variantOption } from './variant-label.js';
 export {playerView, execute, addMana, BLOOD_TOKEN_EFFECT, SPAWN_TOKEN_EFFECT};
 export const registry=createCardRegistry();
 export function put(s,id,cid,pid='p1',zone='battlefield',patch={}){
@@ -44,10 +45,14 @@ export function settle(s,until=()=>false){
 }
 export function decide(s,{playerId=s.turn.priorityPlayerId,params,reg=registry,view=playerView(s,playerId),...rest}={}){
  const bot=createHeuristicBot({seed:58,params,registry:reg,...rest});const cmd=bot.chooseCommand(view);
- const entry=bot.trace().at(-1);return {cmd,entry,scores:new Map(entry.options.map(x=>[x.cmd,x.score])),view};
+ const entry=bot.trace().at(-1);
+ // 2026-12-04 (PR #195): warianty walki spoza śladu (bot buduje jedną
+ // deklarację) wyceniamy wprost — `variant(label)`.
+ return {cmd,entry,scores:new Map(entry.options.map(x=>[x.cmd,x.score])),view,bot,variant:(label)=>variantOption(bot,view,entry.options,label)};
 }
 export function score(s,label,opts={}){
  const d=decide(s,opts);const found=[...d.scores].filter(([k])=>typeof label==='string'?k===label:label.test(k));
+ if(found.length===0&&typeof label==='string'){const v=d.variant(label);if(v)return v.score;}
  assert.equal(found.length,1,`dokładnie jeden wynik ${label}: ${JSON.stringify([...d.scores])}`);return found[0][1];
 }
 export function variant(cid,patch){return {...registry,get:id=>id===cid?{...registry.get(id),...patch}:registry.get(id)};}

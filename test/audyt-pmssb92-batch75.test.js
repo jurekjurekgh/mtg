@@ -27,6 +27,7 @@ import { declareAttackers, blockerDeclarationViolation } from '../src/engine/com
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const scenariusz = (id) => {
   const s = SCENARIUSZE.find((x) => x.id === id);
@@ -35,7 +36,8 @@ const scenariusz = (id) => {
 };
 const warianty = (id) => scenariusz(id).warianty.map((w) => ({ scen: scenariusz(id), w }));
 const mierz = ({ scen, w }) => decyzja(scen.budowa(w));
-const opcja = (m, frag) => m.opcje.find((o) => o.cmd === frag || o.cmd.startsWith(frag));
+// 2026-12-04 (PR #195): warianty walki spoza śladu (jedna zbudowana deklaracja) — `scoreOf`.
+const opcja = (m, frag) => m.opcje.find((o) => o.cmd === frag || o.cmd.startsWith(frag)) ?? variantOption(m.bot, m.view, [], frag);
 const score = (m, frag) => opcja(m, frag)?.score;
 
 // ---------------------------------------------------------------------------

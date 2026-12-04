@@ -196,11 +196,12 @@ export function evasionTable({ artifactBlocker = false, size = 2 } = {}) {
 export function probeEvasion({ artifactBlocker, size = 6 }) {
   const state = evasionTable({ artifactBlocker, size });
   const bot = createHeuristicBot({ seed: 79 });
-  const cmd = bot.chooseCommand(playerView(state, 'p2'), {});
+  const view = playerView(state, 'p2');
+  const cmd = bot.chooseCommand(view, {});
   const opts = (bot.trace().at(-1)?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   const pass = opts.find((o) => o.cmd === 'pass_priority');
   const attack = opts.filter((o) => o.cmd.startsWith('attack'));
-  return { chosen: cmd?.type, pass: pass?.score ?? null, attack: attack.map((o) => o.cmd), options: opts };
+  return { chosen: cmd?.type, pass: pass?.score ?? null, attack: attack.map((o) => o.cmd), options: opts, bot, view };
 }
 
 // ── 5. trigger manifest dread ───────────────────────────────────────────────

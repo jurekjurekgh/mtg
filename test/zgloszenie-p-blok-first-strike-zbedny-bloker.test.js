@@ -82,3 +82,14 @@ test('P: wariant „3/3 + 1/1” dostaje weto (NEVER), nie tylko karę', () => {
   assert.ok(pass, 'pass jest w ofercie');
   if (oba) assert.ok(oba.score < pass.score, `wariant z 3/3 musi przegrywać z pass: ${oba.score} vs ${pass.score}`);
 });
+
+// 2026-12-04 (PR #195): podział obrażeń atakującego budowany kryterium per
+// bloker (bez przeglądu masek) nie może zależeć od kolejności tablicy
+// blokerów — konstrukcja bloku podaje grupy w innej kolejności niż dawne ziarna.
+test('P: wymiana nie zależy od kolejności blokerów (kryterium per bloker, nie kolejność tablicy)', () => {
+  const fs = creature('fs', 3, 3, ['first_strike']);
+  const a = blockExchangeOf(fs, [creature('bl3', 3, 3), creature('tok0', 1, 1)]);
+  const b = blockExchangeOf(fs, [creature('tok0', 1, 1), creature('bl3', 3, 3)]);
+  assert.deepEqual(b, a);
+  assert.equal(b.attackerDies, false, 'atakujący zabija 3/3 w kroku first strike i przeżywa cios 1/1');
+});

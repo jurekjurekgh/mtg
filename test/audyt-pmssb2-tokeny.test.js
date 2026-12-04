@@ -12,6 +12,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -45,13 +46,11 @@ function stat(state, id, patch) {
 /** Decyzja bota + mapa wyników wariantów (po etykiecie komendy). */
 function decide(state, { playerId = 'p1', params } = {}) {
   const bot = createHeuristicBot({ seed: 7, params });
-  const cmd = bot.chooseCommand(playerView(state, playerId), {});
+  const view = playerView(state, playerId);
+  const cmd = bot.chooseCommand(view, {});
   const entry = bot.trace().at(-1);
-  const scores = {};
-  for (const o of entry?.options ?? []) {
-    if (!o) continue;
-    scores[o.cmd] = o.score;
-  }
+  // Warianty walki spoza śladu (bot buduje jedną deklarację) — `scoreOf`.
+  const scores = scoresWithVariants(bot, view, entry?.options);
   return { cmd, entry, scores };
 }
 

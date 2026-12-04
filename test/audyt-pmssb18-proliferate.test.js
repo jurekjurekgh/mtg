@@ -201,6 +201,9 @@ test('PMSSB-18/resolve: wybór wygrywającego podzbioru; własna 10 = NEVER', ()
     `bot wybiera wygrywający podzbiór [p1]: ${JSON.stringify(choice)}`);
   assert.ok(options.some((o) => o.cmd === 'resolve_proliferate' && o.score === 1000),
     'podzbiór z tickiem wygranej = 1000 (CR 104.3d)');
-  assert.ok(options.some((o) => o.cmd === 'resolve_proliferate' && o.score <= -1e9),
+  // 2026-12-04 (PR #195): bot buduje JEDEN podzbiór kryterium per kandydat,
+  // więc wariant z własną dziesiątą trucizną nie trafia do śladu — wycena
+  // wprost przez `scoreOf`.
+  assert.ok(bot.scoreOf(view, { type: 'resolve_proliferate', playerId: 'p2', targetIds: ['p1', 'p2'] }) <= -1e9,
     'podzbiór z własną 10 = NEVER');
 });

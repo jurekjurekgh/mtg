@@ -24,6 +24,9 @@ import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 function body(s, id, pid, power, toughness, extra = {}) {
   addObject(s, {
@@ -49,9 +52,9 @@ function scena(atakujący) {
   for (let i = 0; i < 7; i += 1) addObject(s, { id: `l1-${i}`, instanceId: `il1-${i}`, cardId: 'basic-plains', controllerId: 'p1', ownerId: 'p1', zone: 'library', kind: 'spell', manaCost: 0 });
   for (let i = 0; i < 6; i += 1) addObject(s, { id: `l2-${i}`, instanceId: `il2-${i}`, cardId: 'basic-plains', controllerId: 'p2', ownerId: 'p2', zone: 'library', kind: 'spell', manaCost: 0 });
   const bot = createHeuristicBot({ seed: 5 });
-  const cmd = bot.chooseCommand(playerView(s, 'p2'), {});
-  const scores = {};
-  for (const o of bot.trace().at(-1)?.options ?? []) scores[o.cmd] = o.score;
+  const view = playerView(s, 'p2');
+  const cmd = bot.chooseCommand(view, {});
+  const scores = scoresWithVariants(bot, view, bot.trace().at(-1)?.options);
   return { cmd, scores };
 }
 

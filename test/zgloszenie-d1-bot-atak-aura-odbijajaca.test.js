@@ -14,6 +14,9 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { attachAuraToCreature } from '../src/engine/attachments.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 const REGISTRY = createCardRegistry();
 
@@ -49,13 +52,14 @@ function stol({ aura = true, zycie = 20, flying = false, bloker = 'giant-spider'
 
 const decyzja = (state) => {
   const bot = createHeuristicBot({ seed: 7 });
-  bot.chooseCommand(playerView(state, 'p1'), {});
+  const view = playerView(state, 'p1');
+  bot.chooseCommand(view, {});
   const trace = bot.trace()[0];
-  return { pick: trace.chosen, options: trace.options };
+  return { pick: trace.chosen, options: Object.assign(trace.options, { bot, view }) };
 };
 
 const scoreAtaku = (options, attackerId) => {
-  const opt = options.find((o) => o.cmd === `attack[${attackerId}]`);
+  const opt = variantOption(options.bot, options.view, options, `attack[${attackerId}]`);
   return opt ? opt.score : null;
 };
 

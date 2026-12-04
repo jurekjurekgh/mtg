@@ -9,6 +9,7 @@ import { createRegistry } from '../src/cards/registry.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { processTriggers } from '../src/engine/triggers.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const REG = createCardRegistry();
 const SEED = 2066;
@@ -83,7 +84,7 @@ function scored(state, botOptions = {}, viewPatch = null) {
   const base = playerView(state, state.turn.priorityPlayerId);
   const view = viewPatch ? Object.freeze({ ...base, ...viewPatch }) : base;
   bot.chooseCommand(view);
-  return bot.trace().at(-1).options;
+  return Object.assign(bot.trace().at(-1).options, { bot, view });
 }
 
 function scoreWhere(rows, predicate, description) {
@@ -93,7 +94,8 @@ function scoreWhere(rows, predicate, description) {
 }
 
 function scoreLabel(rows, label) {
-  return scoreWhere(rows, (cmd) => cmd === label, label);
+  const row = rows.bot ? variantOption(rows.bot, rows.view, rows, label) : null;
+  return row ? row.score : scoreWhere(rows, (cmd) => cmd === label, label);
 }
 
 function attackScore(state, ids, botOptions = {}) {

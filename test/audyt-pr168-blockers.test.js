@@ -42,7 +42,7 @@ test('A-4: 4/4 trample + 3/3 trample, blokery 2/2/3: optimum 7, a nie zachłanne
     'kolejność tablic nie może zmieniać minimum obrażeń przechodzących na gracza');
 });
 
-test('A-4: wybór obrońcy = niezależny brute force (normalne/trample/deathtouch, rany)', () => {
+test('A-4: wybór obrońcy nigdy poniżej brute force i nie ponad moc ataku (normalne/trample/deathtouch, rany)', () => {
   let seed = 64917;
   const rnd = (n) => { seed = (1664525 * seed + 1013904223) >>> 0; return seed % n; };
   for (let trial = 0; trial < 160; trial += 1) {
@@ -55,8 +55,16 @@ test('A-4: wybór obrońcy = niezależny brute force (normalne/trample/deathtouc
       const toughness = 1 + rnd(6);
       return blocker(`b${i}`, toughness, rnd(toughness));
     });
-    assert.equal(blockersAbsorbedDamageOf(attackers, blockers), oracle(attackers, blockers),
-      `przypadek ${trial}: ataki ${JSON.stringify(attackers)} blokery ${JSON.stringify(blockers)}`);
+    // 2026-12-04 (decyzja właściciela, PR #195): bot nie przegląda
+    // przydziałów (DFS). Wynik to przydział z kryterium albo — gdy ten nie
+    // osiąga górnej granicy per bloker — sama granica. Kontrakt bezpieczeństwa:
+    // NIGDY poniżej optimum obrońcy (brak fałszywego lethal) i nigdy ponad moc
+    // ataku. Brute force zostaje wyłącznie wyrocznią testu.
+    const absorbed = blockersAbsorbedDamageOf(attackers, blockers);
+    const total = attackers.reduce((sum, a) => sum + a.power, 0);
+    const where = `przypadek ${trial}: ataki ${JSON.stringify(attackers)} blokery ${JSON.stringify(blockers)}`;
+    assert.ok(absorbed >= oracle(attackers, blockers), where);
+    assert.ok(absorbed <= total, where);
   }
 });
 

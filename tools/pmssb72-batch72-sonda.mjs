@@ -87,11 +87,15 @@ export function probeVortexRunner(landCount) {
   put(state, 'runner', 'vortex-runner');
   put(state, 'blocker', 'hill-giant', 'p2');
   const trace = botTrace(state);
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację ataku kryterium per
+  // stwór, więc oba warianty wyceniamy wprost (`scoreOf`).
+  const view = playerView(state, 'p1');
+  const declare = (attackerIds) => trace.bot.scoreOf(view, { type: 'declare_attackers', playerId: 'p1', attackerIds });
   return {
     landCount,
     chosen: trace.command,
-    attackScore: maxScore(trace.options, (command) => command === 'attack[runner]'),
-    passScore: maxScore(trace.options, (command) => command === 'attack[]' || command === 'pass_priority'),
+    attackScore: declare(['runner']),
+    passScore: Math.max(declare([]), maxScore(trace.options, (command) => command === 'pass_priority') ?? -Infinity),
     options: trace.options,
   };
 }

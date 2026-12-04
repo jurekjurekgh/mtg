@@ -34,6 +34,9 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 const REGISTRY = createCardRegistry();
 
@@ -70,7 +73,7 @@ function atak(s) {
   const cmd = bot.chooseCommand(view);
   const trace = bot.trace().at(-1).options;
   return {
-    score: trace.find((o) => o.cmd === 'attack[atk]')?.score,
+    score: variantOption(bot, view, trace, 'attack[atk]')?.score,
     wybrany: cmd.type === 'declare_attackers' && (cmd.attackerIds ?? []).includes('atk'),
   };
 }

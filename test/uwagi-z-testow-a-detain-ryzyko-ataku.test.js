@@ -27,6 +27,9 @@ import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 function stanZJednymWrogimStworem(flagiWroga) {
   const state = createGameState({ seed: 11, players: [{ id: 'p1' }, { id: 'p2' }] });
@@ -63,7 +66,7 @@ function wynikiAtaku(state) {
   const attacks = trace.options.filter((o) => o.cmd.startsWith('attack['));
   assert.ok(attacks.length > 0, 'oferta ataku musi istnieć');
   const best = attacks.reduce((max, o) => (o.score > max.score ? o : max), attacks[0]);
-  const fullAttack = attacks.find((o) => o.cmd === 'attack[a1,a2,a3,a4]');
+  const fullAttack = variantOption(bot, view, attacks, 'attack[a1,a2,a3,a4]');
   return { w1, chosen, passScore, best, fullAttack };
 }
 

@@ -15,6 +15,9 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 const REGISTRY = createCardRegistry();
 
@@ -40,7 +43,7 @@ function chosenAttack(state) {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 1 });
   const chosen = bot.chooseCommand(view, {});
-  return { chosen, trace: bot.trace()[0] };
+  return { chosen, trace: bot.trace()[0], bot, view };
 }
 
 test('M221/G: bot DOKŁADA cantBlock token do alfa-strajku liczniejszego niż blokerzy', () => {
@@ -69,8 +72,9 @@ test('M221/G (anty-over-fix): SOLO cantBlock 1/1 w większego blokera NIE chumpu
   const state = base();
   addCreature(state, 'mite', 'p1', { power: 1, toughness: 1, cantBlock: true });
   addCreature(state, 'foe', 'p2', { power: 3, toughness: 3 });
-  const { trace } = chosenAttack(state);
-  const withMite = trace.options.find((o) => o.cmd === 'attack[mite]')?.score ?? 0;
-  const pass = trace.options.find((o) => o.cmd === 'attack[]' || o.cmd === 'pass_priority')?.score ?? 0;
+  const { trace, bot, view } = chosenAttack(state);
+  const withMite = variantOption(bot, view, trace.options, 'attack[mite]')?.score ?? 0;
+  const pass = trace.options.find((o) => o.cmd === 'pass_priority')?.score
+    ?? variantOption(bot, view, trace.options, 'attack[]')?.score ?? 0;
   assert.ok(withMite < pass, `solo 1/1 cantBlock w 3/3 to chump — poniżej passu (${pass}), było ${withMite}`);
 });

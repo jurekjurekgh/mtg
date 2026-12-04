@@ -140,14 +140,26 @@ Bot heurystyczny (wybór):
 
 - [x] B1 — mój E1: `climbChoice` (podział, cele ról, surveil/scry, proliferate)
   i DP podziału → kryteria per element.
-- B2 — `synthesizedAttackDeclarations` (prefiksy rozmiarów 1..n),
+- [x] B2 — `synthesizedAttackDeclarations` (prefiksy rozmiarów 1..n),
   `podzbioryAtakujacych` (≤32 podzbiory, sonda zamiaru ataku) → kryterium
-  per atakujący.
-- B3 — `synthesizedBlockDeclarations` (gangi 2..n), maski `killable` (≤2^12)
+  per atakujący (`attackPlanIds`: obowiązkowi + reszta wg siły bojowej,
+  każdy wchodzi tylko przy ścisłym wzroście wyceny; zabójczy atak — całość).
+- [x] B3 — `synthesizedBlockDeclarations` (gangi 2..n), maski `killable` (≤2^12)
   w wycenie bloku, DFS `survivesProjectedCrackback` (grupy blokerów) →
-  przydział zachłanny po kryterium.
-- B4 — `synthesizedTriggerTargetSets` (rozmiary 2..max), `resolve_untap_choice`
-  (prefiksy 1..n; [x] zrobione razem z B1), warianty pośrednie X → kryterium per element.
+  `constructBlockDeclaration` (dwa przejścia: pokrycie, potem grupy
+  zabójcze), `planAttackerDamage` (przeżycie, potem wartość — niezależne od
+  kolejności tablicy), `blockersAbsorbedDamageOf` (przydział z kryterium albo
+  bezpieczna górna granica), obrona kontrataku budowana po kolei.
+- B4 — [x] `synthesizedTriggerTargetSets` (rozmiary 2..max) → kandydat po
+  kandydacie wg własnej wyceny; [x] `resolve_untap_choice` (z B1);
+  [ ] warianty pośrednie X.
+
+Testy, które szukały konkretnych wariantów `attack[...]`/`block[...]` w
+śladzie, pytają o nie wprost (`test/helpers/variant-label.js` →
+`bot.scoreOf`). Zmiany oczekiwań (każda z komentarzem z datą): PMSSB-31 A2/B4
+(grupa zabójcza 8 > 7), PR168 A-4 (brute force zostaje wyrocznią granicy:
+wynik ≥ optimum obrońcy i ≤ moc ataku), umbra 606 (projekcja remisu czytana
+wprost przez `tieProjectionOf`).
 
 Silnik (oferta lub wybór w imieniu gracza):
 
