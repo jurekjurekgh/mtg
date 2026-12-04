@@ -8404,13 +8404,18 @@ export function playerView(state, playerId) {
     // od kolejności enumeracji — bot ją wycenia (`resolve_proliferate`
     // w scoreCommand), a ten komentarz tylko opisuje, co widzi gracz.
     const cands = state.pendingProliferate.candidateIds ?? [];
-    const subsets = (arr) => {
-      if (arr.length === 0) return [[]];
-      const [head, ...rest] = arr;
-      const without = subsets(rest);
-      return [...without, ...without.map((s) => [head, ...s])];
-    };
-    const variants = cands.length <= 6 ? subsets(cands) : [[...cands], ...cands.map((id) => [id]), []];
+    // 2026-12-04 (PR #195, decyzja właściciela: żadnego wyliczania wariantów):
+    // zawsze ZIARNA — pełny, singletony, pusty — także przy ≤6 kandydatach
+    // (dawniej komplet 2^N podzbiorów). Dowolny podzbiór buduje kontroler
+    // z `pendingProliferate.candidateIds`; `execute` waliduje wybrany.
+    const variants = [];
+    const seenVariant = new Set();
+    for (const ids of [[...cands], ...cands.map((id) => [id]), []]) {
+      const key = ids.join('|');
+      if (seenVariant.has(key)) continue;
+      seenVariant.add(key);
+      variants.push(ids);
+    }
     // „Pierwsza oferta" = ostatni unshift; chcemy, by pierwszą ofertą był
     // pełny wybór (wszystkie kandydaty — deterministyczna polityka botów).
     // subsets() generuje od najuboższych do najbogatszych (pełny ostatni) —

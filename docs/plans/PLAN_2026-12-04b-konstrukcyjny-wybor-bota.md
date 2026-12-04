@@ -54,6 +54,19 @@ Silnik (`legalCommands` widoku):
   „up to N target” (O-2: do ~10^5 przy 100 stworach).
 - S6 `spells` — `legalSpellCasts` bez flag (diagnostyka/testy) wylicza
   podziały i cele. Widok używa wersji kompaktowej.
+- S7 `game-state` — `resolve_mulligan_bottom_choice`: po sprawdzeniu już
+  ziarna (n okien cyklicznych zamiast C(n,k)) — zgodne.
+- S8 `game-state` — okna darmowego rzutu (epic/suspend/rebound/darmowy rzut
+  z ręki, `freeSpellCastOffers`): podziały (`dividedDamageDivisions`), cele
+  (`legalTargetCombos`) × warianty kosztu (`handCombinations` dla „discard
+  N”). Walidacja komendy to PRZYNALEŻNOŚĆ do listy ofert
+  (`handFreeCastOfferMatches`), więc wymaga przebudowy walidacji na
+  sprawdzenie jednego wariantu (jak `cast_spell`), nie tylko zmiany oferty.
+  Obejmuje też S3.
+
+Znalezisko po drodze — A8: scry kładł spód zawsze w kolejności podglądu,
+choć CR 701.22a (dosłownie) mówi „on the bottom of your library in any
+order”.
 
 Już zgodne (ziarna + walidacja w `execute`): surveil (#193), deklaracje
 ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
@@ -61,7 +74,7 @@ ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
 
 ## Etapy / commity
 
-- [ ] E1 — kontrolery (K1–K4): konstrukcja.
+- [x] E1 — kontrolery (K1–K4): konstrukcja (`a17d2a8`).
   - Podział: wartości porcji, potem DP po liczbie celów, potem wspinaczka.
   - Cele ról: zamiany per pozycja.
   - Surveil: przełączanie jednej karty mill↔top i kolejność z nierówności
@@ -71,17 +84,20 @@ ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
   Strażnik `test/bot-constructive-choice.test.js` (RED na HEAD 4/4).
   Testy wyceny konkretnego wariantu pytają wprost (`bot.scoreOf`), nie
   przez ślad. Razem z A6.
-- [ ] E2 — S1 scry: ziarno + walidacja (wzorzec surveil); bot konstruuje
-  (keep/bottom per karta + kolejność). UI: kreator scry.
-- [ ] E3 — S2 proliferate i S3 discard: ziarno + deskryptor kandydatów;
-  konstrukcja w botach; kreator w stole.
+- [x] E2 — S1 scry: ziarno + walidacja (wzorzec surveil); bot konstruuje
+  (keep/bottom per karta + kolejność). UI: kreator scry. Razem z A8
+  (`0b3ac5a`).
+- [x] E3a — S2 proliferate: zawsze ziarna; konstrukcja w heuristic
+  (wspinaczka), losowy podzbiór w random; kreator stołu już konstruował.
+- [ ] E3b — S8 (z S3): okna darmowego rzutu — walidacja jednego wariantu
+  zamiast przynależności do ofert; oferta = ziarno + deskryptory.
 - [ ] E4 — S4/S5: deskryptor `targetChoice` dla wszystkich czarów
   wielocelowych.
   - Pule per pozycja plus ograniczenia: rozłączność „target” (CR 601.2c),
     `anotherTarget` (CR 115.4), opcjonalność, liczność „up to N”.
   - Kontroler konstruuje, a `execute` waliduje jeden wariant.
   - Może wymagać kilku commitów, bo dotyczy UI `multi-target.js`.
-- [ ] E5 — A7: sklejenia w dokumentach #193 (KOREKTA, PLAN #193, HANDOFF
+- [x] E5 — A7 (`2576d0e`): sklejenia w dokumentach #193 (KOREKTA, PLAN #193, HANDOFF
   2026-12-02, AUDYT_PR192, wpisy #193 w PROJECT_HISTORY). Narzędzie
   przepuszcza ścieżki, hashe i identyfikatory; każdą zmianę przeglądam
   w word-diff.

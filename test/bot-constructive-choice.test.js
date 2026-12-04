@@ -65,3 +65,13 @@ test('scry 4 kart: silnik daje jedno ziarno, bot buduje wybór (dawniej 2^4 × p
   run(s, d.cmd);
   assert.equal(s.pendingScry, null);
 });
+
+test('proliferate 6 kandydatów: silnik daje ziarna (pełny/singletony/pusty), nie 2^6 = 64 podzbiory', () => {
+  const s = game();
+  const ids = Array.from({length: 6}, (_, i) => 'k' + i);
+  for (const id of ids) put(s, id, 'goblin-piker', 'p1', 'battlefield', {counters: {'+1/+1': 1}});
+  put(s, 'src', 'basic-mountain', 'p1');
+  s.pendingProliferate = {playerId: 'p1', sourceId: 'src', candidateIds: ids};
+  const offers = playerView(s, 'p1').legalCommands.filter(c => c.type === 'resolve_proliferate');
+  assert.equal(offers.length, 8, JSON.stringify(offers));
+});

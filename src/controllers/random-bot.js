@@ -70,6 +70,14 @@ export function createRandomBot({ seed, allowConcede = true }) {
         const cut = Math.floor(rng() * (ids.length + 1));
         return {...chosen, millIds: ids.slice(0, cut), topOrder: ids.slice(cut)};
       }
+      if (chosen.type === 'resolve_proliferate' && view.pendingProliferate?.playerId === view.playerId
+        && Array.isArray(view.pendingProliferate.candidateIds)) {
+        // Ziarna to nie komplet: każdy kandydat wchodzi niezależnie z p=1/2,
+        // czyli jednostajnie po wszystkich podzbiorach bez ich wyliczania.
+        const targetIds = view.pendingProliferate.candidateIds.filter(() => rng() < 0.5);
+        const {targetIds: _seed, ...base} = chosen;
+        return targetIds.length ? {...base, targetIds} : base;
+      }
       if (chosen.type === 'resolve_scry' && view.pendingScry?.playerId === view.playerId
         && Array.isArray(view.pendingScry.cards)) {
         // Scry to samo ziarno (CR 701.22a: spód i wierzch „in any order”):

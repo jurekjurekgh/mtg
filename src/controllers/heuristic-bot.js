@@ -2329,6 +2329,34 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const seen = new Set(existing.filter(c => c.type === type).map(keyOf));
       if (built && !seen.has(keyOf(built))) synthesized.push(built);
     }
+    // Proliferate (CR 701.34): silnik daje ziarna (pełny/singletony/pusty),
+    // bot KONSTRUUJE podzbiór wspinaczką „przełącz jednego kandydata”
+    // (wycena jest sumą po wybranych celach) — bez 2^N podzbiorów.
+    const prolif = view?.pendingProliferate;
+    if (prolif?.playerId === view.playerId && Array.isArray(prolif.candidateIds) && ma('resolve_proliferate') && !constructing) {
+      const ids = prolif.candidateIds;
+      const cmdOf = (set) => {
+        const targetIds = ids.filter(id => set.has(id));
+        return {type: 'resolve_proliferate', playerId: view.playerId, ...(targetIds.length ? {targetIds} : {})};
+      };
+      const neighbours = function* (cmd) {
+        const chosen = new Set(cmd.targetIds ?? []);
+        for (const id of ids) {
+          const next = new Set(chosen);
+          if (next.has(id)) next.delete(id); else next.add(id);
+          yield cmdOf(next);
+        }
+      };
+      constructing = true;
+      let built;
+      try {
+        built = climbChoice(view, [cmdOf(new Set()), cmdOf(new Set(ids))], neighbours);
+      } finally {
+        constructing = false;
+      }
+      const keyOf = (c) => [...(c.targetIds ?? [])].sort().join('|');
+      if (built && !existing.some(c => c.type === 'resolve_proliferate' && keyOf(c) === keyOf(built))) synthesized.push(built);
+    }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
       const graveById = new Map((view.zones?.graveyard ?? []).map((o) => [o.id, o]));
