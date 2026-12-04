@@ -11,7 +11,7 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
-import { targetCommandChoices } from '../protocol/target-choice.js';
+import { targetCommandForSelection } from '../protocol/target-choice.js';
 
 export function createAggroBot() {
   const byType = (view, type) => view.legalCommands.filter((cmd) => cmd.type === type);
@@ -263,13 +263,29 @@ export function createAggroBot() {
       }
       // Od czarów: obrażenia w najsilniejszego wroga, wzmocnienie własnego
       // najsilniejszego w fazie combat.
-      // Powtórka audytu PR #193: tryby one-or-both przychodzą jako JEDNO
-      // ziarno z `targetChoice` (iloczyn ról opisany, nie wyliczony). Wybór
-      // „najsilniejszego wroga” musi widzieć wszystkie cele, więc ziarno
-      // rozwijamy iteratorem protokołu — w tej samej kolejności co dawna
-      // pełna oferta (bez deskryptora w wysłanej komendzie).
-      const casts = filterBeyondAuto(view, byType(view, 'cast_spell'))
-        .flatMap((cmd) => (cmd.targetChoice ? [...targetCommandChoices(cmd)] : [cmd]));
+      // Powtórka audytu PR #193 + decyzja właściciela 2026-12-04: tryby
+      // one-or-both przychodzą jako JEDNO ziarno z `targetChoice`. Aggro NIE
+      // wylicza iloczynu ról — buduje jeden wybór: w każdym slocie
+      // najsilniejszy wróg z puli (pierwszy przy remisie), inaczej cel ziarna.
+      // Legalność sprawdza silnik tylko dla tej komendy.
+      const enemyPower = (id) => {
+        const target = view.zones.battlefield.find((o) => o.id === id);
+        return target && target.controllerId !== view.playerId ? (target.power ?? 0) : null;
+      };
+      const constructed = (cmd) => {
+        if (!cmd.targetChoice) return cmd;
+        const targets = cmd.targetChoice.slots.map((pool, i) => {
+          let best = cmd.targets[i];
+          let bestPower = enemyPower(best);
+          for (const id of pool) {
+            const power = enemyPower(id);
+            if (power != null && (bestPower == null || power > bestPower)) { best = id; bestPower = power; }
+          }
+          return best;
+        });
+        return targetCommandForSelection(cmd, targets) ?? cmd;
+      };
+      const casts = filterBeyondAuto(view, byType(view, 'cast_spell')).map(constructed);
       if (casts.length) {
         const enemyCasts = casts.filter((cmd) => cmd.targets?.some((id) => {
           const target = view.zones.battlefield.find((o) => o.id === id);

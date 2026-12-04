@@ -1,0 +1,52 @@
+// Decyzja właściciela (2026-12-04): nigdzie nie wyliczamy wszystkich
+// wariantów (iloczynów celów, podzbiorów, permutacji, podziałów). Kontroler
+// buduje JEDEN wybór z deskryptora ziarna, a silnik waliduje tylko jego.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {game, put, lands, addMana, playerView, decide, run} from './helpers/pmssb58.js';
+
+test('kontrolery nie importują pełnych enumeratorów wariantów', () => {
+  const banned = /\b(divisionChoices|targetCommandChoices|dividedDamageDivisions|legalTargetCombos)\b/;
+  for (const file of fs.readdirSync('src/controllers')) {
+    const text = fs.readFileSync(`src/controllers/${file}`, 'utf8');
+    assert.ok(!banned.test(text), `${file} używa pełnej enumeracji`);
+  }
+});
+
+test('Flames przy 50 stworach: jedna zbudowana komenda na ziarno, wykonywalna', () => {
+  const s = game();
+  put(s, 'flames', 'flames-of-the-firebrand', 'p1', 'hand');
+  lands(s, 3, 'basic-mountain');
+  for (let i = 0; i < 50; i++) put(s, 'c' + i, i % 2 ? 'seven-dwarves' : 'fugitive-wizard', 'p2');
+  const d = decide(s);
+  const flames = d.entry.options.filter((o) => /flames|Flames/.test(o.cmd));
+  assert.ok(flames.length <= 1, `opcje Flames: ${flames.length}`);
+  if (d.cmd.objectId === 'flames') assert.ok(!('divisionChoice' in d.cmd));
+  run(s, d.cmd);
+});
+
+test('Pinecone przy 50 tokenach: po jednej komendzie na ziarno (3), nie N²', () => {
+  const s = game({step: 'end', active: 'p2', priority: 'p1'});
+  put(s, 'pine', 'pinecone-strike', 'p1', 'hand');
+  for (let i = 0; i < 50; i++) put(s, 'r' + i, 'token_robot', 'p2', 'battlefield', {isToken: true});
+  addMana(s, 'p1', 2, {colors: ['R']});
+  const d = decide(s);
+  const pine = d.entry.options.filter((o) => /pine|Pinecone/.test(o.cmd));
+  assert.ok(pine.length <= 3, `opcje Pinecone: ${pine.length}`);
+  assert.ok(!('targetChoice' in d.cmd));
+  run(s, d.cmd);
+});
+
+test('surveil 10 kart: zbudowany wybór zamiast 2^10 podzbiorów', () => {
+  const s = game({lib: 0});
+  const kinds = ['fugitive-wizard', 'goblin-piker', 'hill-giant', 'basic-mountain', 'shock'];
+  for (let i = 0; i < 30; i++) put(s, 'c' + i, kinds[i % kinds.length], 'p1', 'library');
+  for (let i = 0; i < 20; i++) put(s, 'o' + i, 'basic-swamp', 'p2', 'library');
+  lands(s, 4, 'basic-mountain');
+  s.pendingSurveil = {playerId: 'p1', objectIds: Array.from({length: 10}, (_, i) => 'c' + i)};
+  const d = decide(s);
+  assert.ok(d.entry.options.length <= 3, `opcje surveil: ${d.entry.options.length}`);
+  run(s, d.cmd);
+  assert.equal(s.pendingSurveil, null);
+});

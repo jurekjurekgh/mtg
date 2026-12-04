@@ -3,7 +3,8 @@
 // #193 dostosował random- i heuristic-bota, ale nie aggro-bota (bot
 // referencyjny B0): ten wybierał „najsilniejszego wroga” tylko spośród
 // celów ziarna, więc Pinecone Strike trafiało pierwszego kandydata.
-// Kryterium: decyzja na widoku kompaktowym = decyzja na pełnej ofercie.
+// Kryterium: decyzja na widoku kompaktowym = decyzja na pełnej ofercie, przy
+// czym aggro buduje jeden wybór na ziarno (bez iloczynu ról, 2026-12-04).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {game, put, addMana, playerView, run} from './helpers/pmssb58.js';

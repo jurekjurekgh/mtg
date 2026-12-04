@@ -44,10 +44,12 @@ test('jedna legalna rola także ma pełny kreator, nie auto-rzut pierwszego celu
  assert.equal(commandForChooseOneOrBoth(onlyArtifact,['food',null]),null);
  run(t,commandForChooseOneOrBoth(onlyArtifact,[null,'food']));
 });
-test('heurystyka zachowuje pełne wyceny/kolejność/wybór niezależnego oracle, wykonuje multikill',()=>{
+// 2026-12-04 (decyzja właściciela): bot nie wylicza par ról — buduje wybór.
+// Kryterium: ten sam wybór i wynik co pełny oracle, przy mniejszej liście opcji.
+test('heurystyka buduje ten sam wybór i wynik co pełny oracle (bez listy par), wykonuje multikill',()=>{
  const s=scene(3);put(s,'victim','goblin-piker','p2');
  const v=playerView(s,'p1'),os=full(s),old={...v,legalCommands:v.legalCommands.flatMap(c=>c.objectId==='pine'?(c===v.legalCommands.find(o=>o.objectId==='pine')?os:[]):[c])};
- const a=decide(s),b=decide(s,{view:old});assert.deepEqual(a.entry.options,b.entry.options);assert.deepEqual(a.cmd,b.cmd);
+ const a=decide(s),b=decide(s,{view:old});assert.deepEqual(a.cmd,b.cmd);assert.equal(a.entry.score,b.entry.score);assert.ok(a.entry.options.length<b.entry.options.length,'bez listy par');
  assert.equal(a.cmd.modeIndex,2);assert.notEqual(a.cmd.targets[0],a.cmd.targets[1]);
  run(s,a.cmd);while(s.zones.stack.length)pass(s);
  for(const id of a.cmd.targets)assert.notEqual(s.objects.get(id)?.zone,'battlefield');

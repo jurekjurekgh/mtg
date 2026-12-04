@@ -1,5 +1,4 @@
-import { targetCommandChoices } from '../protocol/target-choice.js';
-import { divisionChoices } from '../protocol/division-choice.js';
+import { targetCommandForSelection } from '../protocol/target-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -2278,23 +2277,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       }
     }
     const surveil = view?.pendingSurveil;
-    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil')) {
-      // Silnik nie materializuje partycji i permutacji. Bot rozważa lokalnie
-      // podzbiory (2^N), a najlepszą kolejność dla KAŻDEGO liczy sortowaniem,
-      // nie przez N! permutacji. Wycena grobu nie rozróżnia jego kolejności;
-      // zachowaj tam kolejność źródłową. Człowiek nadal układa oba zbiory.
+    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil') && !constructing) {
+      // Silnik nie materializuje partycji i permutacji — bot też nie (decyzja
+      // właściciela 2026-12-04): bez 2^N podzbiorów i bez N! kolejności.
+      // Kolejność zachowanych = sortowanie (nierówność przegrupowania),
+      // podział budowany wspinaczką: przełącz jedną kartę grób↔wierzch.
+      // Wycena grobu nie rozróżnia jego kolejności; zostaje źródłowa.
       const cards = surveil.cards;
       const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
       const ids = cards.map(c => c.id);
-      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
-        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
-      const subsets = [[]];
-      for (const id of ids) {
-        const length = subsets.length;
-        for (let i = 0; i < length; i++) subsets.push([...subsets[i], id]);
-      }
-      for (const millIds of subsets) {
-        const rest = ids.filter(id => !millIds.includes(id));
+      const bestOrder = (rest) => {
         // Rearrangement inequality: paruj największe wartości z największymi
         // współczynnikami pozycji. Działa też dla niestandardowych wag/
         // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
@@ -2304,14 +2296,32 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           .sort((a, b) => b.value - a.value || a.index - b.index);
         const best = [...rest];
         positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
+        return best;
+      };
+      const variantsOf = (milled) => {
+        const millIds = ids.filter(id => milled.has(id));
+        const rest = ids.filter(id => !milled.has(id));
         // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
-        for (const topOrder of [rest, best]) {
-          const key = JSON.stringify([millIds, topOrder]);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          synthesized.push({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder});
+        return [rest, bestOrder(rest)].map(topOrder => ({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder}));
+      };
+      const neighbours = function* (cmd) {
+        const milled = new Set(cmd.millIds);
+        for (const id of ids) {
+          const next = new Set(milled);
+          if (next.has(id)) next.delete(id); else next.add(id);
+          yield* variantsOf(next);
         }
+      };
+      constructing = true;
+      let built;
+      try {
+        built = climbChoice(view, [...variantsOf(new Set()), ...variantsOf(new Set(ids))], neighbours);
+      } finally {
+        constructing = false;
       }
+      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
+        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
+      if (built && !seen.has(JSON.stringify([built.millIds, built.topOrder]))) synthesized.push(built);
     }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
@@ -2410,21 +2420,169 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return synthesized;
   }
 
+  // Decyzja właściciela (2026-12-04): NIGDZIE nie wyliczamy wszystkich
+  // wariantów (iloczynów celów, podzbiorów, permutacji, podziałów). Ziarno
+  // z deskryptorem (`divisionChoice`, `targetChoice`, `pendingSurveil`) bot
+  // zamienia na JEDEN wybór budowany przyrostowo: wspinaczka po własnej
+  // wycenie z ruchami lokalnymi (przesuń 1 punkt, podmień cel, przełącz
+  // kartę). Liczba wycen jest liniowa względem puli × krótkie iteracje,
+  // a legalność sprawdza silnik wyłącznie dla wysłanej komendy.
+  let constructing = false;
+  const candidatesCache = new WeakMap();
+  const CONSTRUCTION_STEPS = 32;
+  function constructionScore(view, cmd) {
+    const saved = lastUnvaluedType;
+    const score = scoreCommand(view, cmd);
+    lastUnvaluedType = saved;
+    return Number.isFinite(score) ? score : -Infinity;
+  }
+  /** Wspinaczka: najlepszy sąsiad, dopóki poprawia wynik (bez enumeracji). */
+  function climbChoice(view, starts, neighbours) {
+    const seen = new Set();
+    let best = null;
+    let bestScore = -Infinity;
+    for (const start of starts) {
+      const key = JSON.stringify(start);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const score = constructionScore(view, start);
+      if (best == null || score > bestScore) { best = start; bestScore = score; }
+    }
+    for (let step = 0; best != null && step < CONSTRUCTION_STEPS; step += 1) {
+      let next = null;
+      let nextScore = bestScore;
+      for (const candidate of neighbours(best)) {
+        const key = JSON.stringify(candidate);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const score = constructionScore(view, candidate);
+        if (score > nextScore) { next = candidate; nextScore = score; }
+      }
+      if (next == null) break;
+      best = next;
+      bestScore = nextScore;
+    }
+    return best;
+  }
+  /** Podział obrażeń (CR 601.2d) z puli kandydatów, bez listy podziałów. */
+  function constructDivisionCommand(view, seed) {
+    const { divisionChoice: d, ...template } = seed;
+    const ids = d.candidateIds ?? [];
+    const total = d.total;
+    const min = Math.max(1, d.minTargets ?? 1);
+    const max = Math.min(d.maxTargets ?? total, total, ids.length);
+    const order = new Map(ids.map((id, index) => [id, index]));
+    const make = (entries) => ({ ...template, damageDivision: [...entries]
+      .sort((a, b) => order.get(a.id) - order.get(b.id)).map(({ id, amount }) => ({ id, amount })) });
+    if (ids.length < min || total < min) return { ...template, damageDivision: seed.damageDivision };
+    // Wycena podziału jest addytywna po celach (`dividedDamageValue`), więc
+    // najpierw wyceniamy pojedyncze porcje (cel, kwota): N × total wycen.
+    // Programowanie dynamiczne składa z nich najlepszy podział dla każdej
+    // dopuszczalnej liczby celów (stała część wyceny jest wspólna dla
+    // danej liczby celów). Wynik weryfikuje pełna wycena, a sprzężenia
+    // (np. dobicie twarzy przy zabiciu stwora) poprawia wspinaczka.
+    const portion = ids.map((id) => {
+      const row = [null];
+      for (let amount = 1; amount <= total; amount += 1) row.push(constructionScore(view, make([{ id, amount }])));
+      return row;
+    });
+    // dp[j][c] = najlepsza suma przy j celach i c punktach (cele po kolei).
+    let dp = Array.from({ length: max + 1 }, () => new Array(total + 1).fill(null));
+    dp[0][0] = { sum: 0, entries: [] };
+    ids.forEach((id, t) => {
+      const next = dp.map((row) => row.slice());
+      for (let j = 0; j < max; j += 1) {
+        for (let c = 0; c < total; c += 1) {
+          const cur = dp[j][c];
+          if (!cur) continue;
+          for (let amount = 1; c + amount <= total; amount += 1) {
+            const sum = cur.sum + portion[t][amount];
+            const old = next[j + 1][c + amount];
+            if (!old || sum > old.sum) next[j + 1][c + amount] = { sum, entries: [...cur.entries, { id, amount }] };
+          }
+        }
+      }
+      dp = next;
+    });
+    const starts = [];
+    for (let k = min; k <= max; k += 1) if (dp[k][total]) starts.push(make(dp[k][total].entries));
+    if (starts.length === 0) return { ...template, damageDivision: seed.damageDivision };
+    const neighbours = function* (cmd) {
+      const entries = cmd.damageDivision;
+      const used = new Set(entries.map((e) => e.id));
+      for (let a = 0; a < entries.length; a += 1) {
+        const from = entries[a];
+        // Przesuń 1 punkt z `from` do innego wpisu albo nowego celu.
+        const drops = from.amount === 1;
+        if (!drops || entries.length > min) {
+          const rest = entries.map((e, i) => (i === a ? { ...e, amount: e.amount - 1 } : e)).filter((e) => e.amount > 0);
+          for (let b = 0; b < entries.length; b += 1) {
+            if (b === a) continue;
+            yield make(rest.map((e) => (e.id === entries[b].id ? { ...e, amount: e.amount + 1 } : e)));
+          }
+          if (rest.length < max) {
+            for (const id of ids) if (!used.has(id)) yield make([...rest, { id, amount: 1 }]);
+          }
+        }
+        // Podmień cel wpisu, zachowując kwotę.
+        for (const id of ids) {
+          if (used.has(id)) continue;
+          yield make(entries.map((e, i) => (i === a ? { id, amount: e.amount } : e)));
+        }
+      }
+    };
+    return climbChoice(view, starts, neighbours);
+  }
+  /** Niezależne role celów (one-or-both): wspinaczka po slotach. */
+  function constructTargetChoiceCommand(view, seed) {
+    const slots = seed.targetChoice?.slots ?? [];
+    const start = targetCommandForSelection(seed, seed.targets);
+    if (!start) return null;
+    const neighbours = function* (cmd) {
+      for (let j = 0; j < slots.length; j += 1) {
+        for (const id of slots[j]) {
+          if (id === cmd.targets[j]) continue;
+          const next = targetCommandForSelection(seed, cmd.targets.map((t, i) => (i === j ? id : t)));
+          if (next) yield next;
+        }
+      }
+    };
+    return climbChoice(view, [start], neighbours);
+  }
+  /** Ziarno → jedna zbudowana komenda; w zagnieżdżonej wycenie samo ziarno. */
+  function concreteFromSeed(view, cmd) {
+    if (!cmd.targetChoice && !cmd.divisionChoice) return cmd;
+    if (constructing) {
+      const { targetChoice, divisionChoice, ...concrete } = cmd;
+      return concrete;
+    }
+    constructing = true;
+    try {
+      return cmd.targetChoice
+        ? (constructTargetChoiceCommand(view, cmd) ?? cmd)
+        : constructDivisionCommand(view, cmd);
+    } finally {
+      constructing = false;
+    }
+  }
+
   function botCommandCandidates(view) {
+    const legalKey = view?.legalCommands;
+    const cached = legalKey && !constructing ? candidatesCache.get(legalKey) : null;
+    if (cached && cached.view === view) return [...cached.candidates];
+    const result = botCommandCandidatesUncached(view);
+    if (legalKey && !constructing) candidatesCache.set(legalKey, { view, candidates: result });
+    return [...result];
+  }
+
+  function botCommandCandidatesUncached(view) {
     const legal = view?.legalCommands ?? [];
     // N: jednostki automatu liczymy raz per decyzja (filtr castów poniżej).
     const unitsAuto = castFiltersApplicable(view) ? autoManaJednostki(view) : null;
     const candidates = legal.filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
-    // Ziarno nie ogranicza rozpatrywanych podziałów. Kombinacje są
-    // lokalną przestrzenią kontrolera, nie kosztownym kontraktem engine/UI.
-    const expanded = candidates.flatMap(cmd => {
-      if (cmd.targetChoice) return [...targetCommandChoices(cmd)];
-      const {divisionChoice, ...template} = cmd;
-      return divisionChoice
-        ? [...divisionChoices(divisionChoice)].map(damageDivision => ({...template, damageDivision}))
-        : [cmd];
-    });
+    // Ziarno → jeden konstrukcyjnie zbudowany wybór (bez listy wariantów).
+    const expanded = candidates.map(cmd => concreteFromSeed(view, cmd));
     candidates.length = 0;
     for (const cmd of expanded) candidates.push(cmd);
     candidates.push(...synthesizedAttackDeclarations(view, candidates));
@@ -21890,6 +22048,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       }
       history.push(wpis);
       return pick.cmd;
+    },
+    /**
+     * Diagnostyka (2026-12-04, PR #195): wycena JEDNEJ podanej, konkretnej
+     * komendy. Bot nie wylicza już wszystkich wariantów (podziały, cele ról,
+     * podzbiory i kolejności surveil/scry), więc ślad zawiera tylko warianty
+     * odwiedzone przez konstrukcję. Testy wyceny konkretnego wariantu pytają
+     * o niego wprost, zamiast liczyć, że trafi do śladu.
+     */
+    scoreOf(view, cmd) {
+      return scoreCommand(view, cmd);
     },
     /** Ślad uzasadnień punktowych — diagnostyka decyzji bota. */
     trace() {

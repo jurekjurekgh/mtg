@@ -7,6 +7,7 @@ import {jumpToStep} from '../../src/engine/turn.js';
 import {addMana} from '../../src/engine/resources.js';
 import {createBattlefieldToken} from '../../src/engine/tokens.js';
 import {createHeuristicBot} from '../../src/controllers/heuristic-bot.js';
+import {targetCommandForSelection} from '../../src/protocol/target-choice.js';
 export {playerView, execute, addMana, BLOOD_TOKEN_EFFECT, SPAWN_TOKEN_EFFECT};
 export const registry=createCardRegistry();
 export function put(s,id,cid,pid='p1',zone='battlefield',patch={}){
@@ -53,4 +54,21 @@ export function variant(cid,patch){return {...registry,get:id=>id===cid?{...regi
 export function cast(s,cid,id='spell',pid='p1'){
  put(s,id,cid,pid,'hand');addMana(s,pid,registry.get(cid).manaCost,{colors:registry.get(cid).colors});
  const cmd=choices(s).find(c=>(c.type==='cast_permanent'||c.type==='cast_spell')&&c.objectId===id);run(s,cmd);return cmd;
+}
+/**
+ * 2026-12-04 (PR #195): bot konstruuje JEDEN wariant zamiast wyliczać wszystkie,
+ * więc ślad zawiera tylko warianty odwiedzone. Wycenę wskazanego wariantu
+ * testy pobierają wprost: `castCmd` buduje jedną konkretną komendę z oferty
+ * widoku (seed z `targetChoice` + wybrane cele), `scoreCmd` ją wycenia.
+ */
+export function castCmd(view,objectId,targets,{modeIndex}={}){
+ const seeds=view.legalCommands.filter(c=>c.objectId===objectId&&(modeIndex===undefined||c.modeIndex===modeIndex));
+ for(const seed of seeds){
+  if(!seed.targetChoice){if(JSON.stringify(seed.targets??[])===JSON.stringify(targets))return seed;continue;}
+  const cmd=targetCommandForSelection(seed,targets);if(cmd)return cmd;
+ }
+ assert.fail(`brak oferty ${objectId}->${targets.join('+')} m${modeIndex}`);
+}
+export function scoreCmd(s,cmd,{playerId=s.turn.priorityPlayerId,params,reg=registry,view=playerView(s,playerId),...rest}={}){
+ return createHeuristicBot({seed:58,params,registry:reg,...rest}).scoreOf(view,cmd);
 }
