@@ -138,7 +138,7 @@ Reguła stosowana w każdym miejscu:
 
 Bot heurystyczny (wybór):
 
-- B1 — mój E1: `climbChoice` (podział, cele ról, surveil/scry, proliferate)
+- [x] B1 — mój E1: `climbChoice` (podział, cele ról, surveil/scry, proliferate)
   i DP podziału → kryteria per element.
 - B2 — `synthesizedAttackDeclarations` (prefiksy rozmiarów 1..n),
   `podzbioryAtakujacych` (≤32 podzbiory, sonda zamiaru ataku) → kryterium
@@ -147,7 +147,7 @@ Bot heurystyczny (wybór):
   w wycenie bloku, DFS `survivesProjectedCrackback` (grupy blokerów) →
   przydział zachłanny po kryterium.
 - B4 — `synthesizedTriggerTargetSets` (rozmiary 2..max), `resolve_untap_choice`
-  (prefiksy 1..n), warianty pośrednie X → kryterium per element.
+  (prefiksy 1..n; [x] zrobione razem z B1), warianty pośrednie X → kryterium per element.
 
 Silnik (oferta lub wybór w imieniu gracza):
 
