@@ -1,3 +1,4 @@
+import { discardChoiceSeed } from '../protocol/discard-choice.js';
 import { battleProtectorId } from './battles.js';
 import { chooseDestructionReplacement } from './destruction.js';
 import { blockingRequirementCount, combatDamageByToughness, effectiveSubtypes, hasCreatureType, hasFlashPermission, isUntapStepLocked, untapChoiceCandidates } from './permanents.js';
@@ -1054,39 +1055,26 @@ function freeCastAdditionalCostVariants(state, playerId, obj) {
   }
   // Etap F/4b (Cathartic Reunion: „As an additional cost to cast this spell,
   // discard two cards"): koszt płaci się także przy rzucie bez kosztu many
-  // (CR 601.2h). Wybór kart należy do gracza, więc oferta niesie KOMPLET
-  // odrzucanych kart (`discardCardIds`) — każda kombinacja N kart z ręki
-  // rzucającego poza samym czarem (czar jest już na stosie, CR 601.2a).
-  // Atomowo w komendzie, bo decyzja rzutu (Epic/Discover/…) jest zamykana
-  // tym samym poleceniem — osobna decyzja odrzucenia nie miałaby gdzie
-  // „wisieć" przed zamknięciem okna. Za mało kart = kosztu nie da się
+  // (CR 601.2h). Wybór kart należy do gracza, a komenda okna niesie KOMPLET
+  // odrzucanych kart (`discardCardIds`), bo decyzja rzutu jest zamykana tym
+  // samym poleceniem. Decyzja właściciela (2026-12-04, „Wszystkie te miejsca
+  // napraw”): BEZ kombinacji N kart z ręki — jedno wykonywalne ziarno plus
+  // deskryptor puli (`discardChoice`); kontroler wybiera karty kryterium per
+  // karta, a bramka waliduje wyłącznie wysłaną listę
+  // (`validateDiscardCostChoice`). Pula: ręka rzucającego poza samym czarem
+  // (czar jest już na stosie, CR 601.2a). Za mało kart = kosztu nie da się
   // zapłacić = brak oferty (CR 601.2h, 118.3).
   if (Number.isInteger(additional.discardCards) && additional.discardCards > 0) {
     const handIds = state.zones.hand.filter((id) => id !== obj.id
       && state.objects.get(id)?.controllerId === playerId);
-    return handCombinations(handIds, additional.discardCards)
-      .map((discardCardIds) => ({ discardCardIds }));
+    const seed = discardChoiceSeed(handIds, additional.discardCards);
+    return seed ? [seed] : [];
   }
   // KARTY SPOZA KATALOGU: inny rodzaj kosztu dodatkowego (np. „exile a card
   // from your graveyard", „pay N life", „tap an untapped creature") trzeba
   // tu dopisać jako wariant zapłaty, a w `payFreeCastAdditionalCost` jego
   // rozliczenie — do tego czasu brak oferty zamiast pominięcia kosztu.
   return [];
-}
-
-/** Wszystkie kombinacje `size` elementów listy (kolejność jak w ręce). */
-function handCombinations(ids, size) {
-  const out = [];
-  const walk = (start, picked) => {
-    if (picked.length === size) { out.push(picked.slice()); return; }
-    for (let i = start; i <= ids.length - (size - picked.length); i += 1) {
-      picked.push(ids[i]);
-      walk(i + 1, picked);
-      picked.pop();
-    }
-  };
-  if (size <= ids.length) walk(0, []);
-  return out;
 }
 
 /**
@@ -1463,10 +1451,10 @@ function handFreeCastOfferMatches(offer, cmd) {
   if ((oa === null) !== (ca === null)) return false;
   if (oa !== null && (oa.length !== ca.length
     || oa.some((entry, index) => entry.id !== ca[index]?.id || entry.amount !== ca[index]?.amount))) return false;
-  // Etap F/4b: komplet kart odrzucanych jako koszt dodatkowy (kolejność bez znaczenia).
-  const da = [...(offer.discardCardIds ?? [])].sort();
-  const db = [...(cmd.discardCardIds ?? [])].sort();
-  if (da.length !== db.length || da.some((id, index) => id !== db[index])) return false;
+  // Etap F/4b: karty odrzucane jako koszt dodatkowy NIE są częścią
+  // dopasowania — oferta niesie ziarno i pulę (`discardChoice`), a wybraną
+  // listę z komendy waliduje płatność (`castSpell` / `validateDiscardCostChoice`).
+  if (Boolean(offer.discardChoice) !== Array.isArray(cmd.discardCardIds)) return false;
   const a = offer.targets ?? [];
   const b = cmd.targets ?? [];
   return a.length === b.length && a.every((id, index) => id === b[index]);
@@ -3863,7 +3851,9 @@ export function execute(state, input) {
     if (card.spell?.xCost || card.spell?.fireball) {
       // Etap F/4: X = 0 i dopłaty Fireballa — wspólna ścieżka rzutu bez
       // kosztu many (castSpell rozlicza X jako płacony).
-      const handXCast = castSpellWithoutManaCost(state, cmd.playerId, offer.objectId, offer);
+      const handXCast = castSpellWithoutManaCost(state, cmd.playerId, offer.objectId, {
+        ...offer, ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
+      });
       if (handXCast.reason) return reject(`illegal_hand_free_cast:${handXCast.reason}`);
       return finish({ declined: false, objectId: offer.objectId, cardId: offer.cardId });
     }
@@ -3878,7 +3868,7 @@ export function execute(state, input) {
           handFreeCast: true,
           ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
           ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+          ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
         });
     } catch (error) {
       return reject(`illegal_hand_free_cast:${error.message}`);
@@ -9238,7 +9228,7 @@ export function playerView(state, playerId) {
             ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
             ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
             ...(offer.stunTargetId != null ? { stunTargetId: offer.stunTargetId } : {}),
           }));
@@ -9283,7 +9273,7 @@ export function playerView(state, playerId) {
             ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
             ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
             ...(offer.stunTargetId != null ? { stunTargetId: offer.stunTargetId } : {}),
           }));
@@ -9307,7 +9297,7 @@ export function playerView(state, playerId) {
         // Etap F/4: X czaru (zawsze 0 — CR 107.3b) i karty odrzucane jako
         // koszt dodatkowy (F/4b) — pola oferty jadą do komendy (L48).
         ...(offer.xValue != null ? { xValue: offer.xValue } : {}),
-        ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+        ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
         // CR 601.2d: podział obrażeń (Fiery Justice) — część wariantu rzutu;
         // bez niego `handFreeCastOfferMatches` nie dopasuje oferty.
         ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
@@ -9350,7 +9340,7 @@ export function playerView(state, playerId) {
           // epicCastOffers) daje wariant per ofiara i wariant z dopłatą.
           ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
           ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
           // Koszt X (CR 107.3a) i bestow (CR 702.103) — wybór gracza z oferty.
           ...(offer.xValue != null ? { xValue: offer.xValue } : {}),
           ...(offer.bestow === true ? { bestow: true } : {}),

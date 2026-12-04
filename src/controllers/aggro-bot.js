@@ -12,6 +12,7 @@
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
 import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
 
 export function createAggroBot() {
   const byType = (view, type) => view.legalCommands.filter((cmd) => cmd.type === type);
@@ -25,8 +26,28 @@ export function createAggroBot() {
     const units = autoManaUnits(view);
     return cmds.filter((cmd) => !castBeyondAutoMana(view, cmd, units));
   };
+  // Decyzja właściciela (2026-12-04): koszt „discard N” przychodzi jako
+  // ziarno z pulą (`discardChoice`), nie lista kombinacji. Aggro buduje jeden
+  // wybór kryterium per karta: najpierw najdroższe karty (krzywa aggro gra
+  // tanio), przy remisie kolejność ręki. Legalność sprawdza silnik.
+  const withChosenDiscards = (view, cmd) => {
+    const d = cmd?.discardChoice;
+    if (!d) return cmd;
+    const hand = view.zones?.hand ?? [];
+    const costOf = (id) => hand.find((o) => o.id === id)?.manaCost ?? 0;
+    const picked = d.candidateIds.map((id, index) => ({ id, index, cost: costOf(id) }))
+      .sort((a, b) => (b.cost - a.cost) || (a.index - b.index))
+      .slice(0, d.count).map(({ id }) => id);
+    return discardCommandForSelection(cmd, picked) ?? cmd;
+  };
   return Object.freeze({
     chooseCommand(view) {
+      return withChosenDiscards(view, chooseAggroCommand(view));
+    },
+  });
+
+  function chooseAggroCommand(view) {
+    {
       if (!view?.legalCommands?.length) throw new Error('Widok nie zawiera legalnych komend');
       // 2026-09-14f (zgłoszenie właściciela): mulligan londyński — aggro
       // trzymał dotąd ZAWSZE pierwszą ofertę (keep), także rękę 0-lądową.
@@ -340,6 +361,6 @@ export function createAggroBot() {
       throw new Error(`Kontroler nie znalazł ruchu mimo legalnych komend`
         + ` [tura ${view.turn?.number ?? '?'} · ${view.turn?.phase ?? '?'}/${view.turn?.step ?? '?'}`
         + ` · priorytet: ${view.playerId} · komendy: ${types.join(', ') || 'BRAK'}]`);
-    },
-  });
+    }
+  }
 }

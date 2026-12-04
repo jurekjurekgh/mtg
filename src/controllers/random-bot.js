@@ -1,5 +1,6 @@
 import { targetCommandCount, targetCommandAt } from '../protocol/target-choice.js';
 import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { createRng } from '../engine/rng.js';
 import { autoManaUnits, castBeyondAutoMana, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
 
@@ -56,6 +57,17 @@ export function createRandomBot({ seed, allowConcede = true }) {
         const count = countOf(cmd);
         if (rank >= count) {rank -= count; continue;}
         chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank); break;
+      }
+      if (chosen?.discardChoice) {
+        // Koszt „discard N” (ziarno + pula): częściowe tasowanie Fishera-Yatesa
+        // daje jednostajnie każdy N-podzbiór bez wyliczania kombinacji.
+        const ids = [...chosen.discardChoice.candidateIds];
+        const count = chosen.discardChoice.count;
+        for (let i = 0; i < count && i < ids.length; i++) {
+          const j = i + Math.floor(rng() * (ids.length - i));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        chosen = discardCommandForSelection(chosen, ids.slice(0, count)) ?? chosen;
       }
       if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
         && Array.isArray(view.pendingSurveil.cards)) {

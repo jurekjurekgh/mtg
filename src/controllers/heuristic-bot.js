@@ -1,4 +1,5 @@
 import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -2548,18 +2549,36 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     return targetCommandForSelection(seed, chosen) ?? start;
   }
+  /**
+   * Koszt „discard N” (CR 601.2h) z kryterium per karta: każda karta puli
+   * dostaje własną preferencję odrzucenia (`discardCostPreference` — ta sama
+   * miara, którą wycena odejmuje za koszt), bierzemy N najwyższych, przy
+   * remisie kolejność ręki. Bez porównywania zestawów kart.
+   */
+  function constructDiscardChoiceCommand(view, seed) {
+    const d = seed.discardChoice;
+    const hand = view.zones?.hand ?? [];
+    const picked = d.candidateIds
+      .map((id, index) => ({ id, index, v: discardCostPreference(view, hand.find((o) => o.id === id)) }))
+      .sort((a, b) => (b.v - a.v) || (a.index - b.index))
+      .slice(0, d.count).map(({ id }) => id);
+    return discardCommandForSelection(seed, picked) ?? discardCommandForSelection(seed, seed.discardCardIds);
+  }
   /** Ziarno → jedna zbudowana komenda; w zagnieżdżonej wycenie samo ziarno. */
   function concreteFromSeed(view, cmd) {
-    if (!cmd.targetChoice && !cmd.divisionChoice) return cmd;
+    if (!cmd.targetChoice && !cmd.divisionChoice && !cmd.discardChoice) return cmd;
     if (constructing) {
-      const { targetChoice, divisionChoice, ...concrete } = cmd;
+      const { targetChoice, divisionChoice, discardChoice, ...concrete } = cmd;
       return concrete;
     }
     constructing = true;
     try {
-      return cmd.targetChoice
-        ? (constructTargetChoiceCommand(view, cmd) ?? cmd)
-        : constructDivisionCommand(view, cmd);
+      // Wymiary niezależne: najpierw karty kosztu (nie zależą od celów),
+      // potem cele/podział na komendzie z już wybranym kosztem.
+      const paid = cmd.discardChoice ? (constructDiscardChoiceCommand(view, cmd) ?? cmd) : cmd;
+      if (paid.targetChoice) return constructTargetChoiceCommand(view, paid) ?? paid;
+      if (paid.divisionChoice) return constructDivisionCommand(view, paid);
+      return paid;
     } finally {
       constructing = false;
     }

@@ -344,7 +344,10 @@ test('Epic Experiment does not enumerate additional discard-cost combinations ei
     hand,
   });
   const offers = commands.filter((cmd) => !cmd.done);
-  assert.equal(offers.length, 3, 'engine legally offers all three ways to discard two of three cards');
+  // Decyzja właściciela 2026-12-04: silnik nie wylicza C(3,2) kombinacji —
+  // jedno ziarno z pulą kart (`discardChoice`), wybór buduje kontroler.
+  assert.equal(offers.length, 1, 'one seed instead of every way to discard two of three cards');
+  assert.deepEqual(offers[0].discardChoice, { candidateIds: ['h1', 'h2', 'h3'], count: 2 });
 
   const host = new MiniEl('div');
   const previews = { cards: [], objects: [] };
@@ -376,8 +379,9 @@ test('Epic Experiment does not enumerate additional discard-cost combinations ei
     assert.equal(confirm.disabled, false, 'two cards from a legal engine offer enable confirmation');
     confirm.click();
     const chosen = submitted[0];
-    const expected = offers.find((cmd) => cmd.discardCardIds.includes('h1') && cmd.discardCardIds.includes('h3'));
-    assert.strictEqual(chosen, expected, 'cost confirmation returns the exact legal engine command');
+    const { discardChoice: _pool, ...template } = offers[0];
+    assert.deepEqual(chosen, { ...template, discardCardIds: ['h1', 'h3'] },
+      'cost confirmation builds one command from the seed and the selected cards');
     const result = execute(state, chosen);
     assert.ok(result.ok, 'the selected legal additional cost is accepted by the engine');
     assert.deepEqual(result.events.filter((event) => event.type === 'card_discarded').map((event) => event.fromId), ['h1', 'h3']);

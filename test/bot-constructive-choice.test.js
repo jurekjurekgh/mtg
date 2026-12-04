@@ -75,3 +75,43 @@ test('proliferate 6 kandydatów: silnik daje ziarna (pełny/singletony/pusty), n
   const offers = playerView(s, 'p1').legalCommands.filter(c => c.type === 'resolve_proliferate');
   assert.equal(offers.length, 8, JSON.stringify(offers));
 });
+
+test('koszt „discard 2” przy 10 kartach w ręce: jedno ziarno z pulą (dawniej C(10,2) = 45 ofert), boty budują wybór', async () => {
+  const {createAggroBot} = await import('../src/controllers/aggro-bot.js');
+  const {createRandomBot} = await import('../src/controllers/random-bot.js');
+  const scene = () => {
+    const s = game();
+    put(s, 'cr', 'cathartic-reunion', 'p1', 'exile');
+    for (let i = 0; i < 5; i++) put(s, 'l' + i, 'basic-mountain', 'p1', 'hand');
+    for (let i = 0; i < 5; i++) put(s, 's' + i, i % 2 ? 'flames-of-the-firebrand' : 'pinecone-strike', 'p1', 'hand');
+    s.pendingDiscover = {playerId: 'p1', foundExileId: 'cr', foundCardId: 'cathartic-reunion', restExileIds: [], restorePriorityTo: 'p1', amount: 5};
+    return s;
+  };
+  const free = playerView(scene(), 'p1').legalCommands.filter((c) => c.type === 'resolve_discover_choice' && c.castFree);
+  assert.equal(free.length, 1, `oferty rzutu: ${free.length}`);
+  assert.equal(free[0].discardChoice.candidateIds.length, 10);
+  assert.equal(free[0].discardChoice.count, 2);
+  const flamesCost = playerView(scene(), 'p1').zones.hand.find((o) => o.id === 's1').manaCost;
+  const pineCost = playerView(scene(), 'p1').zones.hand.find((o) => o.id === 's0').manaCost;
+  for (const [name, bot] of [['aggro', createAggroBot()], ['random', createRandomBot({seed: 7, allowConcede: false})]]) {
+    const s = scene();
+    let cmd = bot.chooseCommand(playerView(s, 'p1'));
+    if (!cmd.castFree) cmd = bot.chooseCommand({...playerView(s, 'p1'), legalCommands: free});
+    assert.ok(!('discardChoice' in cmd), `${name}: bez deskryptora`);
+    assert.equal(new Set(cmd.discardCardIds).size, 2, `${name}: dwie różne karty`);
+    if (name === 'aggro') {
+      const costs = cmd.discardCardIds.map((id) => (id === 's1' || id === 's3') ? flamesCost : id.startsWith('s') ? pineCost : 0);
+      assert.equal(Math.min(...costs), Math.max(flamesCost, pineCost), 'aggro: najdroższe karty idą pierwsze');
+    }
+    run(s, cmd);
+  }
+  const s = scene();
+  const d = decide(s);
+  if (d.cmd.castFree) {
+    assert.ok(!('discardChoice' in d.cmd), 'heuristic: bez deskryptora');
+    assert.equal(new Set(d.cmd.discardCardIds).size, 2);
+    run(s, d.cmd);
+  }
+  const casts = d.entry.options.filter((o) => /castFree|cathartic|discover/i.test(o.cmd));
+  assert.ok(casts.length <= 2, `opcje heurystyka: ${casts.length}`);
+});

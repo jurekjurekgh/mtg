@@ -15,6 +15,7 @@
 // (X = 0), CR 601.2f (zwiększenia kosztu — {1} Fireballa za cel ponad
 // pierwszy — płaci się nadal), CR 601.2h (koszty dodatkowe płaci się nadal).
 // Wszystkie karty z prawdziwego katalogu (ADR 0022/0029).
+import { discardCommandForSelection } from '../src/protocol/discard-choice.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
@@ -248,14 +249,17 @@ test('F/4: Discover → Guildscorn Ward — oferta per gospodarz, aura wchodzi n
 
 // ——— F/4b: koszt „odrzuć N kart” (Cathartic Reunion) ———
 
-test('F/4b: Discover → Cathartic Reunion — oferta per para kart z ręki; odrzucenie jako koszt, dobranie 3', () => {
+test('F/4b: Discover → Cathartic Reunion — jedno ziarno z pulą kart ręki; wybrana para odrzucona jako koszt, dobranie 3', () => {
   const state = game();
   for (const id of ['h1', 'h2', 'h3']) filler(state, id);
   put(state, 'cr', 'cathartic-reunion', 'p1', 'exile');
   discover(state, 'cr', 'cathartic-reunion');
   const free = offersOf(state, 'resolve_discover_choice').filter((c) => c.castFree);
-  assert.equal(free.length, 3, 'C(3,2) = 3 warianty');
-  const pick = free.find((c) => c.discardCardIds.includes('h1') && c.discardCardIds.includes('h3'));
+  // Decyzja właściciela 2026-12-04: bez C(3,2) wariantów — ziarno + pula,
+  // wybór konstruuje kontroler, silnik waliduje tylko wysłaną parę.
+  assert.equal(free.length, 1, 'jedno ziarno zamiast kombinacji');
+  assert.deepEqual(free[0].discardChoice, { candidateIds: ['h1', 'h2', 'h3'], count: 2 });
+  const pick = discardCommandForSelection(free[0], ['h1', 'h3']);
   assert.ok(pick);
   assert.ok(execute(state, pick).ok);
   assert.ok(!state.pendingDiscardChoice, 'bez osobnej decyzji — wybór był w ofercie');

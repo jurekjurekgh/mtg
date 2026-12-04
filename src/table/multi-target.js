@@ -1,3 +1,4 @@
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { targetCommandForSelection } from '../protocol/target-choice.js';
 /**
  * M195/C + C1 (uwagi właściciela): WIELOCELOWOŚĆ JAKO LISTA WYBORU.
@@ -1148,53 +1149,41 @@ export function epicChoiceTargetPlanOf(commands) {
 }
 
 /**
- * Epic Experiment — choose additional cards to discard after the spell/target
- * choice. The engine's legal offers may enumerate every discard combination;
- * the UI must expose the cards as one multi-select step instead.
+ * Koszt dodatkowy „discard N cards” (CR 601.2h) w każdym oknie rzutu (Epic
+ * Experiment, Discover, Baral, Vaan, grób, suspend, rebound). Decyzja
+ * właściciela 2026-12-04: silnik NIE wylicza kombinacji kart — oferta niesie
+ * jedno ziarno z deskryptorem `discardChoice` ({ candidateIds, count }).
+ * Stół pokazuje karty puli jako jeden krok wielokrotnego wyboru, buduje
+ * komendę z zaznaczenia (`discardCommandForSelection`), a legalność
+ * sprawdza silnik dla tej jednej komendy.
  */
-export function epicChoiceDiscardPlanOf(commands) {
-  const options = commands ?? [];
-  if (options.length < 2 || !options.every((cmd) => cmd?.type === 'resolve_epic_choice'
-    && typeof cmd.cardId === 'string' && Array.isArray(cmd.discardCardIds)
-    && cmd.discardCardIds.length > 0 && cmd.discardCardIds.every((id) => typeof id === 'string'))) return null;
-
-  const cardId = options[0].cardId;
-  const count = options[0].discardCardIds.length;
-  if (!options.every((cmd) => cmd.cardId === cardId && cmd.discardCardIds.length === count)) return null;
-
-  // This plan controls only the discard dimension. If any other command field
-  // (mode, target, X, etc.) still varies, leave those choices to their own step.
-  const signatures = new Set(options.map((cmd) => {
-    const { discardCardIds: _discardCardIds, ...rest } = cmd;
-    return JSON.stringify(Object.fromEntries(Object.entries(rest).sort(([a], [b]) => a.localeCompare(b))));
-  }));
-  if (signatures.size !== 1) return null;
-
-  const uniqueChoices = new Set(options.map((cmd) => [...cmd.discardCardIds].sort().join('\u0000')));
-  if (uniqueChoices.size < 2) return null;
-  const targets = [...new Set(options.flatMap((cmd) => cmd.discardCardIds))];
+export function discardCostPlanOf(cmd) {
+  const d = cmd?.discardChoice;
+  if (!d || !Array.isArray(d.candidateIds) || !Number.isInteger(d.count) || d.count < 1
+    || d.candidateIds.length < d.count || !d.candidateIds.every((id) => typeof id === 'string')) return null;
   return {
-    type: 'resolve_epic_choice',
+    type: cmd.type,
     epicChoiceDiscardMode: true,
     discardMode: true,
-    cardId,
-    targets,
-    minTargets: count,
-    maxTargets: count,
-    count,
+    cardId: cmd.cardId ?? cmd.objectId ?? null,
+    targets: [...d.candidateIds],
+    minTargets: d.count,
+    maxTargets: d.count,
+    count: d.count,
     hasX: false,
     itemLabel: 'karty do odrzucenia',
   };
 }
 
+/** Router modali: prośba z JEDNYM ziarnem kosztu odrzucenia → krok kart. */
+export function epicChoiceDiscardPlanOf(commands) {
+  const options = commands ?? [];
+  return options.length === 1 ? discardCostPlanOf(options[0]) : null;
+}
+
 export function commandForEpicDiscardSelection(commands, selected, count) {
-  const picked = Array.isArray(selected) ? selected : [];
-  if (picked.length !== count || new Set(picked).size !== count
-    || !picked.every((id) => typeof id === 'string')) return null;
-  const key = [...picked].sort().join('\u0000');
-  return (commands ?? []).find((cmd) => Array.isArray(cmd?.discardCardIds)
-    && cmd.discardCardIds.length === count
-    && [...cmd.discardCardIds].sort().join('\u0000') === key) ?? null;
+  const seed = (commands ?? []).find((cmd) => cmd?.discardChoice?.count === count);
+  return seed ? discardCommandForSelection(seed, Array.isArray(selected) ? selected : []) : null;
 }
 
 /**

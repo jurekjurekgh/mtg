@@ -177,6 +177,15 @@ Silnik (oferta lub wybór w imieniu gracza):
   `improvisePaymentVariants` (≤32), kombinacje poświęceń w kosztach
   aktywacji (`abilities.js`), „discard N” (`handCombinations`) → deskryptor
   wyboru + walidacja.
+  - [x] S8/S9 discard: `handCombinations` usunięte; okna rzutu dają jedno
+    ziarno z `discardChoice` ({ candidateIds, count },
+    `src/protocol/discard-choice.js`); bramka Barala nie dopasowuje kart do
+    listy ofert — waliduje wysłaną listę (`castSpell` /
+    `validateDiscardCostChoice`). Boty: heurystyka — N kart o najwyższej
+    `discardCostPreference`; aggro — najdroższe; random — częściowy
+    Fisher-Yates. Stół: krok kart kosztu z deskryptora (router Epic +
+    przechwycenie w `play()` dla pozostałych okien). Strażnik: 10 kart w
+    ręce → 1 oferta (dawniej C(10,2) = 45), RED na starym kodzie.
 - [x] S10 — `chooseKillSet` w `combat.js` (maska po blokerach przy automatycznym
   przydziale obrażeń) → kryterium per bloker: wartość ciała malejąco
   („ginie cenniejszy”, zgłoszenie H), potem mniejsza potrzeba, potem

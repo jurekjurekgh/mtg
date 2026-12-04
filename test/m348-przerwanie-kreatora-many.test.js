@@ -51,6 +51,9 @@ for (const nextNeedsWizard of [false, true]) {
     // (kreator „tapnij N innych artefaktów", Bladewheel Chariot) — ten sam stub.
     ctx.crewPlanFor = () => null;
     ctx.tapArtifactsPlanFor = () => null;
+    // 2026-12-04 (PR #195): play() pyta też discardCostPlanOf (kreator kart
+    // kosztu „discard N” z deskryptora `discardChoice`) — tu bez kosztu.
+    ctx.discardCostPlanOf = () => null;
     ctx.openManaWizard = (descriptor) => { assert.equal(descriptor, following); calls.push('open'); ctx.manaWizardDescriptor = descriptor; };
     const play = runInContext(`${localFunction('describeAbandonedCast')}\n${localFunction('play')}\nplay;`, ctx);
     assert.doesNotThrow(() => play(next), 'tablica session.log nie jest funkcją');
@@ -87,7 +90,7 @@ test('M348/C: bez poprzedniego kreatora nie ma anulowania ani próby logowania',
   const cmd = { type: 'pass_priority', playerId: HUMAN_ID };
   // A2: jw. — play() woła crewPlanFor, stub na null (brak kreatora załogi);
   // F-6 (Batch 73): jw. dla tapArtifactsPlanFor (kreator tapnięcia N artefaktów).
-  const ctx = createContext({ session, manaWizardDescriptor: null, manaWizardFor: () => null, playDirect: (c) => calls.push(c), crewPlanFor: () => null, tapArtifactsPlanFor: () => null });
+  const ctx = createContext({ session, manaWizardDescriptor: null, manaWizardFor: () => null, playDirect: (c) => calls.push(c), crewPlanFor: () => null, tapArtifactsPlanFor: () => null, discardCostPlanOf: () => null });
   const play = runInContext(`${localFunction('play')}\nplay;`, ctx);
   play(cmd);
   assert.deepEqual(calls, [cmd]);
