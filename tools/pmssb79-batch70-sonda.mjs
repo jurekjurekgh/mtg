@@ -97,15 +97,22 @@ export function probeXGate(scenario = {}) {
 export function probeXVariants() {
   const state = xTable();
   const { bot } = trace(state);
-  // Od PMSSB-79 (parzystość z `activate_ability`) etykieta śladu niesie X:
-  // `cast_permanent(x,X=4)`. Wcześniej warianty były nierozróżnialne w śladzie.
-  const opts = bot.trace().at(-1)?.options ?? [];
-  return opts.filter((o) => o?.cmd?.startsWith('cast_permanent(x'))
-    .map((o) => {
-      const m = /,X=(\d+)\)/.exec(o.cmd);
-      return { xValue: m ? Number(m[1]) : (o.xValue ?? o.command?.xValue ?? null), score: o.score };
-    })
-    .sort((a, b) => b.xValue - a.xValue);
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ komendę X na grupę rzutu (wybór
+  // elementu z puli), więc ślad niesie tylko wybrany X. Wycenę każdego X
+  // sonda pyta wprost (`scoreOf`) na szablonie oferty silnika; koszt jest
+  // liniowy w X jak w ofertach.
+  const view = playerView(state, 'p2');
+  const seeds = view.legalCommands.filter((c) => c.type === 'cast_permanent' && c.objectId === 'x'
+    && Number.isInteger(c.xValue));
+  const template = seeds.reduce((best, c) => (c.xValue > (best?.xValue ?? -1) ? c : best), null);
+  if (!template) return [];
+  const variants = [];
+  for (let X = 0; X <= template.xValue; X += 1) {
+    const cmd = { ...template, xValue: X };
+    if (Number.isFinite(template.cost)) cmd.cost = template.cost + (X - template.xValue);
+    variants.push({ xValue: X, score: bot.scoreOf(view, cmd) });
+  }
+  return variants.sort((a, b) => b.xValue - a.xValue);
 }
 
 // ── 2. prewencja zdejmująca liczniki ────────────────────────────────────────

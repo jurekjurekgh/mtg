@@ -152,14 +152,19 @@ Bot heurystyczny (wybór):
   bezpieczna górna granica), obrona kontrataku budowana po kolei.
 - B4 — [x] `synthesizedTriggerTargetSets` (rozmiary 2..max) → kandydat po
   kandydacie wg własnej wyceny; [x] `resolve_untap_choice` (z B1);
-  [ ] warianty pośrednie X.
+  [x] warianty pośrednie X → `constructXCastChoices`: jedna komenda X na
+  grupę rzutu (wybór elementu z puli wartości), ziarna grupy znikają z puli.
 
 Testy, które szukały konkretnych wariantów `attack[...]`/`block[...]` w
 śladzie, pytają o nie wprost (`test/helpers/variant-label.js` →
 `bot.scoreOf`). Zmiany oczekiwań (każda z komentarzem z datą): PMSSB-31 A2/B4
 (grupa zabójcza 8 > 7), PR168 A-4 (brute force zostaje wyrocznią granicy:
 wynik ≥ optimum obrońcy i ≤ moc ataku), umbra 606 (projekcja remisu czytana
-wprost przez `tieProjectionOf`).
+wprost przez `tieProjectionOf`), PMSSB-79/5a, 7c i PMSSB-4 F-A1 (wycena
+każdego X wprost; w śladzie jedna komenda X).
+
+Quick po B2/B3 (`4496bde`): heurystyka 604/672 (vs aggro 276, vs random
+328), wcześniej 602/672 — bez regresji siły.
 
 Silnik (oferta lub wybór w imieniu gracza):
 

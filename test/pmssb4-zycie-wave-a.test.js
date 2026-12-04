@@ -103,8 +103,15 @@ test('F-A1: consume-spirit X w twarz skaluje gain (tiers(X))', () => {
   // PMSSB-79: etykieta śladu niesie odtąd X (`cast_spell(cs->p2,X=4)`) — warianty
   // {X} były wcześniej nierozróżnialne (ta sama klasa co `activate_ability`).
   // Dopasowanie po PREFIKSIE, żeby pin pilnował wyceny, nie brzmienia etykiety.
-  const faces = bot.trace().at(-1).options.filter((o) => o.cmd.startsWith('cast_spell(cs->p2'))
-    .map((o) => o.score).sort((a, b) => b - a);
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ komendę X na grupę rzutu (wybór
+  // elementu), więc każdy X wyceniamy wprost (`scoreOf`) na szablonie oferty.
+  const template = view.legalCommands.filter((c) => c.type === 'cast_spell' && c.objectId === 'cs'
+    && (c.targets ?? [])[0] === 'p2' && Number.isInteger(c.xValue))
+    .reduce((best, c) => (c.xValue > (best?.xValue ?? -1) ? c : best), null);
+  assert.ok(template && template.xValue === 4, `szablon X=4: ${JSON.stringify(template)}`);
+  const faces = [0, 1, 2, 3, 4].map((X) => bot.scoreOf(view, { ...template, xValue: X,
+    ...(Number.isFinite(template.cost) ? { cost: template.cost + (X - template.xValue) } : {}) }))
+    .sort((a, b) => b - a);
   // X=0: inert-guard -70 (gainLifeValue(0) = 0, wiec bez fantomu +1).
   assert.deepEqual(faces, [-7, -8, -8, -9, -70], `consume w twarz X=4..0 (bylo -10x4,-70): ${JSON.stringify(faces)}`);
 });

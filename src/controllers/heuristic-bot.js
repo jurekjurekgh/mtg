@@ -2378,39 +2378,67 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
-   * Zgłoszenie G, etap 3b: silnik niesie ziarna X (min / progi / max),
-   * a bot dokłada własne warianty pośrednie dla każdej grupy rzutu
-   * (ten sam czar, te same cele): każdy całkowity X między najmniejszym
-   * a największym ziarnem, z kosztem skorygowanym o deltę X (pole `cost`
-   * ofert jest liniowe w X). Legalność z budowy pilnuje bramka rzutu
-   * przy wykonaniu wyboru przez bota (bot zwraca tylko warianty z tego
-   * samego przedziału, który silnik uznał za opłacalny).
+   * Wartość X (CR 107.3, 601.2b) jako wybór JEDNEGO elementu z puli (decyzja
+   * właściciela 2026-12-04: wybór jednej wartości X to wybór elementu, nie
+   * kombinacji). Silnik niesie ziarna X (min / progi / max) dla każdej grupy
+   * rzutu (ten sam czar, te same cele, ten sam tryb). Bot buduje JEDNĄ
+   * komendę na grupę: X z przedziału ziaren o najwyższej wycenie (remis —
+   * mniejszy X, oszczędza manę), z kosztem skorygowanym o deltę X (pole
+   * `cost` ofert jest liniowe w X). Ziarna grupy znikają z kandydatów, więc
+   * warianty X nie konkurują ze sobą w ogólnej puli. Legalność wysłanej
+   * komendy sprawdza bramka rzutu przy wykonaniu.
    */
-  function synthesizedXCastVariants(view, existing) {
+  function constructXCastChoices(view, candidates) {
+    const groupKey = (cmd) => [cmd.type, cmd.objectId, [...(cmd.targets ?? [])].sort().join('|'), cmd.modeIndex ?? ''].join('#');
+    const isXCast = (cmd) => Number.isInteger(cmd?.xValue) && (cmd.type === 'cast_spell' || cmd.type === 'cast_permanent');
     const groups = new Map();
-    for (const cmd of existing) {
-      if (!Number.isInteger(cmd?.xValue)) continue;
-      if (cmd.type !== 'cast_spell' && cmd.type !== 'cast_permanent') continue;
-      const key = [cmd.type, cmd.objectId, [...(cmd.targets ?? [])].sort().join('|'), cmd.modeIndex ?? ''].join('#');
-      const group = groups.get(key) ?? { template: cmd, min: cmd.xValue, max: cmd.xValue, seen: new Set() };
+    for (const cmd of candidates) {
+      if (!isXCast(cmd)) continue;
+      const key = groupKey(cmd);
+      const group = groups.get(key) ?? { template: cmd, min: cmd.xValue, max: cmd.xValue, seeds: new Map() };
       group.min = Math.min(group.min, cmd.xValue);
       group.max = Math.max(group.max, cmd.xValue);
-      group.seen.add(cmd.xValue);
+      if (!group.seeds.has(cmd.xValue)) group.seeds.set(cmd.xValue, cmd);
       if (cmd.xValue >= group.template.xValue) group.template = cmd;
       groups.set(key, group);
     }
-    const synthesized = [];
-    for (const group of groups.values()) {
-      for (let X = group.min; X <= group.max; X += 1) {
-        if (group.seen.has(X)) continue;
+    const chosen = new Map();
+    for (const [key, group] of groups) {
+      if (group.min === group.max) continue;
+      const variantFor = (X) => {
+        const seed = group.seeds.get(X);
+        if (seed) return seed;
         const variant = { ...group.template, xValue: X };
         if (Number.isFinite(group.template.cost) && Number.isInteger(group.template.xValue)) {
           variant.cost = group.template.cost + (X - group.template.xValue);
         }
-        synthesized.push(variant);
+        return variant;
+      };
+      let best = null;
+      const wasConstructing = constructing;
+      constructing = true;
+      try {
+        for (let X = group.min; X <= group.max; X += 1) {
+          const cmd = variantFor(X);
+          const score = constructionScore(view, cmd);
+          if (best === null || score > best.score) best = { cmd, score };
+        }
+      } finally {
+        constructing = wasConstructing;
       }
+      chosen.set(key, best.cmd);
     }
-    return synthesized;
+    if (chosen.size === 0) return candidates;
+    const placed = new Set();
+    const out = [];
+    for (const cmd of candidates) {
+      if (!isXCast(cmd) || !chosen.has(groupKey(cmd))) { out.push(cmd); continue; }
+      const key = groupKey(cmd);
+      if (placed.has(key)) continue;
+      placed.add(key);
+      out.push(chosen.get(key));
+    }
+    return out;
   }
 
   // Decyzja właściciela (2026-12-04, dwie uwagi): NIGDZIE nie wyliczamy ani
@@ -2578,7 +2606,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (cmd.type === 'resolve_delve_exile') candidates.push(cmd); else replaceSeeds(cmd);
       }
     }
-    candidates.push(...synthesizedXCastVariants(view, candidates));
+    if (!constructing) {
+      const withX = constructXCastChoices(view, candidates);
+      candidates.splice(0, candidates.length, ...withX);
+    }
     // Aktywny protokół zawsze wystawia bezpieczne wyjście (pass/decline/done,
     // a co najmniej concede). Gdyby ten inwariant kiedyś pękł, jawny błąd jest
     // bezpieczniejszy niż ciche złamanie twardego zakazu właściciela.

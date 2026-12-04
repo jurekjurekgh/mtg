@@ -257,11 +257,13 @@ test('PMSSB-79/7b: log — „zagrywa Magma Pummeler (X=3)”, to samo brzmienie
 test('PMSSB-79/7c: ślad bota — warianty X są rozróżnialne (audyt remisów)', () => {
   const etykiety = probeXVariants().map((w) => w.xValue);
   assert.deepEqual(etykiety, [4, 3, 2, 1, 0], 'X w etykiecie śladu rośnie/maleje wprost');
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ komendę X na grupę rzutu (wybór
+  // elementu), więc w śladzie jest dokładnie jeden wariant — z X w etykiecie.
   const state = xTable({ pool: 6 });
   const { options } = decision(state);
   const nazwy = options.map((o) => o.cmd).filter((c) => c.startsWith('cast_permanent(x'));
-  assert.equal(new Set(nazwy).size, 5,
-    `każdy wariant X musi mieć własną etykietę (klasa Krumar H): ${nazwy.join(' | ')}`);
+  assert.equal(nazwy.length, 1, `jedna zbudowana komenda X: ${nazwy.join(' | ')}`);
+  assert.match(nazwy[0], /,X=\d+\)$/, `etykieta śladu niesie X (klasa Krumar H): ${nazwy[0]}`);
 });
 
 // ── 8. Kontrola: pokrętła istnieją i mają domyślne wartości ─────────────────
