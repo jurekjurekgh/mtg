@@ -12,6 +12,7 @@ import { moveObjectDirectly } from '../src/engine/objects.js';
 import { addCounter } from '../src/engine/counters.js';
 import { isImpulseWindowLive } from '../src/engine/impulse-window.js';
 import { landSplit, coloredPips } from '../tools/generate-plan-decks.mjs';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 /**
  * Batch 57 (2026-09-19) — karty właściciela: 64, 66, 70, 77, 80, 82, 85,
@@ -870,7 +871,7 @@ test('B57/88: darmowy rzut z ręki i token to JEDNA decyzja (rzut nie tworzy tok
   addMana(s, 'p1', 2, { colors: ['R', 'W'] });
   run(s, commands(s).find((c) => c.type === 'cast_spell' && c.objectId === 'trig'));
   passUntil(s, () => s.pendingHandFreeCast != null);
-  run(s, commands(s).find((c) => c.type === 'resolve_hand_free_cast' && !c.decline && (c.targets ?? []).includes('foe')));
+  run(s, withTargets(commands(s), ['foe'], (c) => c.type === 'resolve_hand_free_cast' && !c.decline));
   assert.equal(find(s, 'token_first_mate_ragavan', 'battlefield'), undefined, 'rzut zabiera gałąź „If you don\'t"');
   assert.ok(
     [...s.objects.values()].some((o) => o.cardId === 'brute-force' && o.zone === 'stack'),

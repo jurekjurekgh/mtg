@@ -1,4 +1,4 @@
-import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetSelectionFits, targetPrefixFits } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
@@ -2528,23 +2528,39 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return make(alloc);
   }
   /**
-   * Niezależne role celów (one-or-both): sloty po kolei, każdy dostaje
-   * najlepszy element swojej puli (wycena komendy z tym jednym slotem
-   * zmienionym przy już wybranych poprzednich), a
-   * konflikt legalności rozstrzyga następny element z rankingu tego slotu.
+   * Cele z deskryptora (`targetChoice`): pozycje po kolei, każda dostaje
+   * najlepszy element swojej puli (wycena komendy z tą jedną pozycją
+   * zmienioną przy już wybranych poprzednich; `null` dla pozycji „up to”,
+   * pula zależna czytana po wyborze gracza). Pozycje dalsze, które po zmianie
+   * przestają pasować (inny grób, powtórzony cel), wracają do pierwszego
+   * pasującego elementu swojej puli. Konflikt kształtu rozstrzyga następny
+   * element z rankingu tej pozycji; legalność — silnik, dla jednej komendy.
    */
   function constructTargetChoiceCommand(view, seed) {
-    const slots = seed.targetChoice?.slots ?? [];
+    const d = seed.targetChoice;
+    const slots = d?.slots ?? [];
     const start = targetCommandForSelection(seed, seed.targets);
     if (!start) return null;
-    const chosen = [...start.targets];
+    const optionsOf = (j, chosen) => [...targetSlotPool(d, j, chosen), ...(d.optional?.[j] ? [null] : [])];
+    const withSlot = (chosen, j, id) => {
+      const next = chosen.map((t, i) => (i === j ? id : t));
+      for (let k = j + 1; k < next.length; k += 1) {
+        if (targetSelectionFits(d, next)) break;
+        const prefixOk = (cand) => targetPrefixFits(d, [...next.slice(0, k), cand]);
+        if (prefixOk(next[k])) continue;
+        next[k] = optionsOf(k, next).find(prefixOk) ?? next[k];
+      }
+      return next;
+    };
+    let chosen = [...start.targets];
     for (let j = 0; j < slots.length; j += 1) {
-      const ranked = slots[j].map((id, index) => {
-        const probe = targetCommandForSelection(seed, chosen.map((t, i) => (i === j ? id : t)));
+      const ranked = optionsOf(j, chosen).map((id, index) => {
+        const probe = targetCommandForSelection(seed, withSlot(chosen, j, id));
         return { id, index, v: probe ? constructionScore(view, probe) : -Infinity };
       }).sort((x, y) => y.v - x.v || x.index - y.index);
       for (const { id } of ranked) {
-        if (targetCommandForSelection(seed, chosen.map((t, i) => (i === j ? id : t)))) { chosen[j] = id; break; }
+        const next = withSlot(chosen, j, id);
+        if (targetCommandForSelection(seed, next)) { chosen = next; break; }
       }
     }
     return targetCommandForSelection(seed, chosen) ?? start;

@@ -26,6 +26,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createAggroBot } from '../src/controllers/aggro-bot.js';
 import { resolveUntilDecision } from './helpers/deferred-trigger.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -146,7 +147,7 @@ test('F/4: Halo Forager (grób) → Consume Spirit — {X} Foragera = MV, X czar
   put(state, 'cs', 'consume-spirit', 'p1', 'graveyard');
   addMana(state, 'p1', 2);
   state.pendingGraveFreeCast = { playerId: 'p1', sourceCardId: 'halo-forager', restorePriorityTo: 'p1' };
-  const offer = offersOf(state, 'resolve_grave_free_cast').find((c) => c.objectId === 'cs' && (c.targets ?? [])[0] === 'p2');
+  const offer = withTargets(offersOf(state, 'resolve_grave_free_cast'), ['p2'], (c) => c.objectId === 'cs');
   assert.ok(offer, 'czar X z grobu oferowany');
   assert.equal(offer.xValue, 2, 'komenda niesie {X} Foragera = MV karty');
   assert.ok(execute(state, offer).ok);
@@ -162,7 +163,7 @@ test('F/4: Baral (ręka) → Fireball — oferta X = 0 i rzut wspólną ścieżk
     playerId: 'p1', sourceId: 'baral', sourceCardId: 'baral-and-kari-zev', cardTypes: ['Sorcery'],
     maxManaValue: 3, elseEffect: null, restorePriorityTo: 'p1',
   };
-  const offer = offersOf(state, 'resolve_hand_free_cast').find((c) => c.objectId === 'fb' && (c.targets ?? [])[0] === 'p2');
+  const offer = withTargets(offersOf(state, 'resolve_hand_free_cast'), ['p2'], (c) => c.objectId === 'fb');
   assert.ok(offer, 'Fireball z ręki oferowany');
   assert.equal(offer.xValue, 0);
   assert.ok(execute(state, offer).ok);
@@ -176,7 +177,7 @@ test('F/4: Epic → Wrap in Flames — tryb „up to three targets” rzucalny z
   creature(state, 'foe', 'p2', { toughness: 1 });
   put(state, 'wrap', 'wrap-in-flames', 'p1', 'exile');
   epic(state, ['wrap'], 5);
-  const offer = offersOf(state, 'resolve_epic_choice').find((c) => c.cardId === 'wrap' && (c.targets ?? []).includes('foe'));
+  const offer = withTargets(offersOf(state, 'resolve_epic_choice'), ['foe'], (c) => c.cardId === 'wrap');
   assert.ok(offer, 'oferta z celem');
   assert.ok(execute(state, offer).ok);
   assert.ok(execute(state, { type: 'resolve_epic_choice', playerId: 'p1', done: true }).ok);
@@ -207,7 +208,7 @@ test('F/4: suspend → Mindstab — rzut z celem-graczem, przeciwnik odrzuca 3',
   put(state, 'ms', 'mindstab', 'p1', 'exile');
   state.objects.set('ms', Object.freeze({ ...state.objects.get('ms'), suspended: true, timeCounters: 0 }));
   state.pendingSuspendCast = { playerId: 'p1', objectId: 'ms', cardId: 'mindstab', restorePriorityTo: 'p1' };
-  const offer = offersOf(state, 'resolve_suspend_cast').find((c) => c.cast && (c.targets ?? [])[0] === 'p2');
+  const offer = withTargets(offersOf(state, 'resolve_suspend_cast'), ['p2'], (c) => c.cast);
   assert.ok(offer);
   assert.ok(execute(state, offer).ok);
   resolveUntilDecision(state, (s) => s.zones.stack.length === 0 || Boolean(s.pendingDiscardChoice), 24);
@@ -224,7 +225,7 @@ test('F/4: rebound → Ojutai\'s Breath — rzut z celem, cel tapnięty', () => 
   put(state, 'ob', 'ojutais-breath', 'p1', 'exile');
   state.objects.set('ob', Object.freeze({ ...state.objects.get('ob'), reboundReady: true }));
   state.pendingReboundCast = { playerId: 'p1', objectId: 'ob', cardId: 'ojutais-breath', restorePriorityTo: 'p1' };
-  const offer = offersOf(state, 'resolve_rebound_cast').find((c) => c.cast && (c.targets ?? [])[0] === 'foe');
+  const offer = withTargets(offersOf(state, 'resolve_rebound_cast'), ['foe'], (c) => c.cast);
   assert.ok(offer);
   assert.ok(execute(state, offer).ok);
   resolveAll(state);

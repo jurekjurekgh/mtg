@@ -13,6 +13,7 @@ import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
 import { addCounter } from '../src/engine/counters.js';
 import { attachEquipmentToCreature } from '../src/engine/attachments.js';
 import { getSourceForObject } from '../src/engine/mana-sources.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -694,7 +695,7 @@ test('Mindstab: ostatni licznik → zdolność wyzwalana → rzut bez kosztu (CR
   const offers = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'resolve_suspend_cast');
   assert.ok(offers.some((c) => !c.cast), 'oferta rezygnacji');
-  const cast = offers.find((c) => c.cast && (c.targets ?? [])[0] === 'p2');
+  const cast = withTargets(offers, ['p2'], (c) => c.cast);
   assert.ok(cast, 'oferta rzutu bez kosztu (bez many w puli)');
   execute(state, cast);
   resolveStack(state);

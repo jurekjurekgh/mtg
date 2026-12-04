@@ -35,7 +35,15 @@ export function targetSlotPool(d, j, targets = []) {
 
 /** Czy wybór pasuje do deskryptora (kształt, nie legalność w stanie gry). */
 export function targetSelectionFits(d, targets) {
-  if (!d || !Array.isArray(targets) || targets.length !== d.slots.length) return false;
+  return Boolean(d) && Array.isArray(targets) && targets.length === d.slots.length
+    && targetPrefixFits(d, targets);
+}
+
+/** Czy PREFIKS wyboru (pierwsze `prefix.length` pozycji) pasuje do
+ * deskryptora — konstrukcja pozycja po pozycji bez wyliczania krotek. */
+export function targetPrefixFits(d, prefix) {
+  if (!d || !Array.isArray(prefix) || prefix.length > d.slots.length) return false;
+  const targets = prefix;
   const words = wordsOf(d);
   for (let i = 0; i < targets.length; i++) {
     const id = targets[i];

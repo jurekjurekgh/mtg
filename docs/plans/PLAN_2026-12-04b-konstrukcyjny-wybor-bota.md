@@ -193,6 +193,22 @@ Silnik (oferta lub wybór w imieniu gracza):
   Kolejność: protokół + silnik (bez konsumentów) → okna rzutu
   (`epicCastOffers`) → `legalModeCasts` (S5) → `legalSpellCasts` z ręki →
   aktywacje → kicker/flashback/escape/adventure.
+  - [x] S4.1 (`31c82d4`): protokół z ograniczeniami + `targetChoiceSeed`
+    (leniwy generator, zatrzymany na pierwszym legalnym wektorze).
+  - [x] S4.2: okna rzutu (`epicCastOffers`: Epic, Halo Forager, Baral,
+    suspend, rebound, madness, Vaan, Discover) — jedno ziarno celów
+    (+ `divisionChoice` zamiast iloczynu podziałów przy Fiery Justice);
+    bramki biorą cele/podział z komendy i walidują je (`castSpell`,
+    `castSpellWithoutManaCost`, `castMadnessSpell`). Stół: plan z
+    deskryptora (`targetChoicePlanOf`, nakładające się pule dozwolone),
+    komenda z `targetCommandForSelection`; krok celu Epic z deskryptora;
+    przechwycenie w `play()` dla pozostałych okien. Boty: heurystyka —
+    pozycja po pozycji najlepszy element puli, pozycje dalsze dopasowane
+    do już wybranych (`targetPrefixFits`); aggro — najsilniejszy wróg per
+    pozycja we WSZYSTKICH typach komend; random — pozycja wirtualnej listy
+    łamiąca ograniczenie → losowanie per pozycja. Strażnik: Shock w oknie
+    Epic przy 30 stworach → 1 oferta (było 32), RED na starym kodzie.
+  - [ ] S5 `legalModeCasts` → ręka → aktywacje → kicker/flashback/escape/adventure.
 - S8 — okna darmowego rzutu: podziały, cele, warianty kosztu i walidacja
   przez listę ofert (`handFreeCastOfferMatches`) → walidacja jednego wariantu.
 - S9 — koszty: `convokePaymentVariants` (≤64, czyli też ucinanie),

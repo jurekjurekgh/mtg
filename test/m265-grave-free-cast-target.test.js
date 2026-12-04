@@ -20,6 +20,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -60,8 +61,8 @@ test('M265: darmowy rzut z grobu (Halo Forager) tapuje WROGIEGO stwora, nie wła
   const oferty = view.legalCommands.filter((c) => c.type === 'resolve_grave_free_cast' && !c.decline);
   // Kontrola pozytywna: obie oferty MUSZĄ istnieć, inaczej test zieleniałby
   // z braku wyboru, a nie dzięki wycenie (klasa M255/G2).
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'moj'), 'oferta we własnego stwora istnieje');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'wrogi'), 'oferta we wrogiego stwora istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'moj')), 'oferta we własnego stwora istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'wrogi')), 'oferta we wrogiego stwora istnieje');
   assert.equal(chosen.type, 'resolve_grave_free_cast', `bot rozstrzyga tę decyzję, wybrał: ${chosen.type}`);
   assert.equal(chosen.targets?.[0], 'wrogi',
     `bot unieruchamia stwora PRZECIWNIKA, wybrał: ${chosen.targets?.[0]}`);

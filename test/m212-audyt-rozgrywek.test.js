@@ -12,6 +12,7 @@ import { jumpToStep, TURN_STEPS } from '../src/engine/turn.js';
 import { rulesText } from '../src/table/render.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { readFileSync } from 'node:fs';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -225,10 +226,10 @@ test('M212/Z7: rebound czaru tapującego celuje we WROGIEGO stwora, nie własneg
   state.pendingReboundCast = { playerId: 'p1', objectId: 'breath' };
 
   const { chosen, oferty } = botWybiera(state, 'p1', 'resolve_rebound_cast');
-  // Silnik enumeruje ofertę PER CEL — obie muszą istnieć, inaczej test
+  // Oferta obejmuje oba cele (pula deskryptora) — oba muszą być wybieralne, inaczej test
   // przechodziłby z braku wyboru, a nie dzięki wycenie.
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'moj'), 'oferta w mój stwór istnieje');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'wrogi'), 'oferta we wrogi stwór istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'moj')), 'oferta w mój stwór istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'wrogi')), 'oferta we wrogi stwór istnieje');
   assert.equal(chosen.targets?.[0], 'wrogi', 'bot tapuje stwora PRZECIWNIKA');
 });
 
@@ -242,8 +243,8 @@ test('M212/Z7: suspend czaru odrzucającego karty celuje w PRZECIWNIKA, nie w si
   }
 
   const { chosen, oferty } = botWybiera(state, 'p1', 'resolve_suspend_cast');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'p1'), 'oferta w siebie istnieje');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'p2'), 'oferta w przeciwnika istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'p1')), 'oferta w siebie istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'p2')), 'oferta w przeciwnika istnieje');
   assert.equal(chosen.targets?.[0], 'p2', 'bot każe odrzucać PRZECIWNIKOWI');
 });
 
@@ -280,7 +281,7 @@ test('M212/Z7b: madness — czar niszczący celuje we WROGIEGO stwora, nie włas
   state.pendingMadnessCast = { playerId: 'p1', objectId: 'ta', cardId: 'terminal-agony' };
 
   const { chosen, oferty } = botWybiera(state, 'p1', 'resolve_madness_cast');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'moj'), 'oferta w mój stwór istnieje');
-  assert.ok(oferty.some((o) => o.targets?.[0] === 'wrogi'), 'oferta we wrogi stwór istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'moj')), 'oferta w mój stwór istnieje');
+  assert.ok(oferty.some((o) => canTarget(o, 'wrogi')), 'oferta we wrogi stwór istnieje');
   assert.equal(chosen.targets?.[0], 'wrogi', 'bot niszczy stwora PRZECIWNIKA');
 });

@@ -12,6 +12,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { choiceRequest } from '../src/protocol/types.js';
 import { renderMultiTargetWizard } from '../src/table/choice-request.js';
 import * as choicePlans from '../src/table/multi-target.js';
+import { targetCommandForSelection } from '../src/protocol/target-choice.js';
 
 const REGISTRY = createCardRegistry();
 const MAIN = readFileSync(new URL('../src/table/main.js', import.meta.url), 'utf8');
@@ -200,15 +201,15 @@ test('Epic Experiment offers one row per legal card, then a legal target picker 
 
     const confirm = host.byClass('multi-target-confirm')[0];
     assert.equal(confirm.disabled, true, 'target confirmation is disabled until a legal target is selected');
-    const legalTargets = [...new Set(perCard.map((cmd) => cmd.targets[0]))];
+    // Decyzja właściciela 2026-12-04: jedno ziarno + pula celów (bez oferty per cel).
+    const legalTargets = targetPlan.targets;
     toggleChoice(host, legalTargets.indexOf('target-opponent'));
     assert.equal(confirm.disabled, false, 'a target from legalCommands enables confirmation');
     confirm.click();
 
     const chosen = submitted.at(-1);
-    const expected = commands.find((cmd) => cmd.type === 'resolve_epic_choice'
-      && cmd.cardId === 'shock-exiled' && cmd.targets?.[0] === 'target-opponent');
-    assert.strictEqual(chosen, expected, 'confirmation returns the exact legal engine command');
+    const expected = targetCommandForSelection(perCard[0], ['target-opponent']);
+    assert.deepEqual(chosen, expected, 'confirmation returns the command built from the engine seed');
     assert.ok(execute(state, chosen).ok, 'the selected legal target is accepted by the engine');
     const stackedShock = state.zones.stack.map((id) => state.objects.get(id))
       .find((object) => object?.cardId === 'shock');
@@ -228,6 +229,7 @@ test('Epic Experiment still requires an explicit target step when only one targe
   const targetOptions = commands.filter((cmd) => cmd.cardId === 'brute-exiled' && !cmd.done);
   assert.equal(targetOptions.length, 1);
   assert.equal(choicePlans.epicChoiceTargetPlanOf(targetOptions).targets.length, 1);
+  const builtSole = targetCommandForSelection(targetOptions[0], ['target-own']);
 
   const host = new MiniEl('div');
   const previews = { cards: [], objects: [] };
@@ -247,7 +249,7 @@ test('Epic Experiment still requires an explicit target step when only one targe
     toggleChoice(host, 0);
     assert.equal(confirm.disabled, false);
     confirm.click();
-    assert.strictEqual(submitted[0], targetOptions[0]);
+    assert.deepEqual(submitted[0], builtSole);
     assert.ok(execute(state, submitted[0]).ok);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;

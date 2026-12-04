@@ -1,4 +1,4 @@
-import { targetCommandCount, targetCommandAt } from '../protocol/target-choice.js';
+import { targetCommandCount, targetCommandAt, targetCommandForSelection, targetSlotPool, targetPrefixFits } from '../protocol/target-choice.js';
 import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { createRng } from '../engine/rng.js';
@@ -56,7 +56,22 @@ export function createRandomBot({ seed, allowConcede = true }) {
       for (const cmd of pool) {
         const count = countOf(cmd);
         if (rank >= count) {rank -= count; continue;}
-        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank); break;
+        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank);
+        if (!chosen && cmd.targetChoice) {
+          // Pozycja wirtualnej listy łamie ograniczenie deskryptora (powtórzony
+          // cel w jednym słowie „target”, inny grób): losowanie per pozycja
+          // spośród elementów pasujących do już wybranych; bez pasującego —
+          // cel ziarna. Bez wyliczania krotek.
+          const d = cmd.targetChoice;
+          const targets = [...cmd.targets];
+          for (let i = 0; i < targets.length; i++) {
+            const fitting = [...targetSlotPool(d, i, targets), ...(d.optional?.[i] ? [null] : [])]
+              .filter((id) => targetPrefixFits(d, [...targets.slice(0, i), id]));
+            if (fitting.length) targets[i] = fitting[Math.floor(rng() * fitting.length)];
+          }
+          chosen = targetCommandForSelection(cmd, targets) ?? targetCommandForSelection(cmd, cmd.targets);
+        }
+        break;
       }
       if (chosen?.discardChoice) {
         // Koszt „discard N” (ziarno + pula): częściowe tasowanie Fishera-Yatesa

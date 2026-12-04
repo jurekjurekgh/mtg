@@ -53,7 +53,7 @@ import { detectImageMode } from './card-images.js';
 // import { mountDeckBuilder } from './deck-builder.js';
 import { createArtShowcaseQueue, isCastHiddenFromViewer, castShowcaseVerbOf } from './art-showcase.js';
 import { clashSourceCardIdOf, lookWizardKindOf, previewCardIdOfOption, renderChoiceRequest, renderLookWizard, renderCombatWizard, renderDamageWizard, renderDamageDivisionWizard, renderMultiTargetWizard, renderEscapeExileWizard, renderDelveExileWizard, renderPeekPickOrderWizard, renderPickOneRestBottomWizard, renderSearchBatchWizard } from './choice-request.js';
-import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf } from './multi-target.js';
+import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf, targetChoicePlanOf } from './multi-target.js';
 import { choiceRequestGroupKey, choiceGroupLabel, choiceGroupTitle, groupCombatDecisions, polishPluralCount, targetTypeLabel } from './render.js';
 import { choiceRequest } from '../protocol/types.js';
 
@@ -1137,6 +1137,14 @@ function bootstrapTable() {
         onOpenCard: openCardFullscreen,
         onOpenCardByCardId: openCardFullscreenByCardId,
         onComplete: (selected) => {
+          // Ziarno z deskryptorem celów: kreator ZBUDOWAŁ komendę
+          // (`targetCommandForSelection`), nie ma listy do zawężania —
+          // dalsze kroki (koszt odrzucenia, mana) robi play().
+          if (epicTargetPlan.targetChoiceMode && selected) {
+            hideModal('choice-request');
+            play(selected);
+            return;
+          }
           const selectedTargets = selected?.targets ?? [];
           const selectedKey = [...selectedTargets].filter((id) => id != null).sort().join('|');
           const sameTargetSelection = (option) => {
@@ -2857,6 +2865,12 @@ function bootstrapTable() {
         session.logSystem(`Przerwano płatność many: ${describeAbandonedCast(abandoned)}. Mana w puli zostaje.`);
       }
     }
+    // Decyzja właściciela 2026-12-04: cele z deskryptora (`targetChoice`) —
+    // silnik nie wylicza krotek; człowiek wskazuje cel na każdej pozycji
+    // (CR 601.2c, przed kosztami 601.2h i maną 601.2g), a komenda z wyborem
+    // wraca tu bez deskryptora.
+    const targetStep = targetChoicePlanOf(cmd);
+    if (targetStep) { openTargetChoiceWizard(cmd, targetStep); return; }
     // Decyzja właściciela 2026-12-04: koszt „discard N” w oknie rzutu to
     // ziarno z pulą (`discardChoice`), nie lista kombinacji — człowiek
     // zaznacza karty w kreatorze, a komenda z wyborem wraca tu bez deskryptora.
@@ -3091,6 +3105,24 @@ function bootstrapTable() {
       intro,
       onOpenCard: openCardFullscreen,
       onComplete: (built) => { hideModal('choice-request'); play(built, { skipCrewWizard: true, skipTapArtifactsWizard: true }); },
+      onCancel: () => hideModal('choice-request'),
+    });
+    showModal('choice-request');
+  }
+
+  /** Cele z deskryptora: Zatwierdź wraca do play() z komendą bez deskryptora. */
+  function openTargetChoiceWizard(cmd, plan) {
+    const castObject = session.state?.objects?.get(cmd.objectId ?? cmd.cardId) ?? null;
+    const castCardId = castObject?.cardId && session.cardDetails(castObject.cardId) ? castObject.cardId : null;
+    renderMultiTargetWizard(els.choiceRequestBody, { ...(typeof modalObjectHoverProps !== 'undefined' ? modalObjectHoverProps : {}),
+      view: session.view(),
+      session,
+      plan,
+      commands: [cmd],
+      introCard: castCardId ? { cardId: castCardId, name: session.cardDetails(castCardId)?.name ?? session.nameOf(castCardId) } : null,
+      onOpenCard: openCardFullscreen,
+      onOpenCardByCardId: openCardFullscreenByCardId,
+      onComplete: (built) => { hideModal('choice-request'); play(built, { skipCrewWizard, skipTapArtifactsWizard }); },
       onCancel: () => hideModal('choice-request'),
     });
     showModal('choice-request');

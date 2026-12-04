@@ -35,7 +35,7 @@ test('plan kosztu z deskryptora: pula kart i liczba, wybór buduje komendę bez 
 test('play(): ziarno z kosztem odrzucenia otwiera kreator kart, nie wykonuje kart domyślnych', () => {
   const calls = [];
   const ctx = createContext({
-    session: {}, manaWizardDescriptor: null, discardCostPlanOf,
+    session: {}, manaWizardDescriptor: null, discardCostPlanOf, targetChoicePlanOf: () => null,
     openDiscardCostWizard: (cmd, plan) => calls.push(['wizard', cmd, plan.count]),
     crewPlanFor: () => null, tapArtifactsPlanFor: () => null, manaWizardFor: () => null,
     playDirect: (cmd) => calls.push(['direct', cmd]),

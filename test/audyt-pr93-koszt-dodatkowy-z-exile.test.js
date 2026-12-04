@@ -17,6 +17,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { commandLabel } from '../src/table/render.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const SAC_SPELL = 'village-rites';                 // dodatkowy koszt: poświęć stwora
@@ -143,7 +144,7 @@ test('A93/C: Vaan — wariant „albo zapłać {4}” (Lash of the Balrog) zamia
   const offers = exileCasts(state);
   assert.ok(offers.some((c) => c.payAltCost === true), 'wariant z dopłatą {4}');
   assert.ok(offers.some((c) => c.sacrificeTargetId === 'mine'), 'wariant z poświęceniem');
-  const alt = offers.find((c) => c.payAltCost === true && (c.targets ?? []).includes('foe'));
+  const alt = withTargets(offers, ['foe'], (c) => c.payAltCost === true);
   assert.ok(execute(state, alt).ok, 'rzut z dopłatą przyjęty');
   assert.ok(state.zones.battlefield.includes('mine'), 'bez poświęcenia — zapłacono maną');
   resolveStack(state);
@@ -167,7 +168,7 @@ function tableSession(state) {
 
 test('A93/C: etykieta okna Vaana mówi, CZYM płacisz (ofiara albo dopłata)', () => {
   const state = exileState(OR_PAY_SPELL);
-  const offers = exileCasts(state).filter((c) => (c.targets ?? []).includes('foe'));
+  const offers = exileCasts(state).map((c) => withTargets([c], ['foe'])).filter(Boolean);
   const session = tableSession(state);
   const labels = offers.map((cmd) => plain(commandLabel(cmd, session, session.view())));
   assert.equal(new Set(labels).size, offers.length, `etykiety muszą się różnić: ${labels.join(' | ')}`);

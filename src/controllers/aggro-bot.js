@@ -11,7 +11,7 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
-import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetSelectionFits } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 
 export function createAggroBot() {
@@ -40,9 +40,33 @@ export function createAggroBot() {
       .slice(0, d.count).map(({ id }) => id);
     return discardCommandForSelection(cmd, picked) ?? cmd;
   };
+  // Cele z deskryptora (`targetChoice`) w KAŻDYM typie komendy (okna rzutu,
+  // aktywacje): pozycja po pozycji najsilniejszy wróg z puli, który pasuje
+  // do już wybranych; inaczej cel ziarna. Jedna komenda, legalność — silnik.
+  const withChosenTargets = (view, cmd) => {
+    const d = cmd?.targetChoice;
+    if (!d) return cmd;
+    const strength = (id) => {
+      const target = view.zones.battlefield.find((o) => o.id === id);
+      return target && target.controllerId !== view.playerId ? (target.power ?? 0) : null;
+    };
+    const targets = [...cmd.targets];
+    for (let i = 0; i < targets.length; i++) {
+      let best = null;
+      let bestPower = null;
+      for (const id of targetSlotPool(d, i, targets)) {
+        const power = strength(id);
+        if (power == null || (bestPower != null && power <= bestPower)) continue;
+        const probe = targets.map((t, k) => (k === i ? id : t));
+        if (targetSelectionFits(d, probe) || i < targets.length - 1) { best = id; bestPower = power; }
+      }
+      if (best != null) targets[i] = best;
+    }
+    return targetCommandForSelection(cmd, targets) ?? targetCommandForSelection(cmd, cmd.targets) ?? cmd;
+  };
   return Object.freeze({
     chooseCommand(view) {
-      return withChosenDiscards(view, chooseAggroCommand(view));
+      return withChosenDiscards(view, withChosenTargets(view, chooseAggroCommand(view)));
     },
   });
 

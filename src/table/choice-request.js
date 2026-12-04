@@ -6,7 +6,7 @@ import { installPressActivation } from './gestures.js';
 import { renderPickerCancel, renderPickerChipList, renderPickerRow, renderPickerSection } from './picker.js';
 import { OPTION_IGNORABLE_TYPES, polishPluralCount } from './render.js';
 import { commandOptionKey, faceDownLabel } from './session.js';
-import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor } from './multi-target.js';
+import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor, commandForTargetChoiceSelection } from './multi-target.js';
 
 function clearChoiceElement(element) {
   if (element) element.textContent = '';
@@ -1489,6 +1489,9 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     // silnika (multiTargetPlanOf), więc legalność rozstrzyga dalej silnik (L48).
     const niekompletne = (id, i) => id == null && !(plan.slotOptional?.[i]);
     if (slotChoice.some(niekompletne)) return null;
+    // Decyzja właściciela 2026-12-04: plan z deskryptora celów — komenda
+    // budowana z ziarna, nie szukana na liście krotek (silnik waliduje).
+    if (plan.targetChoiceMode) return commandForTargetChoiceSelection(commands, slotChoice);
     if (costKey && costChoice == null) return null;
     if (giftSelectionArgs() == null) return null;
     return (commands ?? []).find((cmd) => Array.isArray(cmd.targets)

@@ -931,6 +931,10 @@ export function singleTargetPlanOf(commands) {
  * albo null; szukana wśród wariantów legalnych silnika (L48).
  */
 export function commandForSingleTargetSelection(commands, { targetId, field = null }) {
+  // Ziarno z jednopozycyjnym deskryptorem celów: komenda budowana, nie szukana.
+  const seed = !field && commands?.length === 1 && commands[0]?.targetChoice?.slots?.length === 1
+    && !commands[0].targetChoice.roleIndices ? commands[0] : null;
+  if (seed) return targetId == null ? null : targetCommandForSelection(seed, [targetId]);
   return (commands ?? []).find((cmd) => {
     if (!cmd) return false;
     if (field) {
@@ -1113,6 +1117,24 @@ export function epicChoiceTargetPlanOf(commands) {
   const modeIndex = options[0].modeIndex ?? null;
   if (!options.every((cmd) => cmd.cardId === cardId && (cmd.modeIndex ?? null) === modeIndex)) return null;
 
+  // Ziarno z deskryptorem celów (decyzja właściciela 2026-12-04): jeden
+  // wiersz na element puli pozycji (jedna pozycja — lista jak dawniej,
+  // wiele — sekcje per pozycja); komendę buduje `targetCommandForSelection`.
+  const descriptorPlan = options.length === 1 ? targetChoicePlanOf(options[0]) : null;
+  if (descriptorPlan) {
+    const single = descriptorPlan.slots.length === 1 && !descriptorPlan.slotOptional[0];
+    return {
+      ...(single ? { targets: descriptorPlan.slots[0], minTargets: 1, maxTargets: 1, hasX: false,
+        singleMode: 'targets', allowNone: false } : descriptorPlan),
+      type: 'resolve_epic_choice',
+      epicChoiceTargetMode: true,
+      targetChoiceMode: true,
+      cardId,
+      orderedTargets: true,
+      itemLabel: single ? 'cel' : 'cele',
+    };
+  }
+
   // Zachowaj pozostałe wymiary, które wspólny picker potrafi przedstawić
   // (X, dodatkowy koszt, stun i Gift) obok celów w DRUGIM kroku. Nadal są
   // planowane z legalCommands, więc nie powstaje lista ich iloczynu z celami.
@@ -1146,6 +1168,45 @@ export function epicChoiceTargetPlanOf(commands) {
     };
   }
   return null;
+}
+
+/**
+ * Cele z deskryptora (`targetChoice`) — decyzja właściciela 2026-12-04:
+ * silnik nie wylicza krotek celów, oferta niesie ziarno i pule per pozycja.
+ * Stół pokazuje sekcję na każdą pozycję (pula; pozycja „up to” może zostać
+ * pusta), komendę buduje `targetCommandForSelection`, a legalność sprawdza
+ * silnik dla tej jednej komendy. Pula zależna (Memory's Journey: karty z
+ * grobu wskazanego gracza) pokazuje sumę pul graczy — wybór spoza puli
+ * wskazanego gracza nie daje komendy (Zatwierdź gaśnie). Role one-or-both
+ * (`roleIndices`) mają własny plan (`chooseOneOrBothPlanOf`).
+ */
+export function targetChoicePlanOf(cmd) {
+  const d = cmd?.targetChoice;
+  if (!d || d.roleIndices || !Array.isArray(d.slots) || d.slots.length === 0) return null;
+  const slots = d.slots.map((pool, i) => {
+    const dep = d.dependent?.[i];
+    return dep ? [...new Set(Object.values(dep.byPlayer ?? {}).flat())] : [...pool];
+  });
+  const targets = [...new Set(slots.flat())];
+  const optionalCount = d.slots.filter((_, i) => d.optional?.[i]).length;
+  return {
+    type: cmd.type,
+    targetChoiceMode: true,
+    targets,
+    slots,
+    slotOptional: d.slots.map((_, i) => Boolean(d.optional?.[i])),
+    minTargets: d.slots.length - optionalCount,
+    maxTargets: d.slots.length,
+    hasX: false,
+    objectId: cmd.objectId ?? cmd.cardId ?? null,
+    modeIndex: cmd.modeIndex ?? null,
+  };
+}
+
+/** Komenda z wyboru per pozycja (null = pusta pozycja „up to”). */
+export function commandForTargetChoiceSelection(commands, slotChoice) {
+  const seed = (commands ?? []).find((cmd) => cmd?.targetChoice);
+  return seed ? targetCommandForSelection(seed, slotChoice) : null;
 }
 
 /**

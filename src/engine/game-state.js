@@ -1,4 +1,5 @@
 import { discardChoiceSeed } from '../protocol/discard-choice.js';
+import { divisionChoiceAt } from '../protocol/division-choice.js';
 import { battleProtectorId } from './battles.js';
 import { chooseDestructionReplacement } from './destruction.js';
 import { blockingRequirementCount, combatDamageByToughness, effectiveSubtypes, hasCreatureType, hasFlashPermission, isUntapStepLocked, untapChoiceCandidates } from './permanents.js';
@@ -28,7 +29,7 @@ function hasColorForCardId(state, playerId, cardId, phyrexianPay = 0, purpose = 
   return canPayColoredCost(state, playerId, requirements, null, purpose);
 }
 import { attackerBlockPowerRestriction, blockerBlockOnlyKeywordRestriction, blockCandidatePool, blockRequirementCountOf, blockSlotsFor, mustBlockHostCounts, cantBeBlockedFromEquipment, declareAttackers, declareBlockers, attackerSeedDeclarations, blockerSeedAssignments, combatDeclarationView, mandatoryAttackerIds, mandatoryBlockerIds, minimalMandatoryBlocks, rememberClosedCombat, resolveCombatDamage, buildDamageAssignmentView, buildDefaultDamageAssignments, validateDamageAssignment, validateBlockerDamageAssignment, staticAttackPreventionOf } from './combat.js';
-import { optionalSpellEffectChoices, castSpell, castCleave, legalSpellCasts, legalCleaveCasts, plotCard, suspendCard, warpCard, resolveTopOfStack, resolveRiotEntry, finishPendingSpell, resumeSuspendedSpell, castEscape, resolveEscapeExile, legalEscapeCasts, declareDelveCast, resolveDelveExile, delveExileLimit, affordableDelveCounts, castFlashback, legalFlashbackCasts, castAdventure, legalAdventureCasts, castAdventureCreature, legalAdventureCreatureCasts, effectiveSpellManaCost, legalTargetCandidates, validateTargets, castMadnessSpell, legalModeCasts, legalXCostCasts, legalFireballCasts, validateVariableTargets, validateFireballTargets, legalTargetCombos, validateDamageDivision, dividedDamageDivisions } from './spells.js';
+import { targetChoiceSeed, dividedDamageChoice, optionalSpellEffectChoices, castSpell, castCleave, legalSpellCasts, legalCleaveCasts, plotCard, suspendCard, warpCard, resolveTopOfStack, resolveRiotEntry, finishPendingSpell, resumeSuspendedSpell, castEscape, resolveEscapeExile, legalEscapeCasts, declareDelveCast, resolveDelveExile, delveExileLimit, affordableDelveCounts, castFlashback, legalFlashbackCasts, castAdventure, legalAdventureCasts, castAdventureCreature, legalAdventureCreatureCasts, effectiveSpellManaCost, legalTargetCandidates, validateTargets, castMadnessSpell, legalModeCasts, legalXCostCasts, legalFireballCasts, validateVariableTargets, validateFireballTargets, validateDamageDivision } from './spells.js';
 import { legalActivatedAbilities, legalManaAbilities, manualManaOfferUnits, activateAbility, performActivation } from './abilities.js';
 import { attachmentRestrictions, deathZoneFor, wardAmountOf, clearMarkedDamage, clearStatModifiers, creatureCantBlock, effectiveAbilities, effectiveKeywords, effectivePower, effectiveToughness, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, grantedStatBonus, hasTemporaryCantBlock, staticAbilityIsActive, markDamage, modifyStats, transformedCharacteristics, turnFaceUp, untapObject, activatableAbilities, entersTappedNow } from './permanents.js';
 import { addCounter, removeCounter, hasCounter } from './counters.js';
@@ -1297,9 +1298,9 @@ function freeSpellCastOffers(state, playerId, obj) {
 function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost = false, aura = false, free = false, divided = false } = {}) {
   const spell = obj.spell ?? {};
   // Czar z podziałem obrażeń przy rzucie (Fiery Justice) w oknach, których
-  // bramka wykonania rozlicza `damageDivision` (`divided: true`): oferta per
-  // zestaw celów `spell.targets` × podział z TEGO SAMEGO generatora co rzut
-  // z ręki (`dividedDamageDivisions`; L41/L48). Okna bez obsługi podziału
+  // bramka wykonania rozlicza `damageDivision` (`divided: true`): jedno ziarno
+  // celów `spell.targets` + deskryptor podziału z TEGO SAMEGO źródła co rzut
+  // z ręki (`dividedDamageChoice`; L41/L48). Okna bez obsługi podziału
   // (madness — `castMadnessSpell`) zostają z `divided: false` i milczą:
   // oferta nie może obiecywać komendy, której walidacja nie przyjmie.
   if (spell.divided && !divided) return [];
@@ -1319,20 +1320,24 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
   const costVariants = freeCastAdditionalCostVariants(state, playerId, obj);
   if (costVariants.length === 0) return [];
   const withCosts = (offers) => offers.flatMap((offer) => costVariants.map((cost) => ({ ...offer, ...cost })));
-  // Podział obrażeń przy rzucie (CR 601.2d): pełna przestrzeń ofert — ten sam
-  // generator co ścieżka z ręki (`dividedDamageDivisions`: pula przycięta do
-  // DIVIDED_POOL_CAP, podzbiory celów × kompozycje sumy), a `targets` niosą
+  // Decyzja właściciela (2026-12-04, „Wszystkie te miejsca napraw”): okna
+  // rzutu nie wyliczają krotek celów ani podziałów. Oferta = jedno ziarno
+  // (pierwszy legalny wybór) + deskryptory (`targetChoice`, `divisionChoice`);
+  // kontroler buduje jeden wybór, bramka waliduje tylko wysłaną komendę
+  // (`castSpellWithoutManaCost` / `castSpell`).
+  const targetSeedOf = (spec) => (spec.length === 0
+    ? { targets: [] }
+    : targetChoiceSeed(state, playerId, spec, obj));
+  const seedFields = (seed) => ({ targets: seed.targets, ...(seed.targetChoice ? { targetChoice: seed.targetChoice } : {}) });
+  // Podział obrażeń przy rzucie (CR 601.2d): ziarno podziału z tego samego
+  // deskryptora co ścieżka z ręki (`dividedDamageChoice`), a `targets` niosą
   // wymagane wystąpienia słowa „target" (Fiery Justice: „target opponent").
   if (spell.divided) {
-    const spec = spell.targets ?? [];
-    const combos = spec.length === 0 ? [[]] : legalTargetCombos(state, playerId, spec, obj);
-    const offers = [];
-    for (const combo of combos) {
-      for (const damageDivision of dividedDamageDivisions(state, playerId, obj)) {
-        offers.push({ cardId: obj.id, targets: combo, damageDivision });
-      }
-    }
-    return withCosts(offers);
+    const seed = targetSeedOf(spell.targets ?? []);
+    const divisionChoice = dividedDamageChoice(state, playerId, obj);
+    const damageDivision = divisionChoice ? divisionChoiceAt(divisionChoice, 0) : null;
+    if (!seed || !damageDivision) return [];
+    return withCosts([{ cardId: obj.id, ...seedFields(seed), damageDivision, divisionChoice }]);
   }
   // Koszt X / Fireball (CR 107.3a): X wybiera gracz, więc oferta niesie
   // `xValue`. Tylko dla ścieżek, które płacą koszt many (okno zdolności) —
@@ -1345,13 +1350,11 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
       .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: 0 })));
   }
   if (free && spell.xCost && !spell.modes) {
-    const xSpec = spell.targets ?? [];
-    if (xSpec.length === 0) return withCosts([{ cardId: obj.id, targets: [], xValue: 0 }]);
-    // Wspólny enumerator celów (`spells.js`) — jedna reguła dla wszystkich
+    // Ziarno celów (`targetChoiceSeed`) — jedna reguła dla wszystkich
     // ścieżek: pozycje opcjonalne, wspólne wystąpienia słowa „target" i
-    // zależności pozycji (L48: oferta = walidacja).
-    return withCosts(legalTargetCombos(state, playerId, xSpec, obj)
-      .map((combo) => ({ cardId: obj.id, targets: combo, xValue: 0 })));
+    // zależności pozycji; legalność wysłanego wyboru sprawdza bramka.
+    const seed = targetSeedOf(spell.targets ?? []);
+    return seed ? withCosts([{ cardId: obj.id, ...seedFields(seed), xValue: 0 }]) : [];
   }
   if (spell.xCost) {
     if (!xCost) return [];
@@ -1385,10 +1388,8 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
     }
     return withCosts(offers);
   }
-  const spec = spell.targets ?? [];
-  if (spec.length === 0) return withCosts([{ cardId: obj.id, targets: [] }]);
-  return withCosts(legalTargetCombos(state, playerId, spec, obj)
-    .map((combo) => ({ cardId: obj.id, targets: combo })));
+  const seed = targetSeedOf(spell.targets ?? []);
+  return seed ? withCosts([{ cardId: obj.id, ...seedFields(seed) }]) : [];
 }
 
 /**
@@ -1444,12 +1445,13 @@ function handFreeCastOfferMatches(offer, cmd) {
   if ((offer.sacrificeTargetId ?? null) !== (cmd.sacrificeTargetId ?? null)) return false;
   if (Boolean(offer.payAltCost) !== Boolean(cmd.payAltCost)) return false;
   if ((offer.xValue ?? null) !== (cmd.xValue ?? null)) return false;
-  // CR 601.2d: podział obrażeń jest częścią wariantu rzutu (Fiery Justice) —
-  // komenda bez podziału (albo z innym) nie odpowiada ofercie.
+  // CR 601.2d: podział obrażeń jest częścią rzutu (Fiery Justice). Oferta z
+  // deskryptorem (`divisionChoice`) przyjmuje dowolny podział — waliduje go
+  // `castSpell` (`validateDamageDivision`); komenda bez podziału nie pasuje.
   const oa = offer.damageDivision ?? null;
   const ca = cmd.damageDivision ?? null;
   if ((oa === null) !== (ca === null)) return false;
-  if (oa !== null && (oa.length !== ca.length
+  if (oa !== null && !offer.divisionChoice && (oa.length !== ca.length
     || oa.some((entry, index) => entry.id !== ca[index]?.id || entry.amount !== ca[index]?.amount))) return false;
   // Etap F/4b: karty odrzucane jako koszt dodatkowy NIE są częścią
   // dopasowania — oferta niesie ziarno i pulę (`discardChoice`), a wybraną
@@ -1457,6 +1459,9 @@ function handFreeCastOfferMatches(offer, cmd) {
   if (Boolean(offer.discardChoice) !== Array.isArray(cmd.discardCardIds)) return false;
   const a = offer.targets ?? [];
   const b = cmd.targets ?? [];
+  // Oferta z deskryptorem celów: wybrane cele waliduje `castSpell`
+  // (CR 601.2c), tu wystarczy zgodna liczba pozycji.
+  if (offer.targetChoice) return Array.isArray(cmd.targets) && a.length === b.length;
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
@@ -1755,7 +1760,7 @@ function discardChooserId(pending) {
  * walidacja to JEDEN filtr.
  *
  * `allowTargets` — Discover nie enumeruje celów, więc czar celowany jest poza
- * jego zakresem; Vaan wystawia warianty rzutu per zestaw celów (`epicCastOffers`)
+ * jego zakresem; Vaan wystawia ziarna rzutu z deskryptorem celów (`epicCastOffers`)
  * i tam cele są dozwolone.
  *
  * `allowModes` — czar z „Choose one” (tryby). Audyt PR #93: wykluczenie trybów
@@ -3853,6 +3858,8 @@ export function execute(state, input) {
       // kosztu many (castSpell rozlicza X jako płacony).
       const handXCast = castSpellWithoutManaCost(state, cmd.playerId, offer.objectId, {
         ...offer, ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
+        ...(offer.targetChoice ? { targets: cmd.targets } : {}),
+        ...(offer.divisionChoice ? { damageDivision: cmd.damageDivision } : {}),
       });
       if (handXCast.reason) return reject(`illegal_hand_free_cast:${handXCast.reason}`);
       return finish({ declined: false, objectId: offer.objectId, cardId: offer.cardId });
@@ -3862,11 +3869,11 @@ export function execute(state, input) {
       // (CR 601.2b pomijany; ruling: „The spell is cast during the resolution
       // of the triggered ability, so timing restrictions are ignored"), a
       // koszt many wynosi 0 (CR 118.9a — „without paying its mana cost").
-      castSpell(state, cmd.playerId, offer.objectId, offer.targets ?? [],
+      castSpell(state, cmd.playerId, offer.objectId, (offer.targetChoice ? cmd.targets : offer.targets) ?? [],
         offer.sacrificeTargetId ?? null, offer.modeIndex ?? null, offer.stunTargetId ?? null, {
           abilityWindowCast: true,
           handFreeCast: true,
-          ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+          ...(offer.damageDivision ? { damageDivision: offer.divisionChoice ? cmd.damageDivision : offer.damageDivision } : {}),
           ...(offer.payAltCost === true ? { payAltCost: true } : {}),
           ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
         });
@@ -9225,7 +9232,8 @@ export function playerView(state, playerId) {
           legalCommands.push(command('resolve_grave_free_cast', playerId, {
             objectId: graveId, cardId: card.cardId, xValue,
             targets: offer.targets,
-            ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+            ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+            ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
             ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
@@ -9270,7 +9278,8 @@ export function playerView(state, playerId) {
           legalCommands.push(command('resolve_grave_free_cast', playerId, {
             objectId: pendingGfc.objectId, cardId: card.cardId, xValue,
             targets: offer.targets,
-            ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+            ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+            ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
             ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
@@ -9300,13 +9309,14 @@ export function playerView(state, playerId) {
         ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
         // CR 601.2d: podział obrażeń (Fiery Justice) — część wariantu rzutu;
         // bez niego `handFreeCastOfferMatches` nie dopasuje oferty.
-        ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+        ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+        ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
       }));
     }
   } else if (state.status === 'active' && !blockedByOthersDecision
     && state.pendingExileCast && state.pendingExileCast.playerId === playerId) {
     // Vaan, Street Thief (FIN): oferta = rezygnacja (→ Treasure) + rzut TERAZ
-    // per zestaw celów (epicCastOffers) dla prostej karty, na którą gracza
+    // z ziarnem celów (epicCastOffers) dla prostej karty, na którą gracza
     // stać. Zakres tożsamy z bramką resolve_exile_cast (L48: oferta = walidacja
     // — inaczej reject i crash bota). Land i karty spoza zakresu → sama
     // rezygnacja (zgodnie z „If you don't, create a Treasure token").
@@ -9347,7 +9357,8 @@ export function playerView(state, playerId) {
           ...(offer.surgeCast === true ? { surgeCast: true } : {}),
           // CR 601.2d: podział obrażeń przy rzucie (Fiery Justice) — część
           // wariantu komendy, walidowana w `castSpell` (`damageDivision`).
-          ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+          ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+          ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
         }));
       };
       if (exileCastObj.aura || exileCastObj.bestow) {
@@ -9394,8 +9405,8 @@ export function playerView(state, playerId) {
     legalCommands.push(command('resolve_madness_cast', playerId, { cast: false, ...madnessIds }));
     if (madnessObj && madnessObj.zone === 'exile' && madnessObj.madnessReady
       && canPayMadnessCost(state, playerId, madnessObj)) {
-      // M161/O1: instant/sorcery z madness — oferta per legalny zestaw celów
-      // (i per tryb modalny), jak przy suspend/epic (czar z celem bez
+      // M161/O1: instant/sorcery z madness — ziarno celów z deskryptorem
+      // (i oferta per tryb modalny), jak przy suspend/epic (czar z celem bez
       // chosenTargets fizzluje, CR 601.2c / 608.2b). Brak puli celów = tylko
       // rezygnacja.
       // KARTY SPOZA KATALOGU (Etap F/4, stan katalogu 2026-09-24: jedyny czar
@@ -9412,6 +9423,9 @@ export function playerView(state, playerId) {
             legalCommands.push(command('resolve_madness_cast', playerId, {
               cast: true, ...madnessIds, targets: offer.targets,
               ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
+              // Ziarno celów: wybór buduje kontroler, `castMadnessSpell`
+              // waliduje wysłane cele (CR 601.2c).
+              ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             }));
           }
         }
@@ -9421,7 +9435,7 @@ export function playerView(state, playerId) {
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeEpicExperiment) {
     // Epic Experiment: rzuć wygnany instant/sorcery MV<=X bez kosztu albo zakończ.
-    // Oferta per legalny zestaw celów (i per tryb) — czar z celem bez
+    // Ziarno celów z deskryptorem (oferta per tryb) — czar z celem bez
     // chosenTargets fizzluje CR 608.2b. Brak puli celów = pomijamy kartę.
     const pending = state.pendingEpicExperiment;
     legalCommands.push(command('resolve_epic_choice', playerId, { done: true }));

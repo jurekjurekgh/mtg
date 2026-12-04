@@ -115,3 +115,14 @@ test('koszt „discard 2” przy 10 kartach w ręce: jedno ziarno z pulą (dawni
   const casts = d.entry.options.filter((o) => /castFree|cathartic|discover/i.test(o.cmd));
   assert.ok(casts.length <= 2, `opcje heurystyka: ${casts.length}`);
 });
+
+test('okna rzutu (epicCastOffers) nie wyliczają krotek celów ani podziałów — ziarno + deskryptor', () => {
+  const text = fs.readFileSync('src/engine/game-state.js', 'utf8');
+  const start = text.indexOf('function epicCastOffers(');
+  assert.ok(start >= 0, 'epicCastOffers istnieje');
+  const end = text.indexOf('\n}\n', start);
+  const body = text.slice(start, end);
+  assert.ok(!/\b(legalTargetCombos|dividedDamageDivisions|legalTargetVectors)\b/.test(body),
+    'epicCastOffers używa pełnej enumeracji celów/podziałów');
+  assert.ok(/\btargetChoiceSeed\b/.test(body), 'epicCastOffers buduje ziarno celów');
+});
