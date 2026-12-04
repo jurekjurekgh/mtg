@@ -11,6 +11,7 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
+import { targetCommandChoices } from '../protocol/target-choice.js';
 
 export function createAggroBot() {
   const byType = (view, type) => view.legalCommands.filter((cmd) => cmd.type === type);
@@ -262,7 +263,13 @@ export function createAggroBot() {
       }
       // Od czarów: obrażenia w najsilniejszego wroga, wzmocnienie własnego
       // najsilniejszego w fazie combat.
-      const casts = filterBeyondAuto(view, byType(view, 'cast_spell'));
+      // Powtórka audytu PR #193: tryby one-or-both przychodzą jako JEDNO
+      // ziarno z `targetChoice` (iloczyn ról opisany, nie wyliczony). Wybór
+      // „najsilniejszego wroga” musi widzieć wszystkie cele, więc ziarno
+      // rozwijamy iteratorem protokołu — w tej samej kolejności co dawna
+      // pełna oferta (bez deskryptora w wysłanej komendzie).
+      const casts = filterBeyondAuto(view, byType(view, 'cast_spell'))
+        .flatMap((cmd) => (cmd.targetChoice ? [...targetCommandChoices(cmd)] : [cmd]));
       if (casts.length) {
         const enemyCasts = casts.filter((cmd) => cmd.targets?.some((id) => {
           const target = view.zones.battlefield.find((o) => o.id === id);
