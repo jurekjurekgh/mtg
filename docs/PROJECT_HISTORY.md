@@ -20079,11 +20079,11 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   i dalszy osąd Q1/Q4 otwarte; PR draft, bez merge i pełnego B0.
 
 - 2026-12-02 — PR193/Q3d: modalne niezależne role celów jako targetChoice,
-  Pinecone 3 ziarna zamiastN+N+N² (50 tokenów 2600→3, JSON 242781→1572 B).
+  Pinecone 3 ziarna zamiast N+N+N² (50 tokenów 2600→3, JSON 242781→1572 B).
   Pełny enumerator oracle/walidacja/resolve bez zmian. Konstrukcyjny wizard
   także singletonu i obu ról tego samego tokena; osobne ogłoszenia zachowane.
   Random virtualindex jak dawna lista; heurystyka nadal pełny lokalny iloczyn.
-  RED 2/7→GREEN 9/9; fast 10884/10884, build 81/6123,9 kB; 4 rolebuiltHTML+
+  RED 2/7→GREEN 9/9; fast 10884/10884, build 81/6123,9 kB; 4 role builtHTML+
   Flames 1+2/28 scen/walka RC 0. Full/quick jeszcze do ponowienia.
 
 - 2026-12-02 — Q3d bramy b623083: full 11168/11168, quick 599/672
@@ -20098,7 +20098,7 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
 - 2026-12-02 — końcowe bramy Q3e na 0defc6e: full 11171/11171,
   0 fail/cancel/skip; fast 10887, build 81/6125,1 kB. Trzy sondy builtHTML
   (w tym prawdziwa płatność obu konstrukcyjnych wyborów), 28 scen i walka
-  RC 0. Quick 599/672 dotyczy b623083, poUIpatchu nie ponawiany. Q3d/Q3e
+  RC 0. Quick 599/672 dotyczy b623083, po UI patchu nie ponawiany. Q3d/Q3e
   wykonane, ale lokalna kombinatoryka bota/szerszy osąd Q1/Q4 nadal otwarte.
 
 - 2026-12-04 — PR #195 (gałąź `arena/8648b592-mtg`): powtórka nieudanego
@@ -20110,3 +20110,13 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   10891/10891, full 11175/11175, build 81 / 6125,8 kB, quick 599/672 (bez
   zmian). Sondy UI #193 RC 0; 3 partie Żywego Testera bez niewycenionych
   ruchów. Raport `docs/audits/AUDYT_PR193_POWTORKA_2026-12-04.md`.
+
+- 2026-12-04 — PR #195, korekta po uwadze właściciela („A czemu bez
+  poprawek?”). Zasada: żadnego wyliczania wszystkich wariantów; kontroler
+  wybiera jeden, silnik waliduje tylko ten. Boty konstruują podział, cele ról,
+  surveil i scry (Flames przy 50 stworach: 24 804 opcje → ≤1); silnik daje
+  jedno ziarno scry (65 → 1 przy 4 kartach) i ziarna proliferate (64 → 8).
+  A6 (test Curate) i A7 (sklejenia w dokumentach #193) naprawione; A8: scry
+  kładzie spód w kolejności gracza (CR 701.22a). Otwarte: okna darmowego
+  rzutu (walidacja przez listę ofert), iloczyn celów w ofercie widoku.
+  Fast 10899/10899, build 81 / 6135,2 kB, quick 602/672.

@@ -11,13 +11,15 @@ uznał za nieudany.
 
 | # | Znalezisko | Waga | Stan |
 |---|---|---|---|
-| A1 | **Aggro-bot nie dostosowany do ziaren `targetChoice`** (#193 złamał L135) — bot referencyjny B0 wybierał cel Pinecone Strike tylko spośród celów ziarna (1/1 zamiast 2/1) | regresja zachowania | **naprawione** `c888bb3`, RED→GREEN |
+| A1 | **Aggro-bot nie dostosowany do ziaren `targetChoice`** (#193 złamał L135) — bot referencyjny B0 wybierał cel Pinecone Strike tylko spośród celów ziarna (1/1 zamiast 2/1) | regresja zachowania | `c888bb3` naprawił to iteratorem, czyli leniwą enumeracją (błąd, patrz „Korekta”); **zastąpione konstrukcją** w `a17d2a8` |
 | A2 | **`choose()` niedokładne** w zakresie bezpiecznych liczb (C(56,23) o 1 za duże; najmniejsze psujące k=12) | błąd poprawności (dziś nieosiągalny w katalogu: k ≤ total ≤ 5) | **naprawione** `b782c1b`, RED→GREEN |
 | A3 | Raport #194: błędne uzasadnienie zasięgu A2 („pule ≤52” = scena testu, nie granica katalogu; zasięg zależy od k), znaleziony błąd zostawiony | proces | L196 skorygowana `f714aab` |
 | A4 | Raport #194: „brak potwierdzonej regresji” — przeoczone A1; brak inwentarza plik po pliku, brak mutacji, brak cytatów CR, pętla jakości odłożona wbrew ADR 0021 pkt 4, nowa lekcja bez opłaty budżetu, literówki | proces | ten raport |
 | A5 | Kontrakt `independentModalTargets` dopuszcza `preserveTargetSlots` bez `oneOrBothSlot`, a kreator UI (`chooseOneOrBothPlanOf`) zakłada kształt one-or-both | latentne (jedyny producent: `chooseOneOrBothTargetedModes`) | opisane, bez zmiany |
-| A6 | Komentarz testu `real-cards-batch11` obiecuje „wszystkie 6 wyborów legalne”, test sprawdza jeden | luka komentarza | pokryte przez `surveil-selection-problem` (wyczerpujący oracle) |
-| A7 | Dokumenty #193 mają masowo sklejone tokeny („Fast10868/10868”, „vsrandom325/336”): 54 / 54 / 37 wystąpień w KOREKTA / PLAN / HANDOFF | czytelność | opisane |
+| A6 | Komentarz testu `real-cards-batch11` obiecuje „wszystkie 6 wyborów legalne”, test sprawdza jeden | luka komentarza | **naprawione** `a17d2a8`: test sprawdza wszystkie 6 wyborów (grób, dobranie, wierzch); mutacja „ignoruj topOrder” daje RED |
+| A7 | Dokumenty #193 mają masowo sklejone tokeny („Fast10868/10868”, „vsrandom325/336”): 54 / 54 / 37 wystąpień w KOREKTA / PLAN / HANDOFF | czytelność | **naprawione** `2576d0e` (KOREKTA, PLAN #192, HANDOFF, AUDYT_PR192, wpisy #193 w historii) |
+| A8 | Scry kładł spód zawsze w kolejności podglądu, a CR 701.22a (dosłownie): „put any number of them on the bottom of your library in any order” | błąd reguły (sprzed #193) | **naprawione** `0b3ac5a`: silnik i kreator, RED→GREEN |
+| A9 | Enumeracja wszystkich wariantów w kontrolerach i silniku — wbrew zasadzie właściciela (wybór jednego wariantu, walidacja tylko jego) | architektura | w toku: kontrolery `a17d2a8`, scry `0b3ac5a`, proliferate `1f45850`; zostają S8 i S4/S5 (plan `PLAN_2026-12-04b`) |
 
 Reszta #193 przeszła przegląd logiki bez uwag (tabela niżej). Nie znaleziono
 regresji silnika ani łamania reguł.
@@ -75,6 +77,12 @@ symulacja bota (`simulateCombat`, `regularDamageOnly`) realizują dokładnie to
 zdanie; symulacja startuje od wytrzymałości pomniejszonej o naniesione
 obrażenia (`toughness - damage`, l. 618), więc obrażenia z pierwszego kroku
 są uwzględnione.
+
+CR 701.22a (dosłownie, CR z 7 sierpnia 2026, za krakenthemeta.com/blog/mtg-scry;
+ten sam tekst pod starym numerem 701.18a w magic-rulebook.vercel.app):
+„To “scry N” means to look at the top N cards of your library, then put any
+number of them on the bottom of your library in any order and the rest on top
+of your library in any order.” Podstawa A8.
 
 ## Mutacje (L13) — czy testy #193 trzymają naprawy
 
@@ -155,11 +163,50 @@ partie nie są dowodem dla #193; dowodem są sondy UI powyżej.
 - Pełna brama `npm run test:all` na nieruchomym `a1e53e2`: **11175/11175**
   (11171 + 4 nowe), 0 fail/cancel/skip/todo, RC 0, ~9:18.
 
-## Otwarte (bez zmian w tej sesji)
+## Korekta po uwadze właściciela (2026-12-04, „A czemu bez poprawek?”)
 
-- Lokalny koszt kombinatoryczny heurystyki (Flames: 24 804 wariantów przy
-  50 stworach; surveil 2^N podzbiorów) — z handoffu #193.
+Pierwsza wersja raportu zostawiła A6 i A7 „opisane” i nazwała koszt
+kombinatoryczny heurystyki punktem otwartym. Było to sprzeczne z zasadą
+właściciela: „w silniku NIGDZIE miało nie być przeliczania wszystkich
+wariantów … Bot miał wybierać wariant i dopiero wtedy miała być sprawdzana
+legalność TYLKO TEGO JEDNEGO wariantu”. Moja naprawa A1 (`c888bb3`) też tę
+zasadę łamała, bo iterowała po iloczynie pul celów.
+
+Zrobione (plan `docs/plans/PLAN_2026-12-04b-konstrukcyjny-wybor-bota.md`):
+
+| Miejsce | Przed | Po |
+|---|---|---|
+| heuristic: podział Flames, 50 stworów | 24 804 opcje | ≤1 na ziarno (wartości porcji → DP po liczbie celów → wspinaczka) |
+| heuristic: cele ról Pinecone, 50 tokenów | 2600 | ≤3 (zamiany per pozycja); ten sam wybór i wynik co pełny oracle |
+| heuristic: surveil, 10 kart | 1990 | ≤3 (przełączanie mill↔top, kolejność z nierówności o przestawieniu) |
+| aggro: cele `targetChoice` | iterator iloczynu | najsilniejszy wróg per pozycja |
+| silnik: scry, 4 karty | 65 ofert | 1 ziarno; konstrukcja w botach, kreator w stole |
+| silnik: proliferate, 6 kandydatów | 64 oferty | 8 ziaren; konstrukcja w botach |
+
+Strażnik `test/bot-constructive-choice.test.js` jest RED na starym kodzie
+w każdym punkcie. Testy wyceny konkretnego wariantu pytają o niego wprost
+(`bot.scoreOf`) zamiast liczyć, że trafi do śladu.
+
+Bramy po zmianach: fast **10899/10899**, build **81 / 6135,2 kB**. Quick:
+po E1 599/672 (bez zmian), po E2 **602/672** (heuristic vs random
+328/336, vs aggro 274/336; random 8/336). Random losuje teraz pełną
+przestrzeń scry zamiast brać pierwszą ofertę.
+
+Uwaga do commitu A7: jego opis mówi, że dodano wyłącznie spacje. Wyjątek to
+„listN×M” → „listy N×M”.
+
+## Otwarte
+
+- A9/S8: okna darmowego rzutu (epic/suspend/rebound/darmowy rzut z ręki)
+  wyliczają podziały, cele i kombinacje kosztu „discard N”. Walidują przez
+  przynależność do listy ofert, więc potrzebna jest przebudowa walidacji.
+- A9/S4–S5: `legalTargetCombos` (iloczyn pozycji celu dla czarów
+  wielocelowych, triggerów, aktywacji) i „up to N target” (kombinacje)
+  w ofercie widoku. Docelowo deskryptor `targetChoice` z ograniczeniami
+  (CR 601.2c, 115.4).
+- K6 — do decyzji właściciela: ograniczone wewnętrzne przeszukiwanie wyceny
+  bota (≤32 podzbiory atakujących, maski bloku ≤2^12 z zachłannym fallbackiem).
+  To nie jest oferta ani walidacja, ale formalnie jest wyliczaniem.
 - Osąd Q1/Q4 dla 10 kart Batch76.
 - A5: jeśli kiedyś powstanie drugi producent `preserveTargetSlots`, najpierw
   test kreatora UI dla tego kształtu.
-- A7: dokumenty #193 pozostają archiwum; nowe wpisy pisać ze spacjami.
