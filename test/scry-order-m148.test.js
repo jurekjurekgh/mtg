@@ -69,16 +69,34 @@ test('scry: default (bez topOrder) zachowuje pierwotną kolejność reszty na wi
   assert.deepEqual(names, ['a', 'c', 'b'], 'bez topOrder: reszta w pierwotnej kolejności [a,c], b na spodzie');
 });
 
-test('scry: oferta wariantów zawiera topOrder (playerView enumeruje permutacje)', () => {
+test('scry: oferta to JEDNO ziarno, a execute przyjmuje wybraną kolejność (bez enumeracji)', () => {
+  // 2026-12-04 (PR #195, decyzja właściciela): silnik nie wylicza podzbiorów
+  // ani permutacji — oferuje ziarno, kontroler konstruuje wariant, `execute`
+  // waliduje TEN JEDEN wariant. Dawniej ten test wymagał enumeracji [b,a].
   const state = newState();
   addLib(state, 'a', 'Wyspa');
   addLib(state, 'b', 'Las');
   state.pendingScry = { playerId: 'p1', objectIds: ['a', 'b'], restorePriorityTo: 'p1' };
+  const scryCmds = playerView(state, 'p1').legalCommands.filter((c) => c.type === 'resolve_scry');
+  assert.deepEqual(scryCmds, [{ type: 'resolve_scry', playerId: 'p1', topOrder: ['a', 'b'] }]);
+  const result = execute(state, { type: 'resolve_scry', playerId: 'p1', topOrder: ['b', 'a'] });
+  assert.equal(result.ok, true, result.reason);
+  assert.deepEqual(state.zones.library.map((id) => state.objects.get(id).cardId.replace(/^c-/, '')).slice(0, 2), ['b', 'a']);
+});
 
-  const view = playerView(state, 'p1');
-  const scryCmds = view.legalCommands.filter((c) => c.type === 'resolve_scry');
-  // Warianty: {empty/bottom} × permutacje reszty. Sprawdźmy, że istnieje
-  // wariant z topOrder zmieniającym kolejność (np. [b,a] przy obu na wierzchu).
-  const reorder = scryCmds.find((c) => (c.topOrder ?? []).length === 2 && JSON.stringify(c.topOrder) === JSON.stringify(['b', 'a']));
-  assert.ok(reorder, `brak wariantu topOrder [b,a] w ofercie scry; oferty: ${JSON.stringify(scryCmds)}`);
+test('A8: scry — kolejność SPODU wybiera gracz (CR 701.22a „on the bottom … in any order”)', () => {
+  // Dawniej silnik układał spód zawsze w kolejności podglądu i ignorował
+  // kolejność z komendy. bottomIds: od najbliższej reszty biblioteki do spodu.
+  for (const bottomIds of [['a', 'c'], ['c', 'a']]) {
+    const state = newState();
+    addLib(state, 'a', 'Wyspa');
+    addLib(state, 'b', 'Las');
+    addLib(state, 'c', 'Góra');
+    addLib(state, 'd', 'Bagno');
+    state.pendingScry = { playerId: 'p1', objectIds: ['a', 'b', 'c'], restorePriorityTo: 'p1' };
+    const result = execute(state, { type: 'resolve_scry', playerId: 'p1', bottomIds, topOrder: ['b'] });
+    assert.equal(result.ok, true, result.reason);
+    const names = state.zones.library.map((id) => state.objects.get(id).cardId.replace(/^c-/, ''));
+    assert.deepEqual(names, ['b', 'd', ...bottomIds], JSON.stringify(bottomIds));
+  }
 });

@@ -87,11 +87,11 @@ test('M135: bot NIE odkłada na spód dobrego, taniego stwora (scry)', () => {
 test('M135: warianty scry NIE remisują już punktacją', () => {
   // Sedno usterki: remis oznaczał „pierwsza oferta z listy". Sprawdzamy
   // bezpośrednio, że wycena rozróżnia warianty.
-  const { view } = lookBoard({ look: ['highland-game'], lands: 3 });
+  // 2026-12-04 (PR #195): silnik daje jedno ziarno, bot konstruuje wariant,
+  // więc oba warianty (keep / spód) wyceniamy wprost (`bot.scoreOf`).
+  const { view, lookIds } = lookBoard({ look: ['highland-game'], lands: 3 });
   const bot = createHeuristicBot({ seed: 3 });
-  bot.chooseCommand(view);
-  const last = bot.trace().at(-1);
-  const scores = last.options.filter((o) => String(o.cmd).startsWith('resolve_scry')).map((o) => o.score);
+  const scores = [[], lookIds].map((bottomIds) => bot.scoreOf(view, { type: 'resolve_scry', playerId: 'p2', bottomIds }));
   assert.equal(scores.length, 2, 'dwa warianty scry');
   assert.notEqual(scores[0], scores[1],
     `warianty muszą się różnić punktacją, inaczej wybór jest przypadkowy: ${JSON.stringify(scores)}`);

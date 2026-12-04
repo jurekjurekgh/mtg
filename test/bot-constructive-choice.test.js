@@ -50,3 +50,18 @@ test('surveil 10 kart: zbudowany wybór zamiast 2^10 podzbiorów', () => {
   run(s, d.cmd);
   assert.equal(s.pendingSurveil, null);
 });
+
+test('scry 4 kart: silnik daje jedno ziarno, bot buduje wybór (dawniej 2^4 × permutacje = 65 ofert)', () => {
+  const s = game({lib: 0});
+  const kinds = ['fugitive-wizard', 'basic-mountain', 'hill-giant', 'basic-mountain', 'shock'];
+  for (let i = 0; i < 30; i++) put(s, 'c' + i, kinds[i % kinds.length], 'p1', 'library');
+  for (let i = 0; i < 20; i++) put(s, 'o' + i, 'basic-swamp', 'p2', 'library');
+  lands(s, 6, 'basic-mountain');
+  s.pendingScry = {playerId: 'p1', objectIds: ['c0', 'c1', 'c2', 'c3'], restorePriorityTo: 'p1'};
+  const offers = playerView(s, 'p1').legalCommands.filter(c => c.type === 'resolve_scry');
+  assert.equal(offers.length, 1, JSON.stringify(offers));
+  const d = decide(s);
+  assert.ok(d.entry.options.length <= 3, `opcje scry: ${d.entry.options.length}`);
+  run(s, d.cmd);
+  assert.equal(s.pendingScry, null);
+});

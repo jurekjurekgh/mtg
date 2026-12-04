@@ -116,11 +116,11 @@ test('PMSSB-26/A4: 0 źródeł pipa → bardzo duża (land poza ręką, np. na w
   putCard(state, 'h0', 'welder-automaton');
   state.pendingScry = { playerId: 'p2', count: 1, objectIds: ['t0'], sourceCardId: null, restorePriorityTo: null };
   const bot = createHeuristicBot({ seed: 99 });
-  bot.chooseCommand(playerView(state, 'p2'), {});
-  const options = (bot.trace().at(-1)?.options ?? []).filter((o) => o.cmd.startsWith('resolve_scry'));
-  assert.ok(options.length > 0, `scry zaoferowane: ${JSON.stringify(options.map((o) => o.cmd))}`);
-  const bottom = options.find((o) => o.cmd.includes('bottom'));
-  assert.equal(bottom.score, -10);
+  const view = playerView(state, 'p2');
+  // 2026-12-04 (PR #195): scry to jedno ziarno, bot konstruuje wariant —
+  // wycenę wariantu „spód” pobieramy wprost, a wybór sprawdzamy osobno.
+  assert.equal(bot.scoreOf(view, { type: 'resolve_scry', playerId: 'p2', bottomIds: ['t0'] }), -10);
+  assert.deepEqual(bot.chooseCommand(view, {}).bottomIds ?? [], [], 'land przy 0 źródłach zostaje na wierzchu');
 });
 
 // ---------------------------------------------------------------------------

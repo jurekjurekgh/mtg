@@ -70,6 +70,22 @@ export function createRandomBot({ seed, allowConcede = true }) {
         const cut = Math.floor(rng() * (ids.length + 1));
         return {...chosen, millIds: ids.slice(0, cut), topOrder: ids.slice(cut)};
       }
+      if (chosen.type === 'resolve_scry' && view.pendingScry?.playerId === view.playerId
+        && Array.isArray(view.pendingScry.cards)) {
+        // Scry to samo ziarno (CR 701.22a: spód i wierzch „in any order”):
+        // tasowanie + granica daje każdy podział i obie kolejności bez
+        // materializowania wariantów.
+        const ids = view.pendingScry.cards.map(card => card.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const cut = Math.floor(rng() * (ids.length + 1));
+        const {bottomIds: _seedBottom, topOrder: _seedTop, ...base} = chosen;
+        const bottomIds = ids.slice(0, cut);
+        const topOrder = ids.slice(cut);
+        return {...base, ...(bottomIds.length ? {bottomIds} : {}), ...(topOrder.length ? {topOrder} : {})};
+      }
       return chosen;
     },
   });

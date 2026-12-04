@@ -672,10 +672,38 @@ test('M112: wizard scry/surveil dostaje klucz sondy na decyzji KOŃCZĄCEJ', () 
   assert.equal(buttons[0].dataset.optionKey, undefined, 'krok pośredni bez klucza sondy');
   buttons[0].click();
 
-  // Druga (ostatnia) karta: to kliknięcie kończy wizard → klucz musi być.
+  // Druga (ostatnia) karta: kliknięcie, które kończy wizard, niesie klucz.
+  // A8 (PR #195, CR 701.22a Scry: „on the bottom … in any order”): odłożenie OBU
+  // kart na spód nie kończy wizardu — gracz układa jeszcze spód — więc ta
+  // opcja klucza nie ma; „zostaw na wierzchu” kończy (1 na spodzie, 1 na
+  // wierzchu, bez sortera) i klucz ma.
   buttons = findAll(host, 'button').filter((b) => (b.className ?? '').includes('choice-request-option'));
-  assert.ok(buttons[0].dataset.optionKey, 'ostatnia decyzja niesie klucz sondy');
+  assert.equal(buttons[0].dataset.optionKey, undefined, 'dwie karty na spodzie → jeszcze krok kolejności spodu');
+  assert.ok(buttons[1].dataset.optionKey, 'ostatnia decyzja niesie klucz sondy');
   assert.ok(seen.length > 0, 'wizard pytał UI o klucz (UI zna playerId i typ komendy)');
+});
+
+test('A8: wizard scry — gracz układa KOLEJNOŚĆ spodu (CR 701.22a), bottomIds w tej kolejności', () => {
+  const host = new ChoiceMiniEl('div');
+  const calls = [];
+  renderLookWizard(host, {
+    kind: 'scry',
+    cards: [{ id: 'c1', name: 'Karta A' }, { id: 'c2', name: 'Karta B' }],
+    onComplete: (built) => calls.push(built), onCancel: () => {},
+    probeKeyFor: (built) => `key:${JSON.stringify(built)}`,
+  });
+  const options = () => findAll(host, 'button').filter((b) => (b.className ?? '').includes('choice-request-option'));
+  options()[0].click();
+  options()[0].click();
+  assert.equal(calls.length, 0, 'po decyzjach o kartach jest jeszcze krok kolejności spodu');
+  assert.match(host.textContent, /spodzie/);
+  const second = options().find((b) => b.textContent.startsWith('1. na spodzie: Karta B'));
+  assert.ok(second, 'opcje kolejności spodu');
+  second.click();
+  const last = options().find((b) => b.textContent.startsWith('2. na spodzie: Karta A'));
+  assert.ok(last?.dataset.optionKey, 'ostatnie kliknięcie kolejności niesie klucz sondy');
+  last.click();
+  assert.deepEqual(calls, [{ bottomIds: ['c2', 'c1'], topOrder: [] }]);
 });
 
 test('M148: wizard scry — przy ≥2 kartach na wierzchu gracz wybiera KOLEJNOŚĆ (topOrder)', () => {

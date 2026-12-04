@@ -2921,11 +2921,15 @@ export function execute(state, input) {
     }
     // Karta na spodzie biblioteki to ten sam obiekt w tej samej strefie —
     // zmienia się wyłącznie kolejność (CR 701.22a nie jest zmianą strefy).
+    // CR 701.22a (dosłownie, CR 2026-08-07): „put any number of them on the
+    // bottom of your library IN ANY ORDER and the rest on top of your library
+    // in any order”. Kolejność spodu wybiera gracz: `bottomIds` od karty
+    // najbliżej reszty biblioteki do samego spodu (ostatnia = najniżej).
+    // A8 (PR #195): dawniej silnik narzucał kolejność podglądu.
     const bottomSet = new Set(bottomIds);
     const topSet = new Set(topOrder);
     const withoutLooked = state.zones.library.filter((id) => !bottomSet.has(id) && !topSet.has(id));
-    const bottomsInLookOrder = scry.objectIds.filter((id) => bottomIds.includes(id));
-    state.zones.library = [...topOrder, ...withoutLooked, ...bottomsInLookOrder];
+    state.zones.library = [...topOrder, ...withoutLooked, ...bottomIds];
     if (scry.restorePriorityTo && state.players.some((p) => p.id === scry.restorePriorityTo)) {
       state.turn.priorityPlayerId = scry.restorePriorityTo;
     }
@@ -8364,33 +8368,13 @@ export function playerView(state, playerId) {
       legalCommands.push(command('resolve_mulligan_bottom_choice', playerId, { cardIds: combo }));
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeScry) {
-    // Oczekująca decyzja scry (CR 701.22a): warianty = podzbiór kart na SPÓD ×
-    // permutacja reszty na WIERZCHU („...and the rest on top of your library in
-    // any order\") — M148: gracz wybiera kolejność kart, które zostają na górze,
-    // nie tylko spód/top. Przy większych przeglądach (N>4) kolejność zostaje
-    // pierwotna (ograniczenie enumeracji), jak w surveil.
-    const permutations = (arr) => {
-      if (arr.length <= 1) return [arr];
-      const out = [];
-      for (let i = 0; i < arr.length; i += 1) {
-        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
-        for (const perm of permutations(rest)) out.push([arr[i], ...perm]);
-      }
-      return out;
-    };
-    const variants = [[]];
-    for (const objectId of state.pendingScry.objectIds) {
-      variants.push(...variants.slice().map((chosen) => [...chosen, objectId]));
-    }
-    for (const bottomIds of variants) {
-      const rest = state.pendingScry.objectIds.filter((id) => !bottomIds.includes(id));
-      const orders = rest.length <= 4 ? permutations(rest) : [rest];
-      for (const order of orders) {
-        const data = bottomIds.length > 0 ? { bottomIds } : {};
-        if (order.length > 0) data.topOrder = order;
-        legalCommands.push(command('resolve_scry', playerId, data));
-      }
-    }
+    // CR 701.22a: podział spód/wierzch i obie kolejności buduje kontroler
+    // lub kreator z pendingScry.cards. To ZIARNO (keep w kolejności podglądu),
+    // nie komplet rozwiązań: decyzja właściciela 2026-12-04 — żadnego
+    // wyliczania podzbiorów ani permutacji; `execute` waliduje jeden wybrany
+    // wariant (bottomIds/topOrder).
+    const ids = [...state.pendingScry.objectIds];
+    legalCommands.push(command('resolve_scry', playerId, ids.length > 0 ? { topOrder: ids } : {}));
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
     // CR 701.25/404.3: podział i obie kolejności buduje kontroler/kreator
     // z pendingSurveil.cards. To ZIARNO, nie komplet legalnych rozwiązań;

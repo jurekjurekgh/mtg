@@ -2248,6 +2248,44 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Zestawy są legalne z budowy (podzbiory kandydatów deskryptora we
    * właściwej liczbie), a silnik waliduje je przy execute.
    */
+  /** Konstrukcja jednego wariantu surveil/scry (bez wyliczania wariantów). */
+  function constructLookSelection(view, type, cards, movedKey) {
+    const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
+    const ids = cards.map(c => c.id);
+    const bestOrder = (rest) => {
+      // Rearrangement inequality: paruj największe wartości z największymi
+      // współczynnikami pozycji. Działa też dla niestandardowych wag/
+      // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
+      const positions = rest.map((_, index) => ({index, value: P.scryOrderWeight * (P.scryOrderDiscount ** index)}))
+        .sort((a, b) => b.value - a.value || a.index - b.index);
+      const ranked = rest.map((id, index) => ({id, index, value: values.get(id)}))
+        .sort((a, b) => b.value - a.value || a.index - b.index);
+      const best = [...rest];
+      positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
+      return best;
+    };
+    const variantsOf = (moved) => {
+      const movedIds = ids.filter(id => moved.has(id));
+      const rest = ids.filter(id => !moved.has(id));
+      // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
+      return [rest, bestOrder(rest)].map(topOrder => ({type, playerId: view.playerId, [movedKey]: movedIds, topOrder}));
+    };
+    const neighbours = function* (cmd) {
+      const moved = new Set(cmd[movedKey]);
+      for (const id of ids) {
+        const next = new Set(moved);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        yield* variantsOf(next);
+      }
+    };
+    constructing = true;
+    try {
+      return climbChoice(view, [...variantsOf(new Set()), ...variantsOf(new Set(ids))], neighbours);
+    } finally {
+      constructing = false;
+    }
+  }
+
   function synthesizedPendingSelections(view, existing) {
     const synthesized = [];
     const ma = (type) => existing.some((cmd) => cmd.type === type);
@@ -2276,52 +2314,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
       }
     }
-    const surveil = view?.pendingSurveil;
-    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil') && !constructing) {
-      // Silnik nie materializuje partycji i permutacji — bot też nie (decyzja
-      // właściciela 2026-12-04): bez 2^N podzbiorów i bez N! kolejności.
-      // Kolejność zachowanych = sortowanie (nierówność przegrupowania),
-      // podział budowany wspinaczką: przełącz jedną kartę grób↔wierzch.
-      // Wycena grobu nie rozróżnia jego kolejności; zostaje źródłowa.
-      const cards = surveil.cards;
-      const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
-      const ids = cards.map(c => c.id);
-      const bestOrder = (rest) => {
-        // Rearrangement inequality: paruj największe wartości z największymi
-        // współczynnikami pozycji. Działa też dla niestandardowych wag/
-        // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
-        const positions = rest.map((_, index) => ({index, value: P.scryOrderWeight * (P.scryOrderDiscount ** index)}))
-          .sort((a, b) => b.value - a.value || a.index - b.index);
-        const ranked = rest.map((id, index) => ({id, index, value: values.get(id)}))
-          .sort((a, b) => b.value - a.value || a.index - b.index);
-        const best = [...rest];
-        positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
-        return best;
-      };
-      const variantsOf = (milled) => {
-        const millIds = ids.filter(id => milled.has(id));
-        const rest = ids.filter(id => !milled.has(id));
-        // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
-        return [rest, bestOrder(rest)].map(topOrder => ({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder}));
-      };
-      const neighbours = function* (cmd) {
-        const milled = new Set(cmd.millIds);
-        for (const id of ids) {
-          const next = new Set(milled);
-          if (next.has(id)) next.delete(id); else next.add(id);
-          yield* variantsOf(next);
-        }
-      };
-      constructing = true;
-      let built;
-      try {
-        built = climbChoice(view, [...variantsOf(new Set()), ...variantsOf(new Set(ids))], neighbours);
-      } finally {
-        constructing = false;
-      }
-      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
-        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
-      if (built && !seen.has(JSON.stringify([built.millIds, built.topOrder]))) synthesized.push(built);
+    // Surveil (CR 701.25) i scry (CR 701.22a): silnik daje jedno ziarno, bot
+    // KONSTRUUJE wariant (decyzja właściciela 2026-12-04): bez 2^N podzbiorów
+    // i bez N! kolejności. Kolejność zachowanych = sortowanie (nierówność
+    // przegrupowania), podział budowany wspinaczką: przełącz jedną kartę
+    // wierzch↔stos odłożonych. Wycena grobu/spodu nie rozróżnia ich
+    // kolejności; zostaje źródłowa.
+    for (const [type, pendingKey, movedKey] of [['resolve_surveil', 'pendingSurveil', 'millIds'], ['resolve_scry', 'pendingScry', 'bottomIds']]) {
+      const pending = view?.[pendingKey];
+      if (!(pending?.playerId === view.playerId && Array.isArray(pending.cards) && ma(type) && !constructing)) continue;
+      const built = constructLookSelection(view, type, pending.cards, movedKey);
+      const ids = pending.cards.map(c => c.id);
+      const keyOf = (c) => JSON.stringify([c[movedKey] ?? [], c.topOrder ?? ids.filter(id => !(c[movedKey] ?? []).includes(id))]);
+      const seen = new Set(existing.filter(c => c.type === type).map(keyOf));
+      if (built && !seen.has(keyOf(built))) synthesized.push(built);
     }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
