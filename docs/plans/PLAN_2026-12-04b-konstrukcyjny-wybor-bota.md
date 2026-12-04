@@ -171,6 +171,28 @@ Silnik (oferta lub wybór w imieniu gracza):
 - S4/S5 — `legalTargetCombos` w ofertach (czary, kicker, tryby, aktywacje
   `abilities.js`, okna „you may cast”) i „up to N target” → deskryptor
   `targetChoice` z ograniczeniami; walidacja jednego wariantu.
+  Projekt (2026-12-04, CR 115.3 / 115.4 / 115.6 / 601.2c pobrane dosłownie):
+  1. Protokół: `targetChoice` = { slots, optional?, words?, another?,
+     dependent? } — pula per pozycja, pozycja „up to” (null), numer
+     wystąpienia słowa „target” (różne cele w obrębie jednego wystąpienia,
+     CR 115.3), „another target” (CR 115.4), pula zależna od gracza z innej
+     pozycji (Memory's Journey: `dependent[j] = { ofSlot, byPlayer }`).
+     `targetSelectionFits` sprawdza tylko kształt wyboru (członkostwo,
+     null tylko w pozycji opcjonalnej, różność); legalność — execute.
+  2. Silnik: `targetChoiceSeed` = pierwszy legalny wektor (sprawdzenie
+     istnienia, zatrzymane na pierwszym znalezionym — nie lista) + deskryptor.
+     Każde miejsce `for (combo of legalTargetCombos(...))` w ofertach daje
+     jedno ziarno.
+  3. Stół: ogólny kreator celów z deskryptora w `play()` (przed kreatorem
+     many, CR 601.2c przed 601.2g–h); Pinecone (role) zostaje przy planie ról.
+  4. Boty: heurystyka — pozycja po pozycji najlepszy element puli (null dla
+     „up to”, pula zależna po wyborze gracza); aggro — najsilniejszy wróg
+     per pozycja; random — losowanie per pozycja (wagi jak dotąd: iloczyn pul).
+  5. Testy: helper budujący komendę z ziarna dla wskazanych celów zamiast
+     szukania krotki na liście ofert.
+  Kolejność: protokół + silnik (bez konsumentów) → okna rzutu
+  (`epicCastOffers`) → `legalModeCasts` (S5) → `legalSpellCasts` z ręki →
+  aktywacje → kicker/flashback/escape/adventure.
 - S8 — okna darmowego rzutu: podziały, cele, warianty kosztu i walidacja
   przez listę ofert (`handFreeCastOfferMatches`) → walidacja jednego wariantu.
 - S9 — koszty: `convokePaymentVariants` (≤64, czyli też ucinanie),
