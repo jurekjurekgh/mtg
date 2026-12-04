@@ -106,3 +106,68 @@ ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
 
 Każdy etap: `npm test` + `npm run build` zielone (ciche logi w `.arena/`),
 commit, push. Bez force push, bez merge, bez progów i bez regeneracji wzorców.
+
+
+## Uzupełnienie po decyzji właściciela (2026-12-04, druga uwaga)
+
+Właściciel: „Wszystkie te miejsca napraw. […] W każdym rodzaju wyboru, w tym
+wyboru bota heurystycznego ma nie być porównywania kombinacji tylko decyzja
+oparta o kryteria wyboru i na koniec sprawdzenie legalności.” Decyzja O-2
+z 17 października jest nieaktualna, bo dotyczyła porównywania z listą
+wszystkich wariantów.
+
+Konsekwencja dla E1: wspinaczka (`climbChoice`) i DP po liczbie celów też
+porównują całe warianty, więc trzeba je zastąpić kryteriami per element.
+
+Reguła stosowana w każdym miejscu:
+
+- Dozwolone: kryterium dla JEDNEGO elementu, np. wartość celu, karty,
+  atakującego albo blokera. Wybór jednej wartości X albo jednego celu z puli
+  to wybór elementu, nie kombinacji.
+- Zabronione: generowanie i porównywanie krotek celów, podzbiorów,
+  kolejności, podziałów, deklaracji ataku i bloku (także wewnątrz wyceny,
+  np. przewidywanie bloków przeciwnika).
+- Wariant buduje się z kryteriów, a legalność sprawdza się raz, na końcu.
+  Konflikt, np. ten sam cel dwa razy przy CR 601.2c, rozstrzyga kryterium:
+  następny najlepszy element.
+- Nie dotyczy algorytmów sprawdzania legalności jednego wariantu (np.
+  dopasowanie pipów many do jednostek puli w `matchPipAssignment`). To jest
+  walidacja, a nie wybór.
+
+### Pełny inwentarz do naprawy
+
+Bot heurystyczny (wybór):
+
+- B1 — mój E1: `climbChoice` (podział, cele ról, surveil/scry, proliferate)
+  i DP podziału → kryteria per element.
+- B2 — `synthesizedAttackDeclarations` (prefiksy rozmiarów 1..n),
+  `podzbioryAtakujacych` (≤32 podzbiory, sonda zamiaru ataku) → kryterium
+  per atakujący.
+- B3 — `synthesizedBlockDeclarations` (gangi 2..n), maski `killable` (≤2^12)
+  w wycenie bloku, DFS `survivesProjectedCrackback` (grupy blokerów) →
+  przydział zachłanny po kryterium.
+- B4 — `synthesizedTriggerTargetSets` (rozmiary 2..max), `resolve_untap_choice`
+  (prefiksy 1..n), warianty pośrednie X → kryterium per element.
+
+Silnik (oferta lub wybór w imieniu gracza):
+
+- S4/S5 — `legalTargetCombos` w ofertach (czary, kicker, tryby, aktywacje
+  `abilities.js`, okna „you may cast”) i „up to N target” → deskryptor
+  `targetChoice` z ograniczeniami; walidacja jednego wariantu.
+- S8 — okna darmowego rzutu: podziały, cele, warianty kosztu i walidacja
+  przez listę ofert (`handFreeCastOfferMatches`) → walidacja jednego wariantu.
+- S9 — koszty: `convokePaymentVariants` (≤64, czyli też ucinanie),
+  `improvisePaymentVariants` (≤32), kombinacje poświęceń w kosztach
+  aktywacji (`abilities.js`), „discard N” (`handCombinations`) → deskryptor
+  wyboru + walidacja.
+- S10 — `chooseKillSet` w `combat.js` (maska po blokerach przy automatycznym
+  przydziale obrażeń) → kryterium.
+- S6 — `legalSpellCasts`/`divisionChoices`/`targetCommandChoices` jako
+  enumeratory: usunąć tam, gdzie nie mają już użytkownika (testy przepisać na
+  walidację wybranego wariantu).
+
+Kolejność commitów: B1 → S8 + S9 (discard) → S4/S5 → S9 (convoke,
+improvise, poświęcenia) → S10 → B2–B4 → S6 → E6 (raport, LESSONS,
+`test:all`, quick). Po każdym kroku: fast + build, commit, push. Zmiany siły
+bota mierzę w quick i opisuję. Progów i wzorców nie zmieniam po to, żeby
+ukryć dryf.
