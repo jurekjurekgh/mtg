@@ -1433,7 +1433,8 @@ nie edit `card-data.js`. Usuwanie karty jest pełne, gdy znika definicja, klucz
 ## L135 (2026-09-06) — Nowy KSZTAŁT komendy musi mieć obsługę u każdego konsumenta: silnik → kreator UI → sterownik testera
 
 **Reguła:** dodając nowy kształt oferty w silniku, przejrzyj WSZYSTKICH konsumentów:
-kreator (`commandFor*`), sterownik testera (rozpoznawanie intro), wycena bota.
+kreator (`commandFor*`), sterownik testera (rozpoznawanie intro), KAŻDY kontroler z
+`src/controllers/` (grep po typie komendy; PR #193 pominął aggro — bot B0 widział tylko ziarno).
 Deskryptor kształtu czytaj z KOMEND silnika, nie z karty (`slotOptional` w planie).
 Pusta pozycja OPCJONALNA = wariant `null` (wybór kompletny); pozycja OBOWIĄZKOWA bez
 zaznaczenia = wybór niekompletny (status „Brakuje" M200 wymienia tylko obowiązkowe).
@@ -1989,14 +1990,7 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L195)
 
-## L196 (2026-12-02) — helper kombinatoryczny: precyzja `Math.round` ułamkowego jest latentna, sprawdź zasięg przed użyciem
+## L196 (2026-12-02, korekta 2026-12-04) — liczby rankingu muszą być dokładne; zasięg błędu mierz po argumencie, który go wyzwala
 
-**Reguła:** `choose(n,k)` computed via `Math.round(iloczyn ułamkowy)` jest
-dokładne dokładnie do n ≤ 55 (dla k ≤ n); od n ≥ 56 pojawia się brak
-precyzji dziesiętnej (np. `choose(56,23)` daje 3167295784216201 zamiast
-3167295784216200). Dla kombinatorycznego helpera z pulą kandydatów
-sprawdzamy zasięg aktualnego katalogu (L41/L136) i, jeśli pula może
-przekroczyć 55, używamy `BigInt` (L48: precyzja, nie pośpiech).
-**Strażnik:** `src/protocol/division-choice.js` `choose()`; audyt PR #193
-§znalezienie latentne. W obecnym katalogu (pule ≤52) zasięgu nie ma —
-bez zmiany kodu, bez rozszerzeń z własnej inicjatywy.
+**Reguła:** C(n,k) przez iloczyn ułamków + `Math.round` myli się już w zakresie bezpiecznych liczb (C(56,23) o 1 za dużo; najmniejsze psujące k=12). Zasięg zależy od k, nie od samego n — „pule ≤52” z PR #194 to scena testu, nie granica katalogu. Znaleziony błąd naprawiaj od razu (dzielenie całkowite / BigInt, wynik niebezpieczny = RangeError), nie zapisuj go jako „latentny”.
+**Strażnik:** `test/division-choice-exact-count.test.js`.
