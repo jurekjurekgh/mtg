@@ -1,0 +1,155 @@
+# Powtórka audytu PR #193 (oraz audyt PR #194) — 2026-12-04
+
+Gałąź `arena/8648b592-mtg`, baza `ab8fa2d` (`main` po scaleniu #194), PR #195.
+Plan: `docs/plans/PLAN_2026-12-04-powtorka-audytu-pr193.md`.
+Przedmiot: PR #193 „Audyt PR #192 i pętla jakości” — scalenie `28eec66`, ród
+`d8df6d5`, **45 plików, +2864/−102** (inwentarz REST `pulls/193/files`, L190).
+Powód powtórki: audyt w PR #194 (`AUDYT_PR193_2026-12-02.md`) właściciel
+uznał za nieudany.
+
+## Wynik w skrócie
+
+| # | Znalezisko | Waga | Stan |
+|---|---|---|---|
+| A1 | **Aggro-bot nie dostosowany do ziaren `targetChoice`** (#193 złamał L135) — bot referencyjny B0 wybierał cel Pinecone Strike tylko spośród celów ziarna (1/1 zamiast 2/1) | regresja zachowania | **naprawione** `c888bb3`, RED→GREEN |
+| A2 | **`choose()` niedokładne** w zakresie bezpiecznych liczb (C(56,23) o 1 za duże; najmniejsze psujące k=12) | błąd poprawności (dziś nieosiągalny w katalogu: k ≤ total ≤ 5) | **naprawione** `b782c1b`, RED→GREEN |
+| A3 | Raport #194: błędne uzasadnienie zasięgu A2 („pule ≤52” = scena testu, nie granica katalogu; zasięg zależy od k), znaleziony błąd zostawiony | proces | L196 skorygowana `f714aab` |
+| A4 | Raport #194: „brak potwierdzonej regresji” — przeoczone A1; brak inwentarza plik po pliku, brak mutacji, brak cytatów CR, pętla jakości odłożona wbrew ADR 0021 pkt 4, nowa lekcja bez opłaty budżetu, literówki | proces | ten raport |
+| A5 | Kontrakt `independentModalTargets` dopuszcza `preserveTargetSlots` bez `oneOrBothSlot`, a kreator UI (`chooseOneOrBothPlanOf`) zakłada kształt one-or-both | latentne (jedyny producent: `chooseOneOrBothTargetedModes`) | opisane, bez zmiany |
+| A6 | Komentarz testu `real-cards-batch11` obiecuje „wszystkie 6 wyborów legalne”, test sprawdza jeden | luka komentarza | pokryte przez `surveil-selection-problem` (wyczerpujący oracle) |
+| A7 | Dokumenty #193 mają masowo sklejone tokeny („Fast10868/10868”, „vsrandom325/336”): 54 / 54 / 37 wystąpień w KOREKTA / PLAN / HANDOFF | czytelność | opisane |
+
+Reszta #193 przeszła przegląd logiki bez uwag (tabela niżej). Nie znaleziono
+regresji silnika ani łamania reguł.
+
+## A1 — aggro-bot i ziarna celów (szczegóły)
+
+#193/Q3d zamienił N+N+N² ofert Pinecone Strike na 3 ziarna z `targetChoice`
+(opis iloczynu ról). Dostosował `random-bot` (wirtualny indeks) i
+`heuristic-bot` (`botCommandCandidates` rozwija ziarno), lecz nie
+`aggro-bot`, który filtruje `cast_spell` po `cmd.targets` i wybiera
+najsilniejszego wroga. Widział więc tylko cele ziarna (pierwszy kandydat
+puli). Reprodukcja: Pinecone w ręce, wrogowie Fugitive Wizard (1/1) i Goblin
+Piker (2/1) → teraz `['weak']`, pełna oferta `['big']`.
+
+Naprawa u przyczyny: aggro rozwija ziarna iteratorem protokołu
+`targetCommandChoices` (ta sama kolejność co dawna pełna oferta, komenda bez
+deskryptora). Test `test/aggro-compact-target-offers.test.js` (3 sceny,
+decyzja na widoku kompaktowym = decyzja na pełnej ofercie): RED na HEAD,
+GREEN po naprawie. Ziarna `divisionChoice` aggro nie dotyczą (jego filtr
+wymaga `targets` na polu bitwy; tak samo przed #193).
+
+Inne skany surowego `view.legalCommands` w `heuristic-bot` (l. 10574, 14792,
+19233) dotyczą kart niemodalnych/nie-dzielonych — te nie są kompaktowane;
+`lookahead.js` deleguje do polityki. Sondy `tools/pmssb*` są historyczne.
+
+Quick po naprawie: **599/672** (aggro 62/336, random 11/336, heuristic vs
+random 325/336, vs aggro 274/336) — identycznie jak #193; Pinecone nie gra
+w taliach profilu quick. Pełnego B0 nie uruchamiano (tylko na polecenie).
+
+## A2 — `choose()` (szczegóły)
+
+`value = value*(n-i+1)/i` na double + `Math.round`. Pomiar BigInt dla
+n ≤ 120, wyników ≤ `MAX_SAFE_INTEGER`: pierwszy błąd (56,23); najmniejsze
+psujące k = 12 (n = 109). W katalogu `total ≤ 5`, więc k ≤ 5 i błąd jest dziś
+nieosiągalny — ale argument #194 („pule ≤52”) był fałszywy: pula `any_target`
+nie ma górnej granicy (tokeny), a 52 = 50 stworów + 2 graczy ze sceny testu.
+
+Naprawa: C(n,i-1)·(n-i+1) dzieli się przez i bez reszty, więc dzielenie na
+Number jest dokładne, póki iloczyn jest bezpieczny; dalej BigInt. Wynik
+spoza `MAX_SAFE_INTEGER` (także suma w `divisionChoiceCount`) = `RangeError`
+— unranking nie może być przybliżony. Test
+`test/division-choice-exact-count.test.js`: wszystkie C(n,k) dla n ≤ 70
+(bezpieczne), granica unrankingu C(56,23), głośny błąd poza zakresem —
+3/3 RED na HEAD, GREEN po naprawie.
+
+## Weryfikacja źródłowa (ADR 0030)
+
+CR 510.4 (dosłownie, za mtg.fandom.com/wiki/Combat_damage_step i
+mtg.ru/rules/510.html, pobrane 2026-12-04): „…the only creatures that assign
+combat damage in that step are the remaining attackers and blockers that had
+neither first strike nor double strike as the first combat damage step began,
+as well as the remaining attackers and blockers that currently have double
+strike.” Silnik (`inRegularPassOf`, snapshot `firstStrikeAtStart`) i
+symulacja bota (`simulateCombat`, `regularDamageOnly`) realizują dokładnie to
+zdanie; symulacja startuje od wytrzymałości pomniejszonej o naniesione
+obrażenia (`toughness - damage`, l. 618), więc obrażenia z pierwszego kroku
+są uwzględnione.
+
+## Mutacje (L13) — czy testy #193 trzymają naprawy
+
+| Mutacja | Wynik |
+|---|---|
+| M1 usunięcie walidacji `millIds` (Q3b) | RED `surveil-selection-problem` |
+| M2 cele triggera w `playerView` → `undefined` (Q1a) | RED 2× `trigger-targets-public-view` |
+| M3 wyłączenie gałęzi `regularDamageOnly` w symulacji | RED 2 testy walki |
+| M4 usunięcie `|| s.doubleStrike` w drugim kroku | RED 1 |
+| M5 rewalidacja kreatora many bez odtworzenia z deskryptora (Q3e) | RED `constructed-choice-mana-payment` |
+
+Każda mutacja cofnięta kopią pliku (L136), drzewo czyste.
+
+## Przegląd plik po pliku (45/45)
+
+Legenda: OK = logika przeczytana, bez uwag; uwaga = znalezisko z tabeli.
+
+| Plik | +/− | Werdykt |
+|---|---|---|
+| `src/protocol/division-choice.js` | +85 | **A2** (naprawione); iterator/unranking/`ForSelection` OK |
+| `src/protocol/target-choice.js` | +32 | OK (iloczyn tylko niezależnych slotów; `ForSelection` odrzuca spoza puli) |
+| `src/engine/spells.js` | +55/−13 | OK; **A5** latentne (`independentModalTargets`) |
+| `src/engine/game-state.js` | +24/−27 | OK (walidacja surveil przed mutacją; ziarno surveil; cele triggera CR 603.3d tylko przy specyfikacji celu; timing walki) |
+| `src/controllers/heuristic-bot.js` | +168/−12 | OK (rozwijanie ziaren, kandydaci surveil 2^N, CR 510.4, `holdFaceOnlyCombatTrick`, delta keyworda); koszt kombinatoryczny — otwarte z handoffu |
+| `src/controllers/random-bot.js` | +26/−2 | OK (wirtualne liczności; zgodność RNG z dawną listą testowana 100 seedów) |
+| `src/table/choice-request.js` | +2/−2 | OK |
+| `src/table/main.js` | +4/−1 | OK (one-or-both przed `chooseModesPlan`; brak auto-rzutu ziarna) |
+| `src/table/mana-wizard.js` | +10/−1 | OK (M5) |
+| `src/table/multi-target.js` | +42/−3 | OK; **A5** (zakłada kształt one-or-both) |
+| `src/table/render.js` | +21/−5 | OK (pojedyncze ziarno → kreator, nie przycisk) |
+| `src/controllers/aggro-bot.js` | 0 | **A1** — plik, którego #193 NIE zmienił, a powinien |
+| 13 zmienionych testów (`audyt-pmssb93-*` ×5, `pmssb46`, `real-cards-batch11/62/62-kreator/76-pinecone/76-surveil/76-wave1`, `uwaga-y-mgla`) | | OK — zmiany idą za protokołem; dawne asercje „oferta zawiera X” zamienione na „kreator konstruuje X i execute przyjmuje”; `uwaga-y` naprawia fixture z błędnym polem `blockers`; **A6** w batch11 |
+| 12 nowych testów (`divided-cast-*`, `modal-target-*`, `surveil-selection-*`, `trigger-targets-*`, `combat-trick-face-*`, `owner-combat-trick-*`, `constructed-choice-*`, `audyt-pr192-scheming-probe-cli`) | | OK — oracle niezależnymi enumeratorami, M1–M5 RED |
+| `tools/pmssb93-batch76-sonda.mjs`, `pmssb93-scheming-5-po.mjs` | | OK (porównanie ogłoszenia bez deskryptora; `--legacy` odesłane do sondy PRZED) |
+| `tools/quick-*-pr193-*.txt` ×3 | | OK (hashe kodu podane; −1 wobec 600 zlokalizowane do seed 2029, bez tuningu) |
+| `tools/table-tester/*-ui-probe.mjs` ×3 | | OK — ponowione na artefakcie tej gałęzi: RC 0, 0 błędów runtime |
+| `docs/audits/AUDYT_PR192_2026-12-02.md` | +369 | OK merytorycznie (liczby 24 804 / 2 600 przeliczone) |
+| `docs/audits/PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md` | +447 | **A7** |
+| `docs/plans/PLAN_2026-12-02-audyt-pr192.md` | +406 | **A7** |
+| `docs/setup/HANDOFF_2026-12-02.md` | +231 | **A7**; otwarte punkty aktualne |
+| `docs/PROJECT_HISTORY.md` | +97 | **A7** (te same sklejenia) |
+
+## Audyt PR #194 (4 pliki, tylko dokumentacja)
+
+- `AUDYT_PR193_2026-12-02.md`: patrz A3/A4. Dodatkowo twierdzenie „sprawdzona
+  zgodność dla n=…52 i total=3/4/5” nie dowodzi poprawności `choose()` — błąd
+  zależy od k, którego te przypadki nie przekraczały.
+- `PLAN_2026-12-02b-audyt-pr193.md`: plan obiecywał przegląd każdego pliku;
+  raport nie zawiera ani jednego werdyktu per plik.
+- `LESSONS.md` L196: treść skorygowana i skrócona; L135 doprecyzowana
+  o każdy kontroler (zamiast nowej lekcji — budżet netto ujemny).
+- `HANDOFF_2026-12-02.md` (sekcja #194): powielała wnioski raportu;
+  zastąpiona świeżym handoffem tej sesji.
+
+## Pętla jakości (ADR 0021 pkt 4)
+
+Sondy UI #193 na artefakcie z naprawami: Flames (1 ziarno, 7 wierszy,
+wybrany 1+2), Pinecone (4 przypadki ról, w tym ten sam robot w obu),
+płatność konstrukcyjnych wyborów (stos 1) — wszystkie RC 0, 0 runtime.
+Żywy Tester (artefakt tej gałęzi, profil greedy, 500 kroków, transkrypty
+w ignorowanym `.arena/`), talie z kartami #193:
+
+| Człowiek vs bot, seed | Wynik | Niewycenione | Detektory |
+|---|---|---|---|
+| kaladesh vs srodziemie, 201 | bot, −4:13, krok 314 | 0 | 1 noop: Merchant's Dockhand z X=0 — legalna (X może być 0), choć bezcelowa aktywacja; nie defekt |
+| srodziemie vs kaldheim, 202 | gracz, 9:0 | 0 | 0 |
+| tarkir-wur vs kaladesh, 203 | bot, 0:20 | 0 | 0 |
+
+Uczciwie: w żadnej z trzech partii nie pojawiła się karta dotknięta przez
+#193 (Pinecone, Flames, Fiery Justice, Scheming — po 1 kopii w talii), więc
+partie nie są dowodem dla #193; dowodem są sondy UI powyżej.
+
+## Bramy
+
+- Baseline `ab8fa2d`: fast 10887/10887, build 81 / 6125,1 kB, RC 0.
+- Po naprawach: fast **10891/10891** (+4), build **81 / 6125,8 kB**, RC 0.
+- Quick: 599/672 (bez zmian wobec #193).
+- Pełna brama `test:all`: poniżej.
