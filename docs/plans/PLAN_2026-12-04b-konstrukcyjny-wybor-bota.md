@@ -177,8 +177,20 @@ Silnik (oferta lub wybór w imieniu gracza):
   `improvisePaymentVariants` (≤32), kombinacje poświęceń w kosztach
   aktywacji (`abilities.js`), „discard N” (`handCombinations`) → deskryptor
   wyboru + walidacja.
-- S10 — `chooseKillSet` w `combat.js` (maska po blokerach przy automatycznym
-  przydziale obrażeń) → kryterium.
+- [x] S10 — `chooseKillSet` w `combat.js` (maska po blokerach przy automatycznym
+  przydziale obrażeń) → kryterium per bloker: wartość ciała malejąco
+  („ginie cenniejszy”, zgłoszenie H), potem mniejsza potrzeba, potem
+  kolejność deklaracji; bloker wchodzi, gdy lethal mieści się w mocy.
+
+Korekta procesu (2026-12-04): po `0b3ac5a` uruchamiałem tylko `fast`, a
+golden-master śladu bota (`test:all`) był od tego commitu czerwony — pierwsza
+różnica to wyłącznie kształt śladu scry (lista opcji krótsza, decyzja i
+wynik te same). Po B2/B3/S10 `test:all` złapał też: lookahead bez punktu
+odniesienia „nie atakuj” (przywrócony jako akcja odniesienia, nie wariant)
+i podłogę remisów walki (remisy między wariantami ataku/bloku są teraz
+strukturalnie niemożliwe; grzechotka pilnuje, że audyt widzi decyzje walki).
+Fixture golden-mastera zregenerowany świadomie po tej weryfikacji.
+Od teraz przed każdym commitem zmiany zachowania bota: `fast` + `test:all`.
 - S6 — `legalSpellCasts`/`divisionChoices`/`targetCommandChoices` jako
   enumeratory: usunąć tam, gdzie nie mają już użytkownika (testy przepisać na
   walidację wybranego wariantu).

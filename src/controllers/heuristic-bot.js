@@ -21333,8 +21333,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Deterministyczne: klon + polityka greedyChoice, zero losowości.
    */
   function scoredWithLookahead(view, simulate) {
-    const scored = breakCastSpellManaTies(view,
-      botCommandCandidates(view).map((cmd) => scoreTracked(view, cmd)));
+    const pool = [...botCommandCandidates(view)];
+    // 2026-12-04 (PR #195): deklaracja ataku jest JEDNA, zbudowana kryterium.
+    // Lookahead porównuje ją z punktem odniesienia „nie atakuj” (pusta
+    // deklaracja) — to wybór między akcją a brakiem akcji, nie kombinacja.
+    // Przy wymogach ataku (CR 508.1d) odniesieniem są sami obowiązkowi.
+    const declared = pool.find((cmd) => cmd.type === 'declare_attackers');
+    const mandatory = [...(view.combatDeclaration?.role === 'attackers' ? view.combatDeclaration.mandatoryIds ?? [] : [])];
+    const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+    if (declared && !sameIds(declared.attackerIds ?? [], mandatory)
+      && !pool.some((cmd) => cmd.type === 'declare_attackers' && sameIds(cmd.attackerIds ?? [], mandatory))) {
+      pool.splice(pool.indexOf(declared) + 1, 0, { ...declared, attackerIds: mandatory });
+    }
+    const scored = breakCastSpellManaTies(view, pool.map((cmd) => scoreTracked(view, cmd)));
     scored.sort((a, b) => b.score - a.score);
     const base = evalView(view);
     // W wyścigu (mała biblioteka / bliski lethal wroga) atak jest presją, nie

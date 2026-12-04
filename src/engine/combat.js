@@ -894,44 +894,21 @@ function defaultDamageAssignment(state, attacker, blockers, amount, context = nu
 }
 
 /**
- * H (zgłoszenie właściciela 2026-09-25): które cele zabić przydzialem mocy.
- * Plecakowy wybór dokładny (2^n, n ≤ 16 — w walce blokerów jest garstka):
- * maksymalna suma worth przy sumie potrzeb ≤ moc; remis → więcej zabitych;
- * remis → mniejsza maska bitowa (wcześniejsze w deklaracji — determinizm).
- * Powyżej 16 celów zachłannie (potrzeba rosnąco, wartość malejąco) — awaryjny
- * spadek, w praktyce nieosiągalny (16 blokerów jednego atakującego).
- * Zwraca zbiór indeksów do zabicia (każdy dostaje dokładnie swój lethal).
+ * H (zgłoszenie właściciela 2026-09-25): które cele zabić przydziałem mocy
+ * (automatyczny przydział, CR 510.1c). Decyzja właściciela 2026-12-04: bez
+ * przeglądu masek — kryterium per bloker. Kolejność: wartość ciała
+ * (malejąco — „ginie CENNIEJSZY”, zgłoszenie H), potem mniejsza potrzeba
+ * (więcej zabitych przy równej wartości), potem kolejność deklaracji
+ * (determinizm). Bloker wchodzi, gdy jego lethal mieści się w pozostałej
+ * mocy. Zwraca zbiór indeksów do zabicia (każdy dostaje dokładnie swój lethal).
  */
 function chooseKillSet(needs, worths, amount) {
-  const n = needs.length;
-  if (n > 16) {
-    const order = needs.map((need, i) => i).sort((a, b) =>
-      (needs[a] - needs[b]) || (worths[b] - worths[a]) || (a - b));
-    const kill = new Set();
-    let left = amount;
-    for (const i of order) {
-      if (needs[i] <= left) { kill.add(i); left -= needs[i]; }
-    }
-    return kill;
-  }
-  let best = { worth: 0, count: 0, mask: 0 };
-  for (let mask = 1; mask < (1 << n); mask += 1) {
-    let need = 0;
-    let worth = 0;
-    let count = 0;
-    for (let i = 0; i < n; i += 1) {
-      if (mask & (1 << i)) { need += needs[i]; worth += worths[i]; count += 1; }
-    }
-    if (need > amount) continue;
-    // Ścisłe „lepiej" + rosnący przegląd masek = remisy wygrywa wcześniejszy
-    // w deklaracji (mniejsza maska) — determinizm bez tasowania.
-    if (worth > best.worth || (worth === best.worth && count > best.count)) {
-      best = { worth, count, mask };
-    }
-  }
+  const order = needs.map((_, i) => i).sort((a, b) =>
+    (worths[b] - worths[a]) || (needs[a] - needs[b]) || (a - b));
   const kill = new Set();
-  for (let i = 0; i < n; i += 1) {
-    if (best.mask & (1 << i)) kill.add(i);
+  let left = amount;
+  for (const i of order) {
+    if (needs[i] <= left) { kill.add(i); left -= needs[i]; }
   }
   return kill;
 }

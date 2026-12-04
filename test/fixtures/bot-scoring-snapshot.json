@@ -1,24 +1,26 @@
 {
   "version": 1,
-  "overallHash": "3403b7393c882e97b0cede294385e806fe7c36b5e3799419695d75ed889c17e9",
+  "overallHash": "0b9c576ade83c4ff31a1e6930b34d19bc9bb9fb88f11f28dfb6161256093f700",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
       "seed": 1000,
-      "hash": "8a5cd09a31ae4acc479927506ea4d587e76075b909c67568b4ee71cae6fef032",
-      "decisions": 255,
-      "scoreSum": 2685.4063,
+      "hash": "fe70b520cbbfc1ce54a8394979d1c3947bfc0ac2d56fe78c52184f53254ee930",
+      "decisions": 385,
+      "scoreSum": 2460.3272,
       "chosenKinds": {
         "activate_ability": 2,
-        "attack": 8,
-        "block": 10,
-        "cast_permanent": 5,
-        "cast_spell": 2,
-        "pass_priority": 207,
-        "play_land": 4,
-        "resolve_combat": 10,
-        "resolve_discard_choice": 1,
+        "attack": 12,
+        "block": 11,
+        "cast_permanent": 8,
+        "cast_spell": 3,
+        "pass_priority": 319,
+        "play_land": 6,
+        "resolve_combat": 14,
+        "resolve_damage_assignment": 1,
+        "resolve_discard_choice": 2,
         "resolve_mulligan_choice": 1,
+        "resolve_optional_trigger_choice": 1,
         "resolve_scry": 1,
         "resolve_trigger_target": 4
       }
@@ -26,15 +28,15 @@
     {
       "pair": "ravnica-wur|innistrad-wu",
       "seed": 1001,
-      "hash": "f8084b107b683b749a99441264fb5a771aec340fc03339f7e61268c0a359bf84",
-      "decisions": 293,
-      "scoreSum": 1892.2411,
+      "hash": "7f779217f53f8af6e1de3dc848f79fc2ce16f72ff9ccfa12a4ba4691082d5181",
+      "decisions": 291,
+      "scoreSum": 1890.2411,
       "chosenKinds": {
         "attack": 6,
         "block": 10,
         "cast_permanent": 5,
         "cast_spell": 4,
-        "pass_priority": 241,
+        "pass_priority": 239,
         "play_land": 7,
         "resolve_combat": 11,
         "resolve_damage_assignment": 1,
@@ -47,7 +49,7 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1000,
-      "hash": "9d48fae46e8296040a98198f4dcca897af124a265d4a6173bc924ccdd1a06bd1",
+      "hash": "d298a2df30eda08f01812dff123bc80747f276b12b26f80fcb65cb19f272e67d",
       "decisions": 151,
       "scoreSum": 2600.4108,
       "chosenKinds": {
@@ -65,16 +67,16 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1001,
-      "hash": "00032848450a737f018209590159d448880656eca248bf6fc09903f5e4c9ec01",
-      "decisions": 171,
-      "scoreSum": 2852.7336,
+      "hash": "8971843e476802a6a9785326bd7fefe2b39e61b1ca82ed09b0018b703846c74e",
+      "decisions": 173,
+      "scoreSum": 1872.3336,
       "chosenKinds": {
         "attack": 5,
         "block": 5,
         "cast_flashback": 1,
         "cast_permanent": 5,
         "cast_spell": 2,
-        "pass_priority": 135,
+        "pass_priority": 137,
         "play_land": 6,
         "resolve_combat": 11,
         "resolve_mulligan_choice": 1
@@ -83,7 +85,7 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1000,
-      "hash": "dd67a1b6657ce370db04dc8d55b1eb4f88fb863aade764cc1a11548fffc55a04",
+      "hash": "373b24cb7537decc8fe4190ea71a0d7848bd23cf9eac3e0d1ed1643025d47a69",
       "decisions": 151,
       "scoreSum": 1442.0099,
       "chosenKinds": {
@@ -102,9 +104,9 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1001,
-      "hash": "df78d2fd6c2f192a8c693fbeea7857df09678f588ab4c289c54878729df7f82d",
+      "hash": "b04258c660f49dd90ac225e5bb19d2f97d3ffe078a367ead74124945f30d7f42",
       "decisions": 164,
-      "scoreSum": 2544.1099,
+      "scoreSum": 2536.1099,
       "chosenKinds": {
         "attack": 5,
         "block": 6,
