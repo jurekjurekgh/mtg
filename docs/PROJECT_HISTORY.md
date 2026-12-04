@@ -25,13 +25,13 @@
   poza walką to poprawne zastosowania. Wymóg „tylko nowe zabójstwo” był
   nadmierną interpretacją agenta. Wycofano weto i zmiany dawnych oczekiwań
   wynikające z tego zakazu. Nie zakazujemy kategorii dla jednego findingu.
-- Zachowano niezależną poprawkę modelu CR510.4 i propagację publicznego
+- Zachowano niezależną poprawkę modelu CR 510.4 i propagację publicznego
   timingu do OBU wspólnych modeli wyniku; first strike nie uderza drugi raz,
   nowe first strike i double strike mają kontrole rzeczywistego wykonania.
-- RED4/6 na odrzuconym kontrolerze (lethal i ratunek zablokowane), potem
-  GREEN6/6; sam timing po cofnięciu weta RED5/6 → GREEN6/6; sąsiedzi45/45.
-  Fast10852/10852, build79/6104,4kB; golden/modal6/6 bez regeneracji/seedów.
-- Full11141/11145 i quick603/672 były na ODRZUCONEJ restrykcji; replay bez
+- RED 4/6 na odrzuconym kontrolerze (lethal i ratunek zablokowane), potem
+  GREEN 6/6; sam timing po cofnięciu weta RED 5/6 → GREEN 6/6; sąsiedzi 45/45.
+  Fast 10852/10852, build 79/6104,4 kB; golden/modal 6/6 bez regeneracji/seedów.
+- Full 11141/11145 i quick 603/672 były na ODRZUCONEJ restrykcji; replay bez
   Reflexes nie dowodzi naprawy ekonomii aktualnego kodu. R4 i K3 otwarte.
   Szczegóły w raporcie `PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`.
 
@@ -52,7 +52,7 @@
   PO nadal wykonuje pełną ofertę oraz dobór/zagranie Hill Gianta.
 - Bieżące sondy: 16/16 RC=0, 3 sceny UI built-HTML bez runtimeErrors;
   pełna ścieżka oferty/wyboru/execute Flames i Fiery Justice przy 6/12
-  stworach. Dwie partie Żywego Testera (seed193 greedy i seed194 explorer),
+  stworach. Dwie partie Żywego Testera (seed 193 greedy i seed 194 explorer),
   obie ukończone, bez flag i niewycenionych ruchów. Lektura decyzji/logów
   oraz planszy ujawniła obserwację timingu Reflexes (do dalszego osądu,
   nie potwierdzony finding). Nie dodano kart ani zmian wag/silnika/talii.
@@ -20050,56 +20050,56 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
 - 2026-11-27 — PR #191: na decyzję właściciela zakończono pętlę audytu PR #190 po przeglądzie 40 commitów, bez twierdzenia o pełnym ukończeniu E1–E3. Wycofano syntetyczne rozszerzenia restrykcji blokowania, łączenia filtrów triggerów i fragmenty kosztów bez obecnego nośnika; zachowano rzeczywiste poprawki i testy (m.in. Noble/Vault, Gutsy/Memory's Journey, Translator i Phyrexian, Krumar oraz heurystykę Vaporkina). Klasyfikacja i granice: `docs/audits/PR190_PRZEGLAD_40_COMMITOW_2026-11-27.md`. Bramy na nieruchomym kodzie: fast 10 663/10 663, build 79 modułów / 6051,9 kB, test:all 10 947/10 947; pełnego B0 nie uruchamiano.
 
 
-- 2026-12-02 — PR193, dalsze pętle audytu Batch76 (do f37d77a): Q2 wycena
-  keywordu z pumpem tego samego wybranego odbiorcy49→65 zamiast resolve50;
-  Q3a surveil1seed+descriptor zamiast720/5040 ofert, pełna legalność obu
-  kolejności i wizard mimo1seedu; Q3b odrzucenie błędnych typów odpowiedzi
+- 2026-12-02 — PR193, dalsze pętle audytu Batch 76 (do f37d77a): Q2 wycena
+  keywordu z pumpem tego samego wybranego odbiorcy 49→65 zamiast resolve 50;
+  Q3a surveil 1 seed+descriptor zamiast 720/5040 ofert, pełna legalność obu
+  kolejności i wizard mimo 1 seedu; Q3b odrzucenie błędnych typów odpowiedzi
   przed mutacją; Q1a publiczne kopiowane cele triggera; Q1b marginalna
   ekonomia/timing czystego face-triku, bez zakazu nieletalnych pumpów czy
-  ratunku poza walką. Stare pozytywne asercje zachowane;68/68 sąsiadów.
-  Seed194 końcowego builtHTML bez przedwczesnego Reflexes: Survivor4 nie6,
-  życie17→14→10, wynik-1:21. Fast10868/10868, full11152/11152,0fail/skip,
-  build79/6113kB, CI pass. Quick599/672 (−1 wobec600), vsrandom325/336,
-  vsaggro274/336; zlokalizowano zmienioną partię seed2029 Eldraine vs
-  ForgottenRealms, bez wyjątku/tuningu pod wynik.6pełnych śladów snapshotu
-  identyczne z6636e42 bez regeneracji. Flames/Pinecone nadal enumerują
-  kombinacje (24804/2500 przy50tokenach) — Q3 i dalszy osąd10 kart otwarte,
-  żadnego twierdzenia100%CR/pro-level. Raport i handoff2026-12-02 aktualne.
+  ratunku poza walką. Stare pozytywne asercje zachowane; 68/68 sąsiadów.
+  Seed 194 końcowego builtHTML bez przedwczesnego Reflexes: Survivor 4 nie 6,
+  życie 17→14→10, wynik-1:21. Fast 10868/10868, full 11152/11152, 0 fail/skip,
+  build 79/6113 kB, CI pass. Quick 599/672 (−1 wobec 600), vsrandom 325/336,
+  vsaggro 274/336; zlokalizowano zmienioną partię seed 2029 Eldraine vs
+  Forgotten Realms, bez wyjątku/tuningu pod wynik. 6 pełnych śladów snapshotu
+  identyczne z 6636e42 bez regeneracji. Flames/Pinecone nadal enumerują
+  kombinacje (24804/2500 przy 50 tokenach) — Q3 i dalszy osąd 10 kart otwarte,
+  żadnego twierdzenia 100% CR/pro-level. Raport i handoff 2026-12-02 aktualne.
 
-- 2026-12-02 — PR193/Q3c: PlayerView divided damage1seed+pełny descriptor
-  na ogłoszenie zamiast kombinacji (Flames3/10/50 stworów); kreator również
+- 2026-12-02 — PR193/Q3c: PlayerView divided damage 1 seed+pełny descriptor
+  na ogłoszenie zamiast kombinacji (Flames 3/10/50 stworów); kreator również
   singletonu, osobne ogłoszenia/odbiorcy FJ nie giną. Random virtualunrank
-  bez listy,100seedów/kartę jak dawne losowanie; heurystyka lokalnie pełne
-  kombinacje, więc koszt szukania NIE zamknięty. RED1/4→GREEN7/7,
-  fast10875/10875, build80/6118,7kB, builtHTML1seed/7celów/wybrany1+2/
-  0runtime,28scen i walka RC0. Końcowe bramy c2d6d7d:full11159/11159,
-  quick599/672 (vsrandom325/336, vsaggro274/336),0niedokończonych — nowe
-  uruchomienie, bez poprawy agregatów wobec f37d77a. Oferty Flames przy50
-  stworach:24804komend/3910765B→1seed+descriptor/489B. Q3d Pinecone
-  i dalszy osądQ1/Q4 otwarte; PR draft, bez merge i pełnego B0.
+  bez listy, 100 seedów/kartę jak dawne losowanie; heurystyka lokalnie pełne
+  kombinacje, więc koszt szukania NIE zamknięty. RED 1/4→GREEN 7/7,
+  fast 10875/10875, build 80/6118,7 kB, builtHTML 1 seed/7 celów/wybrany 1+2/
+  0 runtime, 28 scen i walka RC 0. Końcowe bramy c2d6d7d: full 11159/11159,
+  quick 599/672 (vsrandom 325/336, vsaggro 274/336), 0 niedokończonych — nowe
+  uruchomienie, bez poprawy agregatów wobec f37d77a. Oferty Flames przy 50
+  stworach: 24804 komend/3910765 B→1 seed+descriptor/489 B. Q3d Pinecone
+  i dalszy osąd Q1/Q4 otwarte; PR draft, bez merge i pełnego B0.
 
 - 2026-12-02 — PR193/Q3d: modalne niezależne role celów jako targetChoice,
-  Pinecone3ziarna zamiastN+N+N² (50tokenów2600→3, JSON242781→1572B).
+  Pinecone 3 ziarna zamiastN+N+N² (50 tokenów 2600→3, JSON 242781→1572 B).
   Pełny enumerator oracle/walidacja/resolve bez zmian. Konstrukcyjny wizard
   także singletonu i obu ról tego samego tokena; osobne ogłoszenia zachowane.
   Random virtualindex jak dawna lista; heurystyka nadal pełny lokalny iloczyn.
-  RED2/7→GREEN9/9; fast10884/10884, build81/6123,9kB;4rolebuiltHTML+
-  Flames1+2/28scen/walka RC0. Full/quick jeszcze do ponowienia.
+  RED 2/7→GREEN 9/9; fast 10884/10884, build 81/6123,9 kB; 4 rolebuiltHTML+
+  Flames 1+2/28 scen/walka RC 0. Full/quick jeszcze do ponowienia.
 
-- 2026-12-02 — Q3d bramy b623083:full11168/11168,quick599/672
-  (325random/274aggro,0unfinished),CI pass. Następnie findingQ3e:
-  kreator many odrzucał nieoferowane konstrukcyjne wybory (dotyczył teżQ3c),
+- 2026-12-02 — Q3d bramy b623083: full 11168/11168, quick 599/672
+  (325 random/274 aggro, 0 unfinished), CI pass. Następnie finding Q3e:
+  kreator many odrzucał nieoferowane konstrukcyjne wybory (dotyczył też Q3c),
   czego sondy z gotową pulą nie widziały. Rewalidacja przez aktualny descriptor
-  i pełny klucz wariantu naprawiona, execute bez zmian. RED2/3→GREEN3/3,
-  sąsiedzi28/28, fast10887/10887,build81/6125,1kB. BuiltHTML oba wybory
-  opłacone ze źródeł→stos1; mutacja starego porównania REDstos0 w obu scenach.
-  FullQ3e w toku, quick po patchu płatności UI nie ponawiano; bot bez zmian.
+  i pełny klucz wariantu naprawiona, execute bez zmian. RED 2/3→GREEN 3/3,
+  sąsiedzi 28/28, fast 10887/10887, build 81/6125,1 kB. BuiltHTML oba wybory
+  opłacone ze źródeł→stos 1; mutacja starego porównania RED stos 0 w obu scenach.
+  Full Q3e w toku, quick po patchu płatności UI nie ponawiano; bot bez zmian.
 
-- 2026-12-02 — końcowe bramyQ3e na0defc6e:full11171/11171,
-  0fail/cancel/skip;fast10887,build81/6125,1kB. Trzy sondy builtHTML
-  (w tym prawdziwa płatność obu konstrukcyjnych wyborów),28scen i walka
-  RC0. Quick599/672 dotyczyb623083, poUIpatchu nie ponawiany. Q3d/Q3e
-  wykonane, ale lokalna kombinatoryka bota/szerszy osądQ1/Q4 nadal otwarte.
+- 2026-12-02 — końcowe bramy Q3e na 0defc6e: full 11171/11171,
+  0 fail/cancel/skip; fast 10887, build 81/6125,1 kB. Trzy sondy builtHTML
+  (w tym prawdziwa płatność obu konstrukcyjnych wyborów), 28 scen i walka
+  RC 0. Quick 599/672 dotyczy b623083, poUIpatchu nie ponawiany. Q3d/Q3e
+  wykonane, ale lokalna kombinatoryka bota/szerszy osąd Q1/Q4 nadal otwarte.
 
 - 2026-12-04 — PR #195 (gałąź `arena/8648b592-mtg`): powtórka nieudanego
   audytu PR #193 (audyt w #194 uznany przez właściciela za nieudany).
