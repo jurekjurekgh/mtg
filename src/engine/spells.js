@@ -1927,6 +1927,53 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
  */
 export function legalTargetCombos(state, playerId, targetSpec, sourceObject = null,
   targetOrderPreference = null) {
+  return [...legalTargetVectors(state, playerId, targetSpec, sourceObject, targetOrderPreference)];
+}
+
+/**
+ * Decyzja właściciela (2026-12-04, „Wszystkie te miejsca napraw”): oferta
+ * NIE wylicza krotek celów. Ziarno = pierwszy legalny wektor (sprawdzenie
+ * istnienia — generator zatrzymany na pierwszym znalezionym, ta sama reguła
+ * co walidacja: CR 115.3 różne cele w obrębie jednego wystąpienia słowa
+ * „target”, CR 115.4 „another target”, CR 115.6 pozycje „up to”) oraz
+ * deskryptor pul (`src/protocol/target-choice.js`). Kontroler buduje jeden
+ * wybór, execute waliduje tylko jego. Null = brak legalnego wyboru (czar
+ * nierzucalny w tej chwili, CR 601.2c).
+ */
+export function targetChoiceSeed(state, playerId, targetSpec, sourceObject = null,
+  targetOrderPreference = null) {
+  const first = legalTargetVectors(state, playerId, targetSpec, sourceObject, targetOrderPreference).next();
+  if (first.done) return null;
+  const words = targetSpec.map((spec, index) => spec?.targetWord ?? index);
+  const optional = targetSpec.map((spec) => Boolean(spec?.optional));
+  const another = targetSpec.map((spec) => Boolean(spec?.anotherTarget));
+  const dependent = {};
+  const slots = targetSpec.map((spec, index) => {
+    if (spec?.graveyardOfSlot == null) {
+      return [...legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference)];
+    }
+    const byPlayer = {};
+    for (const player of state.players) {
+      const prefix = [];
+      prefix[spec.graveyardOfSlot] = player.id;
+      byPlayer[player.id] = [...legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference, prefix)];
+    }
+    dependent[index] = { ofSlot: spec.graveyardOfSlot, byPlayer };
+    return [];
+  });
+  const targetChoice = {
+    slots,
+    ...(words.some((word, index) => word !== index) ? { words } : {}),
+    ...(optional.some(Boolean) ? { optional } : {}),
+    ...(another.some(Boolean) ? { another } : {}),
+    ...(Object.keys(dependent).length ? { dependent } : {}),
+  };
+  return { targets: first.value, targetChoice };
+}
+
+/** Leniwy przegląd legalnych wektorów (kolejność kanoniczna, opis niżej). */
+function* legalTargetVectors(state, playerId, targetSpec, sourceObject = null,
+  targetOrderPreference = null) {
   const tags = targetSpec.map((spec, index) => spec?.targetWord ?? index);
   // Pule pozycji BEZ zależności liczymy raz (jak dawny `cartesian`); pozycja
   // zależna (`graveyardOfSlot`) pyta o pulę dopiero po ustaleniu prefiksu.
@@ -1939,8 +1986,8 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
       ?? legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference, prefix);
     return spec?.optional ? [...pool, null] : pool;
   };
-  const walk = (index, prefix) => {
-    if (index >= targetSpec.length) return [prefix];
+  const walk = function* (index, prefix) {
+    if (index >= targetSpec.length) { yield prefix; return; }
     const tag = tags[index];
     let groupEnd = index;
     while (groupEnd + 1 < targetSpec.length && tags[groupEnd + 1] === tag) groupEnd += 1;
@@ -1963,9 +2010,8 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
     const poolOfIndex = zbiorowa
       ? new Map(optionsOf(index, prefix).map((id, i) => [id, i]))
       : null;
-    const variants = [];
-    const step = (position, current, closed, minIndex) => {
-      if (position > groupEnd) { variants.push(current); return; }
+    const step = function* (position, current, closed, minIndex) {
+      if (position > groupEnd) { yield current; return; }
       const spec = targetSpec[position];
       const open = position === index || !closed;
       const raw = open ? optionsOf(position, prefix) : (spec?.optional ? [null] : []);
@@ -1982,20 +2028,15 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
         // przepuści walidacja (L48).
         if (candidate != null && spec?.anotherTarget
           && [...prefix, ...current].some((chosen) => chosen != null && chosen === candidate)) continue;
-        step(position + 1, [...current, candidate], candidate == null,
+        yield* step(position + 1, [...current, candidate], candidate == null,
           candidate == null || !poolOfIndex
             ? minIndex
             : (poolOfIndex.get(candidate) ?? -1) + 1);
       }
     };
-    step(index, [], false, 0);
-    const out = [];
-    for (const variant of variants) {
-      for (const tail of walk(groupEnd + 1, [...prefix, ...variant])) out.push(tail);
-    }
-    return out;
+    for (const variant of step(index, [], false, 0)) yield* walk(groupEnd + 1, [...prefix, ...variant]);
   };
-  return walk(0, []);
+  yield* walk(0, []);
 }
 
 /**
