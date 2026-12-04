@@ -20,26 +20,26 @@ zarzuty wobec #194 (z lektury startowej):
 
 ## Etapy / kolejność commitów
 
-- [ ] E0 — baseline `npm test` + `npm run build` (zrobione: fast
+- [x] E0 — baseline `npm test` + `npm run build` (zrobione: fast
   10887/10887, build 81 modułów / 6125,1 kB, RC=0); commit planu, push,
   draft PR przed jakąkolwiek zmianą kodu.
-- [ ] E1 — inwentarz REST 45 plików #193 (`pulls/193/files`, L190) i
+- [x] E1 — inwentarz REST 45 plików #193 (`pulls/193/files`, L190) i
   przegląd logiki KAŻDEGO pliku: protocol → engine → kontrolery → stół →
   testy → narzędzia → dokumenty. Tabela plik → werdykt w raporcie
   `docs/audits/AUDYT_PR193_POWTORKA_2026-12-04.md`.
-- [ ] E2 — weryfikacja źródłowa (ADR 0030): CR 510.4 (snapshot first
+- [x] E2 — weryfikacja źródłowa (ADR 0030): CR 510.4 (snapshot first
   strike), 701.25 (surveil), 404.3, 601.2c/d (podział), 603.3d (cele
   triggera), 115.3 (ten sam obiekt w różnych „target”) — dosłowne cytaty.
-- [ ] E3 — weryfikacja mutacyjna (L13) nowych testów #193: po jednej
+- [x] E3 — weryfikacja mutacyjna (L13) nowych testów #193: po jednej
   mutacji per naprawioną gałąź (RED → cofnięcie → GREEN).
-- [ ] E4 — potwierdzone błędy: RED → minimalna naprawa u root cause →
+- [x] E4 — potwierdzone błędy: RED → minimalna naprawa u root cause →
   GREEN, każdy osobnym commitem (fast + build). Kandydat znany: `choose()`.
-- [ ] E5 — audyt PR #194 (4 pliki, dokumentacja) w tym samym raporcie;
+- [x] E5 — audyt PR #194 (4 pliki, dokumentacja) w tym samym raporcie;
   korekta L196 (treść + budżet) i korekta sprzecznych zapisów.
-- [ ] E6 — pętla jakości: Żywy Tester na zbudowanym artefakcie z
+- [x] E6 — pętla jakości: Żywy Tester na zbudowanym artefakcie z
   kartami dotkniętymi przez #193 (Flames/Fiery Justice/Pinecone/surveil),
   lektura transkryptów.
-- [ ] E7 — pełna brama `npm run test:all` na nieruchomym drzewie, quick
+- [x] E7 — pełna brama `npm run test:all` na nieruchomym drzewie, quick
   benchmark (jeśli zmieniono bota/silnik), opis PR, PROJECT_HISTORY, handoff.
 
 ## Kryteria i ryzyka

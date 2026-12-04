@@ -20100,3 +20100,13 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   (w tym prawdziwa płatność obu konstrukcyjnych wyborów),28scen i walka
   RC0. Quick599/672 dotyczyb623083, poUIpatchu nie ponawiany. Q3d/Q3e
   wykonane, ale lokalna kombinatoryka bota/szerszy osądQ1/Q4 nadal otwarte.
+
+- 2026-12-04 — PR #195 (gałąź `arena/8648b592-mtg`): powtórka nieudanego
+  audytu PR #193 (audyt w #194 uznany przez właściciela za nieudany).
+  Przegląd 45/45 plików z werdyktami, CR 510.4 dosłownie, 5 mutacji RED.
+  Naprawy: aggro-bot nie widział ziaren `targetChoice` (regresja #193,
+  złamane L135; `c888bb3`) oraz niedokładne `choose()` (C(56,23) o 1 za
+  duże; `b782c1b`). L196 skorygowana, L135 doprecyzowana. Bramy: fast
+  10891/10891, full 11175/11175, build 81 / 6125,8 kB, quick 599/672 (bez
+  zmian). Sondy UI #193 RC 0; 3 partie Żywego Testera bez niewycenionych
+  ruchów. Raport `docs/audits/AUDYT_PR193_POWTORKA_2026-12-04.md`.

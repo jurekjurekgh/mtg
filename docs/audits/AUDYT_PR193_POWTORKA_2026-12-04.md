@@ -152,4 +152,14 @@ partie nie są dowodem dla #193; dowodem są sondy UI powyżej.
 - Baseline `ab8fa2d`: fast 10887/10887, build 81 / 6125,1 kB, RC 0.
 - Po naprawach: fast **10891/10891** (+4), build **81 / 6125,8 kB**, RC 0.
 - Quick: 599/672 (bez zmian wobec #193).
-- Pełna brama `test:all`: poniżej.
+- Pełna brama `npm run test:all` na nieruchomym `a1e53e2`: **11175/11175**
+  (11171 + 4 nowe), 0 fail/cancel/skip/todo, RC 0, ~9:18.
+
+## Otwarte (bez zmian w tej sesji)
+
+- Lokalny koszt kombinatoryczny heurystyki (Flames: 24 804 wariantów przy
+  50 stworach; surveil 2^N podzbiorów) — z handoffu #193.
+- Osąd Q1/Q4 dla 10 kart Batch76.
+- A5: jeśli kiedyś powstanie drugi producent `preserveTargetSlots`, najpierw
+  test kreatora UI dla tego kształtu.
+- A7: dokumenty #193 pozostają archiwum; nowe wpisy pisać ze spacjami.
