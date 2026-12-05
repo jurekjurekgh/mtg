@@ -77,8 +77,11 @@ bez merge (decyzja właściciela).
       Korekta hipotezy po pomiarze: elk (minTotalPowerYouControl) BEZ
       fantomu — noga bez wpisu w tabeli ETB. Piny PMSSB-9 i A63
       przeliczone. Commit 13dbf0e; npm test 11032/11032, build 83/6258.4 kB.
-- [ ] **E8 — domknięcie**: raport audytu kumulatywny, opis PR, handoff,
-      `docs/PROJECT_HISTORY.md`, bramy końcowe (`npm test`, `npm run build`).
+- [x] **E8 — domknięcie**: raport audytu kumulatywny (AUDYT_PR195_2026-12-05c.md
+      z wynikami E5 i E7), opis PR (PATCH #197), handoff
+      `docs/setup/HANDOFF_2026-12-05c-audyt-pr195-petla-jakosci.md`,
+      `docs/PROJECT_HISTORY.md`, bramy końcowe: npm test 11032/11032,
+      build 83/6258.4 kB, benchmark quick bez dryfu (89.4/80.7/98.2).
 
 ## Ryzyka / pułapki
 

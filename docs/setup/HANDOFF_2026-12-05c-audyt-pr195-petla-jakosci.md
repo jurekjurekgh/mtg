@@ -1,0 +1,93 @@
+# Przekazanie projektu — 2026-12-05c, PR #197 (odtworzenie audytu PR #195 + pętla jakości)
+
+## Co zrobiono
+
+Sesja zgodna z pętlą domyślną ADR 0021: audyt scalonego PR #195 (Batch 77)
+odtworzony od zera (poprzednia sesja — PR #196 — nie wypchnęła commita),
+następnie pętla jakości: oś F4b z handoffu, Żywy Tester, polowanie CR.
+
+| Etap | Commit | Zakres |
+|---|---|---|
+| E0 | `8d84809` | plan `docs/plans/PLAN_2026-12-05c-audyt-pr195-petla-jakosci.md` + utworzenie PR #197 |
+| E1–E4 | `01fcee9` | raport audytu `docs/audits/AUDYT_PR195_2026-12-05c.md`: mechanizmy Batch 77 z cytatami CR, ziarna/deskryptory ofert, dane vs snapshoty, narzędzia L198, tabela werdyktów twierdzeń PR #196 (wszystkie potwierdzone własnym pomiarem) |
+| — | `640c3ec` | znalezisko 7.1 (kosmetyczne): wcięcie `game-state.js:5715` |
+| E1 | `579d9dc` | pełna lektura diffów ab8fa2d..d6614ec (29 plików src/, w tym src/table i oba największe hunki heuristic-bot) — twierdzenia §3–§4 raportu potwierdzone |
+| E5 | `2f8153d`, `b9828cb` | F4b → realna luka NA WARUNKU TRIGGERA ETB (Scouting Hawk): fix u źródła + strażnik katalogowy; weryfikacja delirium (twierdzenie raportu 7.2 prawdziwe) |
+| E6 | `7f6b859` | Żywy Tester: 3 partie z kartami Batch 77, 0 zgłoszeń detektorów, naprawy testeru niepotrzebne |
+| E7 | `13dbf0e`, `05798e8` | polowanie CR (skan inwarantów): druga realna luka — warunek triggera ATAKU bez bramki (Delta Bloodflies): fix + strażnik kanału attacks/dies |
+| E8 | ten commit | handoff, PROJECT_HISTORY, bramy końcowe |
+
+## Dwa realne znaleziska (wzorzec jeden: warunek triggera bez bramki w wycenie)
+
+1. **ETB — Scouting Hawk (Keen Sight, CLB), commit `2f8153d`.** Silnik
+   sprawdza `opponentControlsMoreLands` przy wyzwoleniu (triggers.js:127,
+   CR 603.4), a `etbEnterBonusValue` liczył nogę `search_library_to_battlefield`
+   (+10) zawsze. Pomiar instrumentacją: sub+10 w OBU stanach; score rzutu
+   14.0991 w obu. Fix: bramka z lustrem silnika, odczyt
+   `landsControlledInView` (ten sam co silnik, L41). Piny PMSSB-59/kontrola
+   F-B: 77.0991→68.0991 i 12.2991→3.2991 (−10 surowe × 0.9 waga cast).
+   Twierdzenie, że `effectConditionHolds` zna delirium — **potwierdzone
+   lekturą** (heuristic-bot.js ~10204); raport 7.2 poprawiony: luka siedzi
+   poziom wyżej, na warunku TRIGGERA (raport §7.4).
+2. **attacks — Delta Bloodflies (TDM), commit `13dbf0e`.** Skan inwarantów:
+   30 par zdarzenie::klucz warunków triggerów w katalogu; silnik zna każdy.
+   Repro headless PRZED naprawą (L11): `anticipatedAttacksValue` liczył nogę
+   `lose_life` each_opponent (+4) bez warunku `controlsCreatureWithCounter`
+   (68.1009 w obu stanach; po fixie delta 1.8 = 4×0.5×0.9). Bramka = lustro
+   silnika (triggers.js:191), liczniki odczytane z widoku. **Korekta
+   hipotezy po pomiarze:** Stampeding Elk Herd (minTotalPowerYouControl) BEZ
+   fantomu — jego noga (`your_creatures_gain_keywords_until_end_of_turn`)
+   nie ma wpisu w tabeli ETB_EFFECT_BONUS, więc równy score w scenach wynikał
+   z nogi bez wartości. Piny PMSSB-9 Wave-A/B przeliczone (66.3;
+   ewazja 68.4/69.9 — gate 0.5 tnie też nogę), A63 — realny nosiciel licznika
+   w scenie (relacja wygranej zachowana, człon parytetu stworów równy dla
+   obu rzutów).
+
+**Strażniki katalogowe (nowe, oba czerwone na przyszłe luki):**
+- `test/bot-scouting-hawk-keen-sight.test.js` (test 2) — każdy klucz warunku
+  triggera ETB musi być w jawnym inwentarzu (bramka / świadomy skip /
+  kontekst rzutu `ifCast` / ścieżka lądów `enteredUntapped`);
+- `test/bot-atak-warunek-licznik.test.js` (test 2) — każdy klucz warunku
+  triggera attacks/dies w inwentarzu (bramka `controlsCreatureWithCounter`;
+  przyszły kontekst ataku: `attackedWithGreaterPower`, `saddled`,
+  `anotherOpponentExists`; stan śmierci: `notBlocking`,
+  `noMinusCountersWhenDied`; noga bez wartości: `minTotalPowerYouControl`).
+Nowa karta z nieznanym warunkiem = czerwony test z instrukcją
+(lusta silnika w src/engine/triggers.js, cytaty CR w
+docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md).
+
+## Żywy Tester (E6)
+
+3 partie na świeżym dist/: zendikar-wu vs ravnica-wur (seed 77; Drowner ×14,
+Kor Sanctifiers ×94, Time Wipe ×8), ravnica-wur vs kaldheim (seed 197; Time
+Wipe ×11), kaldheim vs zendikar-wu (seed 313; Scouting Hawk ×15). Wszystkie
+osie czyste (noop/log+modal/auto-pass), „NIEWYCENIONE: brak". Transkrypty
+w `.arena/zywy-e6-{1,2,3}.txt` (poza repo).
+
+## Bramy (drzewo E8)
+
+`npm test` **11032/11032**, build 83 moduły / 6258.4 kB, benchmark quick
+672 mecze: heuristic **89.4%** (601/672) / 80.7% vs aggro / 98.2% vs random —
+**identyczne co do meczu** z kodem PRZED fixami E5/E7 (oba warunki poza
+próbką albo noga-równe; golden master bit w bit bez regeneracji).
+Pełnego B0 nie uruchamiano (ADR 0018).
+
+## Następny krok / granice
+
+- Bez merge; 1 sesja = 1 PR (#197, base main ← arena/61355c1d-mtg).
+- Strażniki katalogowe: gdy właściciel doda kartę z nowym warunkiem triggera
+  ETB albo ataku/dies — czerwony test wskaże, gdzie doliczyć bramkę.
+- TWP-03 (remis Dawnhand vs Hill Giant przy Time Wipe) — bez zmian,
+  decyzja właściciela.
+- Otwarte z wcześniejszych prac: K6 (decyzja właściciela), Q1/Q4 Batch 76,
+  A5 latentne.
+- ADR 0030: wszystkie zmiany regułowe tej sesji z cytatami CR z korpusu
+  repo (BATCH77_ZRODLA_REGUL_2026-12-05.md); sieci nie używano do reguł.
+
+## Środowisko
+
+Node 22, testy cicho (`npm test > .arena/<log>.log 2>&1`, podsumowanie +
+wycinek błędu — AGENTS §); logi tej sesji: `.arena/test-final.log`,
+`.arena/build-final.log`, `.arena/bench-final.log` (poza repo). Build:
+`npm run build` (83 / 6258.4 kB). Żywy Tester: `npm i` w tools/table-tester
+wykonane (jsdom), transkrypty w `.arena/`.

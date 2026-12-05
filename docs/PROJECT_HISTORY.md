@@ -20147,3 +20147,18 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   Po drodze: Creakwood (changeling w grobie), dwa błędy Żywego Testera,
   ucinanie JSON w potoku (L198). Liczby bram — HANDOFF
   `docs/setup/HANDOFF_2026-12-05.md`.
+
+- 2026-12-05c — PR #197, odtworzenie audytu scalonego PR #195 + pętla jakości
+  (poprzednia sesja, PR #196, nie wypchnęła commita). Raport
+  `docs/audits/AUDYT_PR195_2026-12-05c.md`: mechanizmy Batch 77 z cytatami
+  CR, ziarna/deskryptory ofert, dane vs snapshoty, narzędzia L198, werdykty
+  twierdzeń PR #196 (wszystkie potwierdzone). Dwa realne znaleziska
+  naprawione u źródła, wspólny wzorzec „warunek triggera bez bramki w
+  wycenie": ETB (Scouting Hawk — noga search +10 bez
+  `opponentControlsMoreLands`) i atak (Delta Bloodflies — noga lose_life +4
+  bez `controlsCreatureWithCounter`); oba z lustrami silnika (CR 603.4),
+  pomiarami PRZED/PO i strażnikami katalogowymi (inwentarz warunków ETB oraz
+  attacks/dies). Kosmetyka wcięcia game-state. Żywy Tester 3 partie, 0
+  zgłoszeń. npm test 11032/11032, build 83/6258.4 kB, benchmark bez dryfu
+  (89.4/80.7/98.2). Liczby bram — HANDOFF
+  `docs/setup/HANDOFF_2026-12-05c-audyt-pr195-petla-jakosci.md`.
