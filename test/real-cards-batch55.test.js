@@ -14,6 +14,7 @@ import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { processTriggers } from '../src/engine/triggers.js';
 import { describeGameEvent } from '../src/table/session.js';
 import { choiceGroupTitle, commandLabel } from '../src/table/render.js';
+import { withTarget } from './helpers/target-offer.js';
 
 /**
  * Batch 55 (2026-09-14) — karty właściciela: 23, 609–617.
@@ -124,7 +125,7 @@ test('B55/B1: 616 Act of Treason — przejęcie: untap, haste i powrót do wła�
   s.objects.set('prey', Object.freeze({ ...s.objects.get('prey'), tapped: true, summoningSickness: true }));
   addMana(s, 'p1', 3, { colors: ['R'] });
 
-  run(s, commands(s).find((c) => c.type === 'cast_spell' && c.objectId === 'treason' && c.targets?.[0] === 'prey'));
+  run(s, withTarget(commands(s), 'prey', (c) => c.type === 'cast_spell' && c.objectId === 'treason', 0));
   resolve(s);
 
   const prey = s.objects.get('prey');
@@ -286,7 +287,7 @@ test("B55/B2: 611 Lifecrafter's Gift — grupa: tylko MOJE STWORY z licznikiem +
   addCounter(s, 'art', '+1/+1', 1);
   addMana(s, 'p1', 4, { colors: ['G'] });
 
-  run(s, commands(s).find((c) => c.type === 'cast_spell' && c.objectId === 'gift' && c.targets?.[0] === 'target'));
+  run(s, withTarget(commands(s), 'target', (c) => c.type === 'cast_spell' && c.objectId === 'gift', 0));
   resolve(s);
 
   assert.deepEqual(countersOf(s, 'target'), { '+1/+1': 2 },
@@ -331,7 +332,7 @@ test("B55/B2: 611 Lifecrafter's Gift — nielegalny cel przy rozstrzygnięciu = 
   addMana(s, 'p1', 4, { colors: ['G'] });
   const eventsBefore = s.events.length;
 
-  run(s, commands(s).find((c) => c.type === 'cast_spell' && c.objectId === 'gift' && c.targets?.[0] === 'target'));
+  run(s, withTarget(commands(s), 'target', (c) => c.type === 'cast_spell' && c.objectId === 'gift', 0));
   moveObjectDirectly(s, 'target', 'graveyard', 'target-grave');
   resolve(s);
 
@@ -354,7 +355,7 @@ test("B55/B2: 611 Lifecrafter's Gift — wolno celować w CUDZEGO stwora; grupa 
   addMana(s, 'p1', 4, { colors: ['G'] });
 
   const offers = commands(s).filter((c) => c.type === 'cast_spell' && c.objectId === 'gift');
-  const offer = offers.find((c) => c.targets?.includes('enemy'));
+  const offer = withTarget(offers, 'enemy', (c) => true);
   assert.ok(offer, `cudzy stwór w ofercie celów: ${JSON.stringify(offers.map((c) => c.targets))}`);
   run(s, offer);
   resolve(s);
@@ -484,7 +485,7 @@ test('B55/B3: 609 Jungleborn Pioneer — hexproof: przeciwnik nie wyceluje token
 
   addMana(s, 'p1', 3, { colors: ['B'] });
   const mine = commands(s, 'p1').filter((c) => c.type === 'cast_spell' && c.objectId === 'mine');
-  assert.ok(mine.some((c) => c.targets?.includes(token.id)),
+  assert.ok(Boolean(withTarget(mine, token.id, (c) => true)),
     `właściciel może celować własny token: ${JSON.stringify(mine.map((c) => c.targets))}`);
 
   // Cudza tura: przeciwnik ma ten sam czar i manę, ale hexproof blokuje cel.
@@ -494,7 +495,7 @@ test('B55/B3: 609 Jungleborn Pioneer — hexproof: przeciwnik nie wyceluje token
   addMana(s, 'p2', 3, { colors: ['B'] });
   const theirs = commands(s, 'p2').filter((c) => c.type === 'cast_spell' && c.objectId === 'theirs');
   assert.ok(theirs.length > 0, 'przeciwnik ma ofertę rzutu (czar nie jest zablokowany)');
-  assert.equal(theirs.some((c) => c.targets?.includes(token.id)), false,
+  assert.equal(Boolean(withTarget(theirs, token.id, (c) => true)), false,
     'żadna oferta przeciwnika nie wskazuje tokenu z hexproofem');
 });
 
@@ -779,7 +780,7 @@ test('B55/B5: 612 Crumb and Get It — bez obietnicy: +2/+2, bez Food i bez inde
 
   assert.equal(giftCasts(s).filter((c) => c.gifted === true).length, 1,
     'jedna oferta obietnicy na przeciwnika (ruling: „You can’t pay a gift cost more than once”)');
-  const plain = giftCasts(s).find((c) => c.gifted !== true && c.targets?.includes('tgt'));
+  const plain = withTarget(giftCasts(s), 'tgt', (c) => c.gifted !== true);
   assert.ok(plain, 'zwykły wariant rzutu jest w ofercie');
   run(s, plain);
   resolve(s);
@@ -798,7 +799,7 @@ test('B55/B5: 612 Crumb and Get It — z obietnicą: Food u przeciwnika PRZED ef
   put(s, 'tgt', 'kin-tree-nurturer', 'p1', 'battlefield');
   addMana(s, 'p1', 1, { colors: ['W'] });
 
-  const gifted = giftCasts(s).find((c) => c.gifted === true && c.giftRecipientId === 'p2' && c.targets?.includes('tgt'));
+  const gifted = withTarget(giftCasts(s), 'tgt', (c) => c.gifted === true && c.giftRecipientId === 'p2');
   assert.ok(gifted, 'wariant z obietnicą daru dla przeciwnika');
   run(s, gifted);
   resolve(s);
@@ -847,7 +848,7 @@ test('B55/B5: 612 Crumb and Get It — obietnica bez rozstrzygnięcia czaru: dar
   put(s, 'crumb', 'crumb-and-get-it');
   put(s, 'tgt', 'kin-tree-nurturer', 'p1', 'battlefield');
   addMana(s, 'p1', 1, { colors: ['W'] });
-  run(s, giftCasts(s).find((c) => c.gifted === true && c.targets?.includes('tgt')));
+  run(s, withTarget(giftCasts(s), 'tgt', (c) => c.gifted === true));
   // Cel staje się nielegalny, zanim czar się rozstrzygnie (CR 608.2b).
   moveObjectDirectly(s, 'tgt', 'graveyard', 'tgt-grave');
   resolve(s);
@@ -918,8 +919,8 @@ test('B55/B5: 612 Crumb and Get It — etykieta wariantu z obietnicą różni si
   addMana(s, 'p1', 1, { colors: ['W'] });
   const widok = playerView(s, 'p1');
   const session = { nameOf: (cardId) => registry.get(cardId)?.name ?? cardId };
-  const zwykly = giftCasts(s).find((c) => c.gifted !== true && c.targets?.includes('tgt'));
-  const zDarem = giftCasts(s).find((c) => c.gifted === true && c.targets?.includes('tgt'));
+  const zwykly = withTarget(giftCasts(s), 'tgt', (c) => c.gifted !== true);
+  const zDarem = withTarget(giftCasts(s), 'tgt', (c) => c.gifted === true);
   const l1 = commandLabel(zwykly, session, widok);
   const l2 = commandLabel(zDarem, session, widok);
   assert.notEqual(l1, l2, `dwa różne skutki nie mogą mieć tej samej etykiety: ${l1}`);

@@ -7,6 +7,8 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
+import {traceOptions} from './helpers/trace-options.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});
@@ -21,9 +23,9 @@ const view=s=>playerView(s,s.turn.priorityPlayerId);
 function act(s,c){assert.ok(c,JSON.stringify(view(s).legalCommands));const r=execute(s,c);assert.ok(r.ok,JSON.stringify(r));return r;}
 function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));}
 function until(s,p){for(let i=0;i<20&&!p();i++)pass(s);assert.ok(p(),JSON.stringify({step:s.turn.step,commands:view(s).legalCommands}));}
-function bot(s,params=undefined){const b=createHeuristicBot({seed:7,randomness:0,lookahead:0,registry:reg,...(params?{params}:{})});const c=b.chooseCommand(view(s));return {c,rows:b.trace().at(-1)?.options??[]};}
+function bot(s,params=undefined){const b=createHeuristicBot({seed:7,randomness:0,lookahead:0,registry:reg,...(params?{params}:{})});const c=b.chooseCommand(view(s));return {c,rows:traceOptions(b.trace().at(-1))};}
 function obj(s,id){return [...s.objects.values()].find(o=>o.instanceId===`i-${id}`);}
-function cast(s,target='foe'){act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='away'&&c.targets?.includes(target)));}
+function cast(s,target='foe'){act(s,withTarget(view(s).legalCommands, target, (c) => c.type==='cast_spell' && c.objectId==='away'));}
 
 test('A59: bot wybiera droższą rzeczywistą 2/2 i odbija ją do ręki właściciela',()=>{
  const s=game({twoTargets:true});const {c,rows}=bot(s);const zero=bot(s,{bounceTmcWeight:0}).rows;for(const [target,mv] of [['foe',4],['cheap',2]]){const key=`cast_spell(away->${target})`;assert.equal(rows.find(r=>r.cmd===key).score-zero.find(r=>r.cmd===key).score,6*mv);}assert.equal(c.type,'cast_spell');assert.equal(c.objectId,'away');assert.deepEqual(c.targets,['foe']);act(s,c);until(s,()=>s.zones.stack.length===0);
@@ -40,7 +42,7 @@ test('A59: bez stwora o mocy 4 brak decyzji o dobieraniu',()=>{
  const s=game();cast(s);until(s,()=>s.zones.stack.length===0);assert.equal(obj(s,'foe').zone,'hand');assert.equal(s.pendingOptionalDraw,null);assert.ok(!s.events.some(e=>e.type==='card_drawn'&&e.playerId==='p1'));
 });
 test('A59: Shock w odpowiedzi zabija jedynego stwora o mocy 4, ferocious przestaje zachodzić',()=>{
- const s=game({power4:true,opponentShock:true});cast(s);pass(s);assert.equal(s.turn.priorityPlayerId,'p2');act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('ferocious')));
+ const s=game({power4:true,opponentShock:true});cast(s);pass(s);assert.equal(s.turn.priorityPlayerId,'p2');act(s,withTarget(view(s).legalCommands, 'ferocious', (c) => c.type==='cast_spell' && c.objectId==='shock'));
  until(s,()=>s.zones.stack.length===1);assert.equal(obj(s,'ferocious').zone,'graveyard');until(s,()=>s.zones.stack.length===0);assert.equal(obj(s,'foe').zone,'hand');assert.equal(s.pendingOptionalDraw,null);
 });
 test('A59: odbicie własnego jedynego stwora o mocy 4 usuwa warunek przed decyzją loot',()=>{
@@ -49,7 +51,7 @@ test('A59: odbicie własnego jedynego stwora o mocy 4 usuwa warunek przed decyzj
 
 test('A59: Brute Force w odpowiedzi daje ferocious dopiero przed rozstrzygnięciem Force Away',()=>{
  const s=game();put(s,'small','highland-game','battlefield');put(s,'pump','brute-force','hand');addMana(s,'p1',1,{colors:['R']});cast(s);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='pump'&&c.targets?.includes('small')));
+ act(s,withTarget(view(s).legalCommands, 'small', (c) => c.type==='cast_spell' && c.objectId==='pump'));
  until(s,()=>s.zones.stack.length===1);until(s,()=>s.pendingOptionalDraw!=null);assert.equal(obj(s,'foe').zone,'hand');
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_optional_draw'&&c.draw===false));assert.equal(s.zones.stack.length,0);assert.ok(!s.events.some(e=>e.type==='card_drawn'&&e.playerId==='p1'));
 });

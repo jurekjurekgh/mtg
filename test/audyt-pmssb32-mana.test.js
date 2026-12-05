@@ -51,6 +51,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { createCardDeck, gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -105,7 +106,7 @@ function cialo(state, id, power, toughness, { controllerId = 'p1', ...extra } = 
 function opcje(state, { params, playerId = 'p1' } = {}) {
   const bot = createHeuristicBot({ seed: 3, ...(params ? { params } : {}) });
   const wybrany = bot.chooseCommand(playerView(state, playerId));
-  const wszystkie = bot.trace().at(-1)?.options ?? [];
+  const wszystkie = traceOptions(bot.trace().at(-1)) ?? [];
   return {
     wybrany,
     wybrane: bot.trace().at(-1)?.chosen,

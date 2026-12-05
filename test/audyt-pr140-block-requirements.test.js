@@ -8,6 +8,7 @@ import { addMana } from '../src/engine/resources.js';
 import { blockerSeedAssignments, blockCandidatePool, mandatoryBlockerIds, minimalMandatoryBlocks } from '../src/engine/combat.js';
 import { renderCombatWizard } from '../src/table/choice-request.js';
 import { clearStatModifiers } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // CR pobrany online 2026-09-28, wydanie 2026-09-25 (pełny plik i SHA w raporcie).
 // CR 509.1c: „If the number of requirements that are being obeyed is fewer
@@ -65,7 +66,7 @@ function resolve(s) {
 function kick(s, targetId, id) {
   put(s, id, 'timely-interference');
   addMana(s, 'p1', 3);
-  run(s, commands(s, 'p1').find((c) => c.type === 'cast_spell' && c.objectId === id && c.kicked === true && c.targets?.[0] === targetId));
+  run(s, withTarget(commands(s, 'p1'), targetId, (c) => c.type === 'cast_spell' && c.objectId === id && c.kicked === true, 0));
   resolve(s);
   assert.equal(s.objects.get(targetId).blocksIfAble, true);
 }
@@ -204,7 +205,7 @@ test('PR140/F6: wymóg znika przy Force Away i w cleanupie', () => {
   assert.equal(cleanup.objects.get('b').blocksIfAble, false);
   assert.equal(cleanup.objects.get('b').blockRequirementCount ?? 0, 0);
   put(s, 'bounce', 'force-away'); addMana(s, 'p1', 2, { colors: ['U'] });
-  run(s, commands(s).find((c) => c.type === 'cast_spell' && c.objectId === 'bounce' && c.targets?.[0] === 'b'));
+  run(s, withTarget(commands(s), 'b', (c) => c.type === 'cast_spell' && c.objectId === 'bounce', 0));
   resolve(s);
   const returned = [...s.objects.values()].find((o) => o.instanceId === 'i-b' && o.zone === 'hand');
   assert.ok(returned);

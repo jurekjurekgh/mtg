@@ -13,6 +13,7 @@ import { addObject, playerView } from '../src/engine/game-state.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { botTurn, putCard, putSynthCreature } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 /** Armia (Army) kontrolera p2 — zwykły stwór z podtypem Army, bez karty w rejestrze. */
 export function putArmy(state, id, { power, toughness }) {
@@ -27,7 +28,7 @@ export function putArmy(state, id, { power, toughness }) {
 
 /** Wynik najlepszej opcji o podanym prefiksie `cmd` (np. `cast_permanent(dun)`) z trace. */
 export function scoreOf(bot, prefix) {
-  const opts = bot.trace().at(-1)?.options ?? [];
+  const opts = traceOptions(bot.trace().at(-1)) ?? [];
   const hit = opts.filter((o) => o?.cmd?.startsWith(prefix)).map((o) => o.score);
   return hit.length ? Math.max(...hit) : null;
 }

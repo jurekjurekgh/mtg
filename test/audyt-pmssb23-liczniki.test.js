@@ -7,6 +7,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 // PMSSB-23 (metoda M429) — rodzina LICZNIKÓW (`add_counter` i rodzeństwo).
 // 33 karty w katalogu (25× `+1/+1`, 2× stun, 2× charge, 2× oil, 1× `-1/-1`,
@@ -85,7 +86,7 @@ function decide(state, actor = 'p2', params = undefined) {
   // Cena i parity hand/flashback mają niezależne piny 58/C30–32.
   const bot = createHeuristicBot({ seed: 99, params: { ...params, counterCastManaWeight: 0 } });
   const choice = bot.chooseCommand(playerView(state, actor), {});
-  return { choice, options: bot.trace().at(-1)?.options ?? [] };
+  return { choice, options: traceOptions(bot.trace().at(-1)) ?? [] };
 }
 
 function scoreOf(state, cmd, params = undefined, actor = 'p2') {

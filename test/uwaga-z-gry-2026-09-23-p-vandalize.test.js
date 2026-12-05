@@ -22,6 +22,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -53,7 +54,7 @@ function scene() {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 5 });
   const chosen = bot.chooseCommand(view);
-  const opts = bot.trace()[0].options;
+  const opts = traceOptions(bot.trace()[0]);
   // M431-suffix: pełna etykieta LUB etykieta z sufiksem trybu `,m<N>`.
   const score = (frag) => opts.find((o) => o.cmd === `cast_spell(vand->${frag})`
     || o.cmd.startsWith(`cast_spell(vand->${frag},m`))?.score;

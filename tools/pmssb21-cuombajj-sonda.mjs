@@ -13,6 +13,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { execute } from '../src/engine/game-state.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 
@@ -65,7 +66,7 @@ function probe(name, cfg, firstTarget = 'p2') {
   const view = playerView(s, 'p2');
   const bot = createHeuristicBot({ seed: 9 });
   const choice = bot.chooseCommand(view, {});
-  const opts = (bot.trace().at(-1)?.options ?? [])
+  const opts = (traceOptions(bot.trace().at(-1)) ?? [])
     .filter((o) => o.cmd.startsWith('resolve_opponent_target'))
     .sort((a, b) => b.score - a.score);
   console.log(`--- ${name} (pending dla ${pending?.playerId}) ---`);

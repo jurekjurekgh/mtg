@@ -2538,6 +2538,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   function constructTargetChoiceCommand(view, seed) {
     const d = seed.targetChoice;
+    // Wartości kryterium per element (jedna pozycja zmieniona) trafiają do
+    // śladu decyzji (`elements`) — audyt widzi, czemu wybrano ten element;
+    // to NIE są konkurujące oferty, tylko wycena elementów jednej pozycji.
+    const record = elementScores && view === elementScoresView
+      ? (cmd, v) => { const key = summarize(cmd, view); if (!elementScores.has(key)) elementScores.set(key, v); }
+      : null;
     const slots = d?.slots ?? [];
     const start = targetCommandForSelection(seed, seed.targets);
     if (!start) return null;
@@ -2556,7 +2562,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     for (let j = 0; j < slots.length; j += 1) {
       const ranked = optionsOf(j, chosen).map((id, index) => {
         const probe = targetCommandForSelection(seed, withSlot(chosen, j, id));
-        return { id, index, v: probe ? constructionScore(view, probe) : -Infinity };
+        const v = probe ? constructionScore(view, probe) : -Infinity;
+        if (probe && record) record(probe, v);
+        return { id, index, v };
       }).sort((x, y) => y.v - x.v || x.index - y.index);
       for (const { id } of ranked) {
         const next = withSlot(chosen, j, id);
@@ -2592,14 +2600,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // Wymiary niezależne: najpierw karty kosztu (nie zależą od celów),
       // potem cele/podział na komendzie z już wybranym kosztem.
       const paid = cmd.discardChoice ? (constructDiscardChoiceCommand(view, cmd) ?? cmd) : cmd;
-      if (paid.targetChoice) return constructTargetChoiceCommand(view, paid) ?? paid;
-      if (paid.divisionChoice) return constructDivisionCommand(view, paid);
+      // Cele przed podziałem (CR 601.2c przed 601.2d): podział buduje się na
+      // komendzie z już wybranymi celami (Fiery Justice: „target opponent”).
+      const aimed = paid.targetChoice ? (constructTargetChoiceCommand(view, paid) ?? paid) : paid;
+      if (aimed.divisionChoice) return constructDivisionCommand(view, aimed);
+      return aimed;
       return paid;
     } finally {
       constructing = false;
     }
   }
 
+  // Ślad wyceny elementów pul (konstrukcja celów) dla bieżącej decyzji.
+  let elementScores = null;
+  let elementScoresView = null;
   function botCommandCandidates(view) {
     const legalKey = view?.legalCommands;
     const cached = legalKey && !constructing ? candidatesCache.get(legalKey) : null;
@@ -10765,6 +10779,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + P.removalTmcWeight * attachedRemovalManaValue(view, victim);
   }
 
+  /** Czy oferta pozwala wskazać `id` na pozycji `slot` (ziarno: pula
+   * deskryptora; komenda konkretna: jej cel). */
+  function offersTarget(cmd, slot, id) {
+    return cmd?.targetChoice
+      ? targetSlotPool(cmd.targetChoice, slot, cmd.targets ?? []).includes(id)
+      : cmd?.targets?.[slot] === id;
+  }
+
   function biteVictimSelectionBonus(view, cmd, sourceTargetIndex, targetIndex, victim) {
     if (!victim) return 0;
     const sourceId = cmd.targets?.[sourceTargetIndex];
@@ -10773,11 +10795,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (candidate.type !== cmd.type || candidate.objectId !== cmd.objectId
         || Boolean(candidate.kicked) !== Boolean(cmd.kicked)
         || (candidate.modeIndex ?? null) !== (cmd.modeIndex ?? null)
-        || candidate.targets?.[sourceTargetIndex] !== sourceId) continue;
-      const targetId = candidate.targets?.[targetIndex];
-      const target = targetId == null ? null : objectOnBoard(view, targetId);
-      if (!target || target.controllerId === view.playerId) continue;
-      options.set(target.id, biteVictimSelectionValue(view, target));
+        || !offersTarget(candidate, sourceTargetIndex, sourceId)) continue;
+      // Ziarno: ofiary = pula pozycji (bez krotek); komenda konkretna — jej cel.
+      const victims = candidate.targetChoice
+        ? targetSlotPool(candidate.targetChoice, targetIndex, candidate.targets)
+        : [candidate.targets?.[targetIndex]];
+      for (const targetId of victims) {
+        const target = targetId == null ? null : objectOnBoard(view, targetId);
+        if (!target || target.controllerId === view.playerId) continue;
+        options.set(target.id, biteVictimSelectionValue(view, target));
+      }
     }
     if (options.size < 2) return 0;
     let baseline = Infinity;
@@ -14936,7 +14963,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               && (cardDef(o.cardId)?.abilities ?? [null]).length === 0))) {
           const cheaperKill = (view.legalCommands ?? []).some(other => {
             if (other.type !== 'cast_spell' || other.objectId === cmd.objectId
-              || other.targets?.length !== 1 || other.targets[0] !== target.id) return false;
+              || other.targets?.length !== 1 || !offersTarget(other, 0, target.id)) return false;
             const otherCard = (view.zones.hand ?? []).find(o => o.id === other.objectId);
             const otherDef = cardDef(otherCard?.cardId);
             const otherEffects = otherDef?.spell?.effects ?? [];
@@ -19377,7 +19404,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && !damageFullyPrevented(view, attacker) && !damageFullyPrevented(view, blocker)
             && shieldedAmount(view, attacker.id) === 0 && shieldedAmount(view, blocker.id) === 0) {
             const winsBlock = view.legalCommands.some(c => {
-              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || c.targets[0] !== attacker.id
+              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || !offersTarget(c, 0, attacker.id)
                 || c.modeIndex != null) return false;
               const hand = (view.zones.hand ?? []).find(o => o.id === c.objectId && o.controllerId === view.playerId);
               const def = cardDef(hand?.cardId);
@@ -22002,6 +22029,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (!view?.legalCommands?.length) throw new Error('Widok nie zawiera legalnych komend');
       // F/2 (log właściciela): Skarb wyprzedza rzut karty, która go zwraca —
       // patrz `treasureRefundLead` (uzasadnienie i pomiar).
+      elementScores = new Map();
+      elementScoresView = view;
       const refundLead = treasureRefundLead(view);
       if (refundLead) {
         history.push({
@@ -22035,7 +22064,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         chosen: summarize(pick.cmd, view), score: pick.score,
         ...(pick.unvalued ? { unvalued: pick.unvalued } : {}),
         options: scored.map((entry) => ({ cmd: summarize(entry.cmd, view), score: entry.score })),
+        ...(elementScores.size > 0 ? { elements: Object.fromEntries(elementScores) } : {}),
       };
+      elementScores = null;
+      elementScoresView = null;
       // Ex aequo na maksimum: doklej projekcję danych wszystkich wariantów z
       // górnej półki, żeby audyt mógł ocenić, czy remis był uczciwy (tieProjection).
       // Koszt: tylko przy remisach, a wpis i tak powstaje.
@@ -22064,7 +22096,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     },
     /** Ślad uzasadnień punktowych — diagnostyka decyzji bota. */
     trace() {
-      return history.map((entry) => ({ ...entry, options: entry.options.map((o) => ({ ...o })) }));
+      return history.map((entry) => ({ ...entry, options: entry.options.map((o) => ({ ...o })),
+        ...(entry.elements ? { elements: { ...entry.elements } } : {}) }));
     },
     /**
      * E1 (plan 2026-09-07): licznik WYBRANYCH komend policzonych gałęzią

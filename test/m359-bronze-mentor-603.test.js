@@ -6,6 +6,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
+import { withTarget } from './helpers/target-offer.js';
 
 /**
  * M359 / Brązowa odznaka II (2026-09-16): Mentor na stosie (CR 603.3).
@@ -100,8 +101,8 @@ test('M359/3b: okno odpowiedzi — zabicie celu w odpowiedzi fizzluje trigger (R
   assert.ok(execute(state, { type: 'pass_priority', playerId: 'p1' }).ok);
   assert.equal(state.turn.priorityPlayerId, 'p2');
   addMana(state, 'p2', 1, { colors: ['R'] });
-  const cast = playerView(state, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'shk' && (c.targets ?? []).includes('small'));
+  const cast = withTarget(playerView(state, 'p2').legalCommands
+    , 'small', (c) => c.type === 'cast_spell' && c.objectId === 'shk');
   assert.ok(cast, 'p2 może odpowiedzieć Shockiem w cel mentora');
   assert.ok(execute(state, cast).ok, 'Shock rzucony w odpowiedzi');
   passRound(state); // Shock rozstrzyga się pierwszy (LIFO) — small ginie.
@@ -122,8 +123,8 @@ test('M359/3c: re-walidacja „lesser power” — cel, który urósł w odpowie
   // p1 (ma priorytet) pompuje własnego smalla w odpowiedzi: Might +2/+2
   // (2 stwory) → 3/3, czyli NIE mniej niż 2 siły Challengera.
   addMana(state, 'p1', 1, { colors: ['G'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'might' && (c.targets ?? []).includes('small'));
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'small', (c) => c.type === 'cast_spell' && c.objectId === 'might');
   assert.ok(cast, 'Might of the Masses rzucalny w odpowiedzi');
   assert.ok(execute(state, cast).ok);
   passRound(state); // Might pierwszy: small 3/3.
@@ -143,8 +144,8 @@ test('M359/3d: źródło zabite w odpowiedzi — licznik ląduje (LKI siły, CR 
   addMana(state, 'p2', 2, { colors: ['R'] });
   // Dwa Shocki w Challengera (2/3) — źródło mentora ginie w odpowiedzi.
   for (const shockId of ['shk1', 'shk2']) {
-    const cast = playerView(state, 'p2').legalCommands
-      .find((c) => c.type === 'cast_spell' && c.objectId === shockId && (c.targets ?? []).includes('challenger'));
+    const cast = withTarget(playerView(state, 'p2').legalCommands
+      , 'challenger', (c) => c.type === 'cast_spell' && c.objectId === shockId);
     assert.ok(cast, `${shockId} celuje w Challengera`);
     assert.ok(execute(state, cast).ok);
   }

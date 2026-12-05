@@ -6,6 +6,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 const FILTER = process.argv[2] ?? '';
@@ -42,7 +43,7 @@ function scoreAll(state) {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(view);
-  return { chosen, options: bot.trace().at(-1).options, view };
+  return { chosen, options: traceOptions(bot.trace().at(-1)), view };
 }
 function show(name, match, state, { limit = 8 } = {}) {
   if (FILTER && !name.includes(FILTER)) return;

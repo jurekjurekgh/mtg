@@ -29,6 +29,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { attachAuraToCreature } from '../src/engine/attachments.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -69,7 +70,7 @@ function scene({ step, phase, active, tappedBig = false }) {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 5 });
   bot.chooseCommand(view);
-  const opts = bot.trace()[0].options;
+  const opts = traceOptions(bot.trace()[0]);
   return {
     chosen: bot.trace()[0].chosen,
     duzy: opts.find((o) => o.cmd.includes('->duzy'))?.score,

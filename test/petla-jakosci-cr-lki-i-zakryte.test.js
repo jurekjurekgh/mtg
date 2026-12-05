@@ -35,6 +35,7 @@ import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { applyEffect } from '../src/engine/effects.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -86,9 +87,7 @@ test('CR-1 (CR 708.9 + CR 400.7 + CR 603.10a): zakryty permanent po śmierci odz
   // Zabijamy przez właściciela (omijamy ward {2} przeciwnika): Shock z ręki p1.
   put(state, 'shock-1', 'shock', 'hand', 'p1');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'shock-1' && c.targets?.includes(cloakedElk.id),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, cloakedElk.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock-1'));
   resolveAll(state);
 
   const elkInGrave = [...state.objects.values()].find((o) => o.zone === 'graveyard' && o.cardId === 'highland-game');
@@ -111,9 +110,7 @@ test('CR-1 (CR 708.9 + CR 400.7 + CR 603.10a): zakryty permanent po śmierci odz
 
   put(state, 'shock-2', 'shock', 'hand', 'p1');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'shock-2' && c.targets?.includes(cloakedInst.id),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, cloakedInst.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock-2'));
   resolveAll(state);
 
   const shocksInGrave = [...state.objects.values()].filter((o) => o.zone === 'graveyard' && o.cardId === 'shock');
@@ -130,9 +127,7 @@ test('CR-3 (CR 603.10a + CR 113.6): stwór reanimowany przez Xu-Ifita bez zdolno
   put(state, 'xu', 'xu-ifit-osteoharmonist', 'battlefield', 'p1', { summoningSickness: false });
   put(state, 'dead-elk', 'highland-game', 'graveyard', 'p1');
 
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'activate_ability' && c.objectId === 'xu' && c.targets?.includes('dead-elk'),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, 'dead-elk', (c) => c.type === 'activate_ability' && c.objectId === 'xu'));
   resolveAll(state);
 
   const skeleton = [...state.objects.values()].find((o) => o.zone === 'battlefield' && o.cardId === 'highland-game');
@@ -140,9 +135,7 @@ test('CR-3 (CR 603.10a + CR 113.6): stwór reanimowany przez Xu-Ifita bez zdolno
 
   put(state, 'shock', 'shock', 'hand', 'p1');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes(skeleton.id),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, skeleton.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock'));
   resolveAll(state);
 
   const p1Life = state.players.find((p) => p.id === 'p1').life;
@@ -171,9 +164,7 @@ test('CR-2 (CR 603.10a + CR 707.2): Jwari Shapeshifter kopiujący Ally z trigger
 
   put(state, 'shock', 'shock', 'hand', 'p1');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes(jwariOnBf.id),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, jwariOnBf.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock'));
   resolveAll(state);
 
   const p1Life = state.players.find((p) => p.id === 'p1').life;
@@ -193,9 +184,7 @@ test('CR-4 (CR 603.10a + CR 400.3): przejęty cudzy stwór wygnany przez exile_p
 
   put(state, 'secure', 'secure-the-scene', 'hand', 'p1');
   addMana(state, 'p1', 5, { colors: ['W'] });
-  run(state, playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'secure' && c.targets?.includes(stolen.id),
-  ));
+  run(state, withTarget(playerView(state, 'p1').legalCommands, stolen.id, (c) => c.type === 'cast_spell' && c.objectId === 'secure'));
   // Rozstrzygamy Secure the Scene (2× pass_priority), ale zatrzymujemy się przed rozstrzygnięciem triggera scry na stosie.
   run(state, { type: 'pass_priority', playerId: 'p1' });
   run(state, { type: 'pass_priority', playerId: 'p2' });

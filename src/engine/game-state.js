@@ -1347,7 +1347,7 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
   if (free && spell.fireball) {
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), []);
     return withCosts(legalFireballCasts(state, playerId, obj.id, obj, budget, { withoutManaCost: true })
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: 0 })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: 0 })));
   }
   if (free && spell.xCost && !spell.modes) {
     // Ziarno celów (`targetChoiceSeed`) — jedna reguła dla wszystkich
@@ -1360,13 +1360,13 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
     if (!xCost) return [];
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), coloredPipsOf(obj.cardId));
     return withCosts(legalXCostCasts(state, playerId, obj.id, obj, budget)
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: cast.xValue })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: cast.xValue })));
   }
   if (spell.fireball) {
     if (!xCost) return [];
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), coloredPipsOf(obj.cardId));
     return withCosts(legalFireballCasts(state, playerId, obj.id, obj, budget)
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: cast.xValue })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: cast.xValue })));
   }
   if (spell.modes) {
     // Audyt PR #93: oferty trybów liczy ten sam generator co rzut z ręki
@@ -1380,6 +1380,7 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
       for (const cast of legalModeCasts(state, playerId, obj.id, modeIndex, mode)) {
         offers.push({
           cardId: obj.id, targets: cast.targets, modeIndex,
+          ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}),
           // Tryb „up to N … put a stun counter on ONE OF THEM” niesie dodatkowy
           // wybór — bez przeniesienia go do komendy wykonanie odrzuci ofertę.
           ...(cast.stunTargetId != null ? { stunTargetId: cast.stunTargetId } : {}),
@@ -9539,7 +9540,7 @@ export function playerView(state, playerId) {
     for (const cast of legalSpellCasts(state, playerId, {
       ...ofertaUnitsUA,
       withReservedLife: (life) => manualManaOfferUnits(state, playerId, life),
-    }, {compactDivisions: true, compactTargets: true})) {
+    }, {compactDivisions: true})) {
       legalCommands.push(command('cast_spell', playerId, cast));
     }
     for (const cast of legalCleaveCasts(state, playerId, ofertaUnitsUA)) {

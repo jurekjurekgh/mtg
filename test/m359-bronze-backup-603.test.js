@@ -5,6 +5,7 @@ import { createGameState, addObject, execute, playerView } from '../src/engine/g
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 /**
  * M359 / Brązowa odznaka II (2026-09-16): Backup na stosie (CR 603.3).
@@ -107,8 +108,8 @@ test('M359/4b: okno odpowiedzi — zabicie celu fizzluje backup (RED)', () => {
   assert.ok(execute(state, { type: 'pass_priority', playerId: state.turn.priorityPlayerId }).ok);
   assert.equal(state.turn.priorityPlayerId, 'p2');
   addMana(state, 'p2', 1, { colors: ['R'] });
-  const cast = playerView(state, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'shk' && (c.targets ?? []).includes('other'));
+  const cast = withTarget(playerView(state, 'p2').legalCommands
+    , 'other', (c) => c.type === 'cast_spell' && c.objectId === 'shk');
   assert.ok(cast, 'p2 odpowiada Shockiem w cel backupa');
   assert.ok(execute(state, cast).ok);
   passRound(state); // Shock: other ginie.
@@ -142,8 +143,8 @@ test('M359/4d: źródło zabite w odpowiedzi — cel i tak dostaje liczniki i gr
   // Trzy Shocki w Maulera (5/5) — źródło backupa ginie w odpowiedzi.
   addMana(state, 'p2', 3, { colors: ['R'] });
   for (const shockId of ['shk1', 'shk2', 'shk3']) {
-    const cast = playerView(state, 'p2').legalCommands
-      .find((c) => c.type === 'cast_spell' && c.objectId === shockId && (c.targets ?? []).includes(maulerId));
+    const cast = withTarget(playerView(state, 'p2').legalCommands
+      , maulerId, (c) => c.type === 'cast_spell' && c.objectId === shockId);
     assert.ok(cast, `${shockId} celuje w Maulera`);
     assert.ok(execute(state, cast).ok);
   }

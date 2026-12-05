@@ -10,11 +10,12 @@ import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import {
   botTurn, putCard, putSynthCreature, putSynthNoncreature,
 } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 /** Wynik z trace dla wariantów danego obiektu (prefiks komendy). */
 export function bestOf(bot, prefix) {
   const entry = bot.trace().at(-1);
-  const scores = (entry?.options ?? []).filter((o) => o?.cmd?.startsWith(prefix)).map((o) => o.score);
+  const scores = (traceOptions(entry) ?? []).filter((o) => o?.cmd?.startsWith(prefix)).map((o) => o.score);
   return scores.length ? Math.max(...scores) : null;
 }
 
@@ -179,7 +180,7 @@ export function runAudyt(sc, params = undefined) {
   const { choice, bot } = decideWith(state, params);
   const best = bestOf(bot, `cast_spell(${sc.obj}`) ?? bestOf(bot, `cast_permanent(${sc.obj}`)
     ?? bestOf(bot, `activate_ability(${sc.obj}`);
-  return { id: sc.id, choice, best, ok: sc.oczekuje(choice), opis: sc.opis, trace: bot.trace().at(-1)?.options ?? [] };
+  return { id: sc.id, choice, best, ok: sc.oczekuje(choice), opis: sc.opis, trace: traceOptions(bot.trace().at(-1)) ?? [] };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

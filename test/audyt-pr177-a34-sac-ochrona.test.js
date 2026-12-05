@@ -12,6 +12,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry=createCardRegistry();
 function put(s,id,cardId,zone,player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry});
@@ -29,11 +30,11 @@ const view=s=>playerView(s,s.turn.priorityPlayerId);
 function act(s,c){assert.ok(c,'brak legalnej komendy');let r=execute(s,c);assert.ok(r.ok,JSON.stringify(r));}
 function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));}
 function launchThreat(s){
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='danger'&&c.targets?.includes('weird')));
+ act(s,withTarget(view(s).legalCommands, 'weird', (c) => c.type==='cast_spell' && c.objectId==='danger'));
  pass(s);assert.equal(s.turn.priorityPlayerId,'p1');
 }
 function protect(s,{gift=false}={}){
- const option=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='defense'&&c.targets?.includes('weird')&&Boolean(c.gifted)===gift);
+ const option=withTarget(view(s).legalCommands, 'weird', (c) => c.type==='cast_spell' && c.objectId==='defense' && Boolean(c.gifted)===gift);
  act(s,option);pass(s);pass(s); // rozstrzyga się osłona, zagrożenie nadal na stosie
  if(s.turn.priorityPlayerId!=='p1')pass(s);
  assert.equal(s.turn.priorityPlayerId,'p1');assert.ok(s.zones.stack.length);
@@ -65,7 +66,7 @@ test('A34: niezniszczalność nie powstrzyma wygnania, więc Weird warto poświ�
 
 test('A34: niezniszczalność chroni przed śmiertelnym Fiery Fall mimo wcześniejszych obrażeń',()=>{
  const s=scene('fiery-fall','crumb-and-get-it');put(s,'prior','shock','hand','p2');
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='prior'&&c.targets?.includes('weird')));pass(s);pass(s);
+ act(s,withTarget(view(s).legalCommands, 'weird', (c) => c.type==='cast_spell' && c.objectId==='prior'));pass(s);pass(s);
  assert.equal(s.objects.get('weird').damage,2);launchThreat(s);protect(s,{gift:true});
  assert.ok(view(s).zones.battlefield.find(o=>o.id==='weird').keywords.includes('indestructible'));
  assert.equal(bot(s).type,'pass_priority',JSON.stringify(view(s).zones.stack));
@@ -73,7 +74,7 @@ test('A34: niezniszczalność chroni przed śmiertelnym Fiery Fall mimo wcześni
 
 for(const colorName of ['R','B']) test(`A34: Benevolent Blessing (${colorName}) wobec czerwonego Fiery Fall`,()=>{
  const s=scene('fiery-fall','benevolent-blessing');launchThreat(s);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='defense'&&c.targets?.includes('weird')));
+ act(s,withTarget(view(s).legalCommands, 'weird', (c) => c.type==='cast_permanent' && c.objectId==='defense'));
  pass(s);pass(s);
  const cmds=view(s).legalCommands;
  const color=cmds.find(c=>c.color===colorName);assert.ok(color,JSON.stringify(cmds));act(s,color);

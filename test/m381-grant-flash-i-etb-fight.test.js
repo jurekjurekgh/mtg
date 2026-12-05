@@ -44,6 +44,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { addObject, createGameState, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { clearStatModifiers } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const HATCHLING = 'cherished-hatchling';
@@ -85,7 +86,7 @@ const why = (result) => result.reason ?? result.events?.[0]?.reason ?? '?';
 
 /** Uruchamia triggery Hatchlinga: Shock (2 obrażenia) zabija 2/1. */
 function armGrant(state) {
-  const shock = ofType(state, 'cast_spell').find((c) => c.objectId === 'shock' && c.targets.includes('hatch'));
+  const shock = withTarget(ofType(state, 'cast_spell'), 'hatch', (c) => c.objectId === 'shock');
   assert.ok(shock, 'Shock na Hatchlinga jest oferowany');
   assert.ok(execute(state, shock).ok, 'rzut Shocka');
   resolveStack(state);

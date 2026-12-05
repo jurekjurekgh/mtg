@@ -10,6 +10,7 @@ import { addMana } from '../src/engine/resources.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
 import { addCounter } from '../src/engine/counters.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg = createCardRegistry();
 function put(s, id, card, zone, p) {
   const [{ objectId, ...data }] = createCardDeck({ cardIds: [card], ownerId: p, registry: reg });
@@ -224,9 +225,7 @@ function scene(
   addMana(s, payer, 1, { colors: ['R'] });
   act(
     s,
-    view(s).legalCommands.find(
-      (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes(hidden.id),
-    ),
+    withTarget(view(s).legalCommands, hidden.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock'),
   );
   pass(s);
   pass(s);

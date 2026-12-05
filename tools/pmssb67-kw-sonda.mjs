@@ -9,6 +9,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { botTurn, putCard, putSynthCreature } from './pmssb63-batch68-sonda.mjs';
 import { castScore } from './pmssb64-keywords-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 // --- stoły ---------------------------------------------------------------------------
 export const BOARDS = {
@@ -48,7 +49,7 @@ export function realCastScore(cardId, { mana = 4, colors = ['B'], board = () => 
   const bot = createHeuristicBot({ seed: 68 });
   bot.chooseCommand(playerView(state, 'p2'), {});
   const entry = bot.trace().at(-1);
-  return (entry?.options ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
+  return (traceOptions(entry) ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
 }
 
 const score = (opts) => castScore(opts)[0];
@@ -113,7 +114,7 @@ export function austereMax(keywords = []) {
   const bot = createHeuristicBot({ seed: 68 });
   bot.chooseCommand(playerView(s, 'p2'), {});
   const e = bot.trace().at(-1);
-  return Math.max(...(e?.options ?? []).filter((o) => o?.cmd?.startsWith('cast_spell(aus')).map((o) => o.score));
+  return Math.max(...(traceOptions(e) ?? []).filter((o) => o?.cmd?.startsWith('cast_spell(aus')).map((o) => o.score));
 }
 
 export function measureF1() {

@@ -4,13 +4,20 @@ import {game,put,addMana,playerView,execute,run,decide,pass} from './helpers/pms
 import {legalSpellCasts,legalModeCasts} from '../src/engine/spells.js';
 import {buildActionEntries} from '../src/table/render.js';
 import {chooseOneOrBothPlanOf,commandForChooseOneOrBoth} from '../src/table/multi-target.js';
+import { traceOptions } from './helpers/trace-options.js';
 function scene(n=3){
  const s=game({step:'end',active:'p2',priority:'p1'});put(s,'pine','pinecone-strike','p1','hand');
  for(let i=0;i<n;i++)put(s,'r'+i,'token_robot','p2','battlefield',{isToken:true});
  addMana(s,'p1',2,{colors:['R']});return s;
 }
 const casts=s=>playerView(s,'p1').legalCommands.filter(c=>c.type==='cast_spell'&&c.objectId==='pine');
-const full=s=>legalSpellCasts(s,'p1').filter(c=>c.objectId==='pine').map(c=>({type:'cast_spell',playerId:'p1',...c}));
+// Wzorcowa pełna lista (oracle) budowana w teście — silnik od decyzji
+// właściciela 2026-12-04 nie wylicza już par ról (także bez trybu kompaktowego).
+const full=s=>{const objs=s.zones.battlefield.map(id=>s.objects.get(id)).filter(o=>o&&!(o.keywords??[]).some(k=>k==='hexproof'||k==='protection'));
+ const cre=objs.filter(o=>o.kind==='creature'||(o.types??[]).includes('Creature')).map(o=>o.id);
+ const tok=objs.filter(o=>o.isToken&&(o.types??[]).includes('Artifact')).map(o=>o.id);
+ const c=(modeIndex,targets)=>({type:'cast_spell',playerId:'p1',objectId:'pine',targets,modeIndex});
+ return [...cre.map(a=>c(0,[a])),...tok.map(b=>c(1,[b])),...cre.flatMap(a=>tok.map(b=>c(2,[a,b])))];};
 test('Pinecone PlayerView:3 ziarna zamiast N+N+N², pełne role i prywatność',()=>{
  for(const n of [3,10,50]){
   const s=scene(n),os=casts(s);assert.equal(os.length,3);
@@ -90,9 +97,11 @@ test('kompaktowanie nie traktuje zależnych/grupowych/opcjonalnych celów jako i
   [{type:'creature',optional:true},{type:'creature'}],
   [{type:'player'},{type:'card_in_graveyard',graveyardOfSlot:0}],
  ]){
-  const m={...mode,targets},a=legalModeCasts(s,'p1','pine',2,m),b=legalModeCasts(s,'p1','pine',2,m,{compactTargets:true});assert.deepEqual(b,a);
-  const o=s.objects.get('pine');s.objects.set('pine',Object.freeze({...o,spell:{...o.spell,modes:[...o.spell.modes.slice(0,2),m]}}));
-  assert.deepEqual(legalSpellCasts(s,'p1',null,{compactTargets:true}),legalSpellCasts(s,'p1'),'bez mieszanki ziaren i pełnych trybów');
+  // Decyzja właściciela 2026-12-04: jedno ziarno z ograniczeniami deskryptora
+  // (słowo „target”, „another”, „up to”, pula zależna), nie iloczyn pul.
+  const m={...mode,targets},a=legalModeCasts(s,'p1','pine',2,m);
+  assert.ok(a.length<=1,'jedno ziarno trybu');
+  for(const c of a)assert.ok(c.targetChoice&&c.targetChoice.slots.length===targets.length);
  }
 });
 

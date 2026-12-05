@@ -15,6 +15,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { effectivePower } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry = createCardRegistry();
 function put(s, id, cardId, zone, playerId = 'p1') {
   const card = registry.get(cardId); assert.ok(card);
@@ -53,7 +54,7 @@ test('A27: po odrzuceniu Revolutionist trigger madness jest na stosie i jest okn
 test('A27: przeciwnik odpowiada Shockiem na madness przed decyzją o Revolutionist', () => {
   const s = scene(); put(s, 'shock', 'shock', 'hand', 'p2'); addMana(s, 'p2', 1, { colors: ['R'] });
   activate(s); pass(s);
-  act(s, offers(s).find(c => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('hounds')));
+  act(s, withTarget(offers(s), 'hounds', (c) => c.type === 'cast_spell' && c.objectId === 'shock'));
   pass(s); pass(s);
   assert.ok([...s.objects.values()].some(o => o.cardId === 'vampire-hounds' && o.zone === 'graveyard'));
   assert.equal(s.pendingMadnessCast, null, 'trigger madness jeszcze czeka na stosie');
@@ -94,7 +95,7 @@ test('A27: Cathartic Reunion odrzuca Terminal Agony; przeciwnik odpowiada zanim 
   assert.equal(s.pendingMadnessCast, null);
   assert.equal(s.objects.get(s.zones.stack.at(-1)).triggerEntry?.ability?.trigger?.event, 'madness');
   pass(s);
-  act(s, offers(s).find(c => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('victim')));
+  act(s, withTarget(offers(s), 'victim', (c) => c.type === 'cast_spell' && c.objectId === 'shock'));
   pass(s); pass(s);
   assert.notEqual(s.objects.get('victim')?.zone, 'battlefield');
   enterDecision(s);

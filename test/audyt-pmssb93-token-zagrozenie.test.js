@@ -15,7 +15,7 @@ function scene({step='end',active='p2',controller='p2',counters=2,indestructible
  assert.equal(effectivePower(s.objects.get('robot'),s),2+counters);assert.equal(effectiveToughness(s.objects.get('robot'),s),2+counters);
  return s;
 }
-function choose(s,params){const v=playerView(s,'p1'), d=decyzja(s,'p1',params);assert.ok([...v.legalCommands.filter(c=>!c.targetChoice),...legalSpellCasts(s,'p1').map(c=>({type:'cast_spell',playerId:'p1',...c}))].some(c=>JSON.stringify(c)===JSON.stringify(d.cmd)));assert.equal(execute(structuredClone(s),d.cmd).ok,true);return d;}
+function choose(s,params){const v=playerView(s,'p1'), d=decyzja(s,'p1',params);assert.ok(!d.cmd.targetChoice&&(v.legalCommands.some(c=>JSON.stringify(c)===JSON.stringify(d.cmd))||v.legalCommands.some(c=>c.targetChoice&&c.type===d.cmd.type&&c.objectId===d.cmd.objectId)),'komenda z oferty albo zbudowana z jej ziarna');assert.equal(execute(structuredClone(s),d.cmd).ok,true);return d;}
 test('PMSSB93/F1: w końcu tury rywala usuwamy duży token, nie marnujemy obrażeń',()=>{
  const s=scene();const d=choose(s);assert.equal(d.cmd.type,'cast_spell');assert.equal(d.cmd.modeIndex,1);assert.deepEqual(d.cmd.targets,['robot']);assert.ok(execute(s,d.cmd).ok);
  for(let i=0;i<4&&s.zones.stack.length;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);

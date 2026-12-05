@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { put, game, addMana, playerView, execute } from './helpers/pmssb58.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 function scene({ step = 'declare_blockers', aura = true, attacking = false, blocker = false } = {}) {
   const s = game({ step, active: 'p1', priority: 'p2' });
@@ -22,7 +24,7 @@ function decision(s) {
   const bot = createHeuristicBot({ seed: 7 });
   const view = playerView(s, 'p2');
   const cmd = bot.chooseCommand(view);
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   const flight = options.find((o) => o.cmd.startsWith('cast_spell(flight->dragon'));
   assert.ok(flight, JSON.stringify(options));
   return { view, cmd, flight, options };
@@ -79,8 +81,7 @@ test('N/6: prawdziwy Pacifism i prawdziwa deklaracja ataku — bieżąca wersja 
   put(s, 'flight', 'fleeting-flight', 'p2', 'hand');
   put(s, 'aura', 'pacifism', 'p1', 'hand');
   addMana(s, 'p1', 2, { colors: ['W'] });
-  const cast = playerView(s, 'p1').legalCommands.find((c) => c.type === 'cast_permanent'
-    && c.objectId === 'aura' && c.targets?.[0] === 'dragon');
+  const cast = withTarget(playerView(s, 'p1').legalCommands, 'dragon', (c) => c.type === 'cast_permanent' && c.objectId === 'aura', 0);
   assert.ok(cast); assert.equal(execute(s, cast).ok, true);
   const pass = () => {
     const cmd = playerView(s, s.turn.priorityPlayerId).legalCommands.find((c) => c.type === 'pass_priority');
@@ -111,8 +112,8 @@ test('N/8: odkręcenie nie usuwa zakazu bloku — Dragonscale Boon też czeka', 
   addMana(s, 'p2', 4, { colors: ['G'] });
   const bot = createHeuristicBot({ seed: 7 });
   const cmd = bot.chooseCommand(playerView(s, 'p2'));
-  const result = bot.trace().at(-1).options.find((o) => o.cmd.startsWith('cast_spell(boon->dragon'));
-  assert.ok(result, JSON.stringify(bot.trace().at(-1).options));
+  const result = traceOptions(bot.trace().at(-1)).find((o) => o.cmd.startsWith('cast_spell(boon->dragon'));
+  assert.ok(result, JSON.stringify(traceOptions(bot.trace().at(-1))));
   assert.ok(result.score < 0, JSON.stringify({ cmd, result }));
 });
 

@@ -7,6 +7,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { botTurn } from './pmssb63-batch68-sonda.mjs';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 const REG = createCardRegistry();
 function run(keywords, cardId = 'child-of-night', mana = ['B', 2]) {
   const state = botTurn({ life: 20 });
@@ -18,7 +19,7 @@ function run(keywords, cardId = 'child-of-night', mana = ['B', 2]) {
   const bot = createHeuristicBot({ seed: 68 });
   bot.chooseCommand(playerView(state, 'p2'), {});
   const e = bot.trace().at(-1);
-  return (e?.options ?? []).filter(o => o?.cmd?.startsWith('cast_permanent(x')).map(o => o.score)[0];
+  return (traceOptions(e) ?? []).filter(o => o?.cmd?.startsWith('cast_permanent(x')).map(o => o.score)[0];
 }
 console.log('lifelink (def)', run(['lifelink']));
 console.log('none', run([]));

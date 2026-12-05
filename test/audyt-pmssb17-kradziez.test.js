@@ -7,6 +7,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { attachEquipmentToCreature } from '../src/engine/attachments.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 // PMSSB-17 (metoda M429) — kradzież do końca tury
 // (`gain_control_until_end_of_turn`, 3 karty: Act of Treason / Awaken the
@@ -83,7 +84,7 @@ function decide(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 99, ...(params ? { params } : {}) });
   const choice = bot.chooseCommand(view, {});
   const last = bot.trace().at(-1) ?? {};
-  return { choice, options: last.options ?? [] };
+  return { choice, options: traceOptions(last) ?? [] };
 }
 
 function optionScore(options, cmd) {

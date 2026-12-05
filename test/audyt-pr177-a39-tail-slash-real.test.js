@@ -8,6 +8,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
+import {withTargets} from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone,player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry:reg});
@@ -22,7 +23,7 @@ function scene(dealer='child-of-night',victim='scorpion-sentinel'){
 const view=s=>playerView(s,s.turn.priorityPlayerId);
 function act(s,c){assert.ok(c,'legal command');const r=execute(s,c);assert.ok(r.ok,JSON.stringify(r));}
 function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));}
-function cast(s,id,targets){act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId===id&&JSON.stringify(c.targets??[])===JSON.stringify(targets)));}
+function cast(s,id,targets){act(s,withTargets(view(s).legalCommands,targets,c=>c.type==='cast_spell'&&c.objectId===id));}
 function finish(s){for(let i=0;i<20&&s.zones.stack.length;i++)pass(s);assert.equal(s.zones.stack.length,0);}
 function zone(s,instance){return [...s.objects.values()].find(o=>o.instanceId===`i-${instance}`)?.zone;}
 

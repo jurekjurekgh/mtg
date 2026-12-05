@@ -8,6 +8,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 // PMSSB-15 (metoda M429) — audyt taktyczny prewencji/fog (prevent_*), 4 karty:
 // Withstand / Revealing Wind / Inspire Awe / Ethersworn Shieldmage.
@@ -93,7 +94,7 @@ function decide(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 99, ...(params ? { params } : {}) });
   const choice = bot.chooseCommand(view, {});
   const last = bot.trace().at(-1) ?? {};
-  return { choice, options: last.options ?? [] };
+  return { choice, options: traceOptions(last) ?? [] };
 }
 
 function optionScore(options, cmd) {

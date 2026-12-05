@@ -5,6 +5,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 
 /**
  * M320 (zgłoszenie właściciela, cz. 5 / NA2): bot celował zdolnościami/czarami
@@ -109,7 +110,7 @@ test('M320/C: zapas many, tylko cloak jako cel — rzut + DOPLATA ward przechodz
   // ma zostać W OFERCIE (podatek ward wyceny nie wyklucza legalności), a po
   // rzucie decyzja dopłaty ward z pay:true musi być dostępna (czar dochodzi).
   const { view, state } = botChoice({ botSwamps: 5, fatty: true });
-  const castCmd = view.legalCommands.find((c) => c.type === 'cast_spell' && c.targets?.[0] === 'cloak');
+  const castCmd = withTarget(view.legalCommands, 'cloak', (c) => c.type === 'cast_spell', 0);
   assert.ok(castCmd, 'wariant cast w cloak legalny (ward wyceniony, nie wykluczony)');
   const r = execute(state, castCmd);
   assert.ok(r.ok, `rzut przyjęty: ${JSON.stringify(r.events?.slice(-1))}`);

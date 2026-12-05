@@ -9,6 +9,7 @@ import {addMana} from '../src/engine/resources.js';
 import {stateFingerprint} from '../src/engine/fingerprint.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
 import {replayFromState,verifyReplay} from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,player){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -36,7 +37,7 @@ test('A78 granica: Scion podczas rzeczywistej dopłaty Ward nie przestawia decyz
  const x=scene('p1','p1'),{s,tokenId}=x;s.turn=jumpToStep(s.turn,'main1','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
  put(s,'hellion','riftburst-hellion','hand','p2');addMana(s,'p2',3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.objectId==='hellion'&&c.faceDown));pass(s);pass(s);
  const hidden=[...s.objects.values()].find(o=>o.cardId==='riftburst-hellion'&&o.zone==='battlefield');assert.ok(hidden?.faceDown);
- s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'shock','shock','hand','p1');addMana(s,'p1',3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(hidden.id)));pass(s);pass(s);
+ s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'shock','shock','hand','p1');addMana(s,'p1',3,{colors:['R']});act(s,withTarget(view(s).legalCommands, hidden.id, (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  assert.ok(s.pendingWardPay);act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===tokenId));assert.equal(s.pendingDeathTriggerBatch,null);assert.ok(s.pendingWardPay);assert.equal(s.turn.priorityPlayerId,'p1');
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_ward_pay_choice'&&c.pay===true));assert.equal(s.pendingWardPay,null);assert.ok(s.zones.stack.some(id=>s.objects.get(id)?.cardId==='shock'));
 });

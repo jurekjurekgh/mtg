@@ -8,6 +8,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone,player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});
@@ -25,7 +26,7 @@ function pass(s){const v=view(s),c=v.legalCommands.find(c=>c.type==='pass_priori
 function bot(s){return createHeuristicBot({seed:99,randomness:0,lookahead:0,registry:reg}).chooseCommand(view(s));}
 function until(s,p){for(let i=0;i<30&&!p();i++){const c=view(s).legalCommands.find(c=>c.type==='resolve_combat');if(c)act(s,c);else pass(s);}assert.ok(p(),'oczekiwany stan');}
 function combat(s,blocked){act(s,{type:'declare_attackers',playerId:'p1',attackerIds:['myr']});until(s,()=>s.turn.step==='declare_blockers');act(s,{type:'declare_blockers',playerId:'p2',assignments:blocked?{myr:['victim']}: {}});until(s,()=>s.turn.step==='main2');}
-function choice(s){const cast=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='courage'&&c.targets?.includes('ally'));act(s,cast);until(s,()=>!!s.pendingProliferate);const c=bot(s);assert.equal(c.type,'resolve_proliferate',JSON.stringify(c));return c;}
+function choice(s){const cast=withTarget(view(s).legalCommands, 'ally', (c) => c.type==='cast_spell' && c.objectId==='courage');act(s,cast);until(s,()=>!!s.pendingProliferate);const c=bot(s);assert.equal(c.type,'resolve_proliferate',JSON.stringify(c));return c;}
 function card(s,id){return [...s.objects.values()].find(o=>o.instanceId===`i-${id}`);}
 
 test('A49: rzeczywisty infect gracza i Courage — bot proliferuje poison i nowy licznik',()=>{

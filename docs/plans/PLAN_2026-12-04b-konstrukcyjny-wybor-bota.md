@@ -208,7 +208,29 @@ Silnik (oferta lub wybór w imieniu gracza):
     pozycja we WSZYSTKICH typach komend; random — pozycja wirtualnej listy
     łamiąca ograniczenie → losowanie per pozycja. Strażnik: Shock w oknie
     Epic przy 30 stworach → 1 oferta (było 32), RED na starym kodzie.
-  - [ ] S5 `legalModeCasts` → ręka → aktywacje → kicker/flashback/escape/adventure.
+  - [x] S5a: ręka (`legalSpellCasts`), kicker, cleave, X, tryby (także role
+    one-or-both zawsze z `roleIndices` — bez trybu „kompaktowego”), escape,
+    flashback, przygoda i forward trybów w `freeSpellCastOffers` dają jedno
+    ziarno celów (`targetSeedFields`); okna X/Fireball przekazują deskryptor
+    dalej. Boty: heurystyka — cele, POTEM podział na wycelowanej komendzie;
+    ślad niesie `elements` (wartość kryterium per element puli, jedna
+    pozycja zmieniona — nie konkurujące oferty; odczyt przez
+    `traceOptions`, `src/controllers/trace-options.js`); własne skany ofert
+    bota (ugryzienie, tańsze zabicie, ochrona blokującego) czytają pule
+    ziaren (`offersTarget`); martwa flaga `compactTargets` usunięta. Random — waga rzutu = iloczyn (cele × podział),
+    dwa niezależne indeksy. Stół: plany wielocelowe/jednocelowe/ofiary
+    (Lash) z deskryptora, worek wyboru → pozycje (`assignToSlots`), maks.
+    celów z rozmiarów pul (`descriptorMaxTargets`), role one-or-both
+    wyprowadzane z pul (`withDerivedRoles`), dar nie rozbija grupy,
+    jedyny kandydat każdej pozycji nie otwiera kreatora (M131), wyciszenie
+    M2 porównuje elementy pul. Testy: komenda budowana z ziarna
+    (`withTarget(s)`, `slotVariants`, `offeredTargetIds`, `scoresOf`).
+    Golden-master śladu: wszystkie decyzje i wyceny identyczne, a dawne
+    `options` == nowe `options` ∪ `elements` w każdym wpisie (sprawdzone
+    skryptem na zrzutach `--dump` starego i nowego kodu) — fixture
+    zregenerowany świadomie (zmiana wyłącznie kształtu śladu).
+  - [ ] S5b `legalModeCasts` `variableTargets` („up to N”) i `stunAmongTargets`.
+  - [ ] Aktywacje (`abilities.js`).
 - S8 — okna darmowego rzutu: podziały, cele, warianty kosztu i walidacja
   przez listę ofert (`handFreeCastOfferMatches`) → walidacja jednego wariantu.
 - S9 — koszty: `convokePaymentVariants` (≤64, czyli też ucinanie),

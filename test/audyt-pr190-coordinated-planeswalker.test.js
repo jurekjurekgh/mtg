@@ -6,6 +6,7 @@ import { createCardDeck } from '../src/cards/materialize.js';
 import { addCounter } from '../src/engine/counters.js';
 import { addMana } from '../src/engine/resources.js';
 import { jumpToStep } from '../src/engine/turn.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // Oracle: "Coordinated Maneuver deals damage equal to the number of creatures
 // you control to target creature or planeswalker." https://api.scryfall.com/cards/tdm/6
@@ -39,9 +40,9 @@ test('Coordinated Maneuver: cel planeswalker legalny, gracz nie, obrażenia zdej
   addCounter(s, 'pw', 'loyalty', 5);
   addMana(s, 'p1', 2, { colors: ['W'] });
   const casts = commands(s).filter(c => c.type === 'cast_spell' && c.objectId === 'cm' && c.modeIndex === 0);
-  const cast = casts.find(c => c.targets?.includes('pw'));
+  const cast = withTarget(casts, 'pw', (c) => true);
   assert.ok(cast, 'oferta powinna zawierać planeswalkera');
-  assert.ok(!casts.some(c => c.targets?.includes('p2')), 'gracz nie jest celem trybu obrażeń');
+  assert.ok(!Boolean(withTarget(casts, 'p2', (c) => true)), 'gracz nie jest celem trybu obrażeń');
   const result = execute(s, cast);
   assert.equal(result.ok, true, result.reason);
   resolve(s);
@@ -59,7 +60,7 @@ test('Coordinated Maneuver: liczy własne stwory przy rozstrzygnięciu, nie przy
   put(s, 'own-b', 'soulmender');
   put(s, 'target', 'mnemonic-wall', 'battlefield', 'p2');
   addMana(s, 'p1', 2, { colors: ['W'] });
-  const cast = commands(s).find(c => c.type === 'cast_spell' && c.objectId === 'cm' && c.modeIndex === 0 && c.targets?.includes('target'));
+  const cast = withTarget(commands(s), 'target', (c) => c.type === 'cast_spell' && c.objectId === 'cm' && c.modeIndex === 0);
   assert.ok(cast); assert.equal(execute(s, cast).ok, true);
   // Stan między rzutem i rozstrzygnięciem jest przygotowany syntetycznie.
   moveObjectDirectly(s, 'own-a', 'exile', 'exiled-own-a');

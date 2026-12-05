@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
+import { withTarget } from './helpers/target-offer.js';
 function scenario(target, caster) {
   const state = createGameState({ seed: 106, players: [{ id: 'p1' }, { id: 'p2' }] });
   for (const [id, playerId, power] of [['att', 'p1', 4], ['blk', 'p2', 2]]) {
@@ -36,8 +37,7 @@ function scenario(target, caster) {
   if (state.turn.priorityPlayerId !== caster) {
     assert.ok(execute(state, { type: 'pass_priority', playerId: state.turn.priorityPlayerId }).ok);
   }
-  const cast = playerView(state, caster).legalCommands.find(c =>
-    c.type === 'cast_spell' && c.objectId === 'spell' && c.targets?.[0] === target);
+  const cast = withTarget(playerView(state, caster).legalCommands, target, (c) => c.type === 'cast_spell' && c.objectId === 'spell', 0);
   assert.ok(cast, 'syntetyczny instant jest legalnie oferowany');
   assert.ok(execute(state, cast).ok);
   for (let i = 0; i < 2; i++) {

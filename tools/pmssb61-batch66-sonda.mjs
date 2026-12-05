@@ -15,6 +15,7 @@ import { createRegistry } from '../src/cards/registry.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { processTriggers } from '../src/engine/triggers.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 const SEED = 2066;
@@ -58,7 +59,7 @@ function creature(s, id, who, p, t, patch = {}) {
 function options(s, botOptions = {}) {
   const b = createHeuristicBot({ seed: SEED + 1, registry: s.__registry ?? REG, ...botOptions });
   const choice = b.chooseCommand(playerView(s, s.turn.priorityPlayerId));
-  return { choice, options: b.trace().at(-1)?.options ?? [] };
+  return { choice, options: traceOptions(b.trace().at(-1)) ?? [] };
 }
 function show(label, s, filter = () => true, botOptions = {}) {
   const got = options(s, botOptions);

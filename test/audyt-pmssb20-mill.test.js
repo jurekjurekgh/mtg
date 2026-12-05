@@ -14,6 +14,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 function putSpell(state, id, cardId, c, zone) {
@@ -44,7 +45,7 @@ function tomeScourScores({ foeLib, myLib, reanimate = false, reanimateCard = nul
   bot.chooseCommand(view, {});
   const last = bot.trace().at(-1) ?? {};
   const out = {};
-  for (const o of last.options ?? []) {
+  for (const o of traceOptions(last) ?? []) {
     if (o.cmd === 'cast_spell(a->p1)') out.foe = o.score;
     if (o.cmd === 'cast_spell(a->p2)') out.self = o.score;
   }
@@ -102,7 +103,7 @@ test('S07: niecelowany self-mill przy karcie czytającej grób (Gray Slaad) dzia
     putSpell(state, 'slaad', 'gray-slaad', 'p2', 'hand');
     const bot = createHeuristicBot({ seed: 99, registry: REGISTRY });
     bot.chooseCommand(playerView(state, 'p2'), {});
-    return bot.trace().at(-1)?.options?.find((o) => o.cmd.startsWith('cast_adventure(slaad'))?.score;
+    return traceOptions(bot.trace().at(-1))?.find((o) => o.cmd.startsWith('cast_adventure(slaad'))?.score;
   };
   // ≥25 kart w bibliotece → synergia +6 działa (50 + 6 = 56).
   assert.equal(scoreAdventure(25), 56);

@@ -29,6 +29,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -129,8 +130,7 @@ test('A4-3/2: kontrola — ścieżka CZARU obraża PW (removeLoyaltyForDamage, C
   addMana(s, 'p1', 2, { colors: ['G'] });
   addMana(s, 'p1', 2, { colors: ['R'] });
 
-  const cast = playerView(s, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'eb' && c.targets?.[0] === 'pw1');
+  const cast = withTarget(playerView(s, 'p1').legalCommands, 'pw1', (c) => c.type === 'cast_spell' && c.objectId === 'eb', 0);
   assert.ok(cast, 'Exploding Borders może celować w PW (player_or_planeswalker)');
   assert.ok(execute(s, { ...cast, targets: ['pw1'] }).ok);
   resolveWindow(s);

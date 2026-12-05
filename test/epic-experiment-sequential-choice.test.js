@@ -13,6 +13,7 @@ import { choiceRequest } from '../src/protocol/types.js';
 import { renderMultiTargetWizard } from '../src/table/choice-request.js';
 import * as choicePlans from '../src/table/multi-target.js';
 import { targetCommandForSelection } from '../src/protocol/target-choice.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const MAIN = readFileSync(new URL('../src/table/main.js', import.meta.url), 'utf8');
@@ -328,8 +329,9 @@ test('Epic Experiment chooses a spell mode before its target', () => {
     toggleChoice(host, 0);
     host.byClass('multi-target-confirm')[0].click();
 
-    const expected = commands.find((cmd) => cmd.modeIndex === 0 && cmd.targets?.[0] === 'target-own');
-    assert.strictEqual(submitted[0], expected, 'the final confirmation returns the exact legal mode-and-target command');
+    const expected = withTarget(commands, 'target-own', (cmd) => cmd.modeIndex === 0, 0);
+    // Built from the mode's target seed (owner decision 2026-12-04): same command, new object.
+    assert.deepEqual(submitted[0], expected, 'the final confirmation returns the exact legal mode-and-target command');
     assert.ok(execute(state, submitted[0]).ok, 'the chosen legal mode and target are accepted by the engine');
   } finally {
     if (previousDocument === undefined) delete globalThis.document;

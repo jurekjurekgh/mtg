@@ -7,7 +7,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana,countColorsOfManaSpent} from '../src/engine/resources.js';
-import {withTargets} from './helpers/target-offer.js';
+import {withTargets, withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone='hand',player='p1'){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -20,7 +20,7 @@ function kal(s){return [...s.objects.values()].find(o=>o.instanceId==='i-kal');}
 function life(s){return s.players.find(p=>p.id==='p2').life;}
 
 test('A69: zwykły Kaleidoscorch wykorzystuje dwa kolory zamiast dwóch czerwonych',()=>{
- const s=setup();put(s,'kal','kaleidoscorch');mana(s,['R','R','G']);act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kal'&&c.targets?.includes('p2')));
+ const s=setup();put(s,'kal','kaleidoscorch');mana(s,['R','R','G']);act(s,withTarget(view(s).legalCommands, 'p2', (c) => c.type==='cast_spell' && c.objectId==='kal'));
  assert.equal(countColorsOfManaSpent(stack(s).manaColorsSpent),2);until(s,()=>s.zones.stack.length===0);assert.equal(life(s),18);assert.equal(kal(s).zone,'graveyard');assert.equal(s.players[0].mana,1);
 });
 
@@ -48,6 +48,6 @@ const choice=withTargets(view(s).legalCommands,['p2'],c=>c.type==='resolve_epic_
 });
 
 test('A69: flashback z pięciu prawdziwych kolorów zadaje pięć i wygania czar',()=>{
- const s=setup();put(s,'kal','kaleidoscorch','graveyard');mana(s,['R','G','U','B','W']);act(s,view(s).legalCommands.find(c=>c.type==='cast_flashback'&&c.objectId==='kal'&&c.targets?.includes('p2')));
+ const s=setup();put(s,'kal','kaleidoscorch','graveyard');mana(s,['R','G','U','B','W']);act(s,withTarget(view(s).legalCommands, 'p2', (c) => c.type==='cast_flashback' && c.objectId==='kal'));
  assert.equal(countColorsOfManaSpent(stack(s).manaColorsSpent),5);until(s,()=>s.zones.stack.length===0);assert.equal(life(s),15);assert.equal(kal(s).zone,'exile');
 });

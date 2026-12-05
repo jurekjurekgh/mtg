@@ -8,6 +8,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf, setupCardMatch } from '../src/cards/materialize.js';
 import { parseDeckText } from '../src/cards/deck-text.js';
+import { withTarget } from './helpers/target-offer.js';
 
 /**
  * Batch 30 — 10 kart (2026-08-11): Banishment Decree, Crew Captain,
@@ -153,9 +154,7 @@ test('Consume Spirit: X obrażeń w cel + zysk X życia (X=2)', () => {
   addRealCard(state, 'cs', 'consume-spirit', 'p1', 'hand');
   addRealCard(state, 'cre', 'highland-game', 'p2', 'battlefield');
   addMana(state, 'p1', 4, { colors: ['B'] });
-  const cast = playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'cs' && c.xValue === 2 && c.targets[0] === 'cre',
-  );
+  const cast = withTarget(playerView(state, 'p1').legalCommands, 'cre', (c) => c.type === 'cast_spell' && c.objectId === 'cs' && c.xValue === 2, 0);
   assert.ok(cast, 'Consume Spirit X=2 cel-stwór w ofercie');
   const before = life(state, 'p1');
   assert.ok(execute(state, cast).ok, 'cast');
@@ -361,7 +360,7 @@ test('Wavecrash Triton: heroic — tap stwora przeciwnika bez odkręcenia', () =
   // Rzuć czar celujący w Tritona (brute force +1/+0 to instant)
   addRealCard(state, 'bf', 'brute-force', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  const cast = playerView(state, 'p1').legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'bf' && c.targets[0] === 'tri');
+  const cast = withTarget(playerView(state, 'p1').legalCommands, 'tri', (c) => c.type === 'cast_spell' && c.objectId === 'bf', 0);
   assert.ok(cast, 'czar celujący w Tritona');
   assert.ok(execute(state, cast).ok, 'cast');
   // Rozstrzygnij: heroic odpala się i tapuje stwora przeciwnika (target trigger)
@@ -397,7 +396,7 @@ test('Epic Experiment: czar z celem (Brute Force) dostaje chosenTargets i nie fi
   while ((state.zones.stack.length > 0 || state.pendingEpicExperiment) && guard++ < 40) {
     const holder = state.turn.priorityPlayerId;
     const view = playerView(state, holder);
-    const epicCast = view.legalCommands.find((c) => c.type === 'resolve_epic_choice' && !c.done && c.targets?.includes('friend'));
+    const epicCast = withTarget(view.legalCommands, 'friend', (c) => c.type === 'resolve_epic_choice' && !c.done);
     if (epicCast && !castEpic) {
       assert.ok(execute(state, epicCast).ok, 'epic cast Brute Force z celem');
       const stacked = [...state.objects.values()].find((o) => o.zone === 'stack' && o.cardId === 'brute-force');

@@ -1,3 +1,4 @@
+import { traceOptions } from './trace-options.js';
 // PMSSB-58: sceny rzeczywistego silnika; każda wykonana komenda jest sprawdzana.
 import assert from 'node:assert/strict';
 import {createGameState, addObject, playerView, execute} from '../../src/engine/game-state.js';
@@ -48,11 +49,17 @@ export function decide(s,{playerId=s.turn.priorityPlayerId,params,reg=registry,v
  const entry=bot.trace().at(-1);
  // 2026-12-04 (PR #195): warianty walki spoza śladu (bot buduje jedną
  // deklarację) wyceniamy wprost — `variant(label)`.
- return {cmd,entry,scores:new Map(entry.options.map(x=>[x.cmd,x.score])),view,bot,variant:(label)=>variantOption(bot,view,entry.options,label)};
+ return {cmd,entry,scores:new Map(traceOptions(entry).map(x=>[x.cmd,x.score])),view,bot,variant:(label)=>variantOption(bot,view,entry.options,label)};
 }
 export function score(s,label,opts={}){
  const d=decide(s,opts);const found=[...d.scores].filter(([k])=>typeof label==='string'?k===label:label.test(k));
  if(found.length===0&&typeof label==='string'){const v=d.variant(label);if(v)return v.score;}
+ // Decyzja właściciela 2026-12-04: rzut z ziarnem celów — wariant spoza
+ // śladu budujemy z etykiety (`typ(obiekt->a+b)`, pusta pozycja = null)
+ // i wyceniamy wprost (`scoreOf`), bez listy krotek.
+ const m=found.length===0&&typeof label==='string'&&/^(cast_[a-z_]+)\(([^>-][^>]*?)->(.*)\)$/.exec(label);
+ if(m){const seed=d.view.legalCommands.find(c=>c.type===m[1]&&c.objectId===m[2]&&c.targetChoice);
+  if(seed){const cmd=targetCommandForSelection(seed,m[3].split('+').map(x=>x===''?null:x));if(cmd)return d.bot.scoreOf(d.view,cmd);}}
  assert.equal(found.length,1,`dokładnie jeden wynik ${label}: ${JSON.stringify([...d.scores])}`);return found[0][1];
 }
 export function variant(cid,patch){return {...registry,get:id=>id===cid?{...registry.get(id),...patch}:registry.get(id)};}

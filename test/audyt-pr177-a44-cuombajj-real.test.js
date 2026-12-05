@@ -11,6 +11,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone='battlefield',player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});
@@ -25,8 +26,8 @@ function act(s,c){assert.ok(c,'komenda');const r=execute(s,c);assert.ok(r.ok,JSO
 function pass(s){const v=view(s),cmd=v.legalCommands.find(c=>c.type==='pass_priority');assert.ok(cmd,JSON.stringify(v.legalCommands));act(s,cmd);}
 function finish(s){for(let i=0;i<16&&s.zones.stack.length;i++)pass(s);assert.equal(s.zones.stack.length,0);}
 function bot(s){return createHeuristicBot({seed:7,randomness:0,lookahead:0,registry:reg}).chooseCommand(view(s));}
-function shock(s){put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));finish(s);}
-function activate(s,id){act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId==='witches'&&c.targets?.[0]===id));assert.equal(s.turn.priorityPlayerId,'p2');}
+function shock(s){put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));finish(s);}
+function activate(s,id){act(s,withTarget(view(s).legalCommands, id, (c) => c.type==='activate_ability' && c.objectId==='witches', 0));assert.equal(s.turn.priorityPlayerId,'p2');}
 function other(s,id){const options=view(s).legalCommands;act(s,options.find(c=>c.type==='resolve_opponent_target'&&c.targetId===id));}
 function card(s,id){return [...s.objects.values()].find(o=>o.instanceId===`i-${id}`);}
 
@@ -40,7 +41,7 @@ test('A44: oba słowa target pozwalają przeciwnikowi wskazać ten sam cel',()=>
 });
 test('A44: Magic Damper unieważnia pierwszy cel, drugie obrażenie pozostaje',()=>{
  const s=scene('scorpion-sentinel');put(s,'damper','magic-damper','hand','p2');addMana(s,'p2',2,{colors:['U']});activate(s,'victim');other(s,'p1');pass(s);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='damper'&&c.targets?.includes('victim')));finish(s);
+ act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='damper'));finish(s);
  assert.equal(card(s,'victim').damage,0);assert.equal(s.players.find(p=>p.id==='p1').life,19);
 });
 test('A44: bot przy 2 życiach nie ryzykuje drugiego pingu dla dobijania',()=>{
@@ -48,6 +49,6 @@ test('A44: bot przy 2 życiach nie ryzykuje drugiego pingu dla dobijania',()=>{
 });
 test('A44: nielegalny drugi cel nie powstrzymuje obrażeń pierwszego',()=>{
  const s=scene('scorpion-sentinel');put(s,'damper','magic-damper','hand','p2');addMana(s,'p2',2,{colors:['U']});activate(s,'p2');other(s,'victim');pass(s);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='damper'&&c.targets?.includes('victim')));finish(s);
+ act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='damper'));finish(s);
  assert.equal(card(s,'victim').damage,0);assert.equal(s.players.find(p=>p.id==='p2').life,19);
 });

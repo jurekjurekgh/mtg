@@ -22,6 +22,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana, spellCountsManaColors } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -54,8 +55,8 @@ test('O-2: Kaleidoscorch z puli {R}{R}{G} zadaje 2 obrażenia (dwa KOLORY, nie d
   const kal = real(state, 'kaleidoscorch', { id: 'kal', zone: 'hand' });
   addMana(state, 'p1', 2, { colors: ['R'] });
   addMana(state, 'p1', 1, { colors: ['G'] });
-  const oferta = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'kal' && c.targets?.[0] === 'p2');
+  const oferta = withTarget(playerView(state, 'p1').legalCommands
+    , 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'kal', 0);
   assert.ok(oferta, 'oferta rzutu w gracza');
   assert.equal(execute(state, oferta).ok, true);
   resolveAll(state);
@@ -69,8 +70,8 @@ test('O-2: przy trzech kolorach w puli płacone są DWA różne kolory (koszt {1
   addMana(state, 'p1', 1, { colors: ['R'] });
   addMana(state, 'p1', 1, { colors: ['G'] });
   addMana(state, 'p1', 1, { colors: ['U'] });
-  const oferta = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'kal' && c.targets?.[0] === 'p2');
+  const oferta = withTarget(playerView(state, 'p1').legalCommands
+    , 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'kal', 0);
   assert.ok(oferta, 'oferta rzutu w gracza');
   assert.equal(execute(state, oferta).ok, true);
   resolveAll(state);

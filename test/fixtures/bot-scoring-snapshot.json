@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "overallHash": "0b9c576ade83c4ff31a1e6930b34d19bc9bb9fb88f11f28dfb6161256093f700",
+  "overallHash": "9e9d98607401e95a4855623e211ddd93e8d3f19cc619f678971190ec2a4c468e",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
       "seed": 1000,
-      "hash": "fe70b520cbbfc1ce54a8394979d1c3947bfc0ac2d56fe78c52184f53254ee930",
+      "hash": "e300f6aa0821ab43f3e1ae30c9d832870718cfb587c53984e5ebeb4ac4265f1b",
       "decisions": 385,
       "scoreSum": 2460.3272,
       "chosenKinds": {
@@ -28,7 +28,7 @@
     {
       "pair": "ravnica-wur|innistrad-wu",
       "seed": 1001,
-      "hash": "7f779217f53f8af6e1de3dc848f79fc2ce16f72ff9ccfa12a4ba4691082d5181",
+      "hash": "f82c89c2ebb1b7e184f08d6c12fede603e8a77ea249be084480cbf03693e1d66",
       "decisions": 291,
       "scoreSum": 1890.2411,
       "chosenKinds": {
@@ -67,7 +67,7 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1001,
-      "hash": "8971843e476802a6a9785326bd7fefe2b39e61b1ca82ed09b0018b703846c74e",
+      "hash": "e764512fd728bdeaf13885c36facd600fc05c41f46cc15f3d6431e39f72e64dc",
       "decisions": 173,
       "scoreSum": 1872.3336,
       "chosenKinds": {
@@ -85,7 +85,7 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1000,
-      "hash": "373b24cb7537decc8fe4190ea71a0d7848bd23cf9eac3e0d1ed1643025d47a69",
+      "hash": "f0f7d3b41b1ac06659252c300ad54d1b48fabbf03e50c8fc072bc6d68db61216",
       "decisions": 151,
       "scoreSum": 1442.0099,
       "chosenKinds": {
@@ -104,7 +104,7 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1001,
-      "hash": "b04258c660f49dd90ac225e5bb19d2f97d3ffe078a367ead74124945f30d7f42",
+      "hash": "5d25d405721218d83d2d16f936853e321eecd63a9dc6dd9654e593fa366bbd01",
       "decisions": 164,
       "scoreSum": 2536.1099,
       "chosenKinds": {

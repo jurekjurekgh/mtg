@@ -29,7 +29,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
-import { createGameState, playerView, addObject } from '../src/engine/game-state.js';
+import { createGameState, playerView, addObject, execute } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { multiTargetPlanOf } from '../src/table/multi-target.js';
@@ -194,7 +194,11 @@ test('A: status mówi, czego brakuje, a zatwierdzenie oddaje komendę silnika', 
   assert.match(status(), /Wybrano komplet celów/, status());
   confirm.click();
   assert.ok(submitted, 'zatwierdzenie oddało komendę');
-  assert.ok(commands.includes(submitted), 'to komenda z legalCommands — silnik ją zna (L48)');
+  // Decyzja właściciela 2026-12-04: komenda zbudowana z ziarna oferty
+  // (deskryptor celów), legalność rozstrzyga silnik przy wykonaniu (L48).
+  assert.ok(!submitted.targetChoice && commands.some((c) => c.targetChoice && c.objectId === submitted.objectId),
+    'komenda zbudowana z ziarna legalCommands');
+  assert.equal(execute(structuredClone(state), submitted).ok, true, 'silnik przyjmuje zbudowaną komendę');
   assert.equal(submitted.targets.length, 2);
   assert.equal(submitted.targets[0], 'moj2', 'pozycja 0 = wskazany własny stwór (kolejność niesie znaczenie)');
 });

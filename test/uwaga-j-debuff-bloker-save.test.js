@@ -15,6 +15,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REG = createCardRegistry();
 
@@ -63,7 +64,7 @@ function build({ withWitch = '2/2', ownAttacker = false } = {}) {
 function decide(state) {
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(playerView(state, 'p2'));
-  const opts = bot.trace().at(-1).options.filter((o) => o.cmd.includes('cast_spell(fd'));
+  const opts = traceOptions(bot.trace().at(-1)).filter((o) => o.cmd.includes('cast_spell(fd'));
   return { chosen, opts, scoreOf: (t) => opts.find((o) => o.cmd === `cast_spell(fd->${t})`)?.score };
 }
 

@@ -7,6 +7,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 function setup() {
@@ -26,7 +27,7 @@ function probe(cardId, cmdPrefix) {
   addObject(s, { id: 'c1', instanceId: 'i-c1', cardId, controllerId: 'p1', ownerId: 'p1', zone: 'hand', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  const opts = b.trace().at(-1).options.filter((o) => o.cmd.startsWith(cmdPrefix + '(c1'));
+  const opts = traceOptions(b.trace().at(-1)).filter((o) => o.cmd.startsWith(cmdPrefix + '(c1'));
   console.log(cardId, opts.length ? opts.map((o) => o.score.toFixed(2)).join('/') : 'no-offer');
 }
 console.log('--- PMSSB-11 sonda PRE (victim-1/1 + foe-2/2 na stole) ---');

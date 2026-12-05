@@ -11,6 +11,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { ABILITY_TYPE, createAbility } from '../src/engine/abilities.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { botTurn, putCard } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REAL = createCardRegistry();
 
@@ -106,7 +107,7 @@ export function lethalDecision({ step, kind, lands = 1, creatureOpts = {}, enemy
   const bot = createHeuristicBot({ seed: 68, registry });
   const cmd = bot.chooseCommand(playerView(state, 'p2'), {});
   const entry = bot.trace().at(-1);
-  const options = (entry?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
+  const options = (traceOptions(entry) ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   const act = options.filter((o) => o.cmd?.startsWith('activate_ability(cnt')).map((o) => o.score);
   const pass = options.find((o) => o.cmd === 'pass_priority' || o.cmd?.startsWith('pass_priority'))?.score ?? null;
   return { chosenCmd: entry?.chosen ?? null, chosen: cmd?.type ?? null, act, pass, options };

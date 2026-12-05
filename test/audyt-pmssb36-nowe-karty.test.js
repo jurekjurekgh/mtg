@@ -10,6 +10,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const registry = createCardRegistry();
 
@@ -39,7 +40,7 @@ function oferta(s, params) {
   const bot = createHeuristicBot({ seed: 2026, params });
   const cmd = bot.chooseCommand(playerView(s, 'p1'), {});
   const opcje = new Map();
-  for (const o of bot.trace().at(-1)?.options ?? []) opcje.set(o.cmd, o.score);
+  for (const o of traceOptions(bot.trace().at(-1)) ?? []) opcje.set(o.cmd, o.score);
   return { cmd, opcje };
 }
 const wynik = (s, prefix, params) => {

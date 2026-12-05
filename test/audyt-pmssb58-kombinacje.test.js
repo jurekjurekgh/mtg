@@ -6,6 +6,7 @@ import {game,put,creature,lands,decide,score,variant,run,pass,settle,choices,reg
 import {addObject} from '../src/engine/game-state.js';
 import {grantKeywordsUntilEndOfTurn} from '../src/engine/permanents.js';
 import {jumpToStep} from '../src/engine/turn.js';
+import { withTarget } from './helpers/target-offer.js';
 
 function mender({target='brawlers-plate',spell=null,controller='p1',shield=false,keywords=[],banned=false}={}) {
   const s=game({active:spell?'p2':'p1',priority:spell?'p2':'p1'});
@@ -14,7 +15,7 @@ function mender({target='brawlers-plate',spell=null,controller='p1',shield=false
   if(banned)s.cantBeRegeneratedThisTurn=['target'];
   if(spell){
     put(s,'removal',spell,'p2','hand');addMana(s,'p2',6);
-    run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='removal'&&c.targets?.[0]==='target'));pass(s);
+    run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='removal', 0));pass(s);
   }
   return s;
 }
@@ -29,7 +30,7 @@ for(const target of ['brawlers-plate','oreplate-pangolin'])test(`58/C2: Mender r
   const s=mender({target});
   s.turn=jumpToStep(s.turn,'main','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
   put(s,'shatter','shatter','p2','hand');addMana(s,'p2',2,{colors:['R']});
-  run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='shatter'&&c.targets?.[0]==='target'));pass(s);
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='shatter', 0));pass(s);
   assert.ok(regenScore(s)>0);const cmd=decide(s).cmd;assert.equal(cmd.type,'activate_ability');assert.equal(cmd.targets[0],'target');
   run(s,cmd);settle(s);assert.equal(s.objects.get('target')?.zone,'battlefield');
   assert.ok(s.events.some(e=>e.type==='permanent_regenerated'&&e.objectId==='target'));
@@ -70,7 +71,7 @@ test('58/C7: zakaz regeneracji w tym samym czarze co obrażenia nie jest ratowal
   s.objects.set('target',Object.freeze({...s.objects.get('target'),power:3,toughness:4}));
   s.turn=jumpToStep(s.turn,'main','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
   put(s,'rage','rage-of-purphoros','p2','hand');addMana(s,'p2',5,{colors:['R']});
-  run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='rage'&&c.targets?.[0]==='target'));pass(s);
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='rage', 0));pass(s);
   assert.ok(regenScore(s)<0);assert.equal(decide(s).cmd.type,'pass_priority');
 });
 
@@ -242,7 +243,7 @@ test('58/C25: Mender reaguje na lethal damage, nie na wygnanie; są to inne spos
   const s=mender({target:'oreplate-pangolin'});s.objects.set('target',Object.freeze({...s.objects.get('target'),toughness:2}));
   s.turn=jumpToStep(s.turn,'main','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
   put(s,'burn','shock','p2','hand');addMana(s,'p2',1,{colors:['R']});
-  run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='burn'&&c.targets?.[0]==='target'));pass(s);
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='burn', 0));pass(s);
   const d=decide(s);assert.equal(d.cmd.type,'activate_ability');run(s,d.cmd);settle(s);assert.ok(s.objects.has('target'));
 });
 
@@ -250,7 +251,7 @@ test('58/C26: pompa do 0 toughness nie jest zagrożeniem ratowalnym regeneracją
   const s=mender({target:'oreplate-pangolin'});s.objects.set('target',Object.freeze({...s.objects.get('target'),toughness:2}));
   s.turn=jumpToStep(s.turn,'main','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
   put(s,'harv','bloodtithe-harvester','p2');token(s,BLOOD_TOKEN_EFFECT,'p2');token(s,BLOOD_TOKEN_EFFECT,'p2');
-  run(s,choices(s).find(c=>c.type==='activate_ability'&&c.objectId==='harv'&&c.targets?.[0]==='target'));pass(s);
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='activate_ability' && c.objectId==='harv', 0));pass(s);
   assert.ok(regenScore(s)<0);run(s,decide(s).cmd);settle(s);assert.ok(!s.objects.has('target'));
 });
 
@@ -258,7 +259,7 @@ test('58/C27: tarcza już zapowiedziana na stosie nie jest ponownie kupowana prz
   const s=mender({spell:'shatter'});
   addObject(s,{id:'regen',instanceId:'i-regen',cardId:'fixture-regen',controllerId:'p1',zone:'hand',kind:'spell',manaCost:0,
     types:['Instant'],spell:{timing:'instant',targets:[{type:'artifact'}],effects:[{type:'regenerate'}]}});
-  run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='regen'&&c.targets[0]==='target'));
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='regen', 0));
   assert.ok(regenScore(s)<0);settle(s);assert.ok(s.objects.has('target'));
 });
 
@@ -266,7 +267,7 @@ test('58/C28: zniszczenie warunkowe na stosie czyta faktyczny próg mocy',()=>{
   const s=mender({target:'oreplate-pangolin'});s.objects.set('target',Object.freeze({...s.objects.get('target'),power:0}));
   s.turn=jumpToStep(s.turn,'main','p2');s.turn.activePlayerId=s.turn.priorityPlayerId='p2';
   put(s,'removal','wretched-banquet','p2','hand');addMana(s,'p2',1,{colors:['B']});
-  run(s,choices(s).find(c=>c.type==='cast_spell'&&c.objectId==='removal'&&c.targets[0]==='target'));pass(s);
+  run(s,withTarget(choices(s), 'target', (c) => c.type==='cast_spell' && c.objectId==='removal', 0));pass(s);
   assert.ok(regenScore(s)>0);run(s,decide(s).cmd);settle(s);assert.ok(s.objects.has('target'));
 });
 

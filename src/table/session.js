@@ -219,6 +219,18 @@ export function interruptMutesOnNewTargetCombination(view, ignoredOptionKeys, co
     const groupKey = muteGroupKeyOf(cmd);
     if (!groupKey) continue;
     if (!groups.has(groupKey)) groups.set(groupKey, new Set());
+    // Ziarno z deskryptorem celów (decyzja właściciela 2026-12-04): nowa
+    // kombinacja = nowy kandydat którejkolwiek pozycji — porównujemy
+    // elementy pul per pozycja, nie krotki.
+    const d = cmd.targetChoice;
+    if (d && Array.isArray(d.slots)) {
+      d.slots.forEach((pool, j) => {
+        const dep = d.dependent?.[j];
+        const ids = dep ? Object.entries(dep.byPlayer ?? {}).flatMap(([p, xs]) => xs.map((x) => `${p}>${x}`)) : pool;
+        for (const id of ids) groups.get(groupKey).add(JSON.stringify({ slot: j, id, rest: muteTargetCombinationOf({ ...cmd, targets: null }) }));
+      });
+      continue;
+    }
     groups.get(groupKey).add(muteTargetCombinationOf(cmd));
   }
   for (const [groupKey, combinations] of groups) {

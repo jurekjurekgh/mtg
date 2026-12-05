@@ -11,6 +11,7 @@ import { addMana } from '../src/engine/resources.js';
 import { effectiveKeywords, effectivePower, isDamagePreventedByProtection } from '../src/engine/permanents.js';
 import { effectiveSpellManaCost } from '../src/engine/spells.js';
 import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -132,8 +133,8 @@ test("Kazuul's Toll Collector: {0} przypina wybrany sprzęt do siebie", () => {
   const state = newState();
   putCard(state, 'ogre', 'kazuuls-toll-collector', 'p1');
   putCard(state, 'sword', 'greatsword-of-tyr', 'p1');
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'ogre' && (c.targets ?? []).includes('sword'));
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'sword', (c) => c.type === 'activate_ability' && c.objectId === 'ogre');
   assert.ok(act, 'zdolność {0} z celem-sprzętem jest oferowana');
   execute(state, act);
   resolveStack(state);
@@ -196,8 +197,8 @@ test('Chill of the Grave: tapuje cel, blokuje jego odkręcenie i dobiera kartę'
   putBlank(state, 'lib-1', 'p1', { zone: 'library' });
   const handBefore = state.zones.hand.filter((id) => state.objects.get(id)?.controllerId === 'p1').length;
   addMana(state, 'p1', 3, { colors: ['U'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'chill' && (c.targets ?? []).includes('ofiara'));
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'ofiara', (c) => c.type === 'cast_spell' && c.objectId === 'chill');
   assert.ok(cast, 'rzut z celem jest oferowany');
   execute(state, cast);
   resolveStack(state);
@@ -226,9 +227,8 @@ test('Diplomatic Relations: +1/+0, czujność i obrażenia równe MOCY PO buffie
   putBlank(state, 'moj', 'p1', { power: 2, toughness: 2 });
   putBlank(state, 'wrog', 'p2', { power: 1, toughness: 4 });
   addMana(state, 'p1', 3, { colors: ['G'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'czar'
-      && (c.targets ?? [])[0] === 'moj' && (c.targets ?? [])[1] === 'wrog');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'moj', (c) => c.type === 'cast_spell' && c.objectId === 'czar' && (c.targets ?? [])[1] === 'wrog', 0);
   assert.ok(cast, 'rzut z parą celów jest oferowany');
   execute(state, cast);
   resolveStack(state);
@@ -286,8 +286,8 @@ test("Sagittars' Volley: niszczy cel i zadaje 1 obr. LATAJĄCYM przeciwnika (nie
   putBlank(state, 'wrogi-piechur', 'p2', { toughness: 3 });
   putBlank(state, 'moj-ptak', 'p1', { keywords: ['flying'], toughness: 3 });
   addMana(state, 'p1', 3, { colors: ['G'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'volley' && c.targets[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'volley', 0);
   execute(state, cast);
   resolveStack(state);
   assert.ok(!state.zones.battlefield.includes('cel'), 'cel zszedł z pola bitwy');
@@ -401,8 +401,8 @@ test('Tiller of Flesh: czar celujący w PERMANENT tworzy Incubator z dwoma +1/+1
   putCard(state, 'czar', 'awaken-the-bear', 'p1', 'hand');
   putBlank(state, 'moj', 'p1');
   addMana(state, 'p1', 3, { colors: ['G'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'czar' && (c.targets ?? []).includes('moj'));
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'moj', (c) => c.type === 'cast_spell' && c.objectId === 'czar');
   assert.ok(cast, 'rzut czaru z celem-permanentem');
   execute(state, cast);
   resolveStack(state);
@@ -432,8 +432,8 @@ test('Tiller of Flesh: Incubator za {2} przemienia się w 0/0 Phyrexiana (na sto
   putCard(state, 'czar', 'awaken-the-bear', 'p1', 'hand');
   putBlank(state, 'moj', 'p1');
   addMana(state, 'p1', 3, { colors: ['G'] });
-  execute(state, playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'czar' && (c.targets ?? []).includes('moj')));
+  execute(state, withTarget(playerView(state, 'p1').legalCommands
+    , 'moj', (c) => c.type === 'cast_spell' && c.objectId === 'czar'));
   resolveStack(state);
   const token = [...state.objects.values()].find((o) => o.cardId === 'token_incubator' && o.zone === 'battlefield');
   addMana(state, 'p1', 2);
@@ -525,8 +525,8 @@ test('Spreading Insurrection: przejmuje stwora, odkręca go i daje haste', () =>
   putBlank(state, 'wrog', 'p2', { power: 3, toughness: 3 });
   state.objects.set('wrog', Object.freeze({ ...state.objects.get('wrog'), tapped: true }));
   addMana(state, 'p1', 5, { colors: ['R'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ins' && (c.targets ?? []).includes('wrog'));
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'wrog', (c) => c.type === 'cast_spell' && c.objectId === 'ins');
   assert.ok(cast, 'rzut z celem jest oferowany');
   execute(state, cast);
   resolveStack(state);

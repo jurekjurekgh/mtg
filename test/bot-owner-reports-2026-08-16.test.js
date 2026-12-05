@@ -155,7 +155,9 @@ test('D2: Escape z dużym grobem — oferty bez wybuchu: cast tylko po celach,'
   }
   const view = playerView(state, 'p2');
   const casts = view.legalCommands.filter((c) => c.type === 'cast_escape');
-  assert.equal(casts.length, 2, `rzuty TYLKO po celach (bez mnożenia podzbiorów): ${casts.length}`);
+  // Decyzja właściciela 2026-12-04: jedno ziarno celów (pula 2 graczy).
+  assert.equal(casts.length, 1, `jedno ziarno rzutu (bez mnożenia podzbiorów ani celów): ${casts.length}`);
+  assert.equal(casts[0].targetChoice?.slots[0].length, 2, 'pula celów: dwaj gracze');
   assert.ok(casts.every((c) => !('escapeExileIds' in c) || (c.escapeExileIds ?? []).length === 0),
     'komenda rzutu nie niesie już pre-baked podzbioru wygnania');
   const first = execute(state, casts[0]);

@@ -10,6 +10,7 @@ import { commandLabel } from '../src/table/render.js';
 import { describeGameEvent } from '../src/table/session.js';
 import { detectBotUntapsMyPermanent } from '../tools/table-tester/detectors.mjs';
 import { chooseOneOrBothPlanOf, castModePlanOf } from '../src/table/multi-target.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // F7 / ADR0030: Scryfall API karta 8ED111 + /rulings pobrane 2026-09-28:
 // https://api.scryfall.com/cards/1b25858a-ab2d-441a-a3fe-6d5ecd7f05be/rulings
@@ -36,7 +37,7 @@ function run(s, cmd) {
   assert.equal(r.ok, true, JSON.stringify(r)); return r;
 }
 function cast(s, id, target) {
-  const cmd = commands(s).find((c) => c.type === 'cast_spell' && c.objectId === id && c.targets?.[0] === target);
+  const cmd = withTarget(commands(s), target, (c) => c.type === 'cast_spell' && c.objectId === id, 0);
   run(s, cmd); return cmd;
 }
 function passToMay(s) {
@@ -60,7 +61,9 @@ test('PR140/F7: Twiddle jest niemodalny, jeden rzut na cel, bez gniazd trybów w
   assert.equal(spell.targets[0].type, 'artifact_or_creature_or_land');
   assert.equal(spell.effects[0].may, true);
   const offers = commands(s).filter((c) => c.type === 'cast_spell' && c.objectId === 'tw');
-  assert.equal(offers.length, 2, 'dwa cele, nie dwa tryby razy dwa cele');
+  // Decyzja właściciela 2026-12-04: jedno ziarno z pulą dwóch celów.
+  assert.equal(offers.length, 1, 'jedno ziarno, nie dwa tryby razy dwa cele');
+  assert.equal(offers[0].targetChoice?.slots[0].length, 2, 'pula: dwa cele');
   assert.ok(offers.every((c) => c.modeIndex == null));
   assert.equal(chooseOneOrBothPlanOf(offers), null);
   assert.equal(castModePlanOf(offers), null);

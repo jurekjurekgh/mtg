@@ -37,6 +37,7 @@ import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { applyEffect } from '../src/engine/effects.js';
 import { declareAttackers } from '../src/engine/combat.js';
 import { attachEquipmentToCreature } from '../src/engine/attachments.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 const KROKI_TURY = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers',
@@ -160,7 +161,7 @@ function decyzja(state, gracz = 'p1', params = undefined) {
   const view = playerView(state, gracz);
   const cmd = bot.chooseCommand(view, {});
   const wpis = bot.trace().at(-1) ?? {};
-  return { cmd, wybrano: wpis.chosen ?? null, score: wpis.score ?? null, opcje: wpis.options ?? [], view };
+  return { cmd, wybrano: wpis.chosen ?? null, score: wpis.score ?? null, opcje: traceOptions(wpis) ?? [], view };
 }
 
 /**

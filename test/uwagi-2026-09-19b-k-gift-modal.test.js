@@ -20,7 +20,7 @@
 // =============================================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
+import { addObject, createGameState, playerView, execute } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
@@ -173,8 +173,10 @@ test('G/1: modal rozdziela cele i Gift na osobne radio-kontrolki, a tytuł nie w
   assert.ok(plan, 'czar z celami i Gift idzie przez wspólny picker');
   assert.equal(plan.targets.length, 2, 'w planie są wszystkie dwa legalne cele');
   assert.equal(plan.giftMode, true, 'obietnica daru jest osobną decyzją tak/nie');
-  assert.equal(commands.length, plan.targets.length * 2,
-    'silnik zachowuje legalne warianty dla bota; człowiek dostaje wymiary, nie ich iloczyn');
+  // Decyzja właściciela 2026-12-04: bez iloczynu także w silniku — jedno
+  // ziarno celów na wariant daru (z / bez), cel wybierany per slot.
+  assert.equal(commands.length, 2, 'ziarno bez daru i ziarno z darem — nie iloczyn cel×dar');
+  assert.ok(commands.every((cmd) => cmd.targetChoice), 'każde ziarno niesie deskryptor celów');
 
   const title = choiceGroupTitle(request, SESSION, view);
   assert.doesNotMatch(title, /<span\s+class="ms-group"/, 'tytuł modala nie zawiera surowego HTML many');
@@ -215,7 +217,11 @@ test('G/1: modal rozdziela cele i Gift na osobne radio-kontrolki, a tytuł nie w
     confirm.click();
   });
 
-  assert.ok(commands.includes(submitted), 'zatwierdzenie oddaje dokładną komendę z legalCommands');
+  // Komenda zbudowana z ziarna daru (jeden wariant) — silnik ją przyjmuje.
+  assert.ok(submitted && !submitted.targetChoice, 'zatwierdzenie oddaje konkretną komendę, nie ziarno');
+  assert.ok(commands.some((seed) => seed.gifted === submitted.gifted && seed.objectId === submitted.objectId),
+    'zbudowana z ziarna oferty silnika');
+  assert.equal(execute(structuredClone(state), submitted).ok, true, 'silnik wykonuje zbudowaną komendę');
   assert.equal(submitted.targets[0], plan.targets[0]);
   assert.equal(submitted.gifted, true);
   assert.equal(submitted.giftRecipientId, 'p2');

@@ -18,6 +18,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REG = createCardRegistry();
 
@@ -60,7 +61,7 @@ function build({ attacker = [4, 5], blocker = null, foeEnchant = false } = {}) {
 function decide(state) {
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(playerView(state, 'p2'));
-  const opts = bot.trace().at(-1).options.filter((o) => o.cmd.includes('cast_spell(ko'));
+  const opts = traceOptions(bot.trace().at(-1)).filter((o) => o.cmd.includes('cast_spell(ko'));
   // Cel i tryb są częścią tożsamości opcji, nie dobieramy po prefiksie.
   const scoreOf = (label) => opts.find((o) => o.cmd === label)?.score;
   return { chosen, opts, scoreOf };
@@ -117,7 +118,7 @@ test('M kontrola: czysto-ofensywny czar w TWARZ (Shock, 2/20 życia) — bot TRZ
   addMana(state, 'p2', 9);
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(playerView(state, 'p2'));
-  const opts = bot.trace().at(-1).options.filter((o) => o.cmd.includes('cast_spell(sh'));
+  const opts = traceOptions(bot.trace().at(-1)).filter((o) => o.cmd.includes('cast_spell(sh'));
   const face = opts.find((o) => o.cmd === 'cast_spell(sh->p1)');
   assert.equal(face?.score, -111, '9 (dawna wartość twarzy) − 120 kary trzymania D');
   assert.notEqual(chosen.type, 'cast_spell');
@@ -139,7 +140,7 @@ test('M kontrola: chip poza walką — zakaz bez zmian (Keep Out w main vs 4/5)'
   addMana(state, 'p2', 9);
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(playerView(state, 'p2'));
-  const opts = bot.trace().at(-1).options.filter((o) => o.cmd.includes('cast_spell(ko'));
+  const opts = traceOptions(bot.trace().at(-1)).filter((o) => o.cmd.includes('cast_spell(ko'));
   // −1 (isDamageOnly) − 80 (chip poza walką) = −81 — trzymaj.
   assert.equal(opts.find((o) => o.cmd === 'cast_spell(ko->big,m0)')?.score, -81);
   assert.notEqual(chosen.type, 'cast_spell');

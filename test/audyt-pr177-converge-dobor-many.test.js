@@ -10,6 +10,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { matchColorRequirements } from '../src/engine/mana-cost.js';
 import { addMana, consumeManaPool, countColorsOfManaSpent } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 function payment(pool, amount, requirements, restrictedPool = {}) {
   const player = { manaPool: { ...pool }, restrictedPool: { ...restrictedPool } };
@@ -24,7 +25,7 @@ test('flashback Kaleidoscorch: każdy kolor z puli może zasilić koszt {4}{R}',
   const def = createCardRegistry().get('kaleidoscorch');
   addObject(s, { id: 'k', instanceId: 'ik', cardId: def.id, ownerId: 'p1', controllerId: 'p1', zone: 'graveyard', ...gameObjectDataOf(def), types: def.types });
   for (const [color, n] of [['R', 1], ['G', 3], ['B', 1], ['U', 1]]) addMana(s, 'p1', n, { colors: [color] });
-  const cmd = playerView(s, 'p1').legalCommands.find(c => c.type === 'cast_flashback' && c.objectId === 'k' && c.targets?.[0] === 'p2');
+  const cmd = withTarget(playerView(s, 'p1').legalCommands, 'p2', (c) => c.type === 'cast_flashback' && c.objectId === 'k', 0);
   assert.ok(cmd);
   assert.equal(execute(s, cmd).ok, true);
   for (let i = 0; i < 8 && s.zones.stack.length; i++) {

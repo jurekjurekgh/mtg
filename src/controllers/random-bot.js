@@ -50,13 +50,18 @@ export function createRandomBot({ seed, allowConcede = true }) {
       if (!pool.length) throw new Error('Widok nie zawiera legalnych komend poza kapitulacją');
       // Wirtualna pełna lista: zachowana waga rzutu i jedna próbka RNG,
       // ale bez materializowania podziałów. Unranking wylicza tylko wybór.
-      const countOf = cmd => cmd.targetChoice ? targetCommandCount(cmd) : divisionCommandCount(cmd);
+      // Cele i podział to osobne wymiary jednego rzutu: waga = iloczyn liczb
+      // (arytmetyka na deskryptorach), wybór = dwa niezależne indeksy.
+      const divisionsOf = cmd => cmd.divisionChoice ? divisionCommandCount(cmd) : 1;
+      const countOf = cmd => cmd.targetChoice ? targetCommandCount(cmd) * divisionsOf(cmd) : divisionCommandCount(cmd);
       const total = pool.reduce((n, cmd) => n + countOf(cmd), 0);
       let rank = Math.floor(rng() * total), chosen;
       for (const cmd of pool) {
         const count = countOf(cmd);
         if (rank >= count) {rank -= count; continue;}
-        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank) : divisionCommandAt(cmd, rank);
+        const targetCount = cmd.targetChoice ? targetCommandCount(cmd) : 1;
+        const divisionRank = cmd.targetChoice ? Math.floor(rank / targetCount) : rank;
+        chosen = cmd.targetChoice ? targetCommandAt(cmd, rank % targetCount) : divisionCommandAt(cmd, rank);
         if (!chosen && cmd.targetChoice) {
           // Pozycja wirtualnej listy łamie ograniczenie deskryptora (powtórzony
           // cel w jednym słowie „target”, inny grób): losowanie per pozycja
@@ -70,6 +75,11 @@ export function createRandomBot({ seed, allowConcede = true }) {
             if (fitting.length) targets[i] = fitting[Math.floor(rng() * fitting.length)];
           }
           chosen = targetCommandForSelection(cmd, targets) ?? targetCommandForSelection(cmd, cmd.targets);
+        }
+        // Cele i podział to osobne wybory (CR 601.2c, 601.2d): po celach
+        // losujemy podział z jego własnej wirtualnej listy.
+        if (cmd.targetChoice && chosen?.divisionChoice) {
+          chosen = divisionCommandAt(chosen, divisionRank) ?? chosen;
         }
         break;
       }

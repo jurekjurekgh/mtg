@@ -26,6 +26,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import {
   botTurn, putSynthCreature, putSynthNoncreature,
 } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -50,14 +51,14 @@ function put(state, id, cardId, controllerId, zone, overrides = {}) {
 
 /** Maks. score wariantów komendy o danym prefiksie (null = brak oferty). */
 export function scoreOf(bot, prefix) {
-  const opts = bot.trace().at(-1)?.options ?? [];
+  const opts = traceOptions(bot.trace().at(-1)) ?? [];
   const hit = opts.filter((o) => o?.cmd?.startsWith(prefix)).map((o) => o.score);
   return hit.length ? Math.max(...hit) : null;
 }
 
 /** Wszystkie warianty (cmd + score) o prefiksie — do tabel X. */
 export function optionsOf(bot, prefix) {
-  const opts = bot.trace().at(-1)?.options ?? [];
+  const opts = traceOptions(bot.trace().at(-1)) ?? [];
   return opts.filter((o) => o?.cmd?.startsWith(prefix)).map((o) => ({ cmd: o.cmd, score: o.score }));
 }
 
@@ -86,7 +87,7 @@ export function xTable({ pool = 6, life = 20, enemyPower = 2, otherBlocker = fal
 export function probeXGate(scenario = {}) {
   const state = xTable(scenario);
   const { bot } = trace(state);
-  const options = (bot.trace().at(-1)?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   const chosen = options.filter((o) => o.cmd.startsWith('cast_permanent(x'))
     .reduce((best, cur) => (cur.score > (best?.score ?? -Infinity) ? cur : best), null);
   const xOf = (cmd) => Number(cmd.split(',X=')[1]?.replace(')', '') ?? NaN);
@@ -150,7 +151,7 @@ export function probeBlock({ counters }) {
   const state = blockTable({ counters });
   const bot = createHeuristicBot({ seed: 79 });
   bot.chooseCommand(playerView(state, 'p2'), {});
-  const options = (bot.trace().at(-1)?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   const pass = options.find((o) => o.cmd === 'pass_priority');
   const block = options.find((o) => o.cmd.startsWith('block['));
   return { options, pass: pass?.score ?? null, block: block?.score ?? null, chosen: options
@@ -173,7 +174,7 @@ export function improviseTable({ artifacts = 0, mana = 7 } = {}) {
 export function probeImprovise({ artifacts = 0, mana = 7 }) {
   const state = improviseTable({ artifacts, mana });
   const { bot } = trace(state);
-  const opts = bot.trace().at(-1)?.options ?? [];
+  const opts = traceOptions(bot.trace().at(-1)) ?? [];
   return opts.filter((o) => o?.cmd?.startsWith('cast_permanent(x'))
     .map((o) => ({ cmd: o.cmd, score: o.score, improvise: (o.command?.improvisePayments ?? []).length }));
 }
@@ -205,7 +206,7 @@ export function probeEvasion({ artifactBlocker, size = 6 }) {
   const bot = createHeuristicBot({ seed: 79 });
   const view = playerView(state, 'p2');
   const cmd = bot.chooseCommand(view, {});
-  const opts = (bot.trace().at(-1)?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
+  const opts = (traceOptions(bot.trace().at(-1)) ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   const pass = opts.find((o) => o.cmd === 'pass_priority');
   const attack = opts.filter((o) => o.cmd.startsWith('attack'));
   return { chosen: cmd?.type, pass: pass?.score ?? null, attack: attack.map((o) => o.cmd), options: opts, bot, view };

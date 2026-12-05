@@ -32,6 +32,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -118,7 +119,7 @@ function shockScene(counters, { small = null, ownSmall = false, foeLife = 20 } =
   put(s, 'big', 'woolly-loxodon', 'battlefield', 'p2');
   put(s, 'shock', 'shock', 'hand', 'p2');
   addMana(s, 'p2', 1, { colors: ['R'] });
-  act(s, playerView(s, 'p2').legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('magma')));
+  act(s, withTarget(playerView(s, 'p2').legalCommands, 'magma', (c) => c.type === 'cast_spell' && c.objectId === 'shock'));
   pass(s); pass(s);
   return { s, view: triggerWindow(s) };
 }

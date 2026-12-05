@@ -101,7 +101,9 @@ function board() {
 
 test('CM/1 testowy czar: JEDEN modal z pickerami WSZYSTKICH celów obu trybów (kształt ze zgłoszenia)', () => {
   const { state, oferty, art1, cr1, lad1, lad2 } = board();
-  assert.equal(oferty.length, 8, `2 tryby × 4 cele: ${oferty.length}`);
+  // Decyzja właściciela 2026-12-04: tryb = jedno ziarno z pulą 4 celów.
+  assert.equal(oferty.length, 2, `2 tryby, po ziarnie: ${oferty.length}`);
+  assert.ok(oferty.every((c) => c.targetChoice?.slots[0].length === 4), 'pula trybu = 4 cele');
   const plan = chooseOneOrBothPlanOf(oferty);
   assert.ok(plan, 'rodzina modalna daje plan gniazd (RED przed naprawą: null → 2 wiersze z celami)');
   assert.ok(plan.oneOfModesShape, 'kształt B — „choose one” (dokładnie jedno gniazdo)');

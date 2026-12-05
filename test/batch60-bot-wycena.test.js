@@ -30,6 +30,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -88,7 +89,7 @@ function decide(view, seed = 3) {
   const bot = createHeuristicBot({ seed });
   const chosen = bot.chooseCommand(view);
   const last = bot.trace().at(-1);
-  return { chosen, options: last.options };
+  return { chosen, options: traceOptions(last) };
 }
 
 function scoreOf(options, prefix) {

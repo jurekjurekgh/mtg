@@ -17,6 +17,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const X_BLACK = 'consume-spirit';      // {2}{B} + X, „spend only black mana on X”
@@ -117,8 +118,11 @@ test('A93/D: Vaan — czar z kosztem X jest rzucalny, a X wybiera gracz (CR 107.
 
 test('A93/D: Vaan — X wybrany w ofercie jest rozliczony: mana, efekt i życie', () => {
   const state = exileState(X_BLACK);
-  const offers = exileCasts(state).filter((c) => (c.targets ?? []).includes('foe'));
-  const cast = offers.find((c) => c.xValue === 2);
+  // Ziarno celów (decyzja właściciela 2026-12-04): cel „foe” budowany z
+  // ziarna każdego wariantu X.
+  const offers = exileCasts(state).map((c) => withTarget([c], 'foe')).filter(Boolean);
+  // Ziarna X (G, etap 3): X=2 konstruuje kontroler na szablonie oferty.
+  const cast = offers[0] && { ...offers[0], xValue: 2 };
   assert.ok(cast, 'wariant X=2 z celem wróg');
   const manaBefore = state.players.find((p) => p.id === 'p1').mana;
   const lifeBefore = state.players.find((p) => p.id === 'p1').life;
@@ -144,7 +148,9 @@ test('A93/D: Vaan — sorcery z X w oknie zdolności ignoruje timing (ruling Wot
 
 test('A93/D: Vaan — maksymalny oferowany X jest opłacalny (L48: oferta = wykonanie)', () => {
   const state = exileState(X_BLACK, { mana: 6 });
-  const offers = exileCasts(state).filter((c) => (c.targets ?? []).includes('foe'));
+  // Ziarno celów (decyzja właściciela 2026-12-04): cel „foe” budowany z
+  // ziarna każdego wariantu X.
+  const offers = exileCasts(state).map((c) => withTarget([c], 'foe')).filter(Boolean);
   const maxX = Math.max(...offers.map((c) => c.xValue));
   const cast = offers.find((c) => c.xValue === maxX);
   const r = execute(state, cast);

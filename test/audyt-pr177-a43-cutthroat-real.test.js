@@ -8,6 +8,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone,player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});
@@ -37,17 +38,17 @@ test('A43: bot czeka przed walką, potem niszczy stwora obrażonego w prawdziwym
 });
 test('A43: prawdziwy Shock umożliwia Cutthroata już w main1',()=>{
  const s=scene();put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));until(s,()=>!s.zones.stack.length);
+ act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));until(s,()=>!s.zones.stack.length);
  assert.equal(card(s,'victim').damage,2);castCutAndResolve(s);
 });
 test('A43: prawdziwy Magic Damper ukrywa obrażonego wroga przed czarnym ETB',()=>{
  const s=scene();put(s,'shock','shock','hand');put(s,'damper','magic-damper','hand','p2');addMana(s,'p1',1,{colors:['R']});addMana(s,'p2',2,{colors:['U']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));until(s,()=>!s.zones.stack.length);
- assert.equal(card(s,'victim').damage,2);pass(s);act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='damper'&&c.targets?.includes('victim')));until(s,()=>!s.zones.stack.length);
+ act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));until(s,()=>!s.zones.stack.length);
+ assert.equal(card(s,'victim').damage,2);pass(s);act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='damper'));until(s,()=>!s.zones.stack.length);
  assert.equal(s.turn.priorityPlayerId,'p1');assert.equal(bot(s).type,'pass_priority');assert.equal(card(s,'victim').zone,'battlefield');
 });
 test('A43: obrażony Shockiem własny stwór nie jest celem ETB',()=>{
  const s=scene();put(s,'own','scorpion-sentinel','battlefield');put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('own')));until(s,()=>!s.zones.stack.length);
+ act(s,withTarget(view(s).legalCommands, 'own', (c) => c.type==='cast_spell' && c.objectId==='shock'));until(s,()=>!s.zones.stack.length);
  assert.equal(card(s,'own').damage,2);assert.equal(card(s,'victim').damage,0);assert.equal(bot(s).type,'pass_priority');
 });

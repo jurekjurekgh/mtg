@@ -18,6 +18,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry = createCardRegistry();
 function put(s, id, cardId, zone='hand', player='p1') {
   const d=registry.get(cardId); assert.ok(d, cardId);
@@ -42,14 +43,14 @@ function pending(s) {cast(s,'champ');until(s,()=>s.pendingSacrifice!=null);}
 function creature(s,id) {return [...s.objects.values()].find(o=>o.zone==='battlefield'&&o.cardId===id);}
 function destroyChampion(s) {
  const champ=creature(s,'changeling-berserker');assert.ok(champ);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes(champ.id)));
+ act(s,withTarget(view(s).legalCommands, champ.id, (c) => c.type==='cast_spell' && c.objectId==='kill'));
  until(s,()=>s.zones.stack.length===0 || s.pendingSacrifice!=null);
 }
 
 test('A31: Scythe Tiger z shroud może zostać wybrany i wraca po śmierci championa',()=>{
  const s=setup();put(s,'land','basic-forest','battlefield');put(s,'enemy','highland-game','battlefield','p2');
- assert.ok(view(s).legalCommands.some(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes('enemy')),'Terminal Agony ma inny legalny cel');
- assert.ok(!view(s).legalCommands.some(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes('host')),'shroud zabrania celowania');
+ assert.ok(Boolean(withTarget(view(s).legalCommands, 'enemy', (c) => c.type==='cast_spell' && c.objectId==='kill')),'Terminal Agony ma inny legalny cel');
+ assert.ok(!Boolean(withTarget(view(s).legalCommands, 'host', (c) => c.type==='cast_spell' && c.objectId==='kill')),'shroud zabrania celowania');
  pending(s);
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_sacrifice_choice'&&c.targetId==='host'));
  assert.ok([...s.objects.values()].some(o=>o.cardId==='scythe-tiger'&&o.zone==='exile'));

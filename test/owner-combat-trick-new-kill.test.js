@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {game, put, lands, decide, run, pass, playerView} from './helpers/pmssb58.js';
+import { withTarget } from './helpers/target-offer.js';
 
 function scene({cid = 'riverguards-reflexes', defending = false,
   own = 'goblin-piker', enemy = 'hill-giant', life = 20, block = true,
@@ -100,7 +101,7 @@ test('ratunek pumpem poza walką jest poprawny: odpowiedź na Shock zachowuje st
   put(s, 'trick', 'brute-force', 'p1', 'hand');
   put(s, 'removal', 'shock', 'p2', 'hand');
   lands(s, 2, 'basic-mountain', 'p1'); lands(s, 2, 'basic-mountain', 'p2');
-  run(s, playerView(s, 'p2').legalCommands.find(c => c.objectId === 'removal' && c.targets?.[0] === 'ours'));
+  run(s, withTarget(playerView(s, 'p2').legalCommands, 'ours', (c) => c.objectId === 'removal', 0));
   if (s.turn.priorityPlayerId !== 'p1') pass(s);
   const d = decide(s);
   assert.equal(d.cmd.objectId, 'trick');

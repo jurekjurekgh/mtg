@@ -6,6 +6,8 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 // Zgłoszenie właściciela B (2026-09-28e) — log dosłowny:
 //   „Nieprzyjaciel rzuca Withstand → cel: Ty”
@@ -80,7 +82,7 @@ test('B1: darmowy rzut z Epic Experiment — Withstand NIGDY na przeciwnika („
   };
   const view = playerView(state, 'p2');
   const offers = (view.legalCommands ?? []).filter((c) => c.type === 'resolve_epic_choice' && !c.done);
-  assert.ok(offers.some((c) => c.targets?.[0] === 'p1'), 'setup: wariant z celem-graczem przeciwnika jest w ofercie');
+  assert.ok(Boolean(withTarget(offers, 'p1', (c) => true, 0)), 'setup: wariant z celem-graczem przeciwnika jest w ofercie');
   const choice = choose(state);
   if (choice.type === 'resolve_epic_choice' && !choice.done) {
     assert.ok(choice.targets?.[0] === 'mine' || choice.targets?.[0] === 'p2',
@@ -146,8 +148,7 @@ function shockWindow(toughness) {
   // Produkcyjny rzut jest częścią regresji. Dawny fixture przekazywał
   // `targets` do addObject, które zgodnie z kontraktem je odrzucało; test był
   // zielony tylko dlatego, że jałowy Withstand i tak wygrywał samym cantripem.
-  const shock = playerView(state, 'p1').legalCommands.find((c) =>
-    c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.[0] === 'mine');
+  const shock = withTarget(playerView(state, 'p1').legalCommands, 'mine', (c) => c.type === 'cast_spell' && c.objectId === 'shock', 0);
   assert.ok(shock, 'Shock może legalnie wejść na stos z celem mine');
   assert.ok(execute(state, shock).ok, 'Shock rzucony produkcyjną komendą');
   assert.equal(state.turn.priorityPlayerId, 'p1', 'po rzucie priorytet nadal ma rzucający');
@@ -182,7 +183,7 @@ test('B5/A: zaraz po odtapowaniu, bez zagrożenia, Withstand czeka — draw nie 
 
   const bot = createHeuristicBot({ seed: 156 });
   const choice = bot.chooseCommand(playerView(state, 'p2'), {});
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   const pass = options.find((o) => o.cmd === 'pass_priority')?.score ?? 0;
   const ownShieldOffers = options.filter((o) =>
     o.cmd === 'cast_spell(w->mine)' || o.cmd === 'cast_spell(w->p2)');
@@ -212,7 +213,7 @@ test('B6: PŁATNY Withstand — osłona PRZECIWNIKA kosztuje tyle co wpis w FRIE
   putCreature(state, 'foe', 'p1', 3, 3);
   const bot = createHeuristicBot({ seed: 156 });
   const choice = bot.chooseCommand(playerView(state, 'p2'), {});
-  const options = (bot.trace().at(-1)?.options ?? []).filter((o) => o.cmd.startsWith('cast_spell(w->'));
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).filter((o) => o.cmd.startsWith('cast_spell(w->'));
   const scoreOf = (id) => {
     const found = options.find((o) => o.cmd === `cast_spell(w->${id})`);
     assert.ok(found, `brak oferty dla ${id}: ${options.map((o) => o.cmd).join(' | ')}`);

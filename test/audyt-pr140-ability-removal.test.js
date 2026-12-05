@@ -11,6 +11,7 @@ import { effectiveProtectionFromColors, attachAuraToCreature } from '../src/engi
 import { moveObjectDirectly } from '../src/engine/objects.js';
 import { setDayNight } from '../src/engine/triggers.js';
 import { nextTimestamp } from '../src/engine/timestamps.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // F5 / ADR0030: pobrano 2026-09-28 pełny CR (wydanie 2026-09-25) z
 // https://api.github.com/repos/nwgarne/mtg-data/contents/rules/cr-raw.txt
@@ -62,7 +63,7 @@ function resolve(state) {
 }
 function reanimate(state, cardId, patch = {}) {
   put(state, 'dead', cardId, 'graveyard', 'p1', patch);
-  run(state, commands(state).find((c) => c.type === 'activate_ability' && c.objectId === 'xu' && c.targets?.includes('dead')));
+  run(state, withTarget(commands(state), 'dead', (c) => c.type === 'activate_ability' && c.objectId === 'xu'));
   resolve(state);
   const returned = [...state.objects.values()].find((o) => o.zone === 'battlefield' && o.abilitiesStripped);
   assert.ok(returned, 'rzeczywiste rozstrzygnięcie Xu-Ifita');
@@ -245,7 +246,7 @@ test('PR140/F5: drukowany deskryptor protection również znika (nośnik testowy
   put(state, 'shock', 'shock', 'hand', 'p2');
   addMana(state, 'p2', 1, { colors: ['R'] });
   run(state, { type: 'pass_priority', playerId: 'p1' });
-  run(state, playerView(state, 'p2').legalCommands.find((c) => c.type === 'cast_spell' && c.targets?.includes(returned.id)));
+  run(state, withTarget(playerView(state, 'p2').legalCommands, returned.id, (c) => c.type === 'cast_spell'));
 });
 
 test('PR140/F5: zmiana strefy przywraca druk; późniejszy grant keywordu nie ginie przedtem', () => {

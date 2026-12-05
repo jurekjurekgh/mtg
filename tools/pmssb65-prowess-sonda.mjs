@@ -8,6 +8,7 @@ import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { botTurn, putSynthCreature } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REAL = createCardRegistry();
 
@@ -52,7 +53,7 @@ export function prowessScore({ cardId = 'bloodfire-expert', noAbility = false, h
   const bot = createHeuristicBot({ seed: 68, registry, params });
   bot.chooseCommand(playerView(state, 'p2'), {});
   const entry = bot.trace().at(-1);
-  return (entry?.options ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
+  return (traceOptions(entry) ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
 }
 
 export { putSynthCreature };

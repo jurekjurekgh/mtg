@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget, withTargets } from './helpers/target-offer.js';
 
 function newState() {
   const state = createGameState({ seed: 706, players: [{ id: 'p1' }, { id: 'p2' }] });
@@ -59,9 +60,8 @@ test('Storm: kopia czaru DWUCELOWEGO pyta o cel dla KAŻDEGO slotu', () => {
   putBlank(state, 'c', 'p2');
   state.spellsCastThisTurn = 1; // jeden wcześniejszy czar → jedna kopia
   addMana(state, 'p1', 1, { colors: ['R'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'bolt'
-      && (c.targets ?? [])[0] === 'a' && (c.targets ?? [])[1] === 'b');
+  const cast = withTargets(playerView(state, 'p1').legalCommands, ['a', 'b'],
+    (c) => c.type === 'cast_spell' && c.objectId === 'bolt');
   assert.ok(cast, 'rzut z parą celów');
   execute(state, cast);
   execute(state, { type: 'pass_priority', playerId: 'p1' });

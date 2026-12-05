@@ -15,6 +15,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { effectiveKeywords, effectivePower } from '../src/engine/permanents.js';
 import { countGraveyardCardTypes } from '../src/engine/graveyard-types.js';
 import { CARD_TYPES } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const reg = createCardRegistry();
 function put(s, id, cardId, zone = 'battlefield', playerId = 'p1') {
@@ -38,7 +39,7 @@ function passUntil(s, done) {
   assert.ok(done(), 'osiągnięto rozstrzygnięcie');
 }
 function castUrge(s) {
-  act(s, offers(s).find(c => c.type === 'cast_spell' && c.objectId === 'urge' && c.targets?.[0] === 'host'));
+  act(s, withTarget(offers(s), 'host', (c) => c.type === 'cast_spell' && c.objectId === 'urge', 0));
 }
 function check(s, doubleStrike) {
   const host = s.objects.get('host'); const keywords = effectiveKeywords(host, s);
@@ -65,7 +66,7 @@ test('A25: aktywacja Halo Scarab przed rozstrzygnięciem usuwa delirium', () => 
 
 test('A25: Shock w odpowiedzi dodaje czwarty typ przed rozstrzygnięciem Violent Urge', () => {
   const s = scene(); put(s, 'shock', 'shock', 'hand'); castUrge(s);
-  act(s, offers(s).find(c => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.[0] === 'p2'));
+  act(s, withTarget(offers(s), 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'shock', 0));
   passUntil(s, () => s.zones.stack.length === 1);
   assert.equal(countGraveyardCardTypes(s, 'p1', CARD_TYPES), 4);
   passUntil(s, () => s.zones.stack.length === 0); check(s, true);

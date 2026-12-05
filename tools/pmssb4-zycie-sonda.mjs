@@ -5,6 +5,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 const FILTER = process.argv[2] ?? '';
@@ -52,7 +53,7 @@ function scoreAll(state) {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(view);
-  return { chosen, options: bot.trace().at(-1).options };
+  return { chosen, options: traceOptions(bot.trace().at(-1)) };
 }
 function show(name, match, state, { all = false, limit = 14 } = {}) {
   if (FILTER && !name.includes(FILTER)) return;

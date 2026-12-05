@@ -7,6 +7,7 @@ import { moveObjectDirectly } from '../src/engine/objects.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -34,7 +35,7 @@ function put(state, id, cardId, controllerId = 'p1', zone = 'battlefield', overr
 function botTrace(state, playerId = 'p1') {
   const bot = createHeuristicBot({ seed: 72, randomness: 0, lookahead: 0, registry: REGISTRY });
   const command = bot.chooseCommand(playerView(state, playerId), {});
-  const options = (bot.trace().at(-1)?.options ?? []).map((option) => ({
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).map((option) => ({
     command: option.cmd, score: option.score,
   }));
   return { bot, command, options };
@@ -95,8 +96,8 @@ export function probeVortexRunner(landCount) {
     landCount,
     chosen: trace.command,
     attackScore: declare(['runner']),
-    passScore: Math.max(declare([]), maxScore(trace.options, (command) => command === 'pass_priority') ?? -Infinity),
-    options: trace.options,
+    passScore: Math.max(declare([]), maxScore(traceOptions(trace), (command) => command === 'pass_priority') ?? -Infinity),
+    options: traceOptions(trace),
   };
 }
 
@@ -124,7 +125,7 @@ export function probeLivingHistory({ cardLeftGraveyard = true } = {}) {
     if (!resolvedOrder.ok) throw new Error(`trigger order failed: ${JSON.stringify(resolvedOrder)}`);
   }
   const trace = botTrace(state);
-  const targetScores = trace.options.filter((option) => option.command.startsWith('resolve_trigger_target('));
+  const targetScores = traceOptions(trace).filter((option) => option.command.startsWith('resolve_trigger_target('));
   const pending = playerView(state, 'p1').pendingTriggerTarget;
   return {
     cardLeftGraveyard,

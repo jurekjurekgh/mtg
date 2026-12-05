@@ -814,7 +814,9 @@ function buildChoiceRequestEntries(commands, view) {
     const baseKey = choiceRequestGroupKey(command);
     // Role jednego rzutu współdzielą kreator, inne ogłoszenie/koszt ma
     // własny request (zamiast fallbacku rzucającego pierwsze cele ziarna).
-    const roleAnnouncement = ({targets, modeIndex, targetChoice, ...rest}) => JSON.stringify(rest);
+    // Dar (CR 702.174a) to osobna kontrolka tego samego kreatora (G/1), więc
+    // nie rozbija grupy — `commandForSlots` dobiera ziarno po darze.
+    const roleAnnouncement = ({targets, modeIndex, targetChoice, gifted, giftRecipientId, ...rest}) => JSON.stringify(rest);
     const key = baseKey && command.targetChoice ? `${baseKey}:${roleAnnouncement(command)}` : baseKey;
     if (!key) {
       entries.push({ command });

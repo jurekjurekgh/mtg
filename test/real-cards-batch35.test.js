@@ -13,7 +13,7 @@ import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
 import { addCounter } from '../src/engine/counters.js';
 import { attachEquipmentToCreature } from '../src/engine/attachments.js';
 import { getSourceForObject } from '../src/engine/mana-sources.js';
-import { withTargets, canTarget } from './helpers/target-offer.js';
+import { withTargets, canTarget, withTarget, offeredTargetIds } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -92,8 +92,8 @@ test("Titan's Strength: cel dostaje +3/+1 do końca tury", () => {
   putBlank(state, 'cel', 'p1', { power: 2, toughness: 2 });
   putCard(state, 'ts', 'titans-strength', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ts' && (c.targets ?? [])[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'ts', 0);
   assert.ok(cast, 'oferta rzutu z celem');
   execute(state, cast);
   resolveStack(state);
@@ -356,9 +356,8 @@ test('Twiddle: decyzja Tap tapuje stwora', () => {
   putBlank(state, 'cel', 'p1', { power: 2, toughness: 2 });
   putCard(state, 'tw', 'twiddle', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['U'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'tw'
-      && c.modeIndex == null && (c.targets ?? [])[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'tw' && c.modeIndex == null, 0);
   assert.ok(cast, 'oferta rzutu z celem');
   execute(state, cast);
   resolveStack(state);
@@ -371,9 +370,8 @@ test('Twiddle: decyzja Odkręcenie odkręca stwora', () => {
   state.objects.set('cel', Object.freeze({ ...state.objects.get('cel'), tapped: true }));
   putCard(state, 'tw', 'twiddle', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['U'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'tw'
-      && c.modeIndex == null && (c.targets ?? [])[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'tw' && c.modeIndex == null, 0);
   assert.ok(cast, 'oferta rzutu w tapniętego stwora');
   execute(state, cast);
   resolveStack(state);
@@ -401,7 +399,7 @@ test('Twiddle: celuje w artefakt i land, nie w enchantment', () => {
   addMana(state, 'p1', 1, { colors: ['U'] });
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'tw');
-  const targets = new Set(casts.flatMap((c) => c.targets ?? []));
+  const targets = offeredTargetIds(casts);
   assert.ok(targets.has('art'), 'artefakt jest celem');
   assert.ok(targets.has('land'), 'land jest celem');
   assert.ok(!targets.has('ench'), 'enchantment NIE jest celem (Oracle: artifact, creature, or land)');
@@ -526,9 +524,8 @@ test('Blazing Torch: zdolność nosiciela — {T}, poświęć pochodnię: 2 obra
   attachEquipmentToCreature(state, 'torch', 'host');
   const p2Life = state.players.find((p) => p.id === 'p2').life;
   // „any target" — celujemy w GRACZA (obrażenia idą w życie, nie w stwora)
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'torch'
-      && c.grantedFromEquipment && (c.targets ?? [])[0] === 'p2');
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'p2', (c) => c.type === 'activate_ability' && c.objectId === 'torch' && c.grantedFromEquipment, 0);
   assert.ok(act, 'oferta zdolności nosiciela z celem-graczem');
   execute(state, act);
   resolveStack(state);
@@ -547,9 +544,8 @@ test('Blazing Torch: zdolność nosiciela może też celować w stwora', () => {
   putCard(state, 'torch', 'blazing-torch', 'p1', 'battlefield');
   attachEquipmentToCreature(state, 'torch', 'host');
   putBlank(state, 'cel', 'p2', { power: 1, toughness: 1 });
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'torch'
-      && c.grantedFromEquipment && (c.targets ?? [])[0] === 'cel');
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'activate_ability' && c.objectId === 'torch' && c.grantedFromEquipment, 0);
   assert.ok(act, 'oferta z celem-stworem');
   execute(state, act);
   resolveStack(state);
@@ -586,8 +582,8 @@ test('Basilisk Gate: {2},{T}: +X/+X, X = liczba bram — 1 brama daje +1/+1', ()
   putCard(state, 'gate', 'basilisk-gate', 'p1', 'battlefield');
   putBlank(state, 'cel', 'p1', { power: 2, toughness: 2 });
   addMana(state, 'p1', 2);
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'gate' && (c.targets ?? [])[0] === 'cel');
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'activate_ability' && c.objectId === 'gate', 0);
   assert.ok(act, 'oferta {2},{T} z celem');
   execute(state, act);
   resolveStack(state);
@@ -602,8 +598,8 @@ test('Basilisk Gate: X rośnie z liczbą bram — 2 bramy dają +2/+2', () => {
   putCard(state, 'gate2', 'basilisk-gate', 'p1', 'battlefield');
   putBlank(state, 'cel', 'p1', { power: 2, toughness: 2 });
   addMana(state, 'p1', 2);
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'gate1' && (c.targets ?? [])[0] === 'cel');
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'activate_ability' && c.objectId === 'gate1', 0);
   assert.ok(act, 'oferta z celem');
   execute(state, act);
   resolveStack(state);
@@ -644,8 +640,8 @@ test('Mindstab: normalny rzut {5}{B} — cel odrzuca 3 karty', () => {
   putBlank(state, 'h2', 'p2', { zone: 'hand' });
   putBlank(state, 'h3', 'p2', { zone: 'hand' });
   addMana(state, 'p1', 6, { colors: ['B'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ms' && (c.targets ?? [])[0] === 'p2');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'ms', 0);
   assert.ok(cast, 'oferta rzutu na gracza');
   execute(state, cast);
   resolveStack(state);

@@ -6,6 +6,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { addCounter } from '../src/engine/counters.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 const FILTER = process.argv[2] ?? '';
@@ -53,7 +54,7 @@ function scoreAll(state) {
   const bot = createHeuristicBot({ seed: 9 });
   const chosen = bot.chooseCommand(view);
   const entry = bot.trace().at(-1);
-  return { chosen, options: entry.options, view };
+  return { chosen, options: traceOptions(entry), view };
 }
 function show(name, match, state, { all = false, limit = 12 } = {}) {
   if (FILTER && !name.includes(FILTER)) return;
@@ -71,7 +72,7 @@ function showSynthetic(name, view, commands) {
   const chosen = bot.chooseCommand(view);
   const entry = bot.trace().at(-1);
   console.log(`--- ${name} (wybrano: ${JSON.stringify(chosen)}))`);
-  for (const o of entry.options) console.log(`    ${o.score.toFixed(4).padStart(10)}  ${o.cmd}`);
+  for (const o of traceOptions(entry)) console.log(`    ${o.score.toFixed(4).padStart(10)}  ${o.cmd}`);
 }
 function baseView(state) {
   return playerView(state, 'p1');

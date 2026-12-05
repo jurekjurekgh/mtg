@@ -92,7 +92,8 @@ function resolveStack(state) {
 
 test('V/1 plan gniazd „choose one or both” + mapa wybór→komenda (scenariusz właściciela)', () => {
   const { state, oferty, art1, art2, lad1, lad2 } = board();
-  assert.ok(oferty.length >= 5, `rodzina wariantów w ofertach: ${oferty.length}`);
+  // Decyzja właściciela 2026-12-04: tryb = jedno ziarno z deskryptorem celów.
+  assert.equal(oferty.length, 3, `ziarno na tryb: ${oferty.length}`);
   const plan = chooseOneOrBothPlanOf(oferty);
   assert.ok(plan, 'rodzina Vandalize daje plan gniazd');
   assert.equal(plan.slots.length, 2, 'dwa gniazda: artefakt i ląd');

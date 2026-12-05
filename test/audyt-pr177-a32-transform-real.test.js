@@ -8,6 +8,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createSession, HUMAN_ID, BOT_ID } from '../src/table/session.js';
 import { commandLabel } from '../src/table/render.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry=createCardRegistry();
 function scene(){
  const decks=new Map([[HUMAN_ID,Array(20).fill('basic-island')],[BOT_ID,Array(20).fill('basic-mountain')]]);
@@ -28,13 +29,13 @@ function drain(s,stop=()=>false){
 }
 function labelForShock(s,session,targetId){
  put(s,'shock','shock','hand');addMana(s,'p1',1,{colors:['R']});
- const c=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(targetId));
+ const c=withTarget(view(s).legalCommands, targetId, (c) => c.type==='cast_spell' && c.objectId==='shock');
  assert.ok(c,'cel jest legalny dla Shock');return commandLabel(c,session,view(s)).replace(/<[^>]*>/g,'');
 }
 
 test('A32: Merciless Repurposing tworzy Incubator, którego widoczną nazwą po transformie jest Phyrexian',()=>{
  const {s,session}=scene();put(s,'bear','ordinary-bear','battlefield','p2');put(s,'rep','merciless-repurposing','hand');
- addMana(s,'p1',8,{colors:['B']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='rep'&&c.targets?.includes('bear')));drain(s);
+ addMana(s,'p1',8,{colors:['B']});act(s,withTarget(view(s).legalCommands, 'bear', (c) => c.type==='cast_spell' && c.objectId==='rep'));drain(s);
  const token=[...s.objects.values()].find(o=>o.zone==='battlefield'&&o.cardId==='token_incubator');assert.ok(token);
  assert.equal(session.nameOfObject(token.id),'Incubator');assert.equal(token.counters['+1/+1'],3);
  act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===token.id));drain(s);

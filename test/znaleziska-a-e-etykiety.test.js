@@ -11,6 +11,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { commandLabel, choiceGroupTitle } from '../src/table/render.js';
+import { slotVariants } from './helpers/target-offer.js';
 
 const R = createCardRegistry();
 function game() {
@@ -42,7 +43,9 @@ test('A: dwie oferty flashback Dream Twist różnią się celem w etykiecie', ()
   put(s, 'dt', 'dream-twist', 'p1', 'graveyard');
   mana(s, 'p1', 2);
   const v = playerView(s, 'p1');
-  const offers = v.legalCommands.filter((c) => c.type === 'cast_flashback' && c.objectId === 'dt');
+  // Ziarno celów (decyzja właściciela 2026-12-04) — etykiety porównujemy
+  // na konkretnych komendach zbudowanych per kandydat.
+  const offers = slotVariants(v.legalCommands.filter((c) => c.type === 'cast_flashback' && c.objectId === 'dt'));
   assert.equal(offers.length, 2, 'dwa cele (gracze)');
   const labels = offers.map((c) => commandLabel(c, session(), v));
   assert.notEqual(labels[0], labels[1], `etykiety muszą się różnić: ${labels.join(' | ')}`);
@@ -55,7 +58,7 @@ test('A: oferta escape Sweet Oblivion niesie cel w etykiecie', () => {
   for (let i = 0; i < 4; i++) put(s, `f${i}`, 'goblin-piker', 'p1', 'graveyard');
   mana(s, 'p1', 4);
   const v = playerView(s, 'p1');
-  const offers = v.legalCommands.filter((c) => c.type === 'cast_escape' && c.objectId === 'so');
+  const offers = slotVariants(v.legalCommands.filter((c) => c.type === 'cast_escape' && c.objectId === 'so'));
   assert.ok(offers.length >= 2, 'co najmniej dwa cele (gracze)');
   const byExile = new Map();
   for (const o of offers) {
@@ -94,7 +97,7 @@ test('A: oferta przygody Ettercap niesie cel w etykiecie', () => {
   put(s, 'b', 'illusory-demon', 'p2', 'battlefield');
   mana(s, 'p1', 5); // przygoda {2}{G} — piąty ląd to las
   const v = playerView(s, 'p1');
-  const offers = v.legalCommands.filter((c) => c.type === 'cast_adventure' && c.objectId === 'et');
+  const offers = slotVariants(v.legalCommands.filter((c) => c.type === 'cast_adventure' && c.objectId === 'et'));
   assert.ok(offers.length >= 2, 'co najmniej dwa cele (stwory)');
   const labels = offers.slice(0, 2).map((c) => commandLabel(c, session(), v));
   assert.notEqual(labels[0], labels[1], `etykiety muszą się różnić: ${labels.join(' | ')}`);

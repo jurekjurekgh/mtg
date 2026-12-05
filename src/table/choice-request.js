@@ -1494,7 +1494,15 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     if (plan.targetChoiceMode) return commandForTargetChoiceSelection(commands, slotChoice);
     if (costKey && costChoice == null) return null;
     if (giftSelectionArgs() == null) return null;
+    // Ziarno z deskryptorem: komenda z wyboru pozycji na ziarnie o zgodnym
+    // koszcie/darze (pozostałe wymiary są osobnymi ziarnami).
+    for (const cmd of commands ?? []) {
+      if (!cmd?.targetChoice || !costMatches(cmd) || !giftMatches(cmd)) continue;
+      const built = commandForTargetChoiceSelection([cmd], slotChoice);
+      if (built) return built;
+    }
     return (commands ?? []).find((cmd) => Array.isArray(cmd.targets)
+      && !cmd.targetChoice
       && cmd.targets.length === slotChoice.length
       && costMatches(cmd)
       && giftMatches(cmd)

@@ -26,6 +26,7 @@ import { processTriggers } from '../src/engine/triggers.js';
 import { effectivePower, effectiveToughness } from '../src/engine/permanents.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { resolveUntilDecision, optionalPayOpen } from './helpers/deferred-trigger.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -118,8 +119,7 @@ test('B65/329: Blinding Drone — aktywacja za {C} tapuje celowego stwora (i sam
   put(state, 'cel', 'rustvine-cultivator', 'p2', 'battlefield', { tapped: false });
   put(state, 'wlasny', 'rustvine-cultivator', 'p1', 'battlefield', { tapped: false });
   addMana(state, 'p1', 1, { colors: [] }); // {C} — tylko mana bezbarwna (CR 107.4c)
-  const act = commands(state).find((c) => c.type === 'activate_ability' && c.objectId === 'drone'
-    && c.targets?.[0] === 'cel');
+  const act = withTarget(commands(state), 'cel', (c) => c.type === 'activate_ability' && c.objectId === 'drone', 0);
   assert.ok(act, 'aktywacja z celem na stwora przeciwnika jest oferowana');
   run(state, act);
   settle(state);
@@ -229,8 +229,7 @@ test('B65/332: Blitz — pusty grób: 0 obrażeń, ale znacznik wygnania działa
   // Ofiara ginie w tej samej turze z INNEGO powodu (Shock) — mimo 0 obrażeń z Blitza idzie na wygnanie.
   put(state, 'shk', 'shock', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  const cast2 = commands(state).find((c) => c.type === 'cast_spell' && c.objectId === 'shk'
-    && c.targets?.[0] === 'cel');
+  const cast2 = withTarget(commands(state), 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'shk', 0);
   assert.ok(cast2, 'Shock z celem na ranną ofiarę jest oferowany (wariant cel=cel)');
   run(state, cast2);
   settle(state);
@@ -315,8 +314,7 @@ test('B65/333: Bring to Trial — stwór mocy < 4 nie jest legalnym celem (brak 
     'moc 3 < 4 — brak oferty (CR 601.2c)');
   // Kontrola: ten sam stwór z buforem do 4 mocy wchodzi w zakres (moc efektywna).
   state.objects.set('maly', Object.freeze({ ...state.objects.get('maly'), power: 4 }));
-  assert.ok(commands(state).some((c) => c.type === 'cast_spell' && c.objectId === 'trial'
-    && c.targets?.[0] === 'maly'), 'po podbiciu mocy do 4 ten sam cel jest oferowany');
+  assert.ok(Boolean(withTarget(commands(state), 'maly', (c) => c.type === 'cast_spell' && c.objectId === 'trial', 0)), 'po podbiciu mocy do 4 ten sam cel jest oferowany');
 });
 
 // ---- B65/334: Skyscythe Engulfer (ONE #183, plan Mirrodin) --------------------
@@ -767,7 +765,7 @@ test('B65/341: Pacifism — zaczarowany stwor nie atakuje (brak oferty, deklarac
   put(st, 'mine', 'highland-game', 'p1', 'battlefield', { summoningSickness: false });
   put(st, 'pac', 'pacifism', 'p1', 'hand');
   addMana(st, 'p1', 2, { colors: ['W'] });
-  run(st, commands(st).find((c) => c.type === 'cast_permanent' && c.objectId === 'pac' && (c.targets ?? [])[0] === 'mine'));
+  run(st, withTarget(commands(st), 'mine', (c) => c.type === 'cast_permanent' && c.objectId === 'pac', 0));
   settle(st);
   st.turn = jumpToStep(st.turn, 'declare_attackers', 'p1');
   st.turn.activePlayerId = 'p1';
@@ -785,7 +783,7 @@ test('B65/341: Pacifism — zaczarowany stwor nie blokuje (brak oferty, deklarac
   put(st, 'theirs', 'alaborn-trooper', 'p2', 'battlefield', { summoningSickness: false });
   put(st, 'pac', 'pacifism', 'p1', 'hand');
   addMana(st, 'p1', 2, { colors: ['W'] });
-  run(st, commands(st).find((c) => c.type === 'cast_permanent' && c.objectId === 'pac' && (c.targets ?? [])[0] === 'mine'));
+  run(st, withTarget(commands(st), 'mine', (c) => c.type === 'cast_permanent' && c.objectId === 'pac', 0));
   settle(st);
   st.turn = jumpToStep(st.turn, 'declare_attackers', 'p2');
   st.turn.activePlayerId = 'p2';

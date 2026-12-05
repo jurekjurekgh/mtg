@@ -9,6 +9,7 @@ import { addObject } from '../src/engine/game-state.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { botTurn, putSynthCreature } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -44,7 +45,7 @@ export function castScore({ keywords, life = 20, board = () => {}, morph = false
   const entry = bot.trace().at(-1);
   // Zwykły rzut dodawany jest PRZED rzutem zakrytym (game-state.js: morph ~8948) — kolejność
   // opcji jest deterministyczna: [normalny, zakryty?]. Zwracamy wszystkie wyniki.
-  return (entry?.options ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
+  return (traceOptions(entry) ?? []).filter((o) => o?.cmd?.startsWith('cast_permanent(x')).map((o) => o.score);
 }
 
 const enemyFlyer = (s) => putSynthCreature(s, 'ef', 'p1', { power: 2, toughness: 2, mv: 2, keywords: ['flying'] });

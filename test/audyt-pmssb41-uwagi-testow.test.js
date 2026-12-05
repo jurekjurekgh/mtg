@@ -21,6 +21,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { cardInfo, buildStateOverlay } from '../src/table/render.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 const READY = { summoningSick: false, summoningSickness: false };
@@ -56,7 +57,7 @@ function decyzja(s, params) {
   const bot = createHeuristicBot({ seed: 5, params });
   const cmd = bot.chooseCommand(playerView(s, 'p1'), {});
   const scores = {};
-  for (const o of bot.trace().at(-1)?.options ?? []) scores[o.cmd] = o.score;
+  for (const o of traceOptions(bot.trace().at(-1)) ?? []) scores[o.cmd] = o.score;
   return { cmd, scores };
 }
 const wynik = (s, label, params) => {

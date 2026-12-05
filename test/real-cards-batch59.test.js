@@ -23,6 +23,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { effectivePower, effectiveToughness, effectiveKeywords, replaceObject, markDamage } from '../src/engine/permanents.js';
 import { addMana } from '../src/engine/resources.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
+import { withTarget, withTargets, offeredTargetIds } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -547,8 +548,8 @@ test('B59/G1.8: karty celują grób WSKAZANEGO gracza — pozycja zależna', () 
   put(state, 'o1', 'razorfoot-griffin', 'p2', 'graveyard');
   addMana(state, 'p1', 2, { colors: ['U'] });
   const offers = commands(state).filter((c) => c.type === 'cast_spell' && c.objectId === 'mj');
-  assert.ok(offers.some((c) => c.targets[0] === 'p1'), 'można wskazać SIEBIE („target player")');
-  assert.ok(offers.some((c) => c.targets[0] === 'p2'), 'można wskazać przeciwnika');
+  assert.ok(Boolean(withTarget(offers, 'p1', (c) => true, 0)), 'można wskazać SIEBIE („target player")');
+  assert.ok(Boolean(withTarget(offers, 'p2', (c) => true, 0)), 'można wskazać przeciwnika');
   for (const cmd of offers) {
     for (const slot of cmd.targets.slice(1)) {
       if (slot == null) continue;
@@ -580,8 +581,7 @@ test('B59/G1.8: rozstrzygnięcie wtasowuje wskazane karty do biblioteki celu', (
   put(state, 'm1', 'savage-hunger', 'p1', 'graveyard');
   put(state, 'm2', 'shock', 'p1', 'graveyard');
   addMana(state, 'p1', 2, { colors: ['U'] });
-  run(state, commands(state).find((c) => c.type === 'cast_spell' && c.objectId === 'mj'
-    && c.targets[0] === 'p1' && c.targets[1] === 'm1' && c.targets[2] === 'm2'));
+  run(state, withTargets(commands(state), ['p1', 'm1', 'm2', null], (c) => c.type === 'cast_spell' && c.objectId === 'mj'));
   resolve(state);
   assert.ok(find(state, 'savage-hunger', 'library'), 'pierwsza karta w bibliotece');
   assert.ok(find(state, 'shock', 'library'), 'druga karta w bibliotece');
@@ -599,8 +599,7 @@ test('B59/G1.8: bez wskazanych kart gracz-cel i tak tasuje (ruling ISD 2011-09-2
   put(state, 'mj', 'memory-s-journey', 'p1');
   put(state, 'o1', 'razorfoot-griffin', 'p2', 'graveyard');
   addMana(state, 'p1', 2, { colors: ['U'] });
-  const offer = commands(state).find((c) => c.type === 'cast_spell' && c.objectId === 'mj'
-    && c.targets[0] === 'p2' && c.targets.slice(1).every((t) => t == null));
+  const offer = withTarget(commands(state), 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'mj' && c.targets.slice(1).every((t) => t == null), 0);
   assert.ok(offer, 'wariant „sam gracz" („up to three" = także zero) jest w ofercie');
   run(state, offer);
   resolve(state);
@@ -632,8 +631,7 @@ test('B59/G1.8: karta, która opuściła grób przed rozstrzygnięciem, nie wrac
   put(state, 'm1', 'savage-hunger', 'p1', 'graveyard');
   put(state, 'm2', 'shock', 'p1', 'graveyard');
   addMana(state, 'p1', 2, { colors: ['U'] });
-  run(state, commands(state).find((c) => c.type === 'cast_spell' && c.objectId === 'mj'
-    && c.targets[0] === 'p1' && c.targets[1] === 'm1' && c.targets[2] === 'm2'));
+  run(state, withTargets(commands(state), ['p1', 'm1', 'm2', null], (c) => c.type === 'cast_spell' && c.objectId === 'mj'));
   // Inny efekt wygania jedną z celowanych kart, ZANIM czar się rozstrzygnie.
   assert.ok(moveObjectDirectly(state, 'm2', 'exile', 'exile-b59-mj'), 'karta opuściła grób');
   resolve(state);
@@ -652,13 +650,13 @@ test('B59/G1.8: flashback {G} — karta nie może obrać SIEBIE i idzie na wygna
   addMana(state, 'p1', 1, { colors: ['G'] });
   const offers = commands(state).filter((c) => c.type === 'cast_flashback' && c.objectId === 'mj');
   assert.ok(offers.length > 0, 'flashback oferowany z grobu za {G}');
-  assert.ok(offers.every((c) => c.targets.slice(1).every((t) => t !== 'mj')),
+  assert.ok(!offeredTargetIds(offers).has('mj'),
     'rzucana karta leży na stosie, gdy wybierasz cele — nie może obrać siebie (ruling 2011-09-22)');
   const forced = execute(state, {
     type: 'cast_flashback', playerId: 'p1', objectId: 'mj', targets: ['p1', 'mj', null, null],
   });
   assert.equal(forced.ok, false, 'walidacja odrzuca celowanie w samą siebie');
-  run(state, offers.find((c) => c.targets[0] === 'p2' && c.targets[1] === 'o1' && c.targets[2] == null));
+  run(state, withTargets(offers, ['p2', 'o1', null, null]));
   resolve(state);
   assert.ok(find(state, 'memory-s-journey', 'exile'),
     'czar rzucony z flashbackiem idzie na WYGNANIE (CR 702.34a)');
@@ -672,14 +670,16 @@ test('B59/G1.8: przy dużym grobie oferta jest KOMPLETNA (O-2: bez limitu celów
   const grave = ['savage-hunger', 'shock', 'razorfoot-griffin', 'basic-swamp', 'basic-island', 'basic-mountain'];
   grave.forEach((cardId, i) => put(state, `g${i}`, cardId, 'p2', 'graveyard'));
   addMana(state, 'p1', 2, { colors: ['U'] });
-  const offers = commands(state).filter((c) => c.type === 'cast_spell' && c.objectId === 'mj'
-    && c.targets[0] === 'p2');
-  // C(6,0)+C(6,1)+C(6,2)+C(6,3) = 1+6+15+20 = 42 — każda kombinacja do trzech kart.
-  assert.equal(offers.length, 42, `oferta ma wszystkie kombinacje (jest ${offers.length})`);
-  assert.ok(offers.some((c) => c.targets.slice(1).every((t) => t == null)), 'wariant „zero kart" zostaje');
-  assert.ok(offers.some((c) => c.targets.slice(1).filter((t) => t != null).length === 3),
-    'wariant „trzy karty" (maksimum) zostaje');
-  assert.ok(!offers.some((c) => c.targets.slice(1).filter((t) => t != null).length > 3), 'nigdy więcej niż trzy');
+  const offers = commands(state).filter((c) => c.type === 'cast_spell' && c.objectId === 'mj');
+  // Decyzja właściciela 2026-12-04 (zastępuje O-2 z 2026-10-17): zamiast 42
+  // kombinacji — JEDNO ziarno z deskryptorem, a każdy wybór do trzech kart
+  // jest osiągalny przez konstrukcję (kontroler/stół buduje jedną komendę).
+  assert.equal(offers.length, 1, `jedno ziarno (jest ${offers.length})`);
+  assert.deepEqual(offers[0].targetChoice.dependent[1].byPlayer.p2, grave.map((_, i) => `g${i}`), 'pula = cały grób');
+  assert.ok(withTargets(offers, ['p2', null, null, null]), 'wariant „zero kart" osiągalny');
+  assert.ok(withTargets(offers, ['p2', 'g0', 'g3', 'g5']), 'wariant „trzy karty" (maksimum) osiągalny');
+  assert.equal(offers[0].targetChoice.slots.length, 4, 'nigdy więcej niż trzy karty (gracz + 3 pozycje)');
+  assert.equal(withTargets(offers, ['p2', 'g0', 'g0', null]), null, 'ta sama karta dwa razy — odrzucona (CR 115.3)');
 });
 
 // ---- G1.9: Kumano's Blessing (135 BOK, plan Kamigawa) ----------------------

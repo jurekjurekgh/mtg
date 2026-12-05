@@ -29,6 +29,7 @@ import { createGameState, playerView, execute, addObject } from '../src/engine/g
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -180,8 +181,7 @@ test('A4-1/4: pełna droga — cast Mindstab, batch 3 z madness, koniec bez pend
   putCard(state, 'v2', 'tenth-district-veteran', 'p2');
   addMana(state, 'p1', 6, { colors: ['B'] });
 
-  const cast = playerView(state, 'p1').legalCommands.find(
-    (c) => c.type === 'cast_spell' && c.objectId === 'mind' && c.targets?.[0] === 'p2');
+  const cast = withTarget(playerView(state, 'p1').legalCommands, 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'mind', 0);
   assert.ok(cast, 'rzut Mindstab na p2 oferowany');
   assert.ok(execute(state, cast).ok);
 

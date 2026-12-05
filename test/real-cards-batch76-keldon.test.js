@@ -10,6 +10,7 @@ import { effectiveKeywords, clearStatModifiers } from '../src/engine/permanents.
 import { applyEffect } from '../src/engine/effects.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry=createCardRegistry();
 const commands=(s,p='p1')=>playerView(s,p).legalCommands;
 const pass=s=>assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);
@@ -73,7 +74,7 @@ test('678 suspend: tylko własna główna z pustym stosem i dostępnym {R}',()=>
   assert.equal(execute(s,{type:'suspend_card',playerId:'p1',objectId:'hal'}).ok,false);
  }
  s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'shock','shock','hand');
- assert.ok(execute(s,commands(s).find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('p2'))).ok);
+ assert.ok(execute(s,withTarget(commands(s), 'p2', (c) => c.type==='cast_spell' && c.objectId==='shock')).ok);
  assert.ok(!commands(s).some(c=>c.type==='suspend_card'&&c.objectId==='hal'));assert.equal(execute(s,{type:'suspend_card',playerId:'p1',objectId:'hal'}).ok,false);
 });
 
@@ -81,7 +82,7 @@ test('678: rzucony po suspend stwór na stosie daje się skontrować',()=>{
  const s=game();ready(s);assert.ok(execute(s,commands(s).find(c=>c.type==='resolve_suspend_cast'&&c.cast)).ok);
  const stackId=s.zones.stack.at(-1);assert.equal(s.objects.get(stackId).cardId,'keldon-halberdier');
  put(s,'cancel','cancel','hand','p2');addMana(s,'p2',3,{colors:['U']});pass(s);
- const c=commands(s,'p2').find(c=>c.type==='cast_spell'&&c.objectId==='cancel'&&c.targets?.includes(stackId));assert.ok(c);assert.ok(execute(s,c).ok);
+ const c=withTarget(commands(s,'p2'), stackId, (c) => c.type==='cast_spell' && c.objectId==='cancel');assert.ok(c);assert.ok(execute(s,c).ok);
  for(let i=0;i<10&&s.zones.stack.length;i++)pass(s);assert.equal(s.zones.stack.length,0);
  assert.ok([...s.objects.values()].some(o=>o.cardId==='keldon-halberdier'&&o.zone==='graveyard'));
  assert.ok(![...s.objects.values()].some(o=>o.cardId==='keldon-halberdier'&&o.zone==='battlefield'));

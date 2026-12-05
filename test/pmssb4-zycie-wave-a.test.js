@@ -10,6 +10,8 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REG = createCardRegistry();
 function newState() {
@@ -68,7 +70,7 @@ function scoreOf(s, match) {
   const view = playerView(s, 'p1');
   const bot = createHeuristicBot({ seed: 9 });
   bot.chooseCommand(view);
-  const o = bot.trace().at(-1).options.find((e) => e.cmd.includes(match));
+  const o = traceOptions(bot.trace().at(-1)).find((e) => e.cmd.includes(match));
   assert.ok(o, `brak oferty '${match}'`);
   return o.score;
 }
@@ -105,8 +107,9 @@ test('F-A1: consume-spirit X w twarz skaluje gain (tiers(X))', () => {
   // Dopasowanie po PREFIKSIE, żeby pin pilnował wyceny, nie brzmienia etykiety.
   // 2026-12-04 (PR #195): bot buduje JEDNĄ komendę X na grupę rzutu (wybór
   // elementu), więc każdy X wyceniamy wprost (`scoreOf`) na szablonie oferty.
+  // Ziarno celów (decyzja właściciela 2026-12-04): cel „p2” budowany z ziarna.
   const template = view.legalCommands.filter((c) => c.type === 'cast_spell' && c.objectId === 'cs'
-    && (c.targets ?? [])[0] === 'p2' && Number.isInteger(c.xValue))
+    && Number.isInteger(c.xValue)).map((c) => withTarget([c], 'p2', () => true, 0)).filter(Boolean)
     .reduce((best, c) => (c.xValue > (best?.xValue ?? -1) ? c : best), null);
   assert.ok(template && template.xValue === 4, `szablon X=4: ${JSON.stringify(template)}`);
   const faces = [0, 1, 2, 3, 4].map((X) => bot.scoreOf(view, { ...template, xValue: X,
@@ -129,7 +132,7 @@ test('F-A1: severed-strands liczy gain-T dla dozwolonej 1/1; nie oferuje ofiary 
     const view = playerView(s, 'p1');
     const bot = createHeuristicBot({ seed: 9 });
     bot.chooseCommand(view);
-    assert.equal(bot.trace().at(-1).options.some((o) => o.cmd.includes('cast_spell(ss')), false,
+    assert.equal(traceOptions(bot.trace().at(-1)).some((o) => o.cmd.includes('cast_spell(ss')), false,
       `Severed Strands nie może poświęcić 1/${t}`);
   }
 });

@@ -53,7 +53,7 @@ import { detectImageMode } from './card-images.js';
 // import { mountDeckBuilder } from './deck-builder.js';
 import { createArtShowcaseQueue, isCastHiddenFromViewer, castShowcaseVerbOf } from './art-showcase.js';
 import { clashSourceCardIdOf, lookWizardKindOf, previewCardIdOfOption, renderChoiceRequest, renderLookWizard, renderCombatWizard, renderDamageWizard, renderDamageDivisionWizard, renderMultiTargetWizard, renderEscapeExileWizard, renderDelveExileWizard, renderPeekPickOrderWizard, renderPickOneRestBottomWizard, renderSearchBatchWizard } from './choice-request.js';
-import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf, targetChoicePlanOf } from './multi-target.js';
+import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf, targetChoicePlanOf, commandForTargetChoiceSelection } from './multi-target.js';
 import { choiceRequestGroupKey, choiceGroupLabel, choiceGroupTitle, groupCombatDecisions, polishPluralCount, targetTypeLabel } from './render.js';
 import { choiceRequest } from '../protocol/types.js';
 
@@ -2870,7 +2870,15 @@ function bootstrapTable() {
     // (CR 601.2c, przed kosztami 601.2h i maną 601.2g), a komenda z wyborem
     // wraca tu bez deskryptora.
     const targetStep = targetChoicePlanOf(cmd);
-    if (targetStep) { openTargetChoiceWizard(cmd, targetStep); return; }
+    if (targetStep) {
+      // M131 (decyzja bez wyboru nie otwiera modala): każda pozycja ma
+      // dokładnie jednego kandydata i żadna nie jest opcjonalna — komenda
+      // z tym jednym wyborem idzie dalej bez kreatora celów.
+      const forced = targetStep.slots.every((ids, i) => ids.length === 1 && !targetStep.slotOptional[i])
+        ? commandForTargetChoiceSelection([cmd], targetStep.slots.map((ids) => ids[0])) : null;
+      if (forced) { play(forced, { skipCrewWizard, skipTapArtifactsWizard }); return; }
+      openTargetChoiceWizard(cmd, targetStep); return;
+    }
     // Decyzja właściciela 2026-12-04: koszt „discard N” w oknie rzutu to
     // ziarno z pulą (`discardChoice`), nie lista kombinacji — człowiek
     // zaznacza karty w kreatorze, a komenda z wyborem wraca tu bez deskryptora.

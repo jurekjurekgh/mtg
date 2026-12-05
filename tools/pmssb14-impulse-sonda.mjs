@@ -6,6 +6,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 function setup() {
@@ -25,7 +26,7 @@ function probeCast(cardId) {
   addObject(s, { id: 'c1', instanceId: 'i-c1', cardId, controllerId: 'p1', ownerId: 'p1', zone: 'hand', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  const opts = b.trace().at(-1).options.filter((o) => o.cmd.startsWith('cast_permanent(c1'));
+  const opts = traceOptions(b.trace().at(-1)).filter((o) => o.cmd.startsWith('cast_permanent(c1'));
   console.log(cardId, 'cast', opts.length ? opts.map((o) => o.score.toFixed(2)).join('/') : 'no-offer');
 }
 console.log('--- PMSSB-14 sonda PRE ---');
@@ -38,6 +39,6 @@ probeCast('rediscover-the-way');
   addObject(s, { id: 'md', instanceId: 'i-md', cardId: 'merchants-dockhand', controllerId: 'p1', ownerId: 'p1', zone: 'battlefield', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  const opts = b.trace().at(-1).options.filter((o) => o.cmd.includes('activate_ability(md'));
+  const opts = traceOptions(b.trace().at(-1)).filter((o) => o.cmd.includes('activate_ability(md'));
   console.log('dockhand-ability', opts.length ? opts.map((o) => o.cmd.slice(0, 60) + '=' + o.score.toFixed(2)).join('/') : 'no-offer');
 }

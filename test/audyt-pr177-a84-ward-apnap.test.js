@@ -6,6 +6,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,p){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:p,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:p});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -16,7 +17,7 @@ function scene(active,payer){
  const s=createGameState({seed:17784,players:[{id:'p1'},{id:'p2'}]}),opp=payer==='p1'?'p2':'p1';turn(s,payer);put(s,'summoner','scion-summoner','hand',payer);addMana(s,payer,3,{colors:['G']});act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='summoner'));pass(s);pass(s);pass(s);pass(s);const token=[...s.objects.values()].find(o=>o.cardId==='token_eldrazi_scion'&&o.zone==='battlefield');assert.ok(token);
  turn(s,opp);put(s,'hellion','riftburst-hellion','hand',opp);addMana(s,opp,3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.objectId==='hellion'&&c.faceDown));pass(s);pass(s);const hidden=[...s.objects.values()].find(o=>o.cardId==='riftburst-hellion'&&o.faceDown);assert.ok(hidden);
  for(const p of ['p2','p1']){put(s,`${p}-crow`,'murder-of-crows','battlefield',p);put(s,`${p}-occult`,'selhoff-occultist','battlefield',p);for(let i=0;i<4;i++)put(s,`${p}-lib${i}`,'basic-forest','library',p);}
- turn(s,active);s.turn.priorityPlayerId=payer;put(s,'shock','shock','hand',payer);addMana(s,payer,3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(hidden.id)));pass(s);pass(s);assert.ok(s.pendingWardPay);return {s,token,payer,active,other:active==='p1'?'p2':'p1'};
+ turn(s,active);s.turn.priorityPlayerId=payer;put(s,'shock','shock','hand',payer);addMana(s,payer,3,{colors:['R']});act(s,withTarget(view(s).legalCommands, hidden.id, (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);assert.ok(s.pendingWardPay);return {s,token,payer,active,other:active==='p1'?'p2':'p1'};
 }
 for(const active of ['p1','p2'])for(const payer of ['p1','p2'])test(`A84: triggery Sciona czekają do końca dopłaty Ward (aktywny ${active}, płaci ${payer})`,()=>{
  const {s,token}=scene(active,payer);act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===token.id));assert.ok(s.pendingWardPay);assert.equal(s.turn.priorityPlayerId,payer);assert.ok(!view(s).legalCommands.some(c=>c.type==='resolve_trigger_target'||c.type==='resolve_trigger_order'),'gracz nie wybiera triggerów w środku Ward');assert.deepEqual(s.zones.stack.map(id=>s.objects.get(id).cardId),['shock'],'triggery nie trafiają na stos przed zakończeniem Ward');
