@@ -241,7 +241,11 @@ test('Audyt #177: bot rozróżnia konkretne legalne kombinacje ofiar', () => {
     cardName: 'Sphinx Sovereign' });
   const fullView = playerView(state, 'p1');
   const view = { ...fullView, legalCommands: fullView.legalCommands.filter(c => c.type === 'activate_ability' && c.objectId === 'her') };
-  assert.equal(view.legalCommands.length, 2);
+  // Decyzja właściciela 2026-12-04: jedno ziarno z pulami per kolor (było:
+  // dwie trójki); bot buduje wybór kryterium per pozycja (najmniejsza strata).
+  assert.equal(view.legalCommands.length, 1);
+  assert.ok(view.legalCommands[0].sacrificeChoice.slots.some(pool => pool.includes('tanie') && pool.includes('drogie')),
+    'obie białe ofiary są w puli pozycji „white creature”');
   const bot = createHeuristicBot({ seed: 87, randomness: 0, lookahead: 0, registry: REG });
   const chosen = bot.chooseCommand(view);
   assert.ok(chosen.sacrificeCreatureIds.includes('tanie'), JSON.stringify(chosen));

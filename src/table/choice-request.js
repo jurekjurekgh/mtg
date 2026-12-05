@@ -6,7 +6,7 @@ import { installPressActivation } from './gestures.js';
 import { renderPickerCancel, renderPickerChipList, renderPickerRow, renderPickerSection } from './picker.js';
 import { OPTION_IGNORABLE_TYPES, polishPluralCount } from './render.js';
 import { commandOptionKey, faceDownLabel } from './session.js';
-import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor, commandForTargetChoiceSelection } from './multi-target.js';
+import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor, commandForTargetChoiceSelection, commandForPaymentChoiceSelection, commandForSacrificeChoiceSelection } from './multi-target.js';
 
 function clearChoiceElement(element) {
   if (element) element.textContent = '';
@@ -1492,6 +1492,7 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     // Decyzja właściciela 2026-12-04: plan z deskryptora celów — komenda
     // budowana z ziarna, nie szukana na liście krotek (silnik waliduje).
     if (plan.targetChoiceMode) return commandForTargetChoiceSelection(commands, slotChoice);
+    if (plan.sacrificeChoiceMode) return commandForSacrificeChoiceSelection(commands, slotChoice);
     if (costKey && costChoice == null) return null;
     if (giftSelectionArgs() == null) return null;
     // Ziarno z deskryptorem: komenda z wyboru pozycji na ziarnie o zgodnym
@@ -1540,6 +1541,8 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     ? commandForTapXSelection(plan, [...chosen], xValue)
     : plan.crewMode
     ? commandForCrewSelection(plan, [...chosen])
+    : plan.paymentChoiceMode
+    ? commandForPaymentChoiceSelection(commands, [...chosen])
     : plan.epicChoiceDiscardMode
     ? commandForEpicDiscardSelection(commands, [...chosen], plan.count)
     : plan.discardMode

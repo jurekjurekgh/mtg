@@ -1,5 +1,6 @@
 import { targetCommandForSelection, targetSlotPool, targetSelectionFits, targetPrefixFits, targetSelectionVector, withAmongTarget } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
+import { paymentsForSelection, paymentCommandForSelection, sacrificeCommandForSelection, sacrificePrefixFits } from '../protocol/payment-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -7,7 +8,7 @@ import { optionalEffectVariants, counterIsHostile } from '../engine/effect-inten
 import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { createRng } from '../engine/rng.js';
 import { sourceHasProtectionQuality } from '../engine/attachments.js';
-import { getSourceForObject, manaSourceOfCardDefinition } from '../engine/mana-sources.js';
+import { getSourceForObject, manaSourceOfCardDefinition, isActivatedManaAbility } from '../engine/mana-sources.js';
 import { castsWithoutPayingMana } from '../engine/impulse-window.js';
 import { RIOT_MODES } from '../engine/riot.js';
 
@@ -2605,24 +2606,96 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       .slice(0, d.count).map(({ id }) => id);
     return discardCommandForSelection(seed, picked) ?? discardCommandForSelection(seed, seed.discardCardIds);
   }
+  /**
+   * Convoke/improvise (CR 702.51a/702.126a) z deskryptora (`paymentChoice`):
+   * kryterium per źródło to ten sam bilans co wycena rzutu (zaoszczędzona
+   * mana − kara za tapnięcie ciała); źródło many (ląd, aktywacja many
+   * w ofercie) nic nie oszczędza — i tak zapłaciłoby tę manę. Malejąco po
+   * bilansie (przy remisie kolejność puli) bierzemy tyle źródeł, ile brakuje
+   * many automatu (min. 1), dalej już tylko o dodatnim bilansie; każde tylko
+   * gdy zbiór dalej pasuje do kosztu (`paymentsForSelection`).
+   * Na końcu JEDNO sprawdzenie: czy reszta kosztu mieści się w manie
+   * automatu; inaczej ziarno (legalna płatność silnika).
+   */
+  function constructPaymentCommand(view, seed) {
+    const d = seed.paymentChoice;
+    const { paymentChoice, ...seedCommand } = seed;
+    const manaSources = new Set([
+      ...(view.zones?.battlefield ?? []).filter((o) => o.kind === 'land' || (o.types ?? []).includes('Land')).map((o) => o.id),
+      ...(view.legalCommands ?? []).filter((c) => {
+        if (c.type !== 'activate_ability' || (c.targets ?? []).length) return false;
+        const ability = zoneCard(view, c.objectId)?.activatableAbilities?.[c.abilityIndex]
+          ?? zoneCard(view, c.objectId)?.abilities?.[c.abilityIndex];
+        return ability != null && isActivatedManaAbility(ability);
+      }).map((c) => c.objectId),
+    ]);
+    const penalty = d.field === 'improvisePayments' ? P.improviseTapPenalty : P.convokeTapPenalty;
+    const value = (id) => {
+      const card = zoneCard(view, id);
+      const body = Math.max(1, (card?.power ?? 0) + (card?.toughness ?? 0));
+      return (manaSources.has(id) ? 0 : P.creatureManaCostWeight) - penalty * body / 4;
+    };
+    const ranked = d.candidates.map((c, index) => ({ id: c.id, index, v: value(c.id) }))
+      .sort((a, b) => (b.v - a.v) || (a.index - b.index));
+    if (elementScores && elementScoresView === view) {
+      for (const e of ranked) elementScores[`${seed.type}:${seed.objectId}:${d.field}:${e.id}`] = e.v;
+    }
+    // Ile tapnięć wymusza brak many automatu (co najmniej jedno — to wariant
+    // z tapnięciem; porównanie z rzutem bez tapnięć to osobna akcja).
+    const shortfall = Math.max(1, d.total - autoManaJednostki(view, { excludeIds: d.candidates.map((c) => c.id) }).length);
+    const picked = [];
+    for (const { id, v } of ranked) {
+      if (picked.length >= shortfall && v <= 0) break;
+      if (paymentsForSelection(d, [...picked, id])) picked.push(id);
+    }
+    const built = paymentCommandForSelection(seed, picked);
+    return built && !castNieopłacalnyAuto(view, built) ? built : seedCommand;
+  }
+  /**
+   * Ofiary „po jednym stworze każdego koloru” (`sacrificeChoice`): pozycja po
+   * pozycji stwór o NAJMNIEJSZEJ stracie (`sacrificePermanentLoss` — ta sama
+   * miara co wycena kosztu), pasujący do już wybranych (różne stwory).
+   */
+  function constructSacrificeChoiceCommand(view, seed) {
+    const d = seed.sacrificeChoice;
+    const picked = [];
+    for (let i = 0; i < d.slots.length; i += 1) {
+      let best = null;
+      let bestLoss = Infinity;
+      for (const id of targetSlotPool(d, i, picked)) {
+        if (!sacrificePrefixFits(d, [...picked, id])) continue;
+        const victim = objectOnBoard(view, id);
+        const loss = victim ? sacrificePermanentLoss(view, victim) : Infinity;
+        if (elementScores && elementScoresView === view) elementScores[`${seed.type}:${seed.objectId}:sacrifice${i}:${id}`] = -loss;
+        if (loss < bestLoss) { best = id; bestLoss = loss; }
+      }
+      if (best == null) return null;
+      picked.push(best);
+    }
+    return sacrificeCommandForSelection(seed, picked);
+  }
   /** Ziarno → jedna zbudowana komenda; w zagnieżdżonej wycenie samo ziarno. */
   function concreteFromSeed(view, cmd) {
-    if (!cmd.targetChoice && !cmd.divisionChoice && !cmd.discardChoice) return cmd;
+    if (!cmd.targetChoice && !cmd.divisionChoice && !cmd.discardChoice && !cmd.paymentChoice && !cmd.sacrificeChoice) return cmd;
     if (constructing) {
-      const { targetChoice, divisionChoice, discardChoice, ...concrete } = cmd;
+      const { targetChoice, divisionChoice, discardChoice, paymentChoice, sacrificeChoice, ...concrete } = cmd;
       return concrete;
     }
     constructing = true;
     try {
+      // Ofiary kosztu (Angel's Herald) — wymiar niezależny od reszty.
+      const offered = cmd.sacrificeChoice
+        ? (constructSacrificeChoiceCommand(view, cmd) ?? (({ sacrificeChoice, ...rest }) => rest)(cmd)) : cmd;
+      // Płatność tapnięciem (convoke/improvise) — wymiar niezależny od reszty.
+      const tapped = offered.paymentChoice ? constructPaymentCommand(view, offered) : offered;
       // Wymiary niezależne: najpierw karty kosztu (nie zależą od celów),
       // potem cele/podział na komendzie z już wybranym kosztem.
-      const paid = cmd.discardChoice ? (constructDiscardChoiceCommand(view, cmd) ?? cmd) : cmd;
+      const paid = tapped.discardChoice ? (constructDiscardChoiceCommand(view, tapped) ?? tapped) : tapped;
       // Cele przed podziałem (CR 601.2c przed 601.2d): podział buduje się na
       // komendzie z już wybranymi celami (Fiery Justice: „target opponent”).
       const aimed = paid.targetChoice ? (constructTargetChoiceCommand(view, paid) ?? paid) : paid;
       if (aimed.divisionChoice) return constructDivisionCommand(view, aimed);
       return aimed;
-      return paid;
     } finally {
       constructing = false;
     }
@@ -2644,7 +2717,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const legal = view?.legalCommands ?? [];
     // N: jednostki automatu liczymy raz per decyzja (filtr castów poniżej).
     const unitsAuto = castFiltersApplicable(view) ? autoManaJednostki(view) : null;
-    const candidates = legal.filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
+    // S9: ziarno płatności tapnięciem (convoke/improvise) budujemy PRZED
+    // filtrem automatu — płatność znaleziona pierwsza bywa gorsza od
+    // zbudowanej (tapnie stwora-źródło many), a filtr oceniałby ją zamiast
+    // wyboru, który bot faktycznie wyśle.
+    const candidates = legal.map((cmd) => (cmd.paymentChoice ? concreteFromSeed(view, cmd) : cmd))
+      .filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
     // Ziarno → jeden konstrukcyjnie zbudowany wybór (bez listy wariantów).
     const expanded = candidates.map(cmd => concreteFromSeed(view, cmd));

@@ -14,6 +14,7 @@ import { activatableAbilities } from '../src/engine/permanents.js';
 import { effectiveSpellManaCost } from '../src/engine/spells.js';
 import { parseManaCost } from '../src/engine/mana-cost.js';
 import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
+import { paymentCommandForSelection } from '../src/protocol/payment-choice.js';
 
 const source = readFileSync(new URL('../src/table/main.js', import.meta.url), 'utf8');
 function localFunction(name) {
@@ -41,8 +42,11 @@ function fixture() {
   put('torch', 'blazing-torch', 'battlefield');
   for (let i = 0; i < 4; i++) put(`swamp-${i}`, 'basic-swamp', 'battlefield');
   for (let i = 0; i < 2; i++) put(`island-${i}`, 'basic-island', 'battlefield');
-  const cmd = session.view().legalCommands.find(c => c.type === 'cast_permanent' && c.objectId === 'fen'
-    && c.improvisePayments?.length === 2);
+  // Decyzja właściciela 2026-12-04: jedno ziarno z pulą artefaktów; wybór
+  // dwóch artefaktów buduje protokół (`paymentCommandForSelection`).
+  const seed = session.view().legalCommands.find(c => c.type === 'cast_permanent' && c.objectId === 'fen'
+    && c.paymentChoice?.field === 'improvisePayments');
+  const cmd = seed && paymentCommandForSelection(seed, seed.paymentChoice.candidates.slice(0, 2).map(x => x.id));
   assert.ok(cmd, 'silnik oferuje Fen Haulera z dwoma artefaktami');
   return { session, cmd };
 }

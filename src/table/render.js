@@ -3872,6 +3872,12 @@ function commandLabelBase(cmd, session, view) {
       const card = obj(cmd.objectId);
       // PMSSB-72 (Convoke, CR 702.51a): wariant z wyborem stworów do tapnięcia — nazwy stworów
       // w etykiecie, żeby gracz widział, CO się tapuje (decyzja gracza, nie automat).
+      // Ziarno z pulą (decyzja właściciela 2026-12-04): źródła wybiera się
+      // w kreatorze — etykieta nie udaje, że domyślne tapnięcia są wyborem.
+      if (cmd.paymentChoice) {
+        const convoke = cmd.paymentChoice.field === 'convokePayments';
+        return `Zagraj tapując na ${convoke ? 'convoke' : 'improvise'}: ${nameOfObjectId(cmd.objectId)}${cmd.kicked ? ' z kickerem' : ''} → wybierz ${convoke ? 'stwory' : 'artefakty'}`;
+      }
       if (cmd.convokePayments?.length) {
         const tapped = cmd.convokePayments.map((payment) => {
           const name = nameOfObjectId(payment.creatureId);

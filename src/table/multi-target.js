@@ -1,5 +1,6 @@
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { targetCommandForSelection, targetSlotPool, withAmongTarget } from '../protocol/target-choice.js';
+import { paymentCommandForSelection, sacrificeCommandForSelection } from '../protocol/payment-choice.js';
 /**
  * M195/C + C1 (uwagi właściciela): WIELOCELOWOŚĆ JAKO LISTA WYBORU.
  *
@@ -1377,6 +1378,24 @@ export function targetChoicePlanOf(cmd) {
   };
 }
 
+/**
+ * Ofiary „po jednym stworze każdego koloru” (Angel's Herald) z deskryptora
+ * `sacrificeChoice` (kształt `targetChoice`: pozycja = kolor, stwory różne):
+ * ten sam kreator pozycji co cele, komenda budowana z wyboru per pozycja
+ * (decyzja właściciela 2026-12-04 — bez listy trójek).
+ */
+export function sacrificeChoicePlanOf(cmd) {
+  const d = cmd?.sacrificeChoice;
+  if (!d || !Array.isArray(d.slots) || d.slots.length === 0) return null;
+  const plan = targetChoicePlanOf({ type: cmd.type, objectId: cmd.objectId, targetChoice: d });
+  return plan ? { ...plan, targetChoiceMode: false, sacrificeChoiceMode: true, colors: d.colors ?? [] } : null;
+}
+
+export function commandForSacrificeChoiceSelection(commands, slotChoice) {
+  const seed = (commands ?? []).find((cmd) => cmd?.sacrificeChoice);
+  return seed ? sacrificeCommandForSelection(seed, slotChoice) : null;
+}
+
 /** Komenda z wyboru per pozycja (null = pusta pozycja „up to”). */
 export function commandForTargetChoiceSelection(commands, slotChoice) {
   const seed = (commands ?? []).find((cmd) => cmd?.targetChoice);
@@ -1408,6 +1427,34 @@ export function discardCostPlanOf(cmd) {
     hasX: false,
     itemLabel: 'karty do odrzucenia',
   };
+}
+
+/**
+ * Convoke/improvise (CR 702.51a/702.126a) z deskryptora `paymentChoice`:
+ * człowiek zaznacza źródła do tapnięcia (1..max) — silnik nie wylicza
+ * podzbiorów (decyzja właściciela 2026-12-04). Kolory płatności dobiera
+ * protokół jednym dopasowaniem; legalność reszty kosztu sprawdza execute.
+ */
+export function paymentChoicePlanOf(cmd) {
+  const d = cmd?.paymentChoice;
+  if (!d || !Array.isArray(d.candidates) || !Number.isInteger(d.max) || d.max < 1
+    || d.candidates.length < 1) return null;
+  const convoke = d.field === 'convokePayments';
+  return {
+    type: cmd.type,
+    paymentChoiceMode: true,
+    cardId: cmd.objectId ?? null,
+    targets: d.candidates.map((c) => c.id),
+    minTargets: 1,
+    maxTargets: d.max,
+    hasX: false,
+    itemLabel: convoke ? 'stwory do tapnięcia (convoke)' : 'artefakty do tapnięcia (improvise)',
+  };
+}
+
+export function commandForPaymentChoiceSelection(commands, selected) {
+  const seed = (commands ?? []).find((cmd) => cmd?.paymentChoice);
+  return seed ? paymentCommandForSelection(seed, Array.isArray(selected) ? selected : []) : null;
 }
 
 /** Router modali: prośba z JEDNYM ziarnem kosztu odrzucenia → krok kart. */

@@ -270,6 +270,28 @@ Silnik (oferta lub wybór w imieniu gracza):
     Fisher-Yates. Stół: krok kart kosztu z deskryptora (router Epic +
     przechwycenie w `play()` dla pozostałych okien). Strażnik: 10 kart w
     ręce → 1 oferta (dawniej C(10,2) = 45), RED na starym kodzie.
+  - [x] S9 convoke/improvise/ofiary per kolor: `convokePaymentVariants`
+    (≤64) i `improvisePaymentVariants` (≤32) zastąpione ziarnami
+    `convokePaymentSeed`/`improvisePaymentSeed` — przegląd zatrzymany na
+    pierwszej legalnej płatności + deskryptor `paymentChoice`
+    (`src/protocol/payment-choice.js`: pula źródeł, koszt całkowity, pipy,
+    `max`). Kolory zbioru przypisuje jedno dopasowanie (Kuhn,
+    `matchUnitsToPips`); silnik liczy resztę tą samą funkcją — przy okazji
+    naprawiony błąd utajony: zachłanne „pierwszy pasujący pip” odrzucało
+    legalne płatności przy hybrydach ({R/G}{R} opłacane R i G). Angel's /
+    Sphinx's Herald: jedno ziarno `sacrificeChoice` w kształcie deskryptora
+    celów (pozycja = kolor, jedno słowo → stwory różne; źródło ostatnie
+    w puli), walidowane protokołem celów na komendzie-cieniu. Boty:
+    heurystyka — bilans per źródło z wyceny (oszczędzona mana − kara za
+    ciało; źródło many nic nie oszczędza), tyle źródeł, ile brakuje automatowi
+    (min. 1), dalej tylko dodatnie; ofiary — najmniejsza
+    `sacrificePermanentLoss` per pozycja. Aggro — najsłabsze ciała.
+    Random — losowa liczność + Fisher-Yates / losowanie per pozycja. Każdy
+    bot kończy JEDNYM sprawdzeniem (`castBeyondAutoMana` liczy teraz pipy
+    pokryte przez convoke i wyklucza tapnięte źródła), inaczej ziarno.
+    Stół: kreatory „zaznacz źródła” i „ofiara per kolor”;
+    `isWizardCommandLegal` odtwarza wybór z pul ziarna. Strażnik
+    `test/s9-convoke-improvise-ziarno.test.js` (RED na starym kodzie).
 - [x] S10 — `chooseKillSet` w `combat.js` (maska po blokerach przy automatycznym
   przydziale obrażeń) → kryterium per bloker: wartość ciała malejąco
   („ginie cenniejszy”, zgłoszenie H), potem mniejsza potrzeba, potem

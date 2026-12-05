@@ -1,5 +1,6 @@
 import { nextTimestamp } from './timestamps.js';
 import { event } from '../protocol/types.js';
+import { remainingAfterPayments, matchUnitsToPips } from '../protocol/payment-choice.js';
 import { moveObjectDirectly } from './objects.js';
 import { deathZoneFor } from './zones.js';
 import { effectiveAbilities, effectiveKeywords, untapControlled, hasFlashPermission, grantedFlashGrant, tapObject } from './permanents.js';
@@ -2005,17 +2006,6 @@ export function canPayColoredCostForOffer(state, playerId, requirements, extraUn
   return planGrantManaColors(state, playerId, requirements, excludeSourceId, purpose, extraUnits) !== null;
 }
 
-/** Batch 69 (Convoke): odejmuje jeden pip za każdy kolor opłacony stworem. */
-function withoutConvokePips(requirements, convokeColors) {
-  const left = [...requirements];
-  for (const color of convokeColors) {
-    if (color === 'generic') continue;
-    const index = left.findIndex((pip) => pip.includes(color));
-    if (index >= 0) left.splice(index, 1);
-  }
-  return left;
-}
-
 /**
  * Audyt PR #168/A-1 (CR 702.51a): convoke ZASTĘPUJE płatność maną, nie
  * produkuje jej. Wspólny podział kosztu dla oferty i walidacji (L41).
@@ -2024,12 +2014,13 @@ function withoutConvokePips(requirements, convokeColors) {
  */
 function convokeRemainingCost(totalMana, requirements, units) {
   if (units.length > totalMana || !Number.isInteger(totalMana) || totalMana < 0) return null;
-  const colored = units.filter((color) => color !== 'generic');
-  const genericSlots = Math.max(0, totalMana - requirements.length);
-  if (units.length - colored.length > genericSlots) return null;
-  const remainingRequirements = withoutConvokePips(requirements, colored);
-  if (remainingRequirements.length !== requirements.length - colored.length) return null;
-  return { amount: totalMana - units.length, requirements: remainingRequirements };
+  // Każdy kolor opłacony stworem pokrywa OSOBNY pip — dopasowanie (Kuhn),
+  // nie zachłanne „pierwszy pasujący pip”: przy {R/G}{R} jednostki R, G
+  // zachłannie odrzucało (R zabierał hybrydę), choć R→{R}, G→{R/G} jest
+  // legalne. Ta sama funkcja liczy resztę w kontrolerach (protokół).
+  return remainingAfterPayments(totalMana, requirements, {
+    convokePayments: units.map((color) => ({ color })),
+  });
 }
 
 /**
@@ -2041,12 +2032,12 @@ function convokeRemainingCost(totalMana, requirements, units) {
  * Zachowaj deterministyczny limit ofert z PMSSB-72; brak w nim wszystkich
  * kombinacji na dużej planszy pozostaje świadomą granicą UI (L19).
  */
-export function convokePaymentVariants(state, playerId, object, totalMana, requirements, purpose = {}) {
-  if (!object?.convoke || !Number.isInteger(totalMana) || totalMana <= 0) return [];
+export function convokePaymentSeed(state, playerId, object, totalMana, requirements, purpose = {}) {
+  if (!object?.convoke || !Number.isInteger(totalMana) || totalMana <= 0) return null;
   const needed = new Set(requirements.flat());
   const eligible = [...state.objects.values()].filter((o) => o.zone === 'battlefield' && o.controllerId === playerId
     && o.kind === 'creature' && !o.tapped);
-  if (eligible.length === 0) return [];
+  if (eligible.length === 0) return null;
   const castable = (payments) => {
     const remaining = convokeRemainingCost(totalMana, requirements, payments.map((p) => p.color));
     if (!remaining) return false;
@@ -2070,17 +2061,20 @@ export function convokePaymentVariants(state, playerId, object, totalMana, requi
   }
   const canStillCoverPips = (index, picks) => {
     if (pipsNeedingCreature.length === 0) return true;
-    const unpaid = withoutConvokePips(requirements, picks.map((p) => p.color));
+    const colored = picks.filter((p) => p.color !== 'generic').map((p) => [p.color]);
+    const unpaid = matchUnitsToPips(colored, requirements).uncovered;
     return unpaid.every((pip) => !pipsNeedingCreature.includes(pip)
       || pip.some((color) => colorsAfter[index].has(color)));
   };
-  if (!canStillCoverPips(0, [])) return [];
+  if (!canStillCoverPips(0, [])) return null;
   // Opcje dla każdego stwora: brak / {1} / kolor, który jest w koszcie i na stworze.
   const options = eligible.map((creature) => [null, 'generic',
     ...(creature.colors ?? []).filter((color) => needed.has(color))]);
+  // Sprawdzenie istnienia: przegląd zatrzymuje się na PIERWSZEJ legalnej
+  // płatności (ziarno), nie zbiera wariantów.
   const found = [];
   const walk = (index, picks) => {
-    if (found.length >= 64) return;
+    if (found.length >= 1) return;
     if (picks.length > totalMana || !canStillCoverPips(index, picks)) return;
     if (index === eligible.length) {
       if (picks.length > 0 && castable(picks)) {
@@ -2095,7 +2089,19 @@ export function convokePaymentVariants(state, playerId, object, totalMana, requi
     }
   };
   walk(0, []);
-  return found;
+  if (found.length === 0) return null;
+  return {
+    convokePayments: found[0],
+    paymentChoice: {
+      field: 'convokePayments',
+      candidates: eligible.map((creature) => ({
+        id: creature.id, colors: (creature.colors ?? []).filter((color) => needed.has(color)),
+      })),
+      total: totalMana,
+      requirements: requirements.map((pip) => [...pip]),
+      max: Math.min(eligible.length, totalMana),
+    },
+  };
 }
 
 /**
@@ -2112,14 +2118,14 @@ export function convokePaymentVariants(state, playerId, object, totalMana, requi
  * w `castPermanent`. Zwracamy warianty jako listy `{ artifactId }`; limit
  * ofert jak przy convoke (PMSSB-72/L19) — duża plansza nie może zalać panelu.
  */
-export function improvisePaymentVariants(state, playerId, object, totalMana, requirements, purpose = {}) {
-  if (!object?.improvise || !Number.isInteger(totalMana)) return [];
+export function improvisePaymentSeed(state, playerId, object, totalMana, requirements, purpose = {}) {
+  if (!object?.improvise || !Number.isInteger(totalMana)) return null;
   const genericSlots = Math.max(0, totalMana - requirements.length);
-  if (genericSlots === 0) return [];
+  if (genericSlots === 0) return null;
   const eligible = [...state.objects.values()].filter((entry) => entry.zone === 'battlefield'
     && entry.controllerId === playerId && !entry.tapped
     && (entry.types ?? []).includes('Artifact'));
-  if (eligible.length === 0) return [];
+  if (eligible.length === 0) return null;
   // Kolejność deterministyczna: najpierw artefakty BEZ zdolności many (nie tracimy
   // źródła), potem pozostałe po id. Dzięki temu pierwszy wariant jest najtańszy
   // strategicznie i stabilny między turami.
@@ -2130,7 +2136,7 @@ export function improvisePaymentVariants(state, playerId, object, totalMana, req
   });
   const found = [];
   const walk = (index, picked) => {
-    if (found.length >= 32) return;
+    if (found.length >= 1) return; // istnienie: pierwsza legalna płatność
     if (picked.length > genericSlots) return;
     if (index === ordered.length) {
       if (picked.length > 0) {
@@ -2145,7 +2151,17 @@ export function improvisePaymentVariants(state, playerId, object, totalMana, req
     walk(index + 1, [...picked, ordered[index]]);
   };
   walk(0, []);
-  return found;
+  if (found.length === 0) return null;
+  return {
+    improvisePayments: found[0],
+    paymentChoice: {
+      field: 'improvisePayments',
+      candidates: ordered.map((entry) => ({ id: entry.id, colors: [] })),
+      total: totalMana,
+      requirements: requirements.map((pip) => [...pip]),
+      max: Math.min(ordered.length, genericSlots),
+    },
+  };
 }
 
 function hasColorRequirements(state, playerId, requirements, purpose = {}, excludeSourceIds = null) {

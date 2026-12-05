@@ -3,6 +3,7 @@ import { divisionCommandCount, divisionCommandAt } from '../protocol/division-ch
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { createRng } from '../engine/rng.js';
 import { autoManaUnits, castBeyondAutoMana, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
+import { paymentCommandForSelection, sacrificeCommandForSelection } from '../protocol/payment-choice.js';
 
 /**
  * Prosty kontroler testowy: wybiera wyłącznie spośród legalnych komend widoku.
@@ -93,6 +94,35 @@ export function createRandomBot({ seed, allowConcede = true }) {
           [ids[i], ids[j]] = [ids[j], ids[i]];
         }
         chosen = discardCommandForSelection(chosen, ids.slice(0, count)) ?? chosen;
+      }
+      if (chosen?.sacrificeChoice) {
+        // Ofiary per kolor: losowanie per pozycja spośród stworów pasujących
+        // do już wybranych (bez wyliczania trójek); bez pasującego — ziarno.
+        const d = chosen.sacrificeChoice;
+        const picked = [];
+        for (let i = 0; i < d.slots.length; i++) {
+          const fitting = targetSlotPool(d, i, picked).filter((id) => targetPrefixFits(d, [...picked, id]));
+          if (!fitting.length) break;
+          picked.push(fitting[Math.floor(rng() * fitting.length)]);
+        }
+        const {sacrificeChoice, ...seedCommand} = chosen;
+        chosen = sacrificeCommandForSelection(chosen, picked) ?? seedCommand;
+      }
+      if (chosen?.paymentChoice) {
+        // Convoke/improvise (ziarno + pula): losowa liczność 1..max i częściowe
+        // tasowanie Fishera-Yatesa — losowy zbiór źródeł bez wyliczania
+        // podzbiorów. Jedno sprawdzenie (koszt pasuje, reszta w automacie);
+        // inaczej ziarno silnika.
+        const d = chosen.paymentChoice;
+        const ids = d.candidates.map((c) => c.id);
+        const count = 1 + Math.floor(rng() * d.max);
+        for (let i = 0; i < count && i < ids.length; i++) {
+          const j = i + Math.floor(rng() * (ids.length - i));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const built = paymentCommandForSelection(chosen, ids.slice(0, count));
+        const {paymentChoice, ...seedCommand} = chosen;
+        chosen = built && !castBeyondAutoMana(view, built) ? built : seedCommand;
       }
       if (chosen.type === 'resolve_surveil' && view.pendingSurveil?.playerId === view.playerId
         && Array.isArray(view.pendingSurveil.cards)) {

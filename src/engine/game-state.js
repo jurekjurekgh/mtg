@@ -9,7 +9,7 @@ import { command, event } from '../protocol/types.js';
 import { initialTurn, jumpToStep, nextTurnStep } from './turn.js';
 import { createRng } from './rng.js';
 import { assertStateInvariants } from './invariants.js';
-import { initializeResources, beginTurn, castAuraSpell, castPermanent, convokePaymentVariants, improvisePaymentVariants, legalAuraCasts, playLand, producibleMana, tapLandForMana, canPayColoredCost, canPayColoredCostForOffer, spendMana, spellManaPurpose, turnFaceUpManaPurpose, legalAuraCastsForObject, treasureManaAvailable, canPayMadnessCost, grantManaOnLand } from './resources.js';
+import { initializeResources, beginTurn, castAuraSpell, castPermanent, convokePaymentSeed, improvisePaymentSeed, legalAuraCasts, playLand, producibleMana, tapLandForMana, canPayColoredCost, canPayColoredCostForOffer, spendMana, spellManaPurpose, turnFaceUpManaPurpose, legalAuraCastsForObject, treasureManaAvailable, canPayMadnessCost, grantManaOnLand } from './resources.js';
 import { MANA_COSTS } from '../cards/mana-costs-data.js';
 import { RIOT_MODES, riotCountOf, queueRiotEntry, applyRiotOnEntry } from './riot.js';
 import { parseManaCost, coloredPipsOf, matchColorRequirements } from './mana-cost.js';
@@ -9705,7 +9705,7 @@ export function playerView(state, playerId) {
     // Ninjutsu niesie dodatkowo attackerId (atakujący do zwrotu do ręki);
     // zdolności celowane/{X} niosą targets i xValue.
     //
-    for (const { objectId, abilityIndex, attackerId, targets, targetChoice, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
+    for (const { objectId, abilityIndex, attackerId, targets, targetChoice, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeChoice, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
       const extra = { objectId, abilityIndex };
       if (attackerId !== undefined) extra.attackerId = attackerId;
       if (targets !== undefined) extra.targets = targets;
@@ -9723,6 +9723,8 @@ export function playerView(state, playerId) {
       // stwory kolorów G/W/U" (Angel's Herald) jadą w komendzie.
       if (tapPermanentCostId !== undefined) extra.tapPermanentCostId = tapPermanentCostId;
       if (sacrificeCreatureIds !== undefined) extra.sacrificeCreatureIds = sacrificeCreatureIds;
+      // Ziarno ofiar z pulami per kolor (decyzja właściciela 2026-12-04).
+      if (sacrificeChoice !== undefined) extra.sacrificeChoice = sacrificeChoice;
       if (sacrificeCreatureId !== undefined) extra.sacrificeCreatureId = sacrificeCreatureId;
       // M146 (Blazing Torch): zdolność NADANA nosicielowi przez przypięty
       // sprzęt — execute musi wiedzieć, że abilityIndex liczy się względem
@@ -9869,13 +9871,13 @@ export function playerView(state, playerId) {
         const lifePips = Math.min(phyrexianSymbols0, Math.floor((player.life ?? 0) / 2));
         // PMSSB-72 + audyt #168/A-12 (CR 702.51a): gracz może konwokować
         // także przy wystarczającej manie, żeby zachować ją na następny czar.
-        // Generator ogranicza liczbę wariantów do 64 (L19), UI je grupuje;
-        // wariant bez convoke nadal jest osobną ofertą, gdy mana wystarcza.
+        // Decyzja właściciela 2026-12-04: JEDNO ziarno z pulą stworów
+        // (`paymentChoice`) zamiast listy podzbiorów (dawniej do 64 — także
+        // ucinanie); wariant bez convoke nadal jest osobną ofertą.
         if (object.convoke && !(object.phyrexianManaCost ?? 0)) {
           const convokeReqs = [...coloredPipsOf(object.cardId, 0)];
-          for (const payments of convokePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object), convokeReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, convokePayments: payments }));
-          }
+          const seed = convokePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object), convokeReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, ...seed }));
         }
         // Batch 70 (Improvise, CR 702.126a): rzut może wytapnąć artefakty
         // zamiast płacić część generyczną — oferta NIEZALEŻNIE od tego, czy
@@ -9886,9 +9888,8 @@ export function playerView(state, playerId) {
         if (object.improvise
           && canPayColoredCostForOffer(state, playerId, coloredPipsOf(object.cardId, 0), ofertaUnitsUA.units, null, spellManaPurpose(object))) {
           const improviseReqs = [...coloredPipsOf(object.cardId, 0)];
-          for (const payments of improvisePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object), improviseReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, improvisePayments: payments }));
-          }
+          const seed = improvisePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object), improviseReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, ...seed }));
         }
         if (effectiveSpellManaCost(state, object) - lifePips > manaAvailableForOffer(object, coloredPipsOf(object.cardId, lifePips))) continue;
       }
@@ -9914,9 +9915,8 @@ export function playerView(state, playerId) {
         const kickerReqs = [...coloredPipsOf(object.cardId, 0), ...(object.kicker.colors ?? []).map((color) => [color])];
         // PMSSB-72 (Convoke + kicker): koszt całkowity z kickerem, warianty stworami (jak wyżej).
         if (object.convoke && !(object.phyrexianManaCost ?? 0)) {
-          for (const payments of convokePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object) + kickerCost, kickerReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, kicked: true, convokePayments: payments }));
-          }
+          const seed = convokePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object) + kickerCost, kickerReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, kicked: true, ...seed }));
         }
         if (effectiveSpellManaCost(state, object) + kickerCost <= manaAvailableForOffer(object, kickerReqs)) {
           if (canPayColoredCostForOffer(state, playerId, kickerReqs, ofertaUnitsUA.units, null, spellManaPurpose(object))) {

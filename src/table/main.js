@@ -53,7 +53,7 @@ import { detectImageMode } from './card-images.js';
 // import { mountDeckBuilder } from './deck-builder.js';
 import { createArtShowcaseQueue, isCastHiddenFromViewer, castShowcaseVerbOf } from './art-showcase.js';
 import { clashSourceCardIdOf, lookWizardKindOf, previewCardIdOfOption, renderChoiceRequest, renderLookWizard, renderCombatWizard, renderDamageWizard, renderDamageDivisionWizard, renderMultiTargetWizard, renderEscapeExileWizard, renderDelveExileWizard, renderPeekPickOrderWizard, renderPickOneRestBottomWizard, renderSearchBatchWizard } from './choice-request.js';
-import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf, targetChoicePlanOf, commandForTargetChoiceSelection } from './multi-target.js';
+import { crewWizardPlanFor, tapOtherArtifactsPlanFor, discardPlanOf, multiTargetPlanOf, upToTargetsPlanOf, mulliganBottomPlanOf, sacrificeCastPlanOf, dividedCastPlanOf, commandForDivisionSelection, proliferatePlanOf, singleTargetPlanOf, mulliganKeepPlanOf, castWindowPlanOf, buttonsPlanOf, searchBatchPlanOf, searchBatchStepOf, tapXArtifactsPlanOf, castModePlanOf, chooseOneOrBothPlanOf, chooseModesPlanOf, epicChoiceCardPlanOf, epicChoiceModePlanOf, epicChoiceTargetPlanOf, epicChoiceDiscardPlanOf, discardCostPlanOf, targetChoicePlanOf, commandForTargetChoiceSelection, paymentChoicePlanOf, commandForPaymentChoiceSelection, sacrificeChoicePlanOf, commandForSacrificeChoiceSelection } from './multi-target.js';
 import { choiceRequestGroupKey, choiceGroupLabel, choiceGroupTitle, groupCombatDecisions, polishPluralCount, targetTypeLabel } from './render.js';
 import { choiceRequest } from '../protocol/types.js';
 
@@ -2878,13 +2878,34 @@ function bootstrapTable() {
         && targetStep.slots.every((ids, i) => ids.length === 1 && !targetStep.slotOptional[i])
         ? commandForTargetChoiceSelection([cmd], targetStep.slots.map((ids) => ids[0])) : null;
       if (forced) { play(forced, { skipCrewWizard, skipTapArtifactsWizard }); return; }
-      openTargetChoiceWizard(cmd, targetStep); return;
+      openTargetChoiceWizard(cmd, targetStep, { skipCrewWizard, skipTapArtifactsWizard }); return;
     }
     // Decyzja właściciela 2026-12-04: koszt „discard N” w oknie rzutu to
     // ziarno z pulą (`discardChoice`), nie lista kombinacji — człowiek
     // zaznacza karty w kreatorze, a komenda z wyborem wraca tu bez deskryptora.
     const discardCost = discardCostPlanOf(cmd);
-    if (discardCost) { openDiscardCostWizard(cmd, discardCost); return; }
+    if (discardCost) { openDiscardCostWizard(cmd, discardCost, { skipCrewWizard, skipTapArtifactsWizard }); return; }
+    // Decyzja właściciela 2026-12-04: convoke/improvise to ziarno z pulą
+    // (`paymentChoice`) — człowiek zaznacza źródła do tapnięcia (CR 601.2h,
+    // przed maną 601.2g); komenda z wyborem wraca tu bez deskryptora. M131:
+    // jedno źródło i jedno tapnięcie — bez kreatora.
+    // Ofiary „po jednym stworze każdego koloru” (Angel's Herald): ziarno
+    // z pulami per kolor — człowiek wskazuje stwora na każdej pozycji. M131:
+    // po jednym kandydacie na pozycję — bez kreatora.
+    const sacrificeStep = sacrificeChoicePlanOf(cmd);
+    if (sacrificeStep) {
+      const forced = sacrificeStep.slots.every((ids) => ids.length === 1)
+        ? commandForSacrificeChoiceSelection([cmd], sacrificeStep.slots.map((ids) => ids[0])) : null;
+      if (forced) { play(forced, { skipCrewWizard, skipTapArtifactsWizard }); return; }
+      openSacrificeChoiceWizard(cmd, sacrificeStep, { skipCrewWizard, skipTapArtifactsWizard }); return;
+    }
+    const paymentStep = paymentChoicePlanOf(cmd);
+    if (paymentStep) {
+      const forced = paymentStep.targets.length === 1
+        ? commandForPaymentChoiceSelection([cmd], paymentStep.targets) : null;
+      if (forced) { play(forced, { skipCrewWizard, skipTapArtifactsWizard }); return; }
+      openPaymentChoiceWizard(cmd, paymentStep, { skipCrewWizard, skipTapArtifactsWizard }); return;
+    }
     // A2 (znalezisko właściciela 2026-09-12, Balamb Garden): oferta crew
     // to default silnika, nie rozkaz — człowiek wybiera załogę w kreatorze
     // (ptaszek + licznik mocy). PRZED kreatorem many: tapnięcia załogi
@@ -3120,7 +3141,7 @@ function bootstrapTable() {
   }
 
   /** Cele z deskryptora: Zatwierdź wraca do play() z komendą bez deskryptora. */
-  function openTargetChoiceWizard(cmd, plan) {
+  function openTargetChoiceWizard(cmd, plan, { skipCrewWizard = false, skipTapArtifactsWizard = false } = {}) {
     const castObject = session.state?.objects?.get(cmd.objectId ?? cmd.cardId) ?? null;
     const castCardId = castObject?.cardId && session.cardDetails(castObject.cardId) ? castObject.cardId : null;
     renderMultiTargetWizard(els.choiceRequestBody, { ...(typeof modalObjectHoverProps !== 'undefined' ? modalObjectHoverProps : {}),
@@ -3138,7 +3159,7 @@ function bootstrapTable() {
   }
 
   /** Koszt „discard N” (ziarno + pula): Zatwierdź wraca do play() z komendą bez deskryptora. */
-  function openDiscardCostWizard(cmd, plan) {
+  function openDiscardCostWizard(cmd, plan, { skipCrewWizard = false, skipTapArtifactsWizard = false } = {}) {
     const castObject = session.state?.objects?.get(cmd.objectId ?? cmd.cardId) ?? null;
     const castCardId = castObject?.cardId && session.cardDetails(castObject.cardId) ? castObject.cardId : null;
     renderMultiTargetWizard(els.choiceRequestBody, { ...(typeof modalObjectHoverProps !== 'undefined' ? modalObjectHoverProps : {}),
@@ -3147,6 +3168,46 @@ function bootstrapTable() {
       plan,
       commands: [cmd],
       intro: `Wybierz ${plan.count} ${polishPluralCount(plan.count, 'kartę', 'karty', 'kart')} do odrzucenia jako koszt:`,
+      introCard: castCardId ? { cardId: castCardId, name: session.cardDetails(castCardId)?.name ?? session.nameOf(castCardId) } : null,
+      onOpenCard: openCardFullscreen,
+      onOpenCardByCardId: openCardFullscreenByCardId,
+      onComplete: (built) => { hideModal('choice-request'); play(built, { skipCrewWizard, skipTapArtifactsWizard }); },
+      onCancel: () => hideModal('choice-request'),
+    });
+    showModal('choice-request');
+  }
+
+  /** Ofiary per kolor (ziarno + pule): Zatwierdź wraca do play() z komendą bez deskryptora. */
+  function openSacrificeChoiceWizard(cmd, plan, { skipCrewWizard = false, skipTapArtifactsWizard = false } = {}) {
+    const COLOR_NAMES = { W: 'biały', U: 'niebieski', B: 'czarny', R: 'czerwony', G: 'zielony' };
+    const source = session.state?.objects?.get(cmd.objectId) ?? null;
+    renderMultiTargetWizard(els.choiceRequestBody, { ...(typeof modalObjectHoverProps !== 'undefined' ? modalObjectHoverProps : {}),
+      view: session.view(),
+      session,
+      plan,
+      commands: [cmd],
+      intro: `Aktywuj: ${session.nameOf(source?.cardId)} — wskaż stwory do poświęcenia (koszt), po jednym na każdy kolor; każdy stwór może zapłacić tylko jedną pozycję:`,
+      slotLabels: plan.colors.map((color) => `Poświęć stwora: ${COLOR_NAMES[color] ?? color}`),
+      onOpenCard: openCardFullscreen,
+      onComplete: (built) => { hideModal('choice-request'); play(built, { skipCrewWizard, skipTapArtifactsWizard }); },
+      onCancel: () => hideModal('choice-request'),
+    });
+    showModal('choice-request');
+  }
+
+  /** Convoke/improvise (ziarno + pula): Zatwierdź wraca do play() z komendą bez deskryptora. */
+  function openPaymentChoiceWizard(cmd, plan, { skipCrewWizard = false, skipTapArtifactsWizard = false } = {}) {
+    const castObject = session.state?.objects?.get(cmd.objectId) ?? null;
+    const castCardId = castObject?.cardId && session.cardDetails(castObject.cardId) ? castObject.cardId : null;
+    const convoke = cmd.paymentChoice?.field === 'convokePayments';
+    renderMultiTargetWizard(els.choiceRequestBody, { ...(typeof modalObjectHoverProps !== 'undefined' ? modalObjectHoverProps : {}),
+      view: session.view(),
+      session,
+      plan,
+      commands: [cmd],
+      intro: convoke
+        ? `Convoke: zaznacz stwory do tapnięcia (1–${plan.maxTargets}) — każdy płaci {1} albo manę swojego koloru, resztę zapłacisz maną:`
+        : `Improvise: zaznacz artefakty do tapnięcia (1–${plan.maxTargets}) — każdy płaci {1} części generycznej, resztę zapłacisz maną:`,
       introCard: castCardId ? { cardId: castCardId, name: session.cardDetails(castCardId)?.name ?? session.nameOf(castCardId) } : null,
       onOpenCard: openCardFullscreen,
       onOpenCardByCardId: openCardFullscreenByCardId,

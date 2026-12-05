@@ -11,6 +11,7 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
+import { paymentsForSelection, paymentCommandForSelection, sacrificeCommandForSelection, sacrificePrefixFits } from '../protocol/payment-choice.js';
 import { targetCommandForSelection, targetSlotPool, targetPrefixFits, targetSelectionVector } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 
@@ -39,6 +40,43 @@ export function createAggroBot() {
       .sort((a, b) => (b.cost - a.cost) || (a.index - b.index))
       .slice(0, d.count).map(({ id }) => id);
     return discardCommandForSelection(cmd, picked) ?? cmd;
+  };
+  // Convoke/improvise (ziarno z pulą `paymentChoice`): aggro chce atakować,
+  // więc tapuje NAJSŁABSZE źródła (moc rosnąco, przy remisie kolejność puli)
+  // i tylko tyle, ile brakuje automatowi many (co najmniej jedno — to wariant
+  // z tapnięciem). Jedno sprawdzenie na końcu; inaczej ziarno silnika.
+  const withChosenPayment = (view, cmd) => {
+    const d = cmd?.paymentChoice;
+    if (!d) return cmd;
+    const { paymentChoice, ...seedCommand } = cmd;
+    const board = view.zones?.battlefield ?? [];
+    const power = (id) => board.find((o) => o.id === id)?.power ?? 0;
+    const shortfall = Math.max(1, d.total - autoManaUnits(view).length);
+    const picked = [];
+    for (const { id } of d.candidates.map((c, index) => ({ id: c.id, index, p: power(c.id) }))
+      .sort((a, b) => (a.p - b.p) || (a.index - b.index))) {
+      if (picked.length >= shortfall) break;
+      if (paymentsForSelection(d, [...picked, id])) picked.push(id);
+    }
+    const built = paymentCommandForSelection(cmd, picked);
+    return built && !castBeyondAutoMana(view, built) ? built : seedCommand;
+  };
+  // Ofiary „po jednym stworze każdego koloru” (`sacrificeChoice`): aggro
+  // oddaje najsłabsze ciała — pozycja po pozycji najmniejsza moc, pasująca
+  // do już wybranych. Jedna komenda; inaczej ziarno silnika.
+  const withChosenSacrifices = (view, cmd) => {
+    const d = cmd?.sacrificeChoice;
+    if (!d) return cmd;
+    const { sacrificeChoice, ...seedCommand } = cmd;
+    const power = (id) => (view.zones?.battlefield ?? []).find((o) => o.id === id)?.power ?? 0;
+    const picked = [];
+    for (let i = 0; i < d.slots.length; i++) {
+      const best = targetSlotPool(d, i, picked).filter((id) => sacrificePrefixFits(d, [...picked, id]))
+        .reduce((b, id) => (b == null || power(id) < power(b) ? id : b), null);
+      if (best == null) return seedCommand;
+      picked.push(best);
+    }
+    return sacrificeCommandForSelection(cmd, picked) ?? seedCommand;
   };
   // Jeden wybór z kryterium per pozycja: najsilniejszy wróg z puli, który
   // pasuje do już wybranych (`targetPrefixFits` — „target” jednego słowa,
@@ -79,7 +117,7 @@ export function createAggroBot() {
   };
   return Object.freeze({
     chooseCommand(view) {
-      return withChosenDiscards(view, withChosenTargets(view, chooseAggroCommand(view)));
+      return withChosenSacrifices(view, withChosenPayment(view, withChosenDiscards(view, withChosenTargets(view, chooseAggroCommand(view)))));
     },
   });
 
