@@ -62,11 +62,12 @@ test('heurystyka buduje ten sam wybór i wynik co pełny oracle (bez listy par),
  for(const id of a.cmd.targets)assert.notEqual(s.objects.get(id)?.zone,'battlefield');
 });
 test('iterator/count/unranking i random wielokrotny wybór jak pełna lista',async()=>{
- const {targetCommandChoices,targetCommandAt,targetCommandCount}=await import('../src/protocol/target-choice.js');
+ const {targetCommandAt,targetCommandCount}=await import('../src/protocol/target-choice.js');
+ const {allTargetCommands}=await import('./helpers/division-oracle.js');
  const {createRandomBot}=await import('../src/controllers/random-bot.js');
  for(const n of [1,3,5]){
   const s=scene(n),v=playerView(s,'p1'),os=casts(s),oracle=full(s);
-  assert.deepEqual(os.flatMap(c=>[...targetCommandChoices(c)]),oracle);
+  assert.deepEqual(os.flatMap(c=>allTargetCommands(c)),oracle);
   for(const c of os){const expected=oracle.filter(o=>o.modeIndex===c.modeIndex);assert.equal(targetCommandCount(c),expected.length);
    for(let i=0;i<expected.length;i++)assert.deepEqual(targetCommandAt(c,i),expected[i]);
    assert.equal(targetCommandAt(c,-1),null);assert.equal(targetCommandAt(c,expected.length),null);

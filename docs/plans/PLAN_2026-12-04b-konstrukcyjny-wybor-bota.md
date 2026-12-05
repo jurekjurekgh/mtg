@@ -306,9 +306,15 @@ i podłogę remisów walki (remisy między wariantami ataku/bloku są teraz
 strukturalnie niemożliwe; grzechotka pilnuje, że audyt widzi decyzje walki).
 Fixture golden-mastera zregenerowany świadomie po tej weryfikacji.
 Od teraz przed każdym commitem zmiany zachowania bota: `fast` + `test:all`.
-- S6 — `legalSpellCasts`/`divisionChoices`/`targetCommandChoices` jako
-  enumeratory: usunąć tam, gdzie nie mają już użytkownika (testy przepisać na
-  walidację wybranego wariantu).
+- [x] S6 — `legalSpellCasts`/`divisionChoices`/`targetCommandChoices` jako
+  enumeratory: usunięte z `src/`. `legalSpellCasts` ma jedną ścieżkę (ziarno
+  + `divisionChoice`; flaga `compactDivisions` zniknęła),
+  `dividedDamageDivisions` / `divisionChoices` / `targetCommandChoices` nie
+  istnieją. Testy, które porównują ziarno z dawną pełną listą, biorą oracle
+  z `test/helpers/division-oracle.js`. Strażnik
+  `test/bot-constructive-choice.test.js` skanuje całe `src/` (RED na starym
+  kodzie). `targetCommandAt`/`divisionCommandAt` zostają: random-bot losuje
+  jeden rank (dekodowanie jednego elementu, bez porównywania).
 
 Kolejność commitów: B1 → S8 + S9 (discard) → S4/S5 → S9 (convoke,
 improvise, poświęcenia) → S10 → B2–B4 → S6 → E6 (raport, LESSONS,

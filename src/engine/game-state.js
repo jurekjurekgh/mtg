@@ -9540,7 +9540,7 @@ export function playerView(state, playerId) {
     for (const cast of legalSpellCasts(state, playerId, {
       ...ofertaUnitsUA,
       withReservedLife: (life) => manualManaOfferUnits(state, playerId, life),
-    }, {compactDivisions: true})) {
+    })) {
       legalCommands.push(command('cast_spell', playerId, cast));
     }
     for (const cast of legalCleaveCasts(state, playerId, ofertaUnitsUA)) {

@@ -1,4 +1,4 @@
-import {legalSpellCasts} from '../src/engine/spells.js';
+import {legalSpellCastsExpanded as legalSpellCasts} from './helpers/division-oracle.js';
 // Batch 62 (2026-10-02) — karty właściciela: 176 FIN, 178 EOE, 192 OGW,
 // 194 GPT, 196 THS, 198 SOS, 203 2XM, 205 DTK, 208 RIX, 210 2X2 — razem 10 kart.
 //

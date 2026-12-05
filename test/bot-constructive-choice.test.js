@@ -14,6 +14,15 @@ test('kontrolery nie importują pełnych enumeratorów wariantów', () => {
   }
 });
 
+test('src/ nie zawiera pełnych enumeratorów wariantów ani ścieżki niekompaktowej (S6)', () => {
+  // Oracle pełnej listy żyje wyłącznie w test/helpers/division-oracle.js.
+  const banned = /\b(divisionChoices|targetCommandChoices|dividedDamageDivisions|legalTargetCombos|compactDivisions|convokePaymentVariants|improvisePaymentVariants)\b/;
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []);
+  const offenders = walk('src').filter((file) => banned.test(fs.readFileSync(file, 'utf8')));
+  assert.deepEqual(offenders, []);
+});
+
 test('Flames przy 50 stworach: jedna zbudowana komenda na ziarno, wykonywalna', () => {
   const s = game();
   put(s, 'flames', 'flames-of-the-firebrand', 'p1', 'hand');

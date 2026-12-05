@@ -183,7 +183,3 @@ export function targetCommandAt(cmd, rank) {
   }
   return targetCommandForSelection(cmd, targets);
 }
-function* targetCommandChoices(cmd) {
-  for (let i = 0, count = targetCommandCount(cmd); i < count; i++) yield targetCommandAt(cmd, i);
-}
-export {targetCommandChoices};

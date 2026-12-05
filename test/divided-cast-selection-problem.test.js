@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {game,put,lands,playerView,decide,run,execute} from './helpers/pmssb58.js';
-import {dividedDamageDivisions,legalSpellCasts} from '../src/engine/spells.js';
+import {dividedDamageDivisions,legalSpellCastsExpanded as legalSpellCasts,allDivisionsOf} from './helpers/division-oracle.js';
 import {buildActionEntries} from '../src/table/render.js';
 import {dividedCastPlanOf,commandForDivisionSelection,commandForTargetChoiceSelection} from '../src/table/multi-target.js';
 function scene(n=3,cid='flames-of-the-firebrand'){
@@ -39,12 +39,12 @@ test('execute nadal waliduje wybrane kwoty/cele, a nie członkostwo na liście z
  }
 });
 
-test('iterator/unranking/liczba odpowiadają niezależnemu pełnemu enumeratorowi (3 i 5 obrażeń)',async()=>{
- const {divisionChoices,divisionChoiceAt,divisionChoiceCount}=await import('../src/protocol/division-choice.js');
+test('unranking/liczba odpowiadają niezależnemu pełnemu enumeratorowi (3 i 5 obrażeń)',async()=>{
+ const {divisionChoiceAt,divisionChoiceCount}=await import('../src/protocol/division-choice.js');
  const {dividedDamageChoice}=await import('../src/engine/spells.js');
  for(const cid of ['flames-of-the-firebrand','fiery-justice'])for(const n of [0,1,4,6]){
   const s=scene(n,cid),o=s.objects.get('spell'),d=dividedDamageChoice(s,'p1',o),full=dividedDamageDivisions(s,'p1',o);
-  assert.equal(divisionChoiceCount(d),full.length);assert.deepEqual([...divisionChoices(d)],full);
+  assert.equal(divisionChoiceCount(d),full.length);assert.deepEqual(allDivisionsOf(d),full);
   for(let rank=0;rank<full.length;rank++)assert.deepEqual(divisionChoiceAt(d,rank),full[rank],`${cid}/${n}/${rank}`);
   assert.equal(divisionChoiceAt(d,full.length),null);assert.equal(divisionChoiceAt(d,-1),null);
  }

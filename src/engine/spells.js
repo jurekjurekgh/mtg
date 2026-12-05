@@ -1894,8 +1894,8 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
 /**
  * Reguły wyboru celów, wspólne dla ziarna (`targetChoiceSeed` — pierwszy
  * legalny wektor jako sprawdzenie istnienia) i deskryptora pul. Decyzja
- * właściciela 2026-12-04: silnik NIE wylicza krotek (dawny
- * `legalTargetCombos` usunięty, S6) — kontroler buduje jeden wybór.
+ * właściciela 2026-12-04: silnik NIE wylicza krotek (dawny enumerator
+ * krotek celów usunięty, S6) — kontroler buduje jeden wybór.
  *
  * Reguła rozróżniania celów jest WIERNIE CR 601.2c i zależy od WYSTĄPIEŃ
  * słowa „target" (nie od liczby slotów):
@@ -2695,38 +2695,6 @@ export function dividedDamageChoice(state, playerId, object) {
     maxTargets: Math.min(divided.maxTargets ?? divided.total, divided.total, pool.length)};
 }
 
-/** Pełna enumeracja pozostaje diagnostycznym oracle, NIE ścieżką widoku. */
-export function dividedDamageDivisions(state, playerId, object) {
-  const divided = object.spell?.divided;
-  if (!divided) return [];
-  const pool = dividedDamageChoice(state, playerId, object).candidateIds;
-  const total = divided.total;
-  const min = Math.max(1, divided.minTargets ?? 1);
-  const max = Math.min(divided.maxTargets ?? total, total, pool.length);
-  const out = [];
-  // Indeksy rosnące eliminują duplikaty permutacji CELÓW; kompozycje
-  // dodatnich liczb nadal obejmują obie orientacje wszystkich podziałów.
-  const choose = (start, left, selected) => {
-    if (left === 0) {
-      const assign = (i, remaining, entries) => {
-        if (i === selected.length - 1) {
-          out.push([...entries, { id: selected[i], amount: remaining }]);
-          return;
-        }
-        const remainingSlots = selected.length - i - 1;
-        for (let amount = 1; amount <= remaining - remainingSlots; amount += 1) {
-          assign(i + 1, remaining - amount, [...entries, { id: selected[i], amount }]);
-        }
-      };
-      assign(0, total, []);
-      return;
-    }
-    for (let i = start; i <= pool.length - left; i += 1) choose(i + 1, left - 1, [...selected, pool[i]]);
-  };
-  for (let count = min; count <= max; count += 1) choose(0, count, []);
-  return out;
-}
-
 /**
  * Rozstrzyga czar z `spell.divided` (Fiery Justice). Podział z rzutu stosuje się
  * do celów wciąż legalnych (CR 608.2b, ruling 2017-03-14: „the original
@@ -3462,7 +3430,7 @@ export function countDiscardableFor(state, playerId, castObjectId) {
     && state.objects.get(handId)?.controllerId === playerId).length;
 }
 
-export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { compactDivisions = false } = {}) {
+export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
   const player = state.players.find((entry) => entry.id === playerId);
   const casts = [];
   if (!player) return casts;
@@ -3748,11 +3716,13 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
     if (discardCost > 0 && countDiscardableFor(state, playerId, id) < discardCost) continue;
     // Q3c: widok niesie jedno wykonywalne ziarno i pełną pulę, nie
     // kombinacje podziałów. Niezależne cele/koszty nadal osobnymi ofertami.
-    const divisionChoice = compactDivisions && object.spell.divided
+    // Decyzja właściciela 2026-12-04: jedyną ścieżką jest ziarno — pełnej
+    // enumeracji podziałów nie ma w src/ (oracle: test/helpers/division-oracle.js).
+    const divisionChoice = object.spell.divided
       ? dividedDamageChoice(state, playerId, object) : null;
     const divisionsForOffer = () => divisionChoice
       ? [divisionChoiceAt(divisionChoice, 0)].filter(Boolean)
-      : dividedDamageDivisions(state, playerId, object);
+      : [];
     if (targetSpec.length === 0 && object.spell.divided) {
       for (const damageDivision of divisionsForOffer()) {
         for (const sacId of sacrificePool) {
@@ -3798,8 +3768,8 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
     // podajemy adapter) — bez drugiego, rozjeżdżającego się klasyfikatora.
     const effectFriendly = triggerTargetEffectFriendly({ effect: object.spell.effects ?? [] });
     const targetOrderPreference = effectFriendly ? 'ownFirst' : 'opponentFirst';
-    // Niezależny cel (np. życia) zachowuje osobną ofertę. Podział jest
-    // pełną enumeracją diagnostyczną albo descriptor+seed w widoku.
+    // Niezależny cel (np. życia) to deskryptor celów; podział — ziarno +
+    // deskryptor podziału (jedyna ścieżka; brak pełnej enumeracji).
     const divisions = object.spell.divided ? divisionsForOffer() : [null];
     // Decyzja właściciela 2026-12-04: jedno ziarno celów + deskryptor
     // (`targetChoice`) zamiast krotki per zestaw celów; wybór buduje
@@ -3812,7 +3782,7 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
           if (sacId !== null) cast.sacrificeTargetId = sacId;
           pushSpellCast(cast);
         }
-        if (payAltAvailable) pushSpellCast({ objectId: id, targets: combo, ...(targetChoice ? { targetChoice } : {}), payAltCost: true, ...(damageDivision ? { damageDivision } : {}) });
+        if (payAltAvailable) pushSpellCast({ objectId: id, targets: combo, ...(targetChoice ? { targetChoice } : {}), payAltCost: true, ...(damageDivision ? { damageDivision, ...(divisionChoice ? { divisionChoice } : {}) } : {}) });
       }
     }
   }

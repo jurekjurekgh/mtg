@@ -13,7 +13,8 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
-import { legalFireballCasts, dividedDamageDivisions } from '../src/engine/spells.js';
+import { legalFireballCasts } from '../src/engine/spells.js';
+import { dividedDamageDivisions } from './helpers/division-oracle.js';
 import { attackCandidateIds, attackerDeclarationViolation, blockerDeclarationViolation, blockerSeedAssignments } from '../src/engine/combat.js';
 
 const REGISTRY = createCardRegistry();

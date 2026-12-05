@@ -58,19 +58,6 @@ export function divisionChoiceAt(d, rank) {
   }
   return null;
 }
-function* divisionChoices(d) {
-  const {min, max} = bounds(d), pool = d.candidateIds;
-  function* amounts(ids, i, remaining, entries) {
-    if (i === ids.length - 1) {yield [...entries, {id: ids[i], amount: remaining}]; return;}
-    const slots = ids.length - i - 1;
-    for (let amount = 1; amount <= remaining - slots; amount++) yield* amounts(ids, i + 1, remaining - amount, [...entries, {id: ids[i], amount}]);
-  }
-  function* sets(start, left, selected) {
-    if (!left) {yield* amounts(selected, 0, d.total, []); return;}
-    for (let i = start; i <= pool.length - left; i++) yield* sets(i + 1, left - 1, [...selected, pool[i]]);
-  }
-  for (let k = min; k <= max; k++) yield* sets(0, k, []);
-}
 /** Leniwy kontroler może traktować jeden seed jak wirtualną listę wariantów. */
 export const divisionCommandCount = cmd => cmd.divisionChoice ? divisionChoiceCount(cmd.divisionChoice) : 1;
 export function divisionCommandAt(cmd, rank) {
@@ -80,7 +67,6 @@ export function divisionCommandAt(cmd, rank) {
   return damageDivision ? {...template, damageDivision} : null;
 }
 
-export { divisionChoices };
 
 /** Odtworzenie wybranego podziału z aktualnej puli, bez enumeracji. */
 export function divisionCommandForSelection(cmd, damageDivision) {
