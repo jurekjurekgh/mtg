@@ -42,16 +42,13 @@ bez merge (decyzja właściciela).
       multi-target/choice-request/mana-wizard/main — w całości),
       trace-options.js (nowy), mana-offer-guards.js. Wszystkie twierdzenia
       §3–§4 raportu potwierdzone lekturą; korekta §7.2 → §7.4 (E5).
-- [ ] **E2 — audyt danych kart Batch 77** (5 plików src/cards, 10 snapshotów,
-      10 talii): definicje vs Oracle 1:1 (snapshot Scryfall w repo),
-      `limitations`/`notes` (ADR 0022), `plan` (proweniencja, ADR 0029),
-      talie vs generator (`repo-decks.test.js`).
-- [ ] **E3 — audyt testów RED→GREEN** (próbki z 250 plików test): czy testy
-      testują to, co deklarują — mutacje celowane na nowe piny (L13),
-      szczególnie PMSSB-94 (pokrętła ×0 vs „decyzja PRZED").
-- [ ] **E4 — weryfikacja wniosków z treści PR #196**: które twierdzenia
-      potwierdzam własnym pomiarem, których nie da się potwierdzić — zapis
-      w raporcie.
+- [x] **E2 — audyt danych kart Batch 77**: zamknięte (raport §3, MANA_COSTS ==
+      mana_cost snapshotów 10/10, P/T/typy/kolory zgodne, rulings policzone;
+      talie z generatora, dryf 0).
+- [x] **E3 — audyt testów RED→GREEN**: zamknięte (mutacje M1/M2 L13: RED
+      2/14 i 1/14 → GREEN 14/14; raport §3).
+- [x] **E4 — weryfikacja wniosków z treści PR #196**: zamknięte (wszystkie
+      potwierdzone własnym pomiarem; tabela werdyktów w raporcie §6).
 - [x] **E5 — F4b** (oś z handoffu): **ZMIANA ROZPOZNANIA — luka realna, ale
       na warunku TRIGGERA, nie nogi efektu.** `effectConditionHolds` zna
       delirium i `subtypeCardInYourGraveyard` (weryfikacja lekturą ~10179);
@@ -70,8 +67,16 @@ bez merge (decyzja właściciela).
       noop 0 zgłoszeń (sondy 48–62/partię), log/modal kompletne, auto-pass
       bez fałszywych przerw; „NIEWYCENIONE: brak". Naprawy testeru: nie były
       potrzebne. Transkrypty: .arena/zywy-e6-{1,2,3}.txt (poza repo).
-- [ ] **E7 — polowanie CR** inną ścieżką (L11: repro headless przed naprawą;
-      ADR 0030: cytat ze źródła).
+- [x] **E7 — polowanie CR** inną ścieżką: **zamknięte 2026-12-05** — skan
+      inwarantów: 30 kluczy warunków triggerów w katalogu; silnik zna
+      wszystkie 29 (triggers.js). Repro headless (L11) wykryło fantom
+      Delta Bloodflies (noga lose_life +4 bez warunku
+      controlsCreatureWithCounter — 68.1009 w obu stanach). Fix: bramka z
+      lustra silnika w anticipatedAttacksValue + strażnik inwentarza
+      kanału attacks/dies (test/bot-atak-warunek-licznik.test.js).
+      Korekta hipotezy po pomiarze: elk (minTotalPowerYouControl) BEZ
+      fantomu — noga bez wpisu w tabeli ETB. Piny PMSSB-9 i A63
+      przeliczone. Commit 13dbf0e; npm test 11032/11032, build 83/6258.4 kB.
 - [ ] **E8 — domknięcie**: raport audytu kumulatywny, opis PR, handoff,
       `docs/PROJECT_HISTORY.md`, bramy końcowe (`npm test`, `npm run build`).
 
