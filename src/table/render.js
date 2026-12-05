@@ -200,6 +200,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   attacking_creature: 'atakujący stwór',
   creature_defending_player_controls: 'stwór broniącego się gracza',
   creature_with_subtypes: 'stwór z podtypem', creature_with_power_at_least: 'stwór o sile ≥',
+  permanent_with_creature_type: 'permanent z typem stwora',
   creature_with_power_at_most: 'stwór o sile ≤',
   creature_card_in_graveyard: 'karta-stwór w grobie', creature_card_in_opponent_graveyard: 'karta-stwór w grobie przeciwnika',
   card_in_graveyard: 'karta w grobie', permanent_card_in_graveyard: 'karta-permanent w grobie',
@@ -240,6 +241,7 @@ export const targetTypeLabel = (spec) => {
   if (typeof spec === 'string' || !spec) return base;
   if (type === 'creature_without_subtype' && spec.subtype) return `stwór bez podtypu ${spec.subtype}`;
   if (type === 'creature_with_subtypes' && spec.subtypes?.length) return `stwór z podtypem ${spec.subtypes.join(' lub ')}`;
+  if (type === 'permanent_with_creature_type' && spec.subtypes?.length) return `permanent z typem stwora ${spec.subtypes.join(' lub ')}`;
   if (type === 'creature_with_power_at_least' && spec.min != null) return `stwór o sile ≥ ${spec.min}`;
   if (type === 'creature_with_power_at_most' && spec.max != null) return `stwór o sile ≤ ${spec.max}`;
   // Batch 69 (Gruul Beastmaster, riot): „another target creature you control" — `notSelf`.
@@ -1392,7 +1394,18 @@ function describeEffect(e, ctx = {}) {
       return `połóż ${qty} ${counterLabelGen(e.counter)}${target}`;
     },
     adjust_battle_defense: () => `bitwa: ${signed(e.opponentAmount ?? 0)} liczników obrony, jeśli chroni ją przeciwnik; inaczej ${signed(e.otherwiseAmount ?? 0)}`,
-    exile_permanent: () => 'wygnij artefakt/zaklęcie',
+    // Batch 77/E3 (naprawa po drodze, lekcja F-17): etykieta była zaszyta
+    // z JEDNEJ karty (Kappa Tech-Wrecker) — Selesnya Charm pokazywał
+    // „wygnij artefakt/zaklęcie · cel: stwór o sile ≥ 5", Secure the Scene
+    // „… · cel: permanent niebędący lądem". Teraz z deskryptora: typ celu
+    // niesiony przez sam efekt (trigger Kappy), inaczej neutralne „cel" —
+    // kafel czaru dopisuje etykietę slotu celu (`describeSpellEffects`).
+    exile_permanent: () => {
+      if (!e.targetType) return 'wygnaj cel';
+      const owner = e.controlledBy === 'damaged_player' ? ' tego gracza' : '';
+      return `wygnaj ${targetTypeLabel(e.targetType)}${owner}`;
+    },
+    exile_cards_from_hand: () => `cel wygnuje ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')} z własnej ręki (wedle swojego wyboru)`,
     // F-A2/1 (audyt PR #107): B54 zjednoczyło stronę untap („odkręć”), ale tu
     // drukowało surowe „tap” — ta sama ścieżka publiczna (tekst karty).
     tap_permanent: () => 'tapnij',
@@ -3317,6 +3330,13 @@ export function choiceGroupTitle(request, session, view, { manaHtml = false } = 
     return `${source}champion: wybierz wygnanie albo rezygnację`;
   }
   const discard = view?.pendingDiscardChoice;
+  // Batch 77/E3 (Aim for the Head): ta sama decyzja „N kart z własnej ręki",
+  // ale karty idą na WYGNANIE — tytuł nie może mówić „odrzuć" (CR 701.9a vs
+  // 701.13a), także przy jednej karcie.
+  if (options[0]?.type === 'resolve_discard_choice' && discard?.destination === 'exile') {
+    const source = discard.sourceCardId ? `${session.nameOf(discard.sourceCardId)} — ` : '';
+    return `${source}wygnaj z ręki ${discard.count} ${polishPluralCount(discard.count, 'kartę', 'karty', 'kart')}`;
+  }
   if (options[0]?.type === 'resolve_discard_choice' && discard?.count > 1 && !discard.allowDecline) {
     const source = discard.sourceCardId ? `${session.nameOf(discard.sourceCardId)} — ` : '';
     return `${source}${discard.purpose === 'cost' ? 'koszt: ' : ''}odrzuć ${discard.count} ${polishPluralCount(discard.count, 'kartę', 'karty', 'kart')}`;
@@ -4839,6 +4859,12 @@ function commandLabelBase(cmd, session, view) {
       return `Delve: wygnij ${count} ${polishPluralCount(count, 'kartę', 'karty', 'kart')}`;
     }
     case 'resolve_discard_choice': {
+      // Batch 77/E3: wygnanie z ręki dzieli decyzję z discardem — czasownik
+      // z deskryptora decyzji w widoku (`destination`), nie z nazwy karty.
+      if (view?.pendingDiscardChoice?.destination === 'exile') {
+        const ids = Array.isArray(cmd.cardIds) ? cmd.cardIds : [cmd.cardId];
+        return `Wygnaj z ręki: ${ids.map(id => nameOfObjectId(id)).join(', ')}`;
+      }
       if (Array.isArray(cmd.cardIds)) return `Odrzuć: ${cmd.cardIds.map(id => nameOfObjectId(id)).join(', ')}`;
       // M109 (Nightsnare): „You may choose" — rezygnacja z wyboru.
       if (cmd.cardId == null) return 'Nie wskazuj karty (przeciwnik odrzuci dwie wedle wyboru)';

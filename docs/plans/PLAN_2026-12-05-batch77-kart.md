@@ -258,7 +258,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   składzie dwóch talii BENCH; bot nie zna jeszcze nowych kart — do oceny
   w PMSSB-94 (E8), bez korekty progów.
 
-### E3 — Aim for the Head `[ ]`
+### E3 — Aim for the Head `[x]`
 - Tryb 1: cel „Zombie" (permanent z typem stwora Zombie; changeling;
   sprawdzić istniejący typ celu i ewentualnie generyczny odpowiednik dla
   permanentów — bez wyjątków po nazwie). Exile, nie destroy.
@@ -268,6 +268,39 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
 - Testy: tryb niedostępny bez legalnego celu (700.2a), cel nielegalny przy
   rozstrzyganiu (608.2b), wybór należy do przeciwnika, ręka 0/1/2/5.
 - Krok 4b jak wyżej (nowa decyzja w PlayerView, kreator UI, bot).
+- [x] **Cel `permanent_with_creature_type`** (oferta + walidacja, jeden
+  predykat `isPermanentWithCreatureType` w `permanents.js`): stwór (także
+  animowany) albo Kindred z typem stwora (CR 205.3m), changeling przez
+  `hasCreatureType`. `creature_with_subtypes` zostaje bez zmian (Lunar
+  Rejection mówi „creature").
+- [x] **Efekt `exile_cards_from_hand`** — decyzja wspólna z `discard_cards`
+  (bez nowej decyzji: wybierający, auto przy ręce ≤ N, kreator UI `cardIds`,
+  boty per element — wszystko już istniało). Różnica tylko w strefie:
+  `destination: 'exile'` w pending (klucz warunkowy — odciski starych
+  decyzji bez zmian), w widoku i w `discardCardsForced`: wygnanie bez
+  madness, bez `card_discarded`, bez `onCreatureDiscard` (CR 701.9a vs
+  701.13a); zdarzenie `object_moved` z `exiledFromHand` (log PL nazywa
+  kartę — strefa jawna, CR 406.3). Refleks „discard this way" zabroniony
+  przy wygnaniu (RangeError).
+- [x] UI: tytuł decyzji „<karta> — wygnaj z ręki N kart", opcje „Wygnaj
+  z ręki: …", log „X wybiera N karty do wygnania z ręki", etykieta kafla.
+- [x] **Naprawa po drodze (F-17):** etykieta `exile_permanent` była zaszyta
+  z jednej karty („wygnij artefakt/zaklęcie") — Selesnya Charm i Secure the
+  Scene pokazywały ją przy celach „stwór o sile ≥ 5" / „permanent niebędący
+  lądem". Teraz z deskryptora: `targetType` efektu (Kappa) albo „wygnaj cel".
+- [x] Bot: typ dopisany obok `discard_cards` we wszystkich 6 miejscach
+  (fizzle w pustą rękę, self-harm, `foeRipValue`, free-cast, HIGH_IMPACT,
+  wycena rzutu/ETB). Pomiar `scoreOf`: ręka 1 → 54, 2 → 58, 4 → 58.
+- [x] **Naprawa po drodze (pin):** `bug-a-pauza-naglowek-tury` wybierał
+  kartę otwarcia po `cardId` i pękał przy każdym batchu Innistradu (Torch →
+  Bell → Scroll → Snarling Wolf). Teraz pierwsza oferta `cast_permanent`
+  (kształt, ADR 0002); mutacja naprawy A w `session.js` nadal czerwieni.
+- [x] Testy `test/real-cards-batch77-e3.test.js` (11) — **mutacje 13/13
+  zabite** (Kindred, changeling, oferta, walidacja, strefa docelowa,
+  pending, resolve, wybierający, etykieta, commandLabel, foeRipValue,
+  fizzle bota, log).
+- [x] Generator: Aim → `innistrad-brg`; Scroll of Avacyn wraca do `wu`.
+  CR: +700.2a, +701.13a w tabeli (`--zapisz`).
 
 ### E4 — Time Wipe `[ ]`
 - Nowy efekt: wybór przy rozstrzyganiu stwora, którego kontroluję
@@ -388,3 +421,20 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   synthetic-game): **153/153**.
   Benchmark quick: heuristic 601/672 (przed batchem 604/672 — bieg
   z 11:14, po S6).
+  Commit `cf12b8a`.
+- **E3** — testy E3 11→12/12 (z pinem klasy B), mutacje 13/13 zabite.
+  Pierwszy bieg `npm test` 10962/10964: (1) Z1c — czasownik „wygnuje" bez
+  formy 2. osoby → `DRUGA_OSOBA` (+„wygnujesz"), (2) CM/2 — inwentarz
+  czarów modalnych: Aim = klasa B (tryby 1-celowe) + pin klasy w teście
+  E3. Celowane `slow`: 151/153 — **golden master**: dryf zlokalizowany
+  `--dump` przed/po (L176): różnią się WYŁĄCZNIE 2 partie z `innistrad-wu`
+  (pierwsza różnica w turze 2–3 — inny dobór), 4 pozostałe bit w bit;
+  dowód: kod HEAD + nowa talia `innistrad-wu` daje zrzut IDENTYCZNY
+  z kodem E3 → dryf = skład talii (generator, ADR 0024: Scroll of Avacyn
+  wraca do `wu`), nie wycena bota. Fixture zregenerowany `--write`
+  świadomie (zmienione 2 mecze + hash zbiorczy).
+  Drugi bieg (src nieruchome, H16): **10965/10965**, build 83 moduły /
+  6209,0 kB, celowane `slow` **153/153**, strażnik CR OK (593 numery).
+  Benchmark pominięty świadomie: żadna talia z BENCH_DECKS się nie
+  zmieniła (Innistrad poza próbką), a bot dostał tylko nowy typ efektu
+  (4 partie golden-mastera bez Innistradu — bit w bit).

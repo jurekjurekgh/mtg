@@ -3,7 +3,6 @@
 1x Caravan Vigil
 1x Forge Devil
 1x Predator's Gambit
-1x Scroll of Avacyn
 1x Snarling Wolf
 1x Bloodtithe Harvester
 1x Cemetery Recruitment
@@ -14,6 +13,7 @@
 1x Kessig Flamebreather
 1x Lambholt Harrier
 1x Scorned Villager
+1x Aim for the Head
 1x Mark of the Vampire
 1x Stensia Innkeeper
 1x Grizzled Outcasts

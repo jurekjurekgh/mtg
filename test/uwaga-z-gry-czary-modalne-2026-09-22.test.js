@@ -174,7 +174,10 @@ test('CM/2 inwentarz katalogu: każdy czar modalny = klasa A/B/C (strażnik „p
   const KLASA_A = ['pinecone-strike', 'vandalize'];
   // Batch 75 (Coordinated Maneuver, TDM): dwa tryby 1-celowe (obrażenia w
   // stwora/planeswalkera + zniszczenie enchantmentu) — klasa B (piny CM/1).
-  const KLASA_B = ['agate-assault', 'coordinated-maneuver', 'keep-out', 'steel-sabotage'];
+  // Batch 77 E3 (Aim for the Head, VOW): „target Zombie" / „target opponent"
+  // — dwa tryby 1-celowe (cel-gracz w drugim) → klasa B; pin klasy:
+  // test/real-cards-batch77-e3.test.js („694 klasa B").
+  const KLASA_B = ['agate-assault', 'aim-for-the-head', 'coordinated-maneuver', 'keep-out', 'steel-sabotage'];
   // Batch 61/174: Izzet Charm = kontra warunkowa (1 cel) + obrażenia (1 cel)
   // + „Dobierz 2, odrzuć 2" (0 celów) — mieszanka 1-celowych z 0-celowym,
   // więc kaskada jak dla Selesnya Charm (krok 1 = nazwy trybów).

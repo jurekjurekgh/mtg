@@ -1628,6 +1628,9 @@ function effectIsInertNow(view, effect, cmd) {
     case 'reveal_hand_choose_discard':
     case 'reveal_hand_choose_exile':
     case 'discard_cards':
+    // Batch 77/E3: „target opponent exiles N cards from their hand" —
+    // ta sama decyzja co discard, pusta ręka celu = fizzle tak samo.
+    case 'exile_cards_from_hand':
     case 'discard_each_opponent': {
       const handOf = (pid) => (view.zones.hand ?? [])
         .filter((o) => o.controllerId === pid && o.id !== cmd?.objectId).length;
@@ -9894,6 +9897,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // ponad bazę; dotyczy wyłącznie wyników self-rip (5 wołań, wszystkie
     // w kierunku „trzymaj mocniej"; kontrola klątw czyta obecność typu).
     ['discard_cards', 53],
+    ['exile_cards_from_hand', 53],
     ['discard_each_opponent', 53],
     ['reveal_hand_choose_discard', 53],
     ['reveal_hand_choose_exile', 53],
@@ -10103,7 +10107,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const n = Number.isInteger(effect.amount) ? effect.amount
       : Number.isInteger(effect.declineAmount) ? effect.declineAmount : 1;
     switch (effect.type) {
+      // Batch 77/E3: wygnanie z ręki = odrzucenie bez wartości grobu dla
+      // celu (madness/flashback/delirium) — dla nas co najmniej tyle samo;
+      // ta sama miara (L41), bez osobnej premii (brak pomiaru — PMSSB-94).
       case 'discard_cards':
+      case 'exile_cards_from_hand':
         return 4 * Math.min(n, handCount);
       case 'reveal_hand_choose_discard':
         return (P.drawCardValue + 2) * Math.min(n, handCount);
@@ -10362,7 +10370,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     let score = 70;
     for (const effect of effects ?? []) {
       const type = effect?.type;
-      if (['damage', 'discard_cards', 'destroy_permanent', 'exile_permanent', 'mill_cards'].includes(type)) score += 15;
+      if (['damage', 'discard_cards', 'exile_cards_from_hand', 'destroy_permanent', 'exile_permanent', 'mill_cards'].includes(type)) score += 15;
       // FJ/L41: podział obrażeń wyceniany netto (życie tego samego gracza),
       // ta sama miara co cast_spell i freeCastVariantScore.
       if (type === 'damage_divided_among_targets') score += dividedDamageValue(view, effect, cmd, effects);
@@ -15191,7 +15199,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               'destroy_permanent', 'destroy_if_least_power', 'exile_permanent',
               'exile_target_creature', 'bounce_permanent', 'return_to_hand',
               'damage', 'fireball_resolve', 'draw_cards', 'create_token',
-              'gain_control_until_end_of_turn', 'counter_spell', 'discard_cards',
+              'gain_control_until_end_of_turn', 'counter_spell', 'discard_cards', 'exile_cards_from_hand',
               'pump', 'apply_to_each_target', 'reanimate_under_your_control',
               // PMSSB-5 (F-H3): 6 podtypów, które bot wycenia wysoko gdzie
               // indziej (REMOVAL 75–90, HOSTILE_PLAYER 45), a bramka je
@@ -15981,7 +15989,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // (divest/mindstab = czysta baza 50). Model z foeRipValue (L41:
           // cast/ability/ETB/rider liczą wspólnie). Cel własny = 0 tutaj
           // (selfHarmPenalty liczy koszt-self — bez podwójnego liczenia).
-          if (effect.type === 'discard_cards' || effect.type === 'discard_each_opponent'
+          if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand' || effect.type === 'discard_each_opponent'
             || effect.type === 'reveal_hand_choose_discard' || effect.type === 'reveal_hand_choose_exile') {
             const playerTarget = (cmd.targets ?? []).find((id) => typeof id === 'string'
               && (id === view.playerId || id === enemy(view)?.id)) ?? null;
@@ -18448,7 +18456,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // (sacValue jak severed-strands — flat-4 z gałęzi token/draw
           // załamuje się na 5-dropie; tamtych NIE ruszamy (działają,
           // spięte pinami — unifikacja to forward)).
-          if (effect.type === 'discard_cards' || effect.type === 'discard_each_opponent'
+          if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand' || effect.type === 'discard_each_opponent'
             || effect.type === 'reveal_hand_choose_discard' || effect.type === 'reveal_hand_choose_exile') {
             const playerTarget = (cmd.targets ?? []).find((id) => typeof id === 'string'
               && (id === view.playerId || id === enemy(view)?.id)) ?? null;

@@ -149,7 +149,6 @@ const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
   // Batch 77 (2026-12-05, E0): 10 snapshotów druków przed definicjami (plan
   // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
-  'aim-for-the-head',
   'drowner-of-truth',
   'ogre-geargrabber',
   'time-wipe',

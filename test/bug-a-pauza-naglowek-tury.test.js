@@ -68,23 +68,22 @@ test('A/1: rozstrzygnięcie WŁASNEGO czaru w auto-passie nie jest pauzą (szum)
   // wchodzi do brg, Blazing Torch odpada) — otwarcie ma teraz Ghoulcaller's
   // Bell jako jedyną ofertę RZUTU ARTEFAKTU (ten sam kształt: permanent,
   // nie czar natychmiastowy); pin dalej wskazuje kartę po `cardId`.
-  // Batch 77/E2: generator (ADR 0024) zamienił Ghoulcaller's Bell i Scroll of
-  // Avacyn między połówkami Innistradu (Harvesttide Sentry wszedł do brg) —
-  // otwarcie ma teraz Scroll of Avacyn: ten sam kształt (artefakt {1} ze
-  // zdolnością aktywowaną), więc sedno zgłoszenia A bez zmian.
-  const torch = session.view().legalCommands.find(
-    (c) => c.type === 'cast_permanent' && session.state.objects.get(c.objectId)?.cardId === 'scroll-of-avacyn',
-  );
-  assert.ok(torch, 'setup: czar do rzucenia (Scroll of Avacyn)');
+  // Batch 77/E2–E3: każdy batch z planem Innistrad przelicza podział
+  // (ADR 0024) i zmienia otwarcie seeda 30001 — pin po `cardId` pękał przy
+  // każdym batchu (Blazing Torch → Ghoulcaller's Bell → Scroll of Avacyn →
+  // Snarling Wolf), choć sedno zgłoszenia A nie zależy od karty. Bierzemy
+  // więc PIERWSZĄ ofertę rzutu permanentu (kształt, nie nazwa — ADR 0002):
+  // własny czar-permanent wchodzi na stos i rozstrzyga się po passie bota.
+  const torch = session.view().legalCommands.find((c) => c.type === 'cast_permanent');
+  assert.ok(torch, 'setup: otwarcie ma ofertę rzutu permanentu');
   session.apply(torch);
   // Batch 74/Etap 3: nowa oferta otwarcia to artefakt ze zdolnością
   // aktywowaną (Ghoulcaller's Bell), więc po rzucie priorytet wraca do
   // człowieka — sesja NIE auto-passuje (ma co robić: może aktywować lub
   // spasować). Sedno zgłoszenia A (rozstrzygnięcie własnego czaru nie jest
   // pauzą) sprawdzamy wprost, a potem przechodzimy pasem do granicy tury.
-  // Batch 77/E2: Scroll of Avacyn ({1}) zużywa jedyną manę, a jego zdolność
-  // ({1}, Sacrifice) nie jest już opłacalna — człowiek nie ma akcji, więc
-  // sesja auto-passuje od razu do granicy tury. Sedno A sprawdzamy więc na
+  // Batch 77/E2: po rzucie człowiek może nie mieć już żadnej akcji (mana
+  // zużyta), więc sesja auto-passuje od razu do granicy tury. Sedno A sprawdzamy więc na
   // PIERWSZEJ pauzie po rzucie: musi to być pauza graniczna z nagłówkiem
   // „Tura 3 — …" (asercje niżej), a nie postój na samym „własny czar
   // wchodzi/rozstrzyga się" — taki postój nie miałby nagłówka.

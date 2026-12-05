@@ -70,7 +70,8 @@ test('AUD-E2: kotwice liczności (L13) — zbiory rosną z batchami kart i mecha
   // Batch 74 (Mirelurk Queen): +add_rad_counters (liczniki radiacji, CR 729.1)
   // — dotąd typ żył tylko w kartach syntetycznych Etapu 2D → 194.
   // Batch 77/E2 (Harvesttide Sentry): +cant_be_blocked_by_power_this_turn → 195.
-  assert.equal(UZYTE.size, 195, 'katalog bez fałszywego ETB riot: grant_keyword_permanent jest w RIOT_MODES');
+  // Batch 77/E3 (Aim for the Head): +exile_cards_from_hand → 196.
+  assert.equal(UZYTE.size, 196, 'katalog bez fałszywego ETB riot: grant_keyword_permanent jest w RIOT_MODES');
   assert.ok(RIOT_MODES.some((mode) => mode.effects.some((e) => e.type === 'grant_keyword_permanent')));
   assert.ok(ZNANE.has('grant_keyword_permanent'), 'silnik obsługuje nadal grant z mechanicznym riot');
   assert.ok(ZNANE.size >= 200, `silnik zna co najmniej 200 typów efektów (jest ${ZNANE.size})`);

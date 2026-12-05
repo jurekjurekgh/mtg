@@ -1283,6 +1283,21 @@ export function hasCreatureType(object, subtype, state = null) {
 }
 
 /**
+ * Batch 77 / E3 (Aim for the Head): „Exile target Zombie." — cel to PERMANENT
+ * z danym typem stwora, nie tylko stwór. CR 205.3m: „Creatures and kindreds
+ * share their lists of subtypes; these subtypes are called creature types."
+ * Typ stwora mają więc stwory (także animowane — animacja ustawia `kind`)
+ * i permanenty Kindred (Altar of the Goyf); changeling przez `hasCreatureType`
+ * (CR 702.73a). Jedno źródło dla walidacji celu i listy kandydatów (L41).
+ */
+export function isPermanentWithCreatureType(object, subtypes, state = null) {
+  if (!object || object.zone !== 'battlefield') return false;
+  const canHaveCreatureTypes = object.kind === 'creature' || (object.types ?? []).includes('Kindred');
+  if (!canHaveCreatureTypes) return false;
+  return (subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
+}
+
+/**
  * Batch 77 / E2: „…if there is an Elf card in your graveyard…" — JEDNO źródło
  * frazy (L41) dla warunku TRIGGERA (Creakwood Safewright, intervening-if
  * CR 603.4) i warunku EFEKTU czytanego przy rozstrzyganiu po wcześniejszych

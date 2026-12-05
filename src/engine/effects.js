@@ -963,10 +963,28 @@ export function shouldAutoDiscard({ count, candidateIds, allowDecline }) {
  * wywołującego: koszt/efekt kontynuuje normalnie zamiast zawieszać).
  * Zwraca dopisane zdarzenia (wycinek strumienia od wejścia).
  */
-export function discardCardsForced(state, { playerId, cardIds, purpose, sourceCardId, onCreatureDiscard, restorePriorityTo }) {
+export function discardCardsForced(state, { playerId, cardIds, purpose, sourceCardId, onCreatureDiscard, restorePriorityTo, destination = 'graveyard' }) {
   const before = state.events.length;
+  if (destination !== 'graveyard' && destination !== 'exile') throw new RangeError(`Nieznany cel kart z ręki: ${destination}`);
   for (const cardId of cardIds) {
     const card = state.objects.get(cardId);
+    // Batch 77/E3 (Aim for the Head: „Target opponent exiles two cards from
+    // their hand"): ten sam wybór „N kart z własnej ręki" co discard, ale
+    // to NIE jest odrzucenie. CR 701.9a: „To discard a card, move it from its
+    // owner's hand to that player's graveyard."; CR 701.13a: „To exile an
+    // object, move it to the exile zone from wherever it is." Dlatego bez
+    // madness (CR 702.35a działa tylko przy odrzuceniu), bez `card_discarded`
+    // (triggery „whenever … discards") i bez `onCreatureDiscard`. Karta
+    // wygnana jawnie (CR 406.3) — log nazywa ją przez `exiledFromHand`.
+    if (destination === 'exile') {
+      const exileId = `exile-${state.objectSequence++}`;
+      const moved = moveObjectDirectly(state, cardId, 'exile', exileId, { exiledBy: sourceCardId ?? null });
+      state.events.push(event('object_moved', {
+        fromId: cardId, object: moved, fromZone: 'hand', toZone: 'exile',
+        exiledFromHand: true, playerId, sourceCardId: sourceCardId ?? null,
+      }));
+      continue;
+    }
     // M158/Batch 39 (CR 702.35a): karta z Madness odrzucana jest do EXILE
     // (nie do grobu) z jednorazową decyzją: rzuć za koszt madness albo
     // przełóż do cmentarza.
@@ -3514,7 +3532,17 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     }
     return;
   }
-  if (effect.type === 'discard_cards') {
+  if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand') {
+    // Batch 77/E3: `exile_cards_from_hand` („Target opponent exiles two cards
+    // from their hand", Aim for the Head) dzieli z discardem CAŁĄ decyzję —
+    // wybiera gracz, z którego ręki karty odchodzą; ruling 2021-11-19: „If the
+    // target opponent only has one card in hand, they will exile that card."
+    // (= `shouldAutoDiscard` przy min(N, ręka)). Różni się tylko strefą
+    // docelową (`destination`), czytaną w `discardCardsForced` (L41).
+    const destination = effect.type === 'exile_cards_from_hand' ? 'exile' : 'graveyard';
+    if (destination === 'exile' && effect.reflexiveEvent) {
+      throw new RangeError('exile_cards_from_hand nie ma refleksu „discard this way"');
+    }
     // Odrzucenie N kart (Temat 4 — CR 701.9b: wybór należy do gracza, który
     // odrzuca). applyTo: 'target' → GRACZ-CEL wybiera (Dementia Bat: „Target
     // player discards two cards"); bez applyTo → kontroler źródła wybiera
@@ -3545,6 +3573,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
       discardCardsForced(state, {
         playerId, cardIds: [...handIds], purpose: 'effect',
         sourceCardId: sourceObject.cardId ?? null, restorePriorityTo: state.turn.priorityPlayerId,
+        destination,
       });
       // Ścieżka auto też odrzuca („this way") — refleks należy się tak samo.
       if (reflexiveEvent && handIds.length > 0) {
@@ -3566,11 +3595,15 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
       sourceId: sourceObject.id,
       reflexiveEvent,
       reflexiveAbility: reflexiveSnapshot ? Object.freeze({ ...reflexiveSnapshot }) : null,
+      // Klucz tylko przy wygnaniu — odciski dotychczasowych decyzji discard
+      // (replaye, golden master) zostają bit w bit.
+      ...(destination === 'exile' ? { destination } : {}),
     };
     state.turn.priorityPlayerId = playerId;
     state.events.push(event('discard_choice_required', {
       playerId, count: Math.min(amount, handIds.length), cardIds: [...handIds],
       purpose: 'effect', sourceCardId: sourceObject.cardId ?? null,
+      ...(destination === 'exile' ? { destination } : {}),
     }));
     // Blokująca decyzja — rozstrzyganie czaru czeka (state.pendingSpell).
     return true;

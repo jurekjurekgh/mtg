@@ -744,4 +744,5 @@ export const MANA_COSTS = {
   "dawnhand-eulogist": "{3}{B}",
   "retrofitted-transmogrant": "{B}",
   "harvesttide-sentry": "{1}{G}",
+  "aim-for-the-head": "{2}{B}",
 };

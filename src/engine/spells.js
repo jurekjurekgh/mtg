@@ -10,7 +10,7 @@ import { producibleMana, spendMana, canPayColoredCost, canPayColoredCostForOffer
 import { canPlayByImpulseFromExile, isImpulseWindowLive, isFreeImpulseCast, plottedTurnReached, warpTurnReached } from './impulse-window.js';
 import { moveObjectDirectly } from './objects.js';
 import { riotCountOf, queueRiotEntry, validRiotChoices, applyRiotOnEntry } from './riot.js';
-import { hasCreatureType, matchesSubtypeQualifier, isPlaneswalker, deathZoneFor, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, transformedCharacteristics, grantAbilitiesUntilEndOfTurn, kindFromTypes } from './permanents.js';
+import { hasCreatureType, isPermanentWithCreatureType, matchesSubtypeQualifier, isPlaneswalker, deathZoneFor, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, transformedCharacteristics, grantAbilitiesUntilEndOfTurn, kindFromTypes } from './permanents.js';
 import { applyEffect, applyEnterCounters, dealNonCombatDamage, maybeAddFaceDownFlyingCounter, grantGift, shouldAutoDiscard, discardCardsForced } from './effects.js';
 import { resolveTriggerEntry } from './triggers.js';
 import { attachAuraToCreature, isLegalAuraHost, attachEquipmentToCreature } from './attachments.js';
@@ -422,6 +422,12 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
       if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') throw new Error(`Nielegalny cel: ${targetId}`);
       const hasSubtype = (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
       if (!hasSubtype) throw new Error(`Nielegalny cel: ${targetId}`);
+      return object;
+    }
+    // Batch 77/E3 (Aim for the Head — „target Zombie"): permanent z typem
+    // stwora (stwór albo Kindred, CR 205.3m), changeling się liczy.
+    if (spec?.type === 'permanent_with_creature_type') {
+      if (!isPermanentWithCreatureType(object, spec.subtypes, state)) throw new Error(`Nielegalny cel: ${targetId}`);
       return object;
     }
     // Cel „creature card from your graveyard" (Grave Exchange) — stwór-karta
@@ -1532,6 +1538,12 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return false;
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
+      });
+    // Batch 77/E3: „target Zombie" — ten sam predykat co walidacja.
+    case 'permanent_with_creature_type':
+      return state.zones.battlefield.filter((objectId) => {
+        const object = state.objects.get(objectId);
+        return isPermanentWithCreatureType(object, spec.subtypes, state) && !hasHexproofAgainst(state, object, playerId);
       });
     case 'artifact_token': return state.zones.battlefield.filter((objectId) => {
       const object = state.objects.get(objectId);

@@ -5667,6 +5667,7 @@ export function execute(state, input) {
         discardCardsForced(state, {
           playerId: pending.playerId, cardIds: [...handIds], purpose: pending.purpose,
           sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
           restorePriorityTo: pending.restorePriorityTo,
         });
         state.events.push(event('discard_choice_resolved', {
@@ -5711,6 +5712,7 @@ export function execute(state, input) {
     discardCardsForced(state, {
       playerId: pending.playerId, cardIds, purpose: pending.purpose,
       sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
       restorePriorityTo: pending.restorePriorityTo,
     });
     const remaining = pending.count - cardIds.length;
@@ -5723,6 +5725,7 @@ export function execute(state, input) {
       discardCardsForced(state, {
         playerId: pending.playerId, cardIds: [...stillInHand], purpose: pending.purpose,
         sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
         restorePriorityTo: pending.restorePriorityTo,
       });
     }
@@ -5736,6 +5739,7 @@ export function execute(state, input) {
       const required = event('discard_choice_required', {
         playerId: pending.playerId, count: remaining, cardIds: [...stillInHand],
         purpose: pending.purpose, sourceCardId: pending.sourceCardId,
+        ...(pending.destination === 'exile' ? { destination: 'exile' } : {}),
       });
       state.events.push(required);
       resolvedEvents.push(required);
@@ -10622,6 +10626,9 @@ export function playerView(state, playerId) {
       purpose: state.pendingDiscardChoice.purpose,
       sourceCardId: state.pendingDiscardChoice.sourceCardId ?? null,
       allowDecline: Boolean(state.pendingDiscardChoice.allowDecline),
+      // Batch 77/E3: „exiles N cards from their hand" — ta sama decyzja, inna
+      // strefa docelowa; UI/bot czytają ją stąd (domyślnie grób = discard).
+      destination: state.pendingDiscardChoice.destination ?? 'graveyard',
     } : null,
     pendingDamageAssignment: buildDamageAssignmentView(state, playerId),
     // E6: pełna pula kandydatów na blokerów (niezależna od cap-a menu, CR 509.1a).

@@ -521,6 +521,7 @@ function defaultBotFactory(seed, ctx) {
     damage_each_opponent: 'obrażenia dla każdego przeciwnika',
     destroy_permanent: 'zniszczenie permanentu',
     discard_cards: 'odrzucenie kart',
+    exile_cards_from_hand: 'wygnanie kart z ręki',
     draw_then_discard: 'dobranie karty i odrzucenie',
     endure_x: 'endure X (liczniki +1/+1 albo token)',
     gain_life_target: 'zdobycie życia przez cel',
@@ -1114,6 +1115,8 @@ const DRUGA_OSOBA = Object.freeze({
   kieruje: 'kierujesz', kopiuje: 'kopiujesz', korzysta: 'korzystasz',
   kładzie: 'kładziesz', kończy: 'kończysz', mieli: 'mielisz',
   dzieli: 'dzielisz', manifestuje: 'manifestujesz',
+  // Batch 77/E3 (Aim for the Head): „X wygnuje z ręki <karta>".
+  wygnuje: 'wygnujesz',
   // Fix A/Twiddle: log decyzji may czaru.
   decyduje: 'decydujesz', stosuje: 'stosujesz',
   mulliganuje: 'mulliganujesz', może: 'możesz', musi: 'musisz', niszczy: 'niszczysz',
@@ -1291,6 +1294,13 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         // była tylko w modalu „Rozgrywka" (pytanie o wybór), nie w wyniku.
         if (e.delve) {
           return `${nameOf(e.object?.cardId)} zostaje wygnane (koszt Delve)`;
+        }
+        // Batch 77/E3 (Aim for the Head): „Target opponent exiles two cards
+        // from their hand" — wygnane karty są jawne (CR 406.3), więc log je
+        // nazywa; bez tego gracz widziałby tylko malejącą rękę przeciwnika.
+        if (e.exiledFromHand) {
+          const source = e.sourceCardId ? ` (${nameOf(e.sourceCardId)})` : '';
+          return `${whoN(e.playerId)} wygnuje z ręki ${nameOf(e.object?.cardId)}${source}`;
         }
         return null;
       }
@@ -2502,6 +2512,10 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         // log musi nazwać wybierającego — inaczej gracz nie wie, czyj to ruch.
         if (e.chooserId && e.chooserId !== e.playerId) {
           return `${whoN(e.chooserId)} wybiera z odsłoniętej ręki gracza ${whoN(e.playerId)} kartę do odrzucenia${source}`;
+        }
+        // Batch 77/E3: ta sama decyzja, strefa docelowa wygnanie (nie discard).
+        if (e.destination === 'exile') {
+          return `${whoN(e.playerId)} wybiera ${e.count} ${polishPlural(e.count, 'kartę', 'karty', 'kart')} do wygnania z ręki${source}`;
         }
         // Uwaga D (2026-08-11): rozróżniamy POWÓD odrzucenia — limit ręki
         // w cleanup to nie „efekt" (niegramatyczne i mylące).

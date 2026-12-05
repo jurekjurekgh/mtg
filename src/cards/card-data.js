@@ -16274,6 +16274,31 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     ],
     artId: 696, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
   }),
+
+  // Batch 77 / E3 — Aim for the Head (VOW #92) {2}{B} Sorcery, modalny.
+  // Tryb 1: „Exile target Zombie." — PERMANENT z typem stwora Zombie (stwór
+  // albo Kindred, CR 205.3m; changeling CR 702.73a), nie tylko stwór.
+  // Tryb 2: „Target opponent exiles two cards from their hand." — wybiera
+  // przeciwnik (jak discard, CR 701.9b), ale to WYGNANIE (CR 701.13a), nie
+  // odrzucenie: bez madness i triggerów discard. Ruling 2021-11-19: przy
+  // jednej karcie w ręce wygnuje tę kartę. Tryb bez legalnego celu nie może
+  // być wybrany (CR 700.2a).
+  defineCard({
+    id: 'aim-for-the-head', name: 'Aim for the Head', set: 'VOW',
+    types: ['Sorcery'], colors: ['B'], manaCost: 3,
+    oracleText: 'Choose one —\n• Exile target Zombie.\n• Target opponent exiles two cards from their hand.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/1/1174e8e1-2e8e-4070-9871-7d5d93e0dd56.jpg?1783924875',
+    spell: {
+      timing: 'sorcery',
+      modes: [
+        { name: 'Wygnanie Zombie', targets: [{ type: 'permanent_with_creature_type', subtypes: ['Zombie'] }],
+          effects: [{ type: 'exile_permanent' }] },
+        { name: 'Wygnanie z ręki', targets: [{ type: 'player', opponent: true }],
+          effects: [{ type: 'exile_cards_from_hand', amount: 2, applyTo: 'target' }] },
+      ],
+    },
+    artId: 694, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają
