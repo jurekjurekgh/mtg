@@ -1,8 +1,8 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 688 kart
-obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 689 kart
+obsługiwanych, 58 tokenów i 11 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
 Silnik jest autorytatywnym źródłem stanu: kontroler i stół wysyłają wyłącznie
@@ -97,7 +97,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `wiedzmin-bg` | Wiedźmin (BG) | BG | 33 | 11 | 22 |
 | `wiedzmin-wur` | Wiedźmin (WUR) | WUR | 29 | 10 | 19 |
 | `zendikar-brg` | Zendikar (BRG) | BRG | 26 | 9 | 17 |
-| `zendikar-wu` | Zendikar (WU) | WU | 24 | 8 | 16 |
+| `zendikar-wu` | Zendikar (WU) | WU | 26 | 9 | 17 |
 
 ### Worki (małe plany — przejściowe, ADR 0023)
 

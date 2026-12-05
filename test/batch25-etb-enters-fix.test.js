@@ -336,6 +336,9 @@ const HANDLED_TRIGGER_EVENTS = new Set([
   // Batch 74/665 (Mirelurk Queen): „Whenever one or more nonland cards are
   // milled" — partia milla, raz na operację i raz na turę (etap 2D).
   'nonland_cards_milled',
+  // Batch 77/E6 (Drowner of Truth, CR 601.2i/113.6k): „When you cast this
+  // spell" — trigger samego czaru na stosie (skan rzutu w triggers.js).
+  'you_cast_this_spell',
 ]);
 
 test('strażnik: każdy trigger w registry używa zdarzenia obsługiwanego przez engine', () => {

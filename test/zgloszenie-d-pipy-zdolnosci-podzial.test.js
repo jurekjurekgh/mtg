@@ -116,8 +116,10 @@ test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zend
     `obie strony zachowują minimum ${MIN_NONLAND} kart nielądowych`);
   // Batch 75: plan Zendikar +2 (Battle Hurda → WU, Kozilek's Translator → RG) → 32.
   // Batch 77 E1: +1 (Bone Splinters BFZ → BRG) → 33.
-  assert.equal(wuIds.length + rgIds.length, 33, 'żadna z 33 kart planu nie znika');
-  assert.equal(new Set([...wuIds, ...rgIds]).size, 33, 'każda karta planu pozostaje singletonem');
+  // Batch 77 E6: +1 (Drowner of Truth — devoid, hybryda {G/U} liczona do U
+  // w kolejności WUBRG, `coloredPips`) → WU → 34.
+  assert.equal(wuIds.length + rgIds.length, 34, 'żadna z 34 kart planu nie znika');
+  assert.equal(new Set([...wuIds, ...rgIds]).size, 34, 'każda karta planu pozostaje singletonem');
 });
 
 /**

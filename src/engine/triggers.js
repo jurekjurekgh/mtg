@@ -144,6 +144,11 @@ function conditionHolds(trigger, state, sourceObject = null, eventData = {}) {
   if (Array.isArray(condition.spellColorsInclude)) {
     return (eventData.colors ?? []).some((color) => condition.spellColorsInclude.includes(color));
   }
+  // Batch 77/E6 (Drowner of Truth, CR 603.4): „if {C} was spent to cast it"
+  // — fakt płatności rzutu (profil jednostek many na obiekcie czaru, wpis 'C'
+  // = jednostka bezbarwna). Fakt z przeszłości nie zmienia się do
+  // rozstrzygnięcia, więc kontekst zdarzenia wystarcza dla obu sprawdzeń.
+  if (condition.colorlessManaSpent && !(eventData.manaColorsSpent ?? []).includes('C')) return false;
   // „Whenever you cast a COLORLESS spell" (Molten Nursery, Devoid): kolory
   // rzucanego czaru są puste (Devoid i artefakty są bezbarwne).
   if (condition.spellIsColorless) {
@@ -3895,6 +3900,20 @@ function processTriggersScan(state, recentEvents) {
               });
             }
           }
+        }
+      }
+      // Batch 77/E6 (CR 113.6k + 601.2i): „When you cast this spell" —
+      // warunek, który nie może zajść z pola bitwy, działa ze STOSU: źródłem
+      // jest sam rzucony czar. Zdolność trafia na stos NAD czarem (rozstrzyga
+      // się przed nim, także gdy czar zostanie skontrowany — ruling MH3
+      // 2024-06-07). Kontekst niesie profil many wydanej na rzut.
+      const castSelf = ev.object?.id ? state.objects.get(ev.object.id) : null;
+      if (castSelf && castSelf.zone === 'stack' && castSelf.controllerId === ev.playerId) {
+        for (const ability of castSelf.abilities ?? []) {
+          if (ability?.type !== 'triggered' || ability.trigger?.event !== 'you_cast_this_spell') continue;
+          tryFire(state, ability, castSelf, [], events, {
+            manaColorsSpent: [...(castSelf.manaColorsSpent ?? [])], manaSpent: ev.manaSpent ?? 0,
+          });
         }
       }
       // CR 502.2 / 732.2: dzien/noc zmienia sie na poczatku tury (applyDayNightAtTurnStart), nie przy rzucie.

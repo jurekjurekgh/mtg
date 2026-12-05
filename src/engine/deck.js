@@ -53,6 +53,8 @@ export function installDeck(state, deck, { seed }) {
       // transform — engine resetuje na nią DFC przy opuszczeniu pola bitwy
       // (CR 712.6a). Pominięcie = mechanika martwa w prawdziwych partiach.
       frontFaceId: card.frontFaceId ?? null,
+      // Batch 77/E6 (L21/H3): cechy obu twarzy karty modalnej (CR 712.3).
+      modalFaces: card.modalFaces ?? null,
       types: card.types,
       entersTapped: card.entersTapped,
       // Wydrukowany zakaz blokowania (CR 509.1a, Bog Hoodlums): materializacja

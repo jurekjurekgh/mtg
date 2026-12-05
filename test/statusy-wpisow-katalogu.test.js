@@ -56,7 +56,8 @@ test('M419/B: każdy wpis katalogu ma status supported, token albo back', () => 
   assert.equal(tokeny, 58, 'tyle tokenów zna katalog (stan po Batchu 75)');
   // Batch 59 (Bird Admirer // Wing Shredder): +wing-shredder (127 MID) → 9.
   // Batch 73: +bladewheel-chariot (LCI TDFC tył) → 10.
-  assert.equal(tyly, 10, 'tyle tylnych stron DFC zna katalog (stan po M419 + Batch 59)');
+  // Batch 77/E6: +drowned-jungle (MH3 MDFC tył) → 11.
+  assert.equal(tyly, 11, 'tyle tylnych stron DFC zna katalog (stan po Batchu 77 E6)');
   assert.equal(karty + tokeny + tyly, ALL.length, 'każdy wpis policzony dokładnie raz');
 });
 
@@ -70,8 +71,9 @@ test('M419/C: `token` tylko dla tokenów, `back` tylko dla tylnej strony pary tr
       continue;
     }
     if (card.support.status === 'back') {
-      const front = ALL.find((f) => f.transformTo === card.id && f.support.status === 'supported');
-      assert.ok(front, `${card.id}: status back wymaga karty supported, która w nią transformuje`);
+      // Batch 77/E6: tył MDFC wskazuje front przez `modalBackFace` (CR 712.3).
+      const front = ALL.find((f) => (f.transformTo === card.id || f.modalBackFace === card.id) && f.support.status === 'supported');
+      assert.ok(front, `${card.id}: status back wymaga karty supported, która w nią transformuje (albo ma ją jako tył MDFC)`);
       const notTokens = card.id.startsWith('token_');
       assert.equal(notTokens, false, `${card.id}: token nie jest tyłem karty dwustronnej`);
     }
@@ -83,8 +85,9 @@ test('M419/D: wpis z arkusza kolekcji (artId + plan) nie jest tokenem', () => {
   const nieKarty = zArkusza.filter((c) => !['supported', 'back'].includes(c.support.status));
   assert.deepEqual(nieKarty.map((c) => c.id), [],
     'pozycja z arkusza jest taliowalna (supported) albo tyłem DFC (back)');
-  assert.equal(zArkusza.filter((c) => c.support.status === 'back').length, 10,
-    'tyle tylnych stron DFC pochodzi z arkusza (Batch 59: 127 MID dołożył jedną)');
+  // Batch 77/E6: +688 MH3 Drowned Jungle → 11.
+  assert.equal(zArkusza.filter((c) => c.support.status === 'back').length, 11,
+    'tyle tylnych stron DFC pochodzi z arkusza (Batch 77 E6: 688 MH3 dołożył jedną)');
 });
 
 test('M419/E: token i tył nie wchodzą do talii (bramka taliowalności)', () => {

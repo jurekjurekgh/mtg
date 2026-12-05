@@ -947,6 +947,8 @@ export const TRIGGER_EVENT_LABELS = Object.freeze({
   suspend_upkeep: 'suspend — zdjęcie licznika czasu w podtrzymaniu',
   rebound_upkeep: 'rebound — początek twojego podtrzymania',
   when_you_cast_spell: 'rzucenie czaru',
+  // Batch 77/E6 (Drowner of Truth): trigger z samego rzucanego czaru.
+  you_cast_this_spell: 'rzucenie tego czaru',
   you_cast_noncreature_spell: 'rzucenie czaru niebędącego stworem',
   you_cast_second_spell_each_turn: 'drugi czar w turze',
   you_cast_instant_or_sorcery_spell: 'rzucenie instantu lub sorcery',
@@ -1408,7 +1410,8 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         }
         return `${whoN(e.playerId)} dobiera kartę`;
       }
-      case 'land_played': return `${whoN(e.playerId)} zagrywa ${nameOf(e.object?.cardId)}${e.entersTapped ? ' (wchodzi tapnięty)' : ''}`;
+      // Batch 77/E6: zagranie tyłem karty modalnej (CR 712.9) — log nazywa obie twarze.
+      case 'land_played': return `${whoN(e.playerId)} zagrywa ${nameOf(e.object?.cardId)}${e.modalBack && e.frontCardId ? ` (tył karty ${nameOf(e.frontCardId)})` : ''}${e.entersTapped ? ' (wchodzi tapnięty)' : ''}`;
       case 'mana_produced': return `${whoN(e.playerId)} przygotowuje manę (${nameOfObject(e.source)})`;
       case 'permanent_cast': {
         // M100 (BUG A): face-down rzut PRZECIWNIKA jest bezimienny (CR 708.2)

@@ -9463,13 +9463,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return true;
   };
 
-  function landAnaliza(view, objectId) {
+  function landAnaliza(view, objectId, face = 'front') {
     const ja = view.playerId;
     // M361/B3: land drop także z exile (okno impulsu, CR 701.18a) — wycena
     // czyta kartę z obu stref (bez tego land z exile miał płaską deltę).
     const karta = (view.zones.hand ?? []).find((o) => o?.id === objectId)
       ?? (view.zones.exile ?? []).find((o) => o?.id === objectId);
-    const def = cardDef(karta?.cardId);
+    // Batch 77/E6 (CR 712.9): karta modalna zagrywana TYŁEM — ląd ma cechy
+    // tyłu (kolory produkcji, entersTapped), nie frontu-stwora.
+    const landCardId = face === 'back' ? (karta?.modalBack?.cardId ?? null) : karta?.cardId;
+    const def = cardDef(landCardId);
     const pola = (view.zones.battlefield ?? [])
       .filter((o) => o?.controllerId === ja && o.kind === 'land');
     const dostepne = new Map();
@@ -9489,7 +9492,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         for (const k of jednostka) potrzeby.set(k, (potrzeby.get(k) ?? 0) + 1);
       }
     }
-    const zrodlo = manaSourceOfCardDefinition(karta?.cardId, def, null);
+    const zrodlo = manaSourceOfCardDefinition(landCardId, def, null);
     const kolory = zrodlo?.colors ?? [];
     let pokrywa = 0;
     for (const k of kolory) pokrywa += potrzeby.get(k) ?? 0;
@@ -9805,10 +9808,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Zwraca `null`, gdy ląd nie ma takiego triggera; inaczej `{ amount,
    * affordable }`.
    */
-  function landEtbPayOrSacrifice(view, objectId) {
+  function landEtbPayOrSacrifice(view, objectId, face = 'front') {
     const karta = (view.zones?.hand ?? []).find((o) => o?.id === objectId);
     if (!karta) return null;
-    const def = cardDef(karta.cardId);
+    const def = cardDef(face === 'back' ? karta.modalBack?.cardId : karta.cardId);
     const trig = (def?.abilities ?? []).find((ab) => ab?.type === 'triggered'
       && (ab.trigger?.payMana ?? 0) > 0 && ab.trigger?.sacrificeIfUnpaid);
     if (!trig) return null;
@@ -9820,8 +9823,29 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return { amount, affordable: automatic >= amount };
   }
 
-  function landPlayDelta(view, objectId) {
-    const a = landAnaliza(view, objectId);
+  /**
+   * Batch 77/E6 (MDFC, CR 712.9): koszt zagrania karty modalnej TYŁEM-lądem —
+   * front (czar) przepada. Dwa niezależne fakty stanu, każdy z własną wagą
+   * (bez porównywania wariantów): (1) w ręce jest ZWYKŁY ląd — land drop tej
+   * tury i tak się odbędzie, więc tył marnuje kartę; (2) front jest do
+   * rzucenia w następnej turze (ziemie na polu + 1 ≥ MV frontu). Zwykły ląd
+   * i rzut frontem: 0.
+   */
+  function modalLandSpellLoss(view, cmd) {
+    if (cmd?.face !== 'back') return 0;
+    const karta = (view.zones?.hand ?? []).find((o) => o?.id === cmd.objectId)
+      ?? (view.zones?.exile ?? []).find((o) => o?.id === cmd.objectId);
+    if (!karta) return 0;
+    let loss = 0;
+    const innyLad = (view.zones?.hand ?? []).some((o) => o && o.id !== karta.id && o.kind === 'land');
+    if (innyLad) loss += P.modalLandOtherLandInHandPenalty;
+    const ziemie = (view.zones?.battlefield ?? []).filter((o) => o?.controllerId === view.playerId && o.kind === 'land').length;
+    if (ziemie + 1 >= (karta.manaCost ?? 0)) loss += P.modalLandFrontSoonPenalty;
+    return loss;
+  }
+
+  function landPlayDelta(view, objectId, face = 'front') {
+    const a = landAnaliza(view, objectId, face);
     let delta = 0;
     // Pokrycie zapotrzebowania: satysfakcja ROSNĄCA, ale nasycana poniżej sufitu
     // delty. Wcześniejsza postać (10 + min(6, n−1) DLA KAŻDEGO koloru, potem
@@ -13789,16 +13813,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // ±14/25 zamknęłaby karę w sobie).
         // C (Gladehart): land marnuje landfall triggera gdy w ręce jest
         // rzucalny nosiciel — kara odwraca kolejność na stwór→ląd.
-        const analiza = landAnaliza(view, cmd.objectId);
+        const face = cmd.face === 'back' ? 'back' : 'front';
+        const analiza = landAnaliza(view, cmd.objectId, face);
         // K: ląd z ETB „zapłać {N} albo poświęć", na którego {N} bota NIE STAĆ,
         // to stracony land drop i stracona karta — zagranie musi przegrać
         // z passem, więc kara jest POZA klamrą delty (L41: ten sam czytnik co
         // w `landPlayDelta`).
-        const upkeep = landEtbPayOrSacrifice(view, cmd.objectId);
+        const upkeep = landEtbPayOrSacrifice(view, cmd.objectId, face);
         if (upkeep && !upkeep.affordable) return finish(-P.landEtbUpkeepUnplayablePenalty);
         const futile = futileFriendlyCounterEtbPenalty(view, analiza.def, { entersTapped: analiza.entersTapped });
         const wastesLandfall = landDropWastesLandfallPenalty(view);
-        return finish(90 + landPlayDelta(view, cmd.objectId) - futile - wastesLandfall);
+        return finish(90 + landPlayDelta(view, cmd.objectId, face) - futile - wastesLandfall
+          - modalLandSpellLoss(view, cmd));
       }
       case 'tap_for_mana': {
         // Własne kroki początkowe/końcowe: mana wyparuje na końcu kroku,
@@ -21964,9 +21990,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (cmd?.type !== 'play_land') return null;
     const o = (view.zones.hand ?? []).find((x) => x?.id === cmd.objectId);
     if (!o) return null;
-    const a = landAnaliza(view, cmd.objectId);
+    const a = landAnaliza(view, cmd.objectId, cmd.face === 'back' ? 'back' : 'front');
     return {
-      karta: o.cardId ?? null,
+      karta: (cmd.face === 'back' ? o.modalBack?.cardId : o.cardId) ?? null,
       kolory: [...a.kolory].sort().join(''),   // do raportu, NIE do sygnatury
       pokrywa: a.pokrywa,
       tapped: a.entersTapped,
@@ -22095,7 +22121,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // remis uczciwy" od „góra i las — bot nie ocenił". Karta w śladzie czyni
       // remis rozstrzygalnym dla bramki.
       const o = (view?.zones?.hand ?? []).find((x) => x?.id === cmd.objectId);
-      return `play_land(${cmd.objectId}${o?.cardId ? ':' + o.cardId : ''})`;
+      // Batch 77/E6: tył karty modalnej to inny wariant niż jej front.
+      return `play_land(${cmd.objectId}${o?.cardId ? ':' + o.cardId : ''}${cmd.face === 'back' ? ':back' : ''})`;
     }
     // M130-rodzina: nazwy wariantów rozstrzygnięć wyborów (L34/L40/M195/M203) —
     // bez nich wszystkie warianty jednego type są nierozróżnialne w śladzie i

@@ -1,7 +1,7 @@
 import { nextTimestamp } from './timestamps.js';
 import { event } from '../protocol/types.js';
 import { remainingAfterPayments, matchUnitsToPips } from '../protocol/payment-choice.js';
-import { moveObjectDirectly } from './objects.js';
+import { moveObjectDirectly, modalFacePatch } from './objects.js';
 import { deathZoneFor } from './zones.js';
 import { effectiveAbilities, effectiveKeywords, untapControlled, hasFlashPermission, grantedFlashGrant, tapObject } from './permanents.js';
 import { bestowedTypeLine, bestowedSpellCharacteristics, effectiveProtectionFromColors, isProtectedFromSource } from './attachments.js';
@@ -476,6 +476,12 @@ export function consumeManaPool(player, amount, requirements, restricted = false
         if (overlap.length >= 1) consumedColors.push(overlap.join(''));
       } else if (units[i].length >= 1) {
         consumedColors.push(units[i].join(''));
+      } else {
+        // Batch 77/E6 (Drowner of Truth — „if {C} was spent to cast it"):
+        // jednostka BEZBARWNA (pusty profil, CR 106.1b/107.4c) też jest faktem
+        // płatności. Wpis 'C' nie jest kolorem (CR 105.1) — liczniki kolorów
+        // (Converge, Adamant) filtrują wyłącznie WUBRG.
+        consumedColors.push('C');
       }
       continue;
     }
@@ -3223,9 +3229,13 @@ export function faceDownAbilities(object) {
   return [];
 }
 
-export function playLand(state, playerId, objectId) {
+export function playLand(state, playerId, objectId, { face = 'front' } = {}) {
   const player = state.players.find((entry) => entry.id === playerId);
   const object = state.objects.get(objectId);
+  // Batch 77/E6 (CR 712.9): kartę modalną dwustronną gra się jako ląd TWARZĄ
+  // będącą lądem, wybraną przed położeniem na polu bitwy; ruling MH3
+  // 2024-06-07: legalność ocenia się wyłącznie po cechach tej twarzy.
+  const playingBack = face === 'back';
   // M361/B3 (ZŁOTO; CR 701.18a/b, mtg.wiki/Play 2026-09-16, ADR 0030): „To play
   // a land means to put it onto the battlefield from the zone it's in
   // (usually the hand)" — land drop także z exile w żywym oknie impulsu
@@ -3234,7 +3244,7 @@ export function playLand(state, playerId, objectId) {
   const fromHand = object?.zone === 'hand';
   const fromImpulseExile = canPlayByImpulseFromExile(object, state);
   if (!player || !object || object.controllerId !== playerId || (!fromHand && !fromImpulseExile)) throw new Error('Nielegalny land drop');
-  if (object.kind !== 'land') throw new Error('Obiekt nie jest landem');
+  if (playingBack ? object.modalFaces?.back?.kind !== 'land' : object.kind !== 'land') throw new Error('Obiekt nie jest landem');
   if (state.turn.activePlayerId !== playerId || !['precombat_main', 'postcombat_main'].includes(state.turn.phase)) {
     throw new Error('Land drop poza main phase');
   }
@@ -3242,6 +3252,10 @@ export function playLand(state, playerId, objectId) {
   if (state.zones.stack.length > 0) throw new Error('Land drop przy niepustym stosie');
   if (player.landPlays <= 0) throw new Error('Wykorzystano land drop w tej turze');
   const newId = `land-${state.objectSequence++}`;
+  // 712.9: „It enters the battlefield with that face up" — twarz ustawiamy
+  // PRZED wejściem, więc wejście (entersTapped, triggery lądów, odcisk) widzi
+  // już wyłącznie cechy tyłu (712.6e).
+  if (playingBack) state.objects.set(objectId, Object.freeze({ ...object, ...modalFacePatch(object, 'back') }));
   const moved = moveObjectDirectly(state, objectId, 'battlefield', newId);
   // Land z cechą „enters tapped" (Rupture Spire, Prismari Campus) wchodzi
   // tapnięty — nie da się nim tapnięć na manę w turze wejścia.
@@ -3306,7 +3320,11 @@ export function playLand(state, playerId, objectId) {
   // M168/A (uwaga właściciela, Idyllic Grange): entersTapped w zdarzeniu ma
   // być WYNIKIEM (shouldEnterTapped), nie deskryptorem karty — Grange przy
   // 3+ Plains wchodzi ODKRĘCONY, a log mówił „wchodzi tapnięty".
-  const e = event('land_played', { playerId, fromId: objectId, object: placed, entersTapped: Boolean(shouldEnterTapped) });
+  const e = event('land_played', {
+    playerId, fromId: objectId, object: placed, entersTapped: Boolean(shouldEnterTapped),
+    // Batch 77/E6: zagranie tyłem karty modalnej — log nazywa obie twarze.
+    ...(playingBack ? { modalBack: true, frontCardId: object.cardId } : {}),
+  });
   state.events.push(e);
   return e;
 }

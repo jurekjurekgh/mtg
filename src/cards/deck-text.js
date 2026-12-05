@@ -84,11 +84,12 @@ export function parseDeckText(text, registry) {
  * Strona frontowa pary transform dla karty `backId` o statusie `back` —
  * wskazana wprost (`X.transformTo === backId`) albo przez cykl A↔B
  * (wilkołaki: obie strony mają `transformTo`; frontem jest strona supported).
+ * Batch 77/E6: także tył karty modalnej (`X.modalBackFace === backId`).
  * Zwraca null, gdy wpis nie jest tyłem transform (np. token).
  */
 function transformFrontOf(registry, backId) {
   const direct = registry.all().find(
-    (def) => def.transformTo === backId && def.support?.status === 'supported',
+    (def) => (def.transformTo === backId || def.modalBackFace === backId) && def.support?.status === 'supported',
   );
   if (direct) return direct;
   const back = registry.get(backId);

@@ -66,7 +66,9 @@ test('każda regularna karta ma plan; bez planu tylko wyjątki z AGENTS.md', () 
   // transformTo prowadzi do niego. Chroni przed przepuszczeniem zwykłej karty
   // przez samo ręczne `support.status: back`.
   const niepoprawneTyle = allCards.filter((back) => back.support?.status === 'back')
-    .filter((back) => !allCards.some((front) => front.transformTo === back.id
+    // Batch 77/E6: tył karty MODALNEJ (MDFC) wskazuje front przez
+    // `modalBackFace` — ten sam wymóg wspieranego przodu (CR 712.3).
+    .filter((back) => !allCards.some((front) => (front.transformTo === back.id || front.modalBackFace === back.id)
       && front.support?.status === 'supported'))
     .map((back) => back.id);
   assert.deepEqual(niepoprawneTyle, [], 'status back wymaga wspieranego przodu DFC');

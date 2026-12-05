@@ -212,6 +212,9 @@ export function defineCard(data) {
     }) : null,
     // Karty dwustronne (transform): id drugiej strony (np. 'krallenhorde-wantons').
     transformTo: data.transformTo ?? null,
+    // Batch 77/E6: karta modalna dwustronna (CR 712.3) — id definicji TYŁU
+    // (np. 'drowned-jungle'); materializacja niesie cechy obu twarzy na obiekt.
+    modalBackFace: data.modalBackFace ?? null,
     // Landy i inne permanenty wchodzące tapnięte (Rupture Spire, Prismari Campus).
     entersTapped: Boolean(data.entersTapped),
     // Wydrukowany zakaz blokowania (CR 509.1a, Bog Hoodlums — „This

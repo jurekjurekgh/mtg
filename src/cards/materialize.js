@@ -286,6 +286,25 @@ export function createCardDeck({ cardIds, ownerId, registry }) {
         ...(back.saga ? { saga: back.saga } : {}),
       };
     }
+    // Batch 77/E6 — karta modalna dwustronna (CR 712.3, MH3 Drowner of
+    // Truth // Drowned Jungle). Obiekt niesie cechy OBU twarzy (engine nie zna
+    // registry — ADR 0002): front to bieżące `data`, tył liczony tym samym
+    // kodem. Twarz w górę zmienia wyłącznie zagranie tyłem-lądem (712.9);
+    // poza polem bitwy i stosem obowiązuje front (712.6a). `frontFaceId`
+    // pozwala rozpoznać tył w górę tą samą regułą co przy transform.
+    if (card.modalBackFace) {
+      const back = registry.get(card.modalBackFace);
+      if (!back) throw new Error(`Brak tylnej twarzy karty modalnej: ${card.modalBackFace}`);
+      const faceOf = (def, base) => Object.freeze({
+        ...base, cardId: def.id,
+        keywords: def.keywords ?? [], subtypes: def.subtypes ?? [], types: def.types ?? [],
+      });
+      // Twarz frontu = cechy karty PRZED dopisaniem pól pary (frontFaceId,
+      // modalFaces) — inaczej łatka twarzy zerowałaby identyfikator pary.
+      const front = faceOf(card, { ...data });
+      data.frontFaceId = card.id;
+      data.modalFaces = Object.freeze({ front, back: faceOf(back, gameObjectDataOf(back)) });
+    }
     return { ...entry, ...data };
   });
 }

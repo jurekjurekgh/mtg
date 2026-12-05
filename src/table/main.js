@@ -2167,7 +2167,11 @@ function bootstrapTable() {
     // żadnych zdolności. Strefy spoza pola bitwy (grób/wygnanie/ręka) zachowują
     // dotychczasowe zachowanie — tam DFC ma wyłącznie twarz przednią (CR 712.6a).
     const viewEntry = view.zones.battlefield.find((o) => o.id === objectId);
-    const otherSideId = viewEntry?.transformToCardId ?? null;
+    // Batch 77/E6 (CR 712.4): karta MODALNA w WŁASNEJ ręce — obie twarze są
+    // jawne dla właściciela, a wybór twarzy (rzut frontem / ląd tyłem) zapada
+    // właśnie z ręki, więc podgląd drugiej strony jest potrzebny już tam.
+    const handEntry = viewEntry ? null : view.zones.hand.find((o) => o.id === objectId);
+    const otherSideId = viewEntry?.transformToCardId ?? handEntry?.modalBack?.cardId ?? null;
     const isDfc = Boolean(otherSideId);
 
     // Filtrowanie akcji dla tej karty (także ataki/bloki)
@@ -2222,6 +2226,9 @@ function bootstrapTable() {
       if (cmd.type === 'resolve_surveil') return 'resolve_surveil';
       if (cmd.type === 'resolve_backup') return 'resolve_backup';
       if (cmd.type === 'resolve_sacrifice_choice') return 'resolve_sacrifice';
+      // Batch 77/E6 (CR 712.9): zagranie TYŁEM karty modalnej to inna akcja
+      // niż zagranie jej frontu (spójnie z `interchangeableKey` w render.js).
+      if (cmd.type === 'play_land' && cmd.face === 'back') return `play_land:${cmd.objectId}:back`;
       return cmd.type + ':' + cmd.objectId;
     };
     // M66 (B): walka w menu kontekstowym też bez list kombinacji.

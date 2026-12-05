@@ -740,6 +740,12 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // Wartość bezwzględna wyniku (minus), nie delta: musi przegrać z passem
   // niezależnie od premii pokrycia kolorów.
   'landEtbUpkeepUnplayablePenalty',
+  // Batch 77/E6 (MDFC, CR 712.9): zagranie karty modalnej TYŁEM-lądem zużywa
+  // kartę frontu (czar przepada). Dwa fakty stanu, każdy z osobna:
+  // w ręce jest zwykły ląd (land drop i tak będzie) albo front jest do
+  // rzucenia w następnej turze (ziemie + 1 ≥ MV frontu).
+  'modalLandOtherLandInHandPenalty',
+  'modalLandFrontSoonPenalty',
   'debuffPayoffMinInvestment',   // próg „ważnego" celu debuffu (TMC + aury + equipment)
   'debuffPayoffPerPoint',        // punkty za punkt P/T zabijającego debuffu
   'debuffPayoffCap',             // sufit wypłaty debuffu (efekt jednorazowy)
@@ -1440,6 +1446,14 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // ma tu znaczenia: ląd ginie natychmiast, więc żadna premia pokrycia nie
   // może tego przebić. Pokrętło ×0 przywraca stan sprzed K (delta −12).
   landEtbUpkeepUnplayablePenalty: 20,
+  // Batch 77/E6: 40 — zwykły ląd z ręki (90 + delta) wyprzedza tył MDFC
+  // z zapasem większym niż sufit delty (±25), więc front zostaje czarem;
+  // bez zwykłego lądu i z odległym frontem tył gra się jak zwykły ląd.
+  modalLandOtherLandInHandPenalty: 40,
+  // 40 — front rzucalny w następnej turze: zagranie tyłem spada do ~50,
+  // nadal ponad pass (0), więc przy pustej ręce lądów bot zagra ląd, ale
+  // każda inna sensowna akcja tej tury (rzut) wygrywa kolejność.
+  modalLandFrontSoonPenalty: 40,
   // L (zgłoszenie właściciela 2026-10-29, Ambulatory Edifice): opcjonalny
   // debuff „−X/−X do końca tury" na wrogu wart jest ZAPŁATY tylko wtedy, gdy
   // ZABIJA (SBA, CR 704.5f) i trafia w cel WAŻNY. Właściciel: „to musiałby być

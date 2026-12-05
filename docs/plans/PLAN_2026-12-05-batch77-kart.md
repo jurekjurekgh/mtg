@@ -390,7 +390,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
 - [x] Generator: Ogre Geargrabber → `mirrodin-brg` (+1 Mountain). CR: +301.5d,
   603.7c, 701.3d w tabeli (`--zapisz`, 597).
 
-### E6 — MDFC: Drowner of Truth // Drowned Jungle `[ ]`
+### E6 — MDFC: Drowner of Truth // Drowned Jungle `[x]`
 - E6a infrastruktura MDFC (generyczna, bez nazw): pole frontu wskazujące
   tył (np. `modalBackFace`), oferta zagrania ręki tyłem-lądem (land drop
   305.2, timing jak ląd), obiekt na polu z cechami tyłu (712.6e), powrót
@@ -527,3 +527,27 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   **284/284**, golden master BEZ dryfu (hash `1af74ee7…` — `mirrodin-brg`
   poza parami), strażnik CR OK (597). Benchmark pominięty świadomie:
   `mirrodin-brg` poza BENCH_DECKS, bot zmienił się tylko dla nowego celu.
+- **E6** — MDFC generycznie: `modalBackFace` (karta) → `modalFaces`/`frontFaceId`
+  (obiekt; wszystkie hopy L21: registry, materialize, deck.js,
+  `ADD_OBJECT_FIELDS`, identity), `play_land {face:'back'}` z ręki i z okna
+  impulsu, `modalFacePatch`/reset do frontu po opuszczeniu pola (712.6a),
+  trigger `you_cast_this_spell` + warunek `colorlessManaSpent` (znacznik `'C'`
+  w `manaColorsSpent`). UI: etykieta „Zagraj jako ląd: X (tył karty Y)", log
+  `land_played` (2. osoba przez wspólny czasownik), `modalBack` w ręce,
+  druga twarz na polu, klucze grupowania z twarzą. Bot: `landAnaliza`/
+  `landPlayDelta`/`landEtbPayOrSacrifice` czytają tył; `modalLandSpellLoss`
+  (dwa fakty stanu, bez porównywania wariantów); aggro-bot gra tył dopiero
+  bez zwykłego lądu. Testy E6 16/16 (w tym realna scena kontry `cancel`,
+  Circle of the Land Druid i ścieżka `createSession`), mutacje **12/12**.
+  Pierwszy bieg `npm test` 10996/11004: kotwica F1/8 (świadomie: `'C'`
+  zamiast `[]`), strażniki zdarzeń triggerów i etykiet (`you_cast_this_spell`),
+  statusy `back` (tył MDFC wskazywany przez `modalBackFace`), liczba kart
+  planu Zendikar 33→34. Kotwice: art-ids 695/695/691, katalog 758/691/691
+  (+tył bez snapshotu 67, wielostronne 13, Oracle null 11), D/9 para MDFC
+  z layoutem `modal_dfc`, README 689 kart / 11 tyłów / `zendikar-wu` 26/9/17,
+  tabela CR 604. Drugi bieg (src nieruchome): **11003/11004** — jedyny fail
+  to tabela CR (601.2i w komentarzu strażnika) → `--zapisz`, strażniki CR
+  39/39. Build 83 moduły / 6241,2 kB, `slow` **284/284** (golden master bez
+  dryfu — `zendikar-wu` poza parami). Benchmark pominięty świadomie:
+  `zendikar-wu` poza BENCH_DECKS (alara … forgotten-realms-br), wycena bota
+  zmieniła się tylko dla `face: 'back'`.

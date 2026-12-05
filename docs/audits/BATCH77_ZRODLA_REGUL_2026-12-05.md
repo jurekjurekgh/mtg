@@ -201,3 +201,35 @@ Zendikar) — konwencja repo dla drugich druków: osobne id z sufiksem setu
 - **508.2b** — triggery ataku idą na stos, zanim aktywny gracz dostanie
   priorytet (ruling 2: „whenever equipped creature attacks" przejętego
   sprzętu już nie odpali — atak został zadeklarowany wcześniej).
+
+### E6 — Drowner of Truth // Drowned Jungle (dosłownie, `cr-raw.txt` mirror jak wyżej)
+
+Uzupełnienie cytatów 712.x/601.2i/113.6k/603.4/702.114a z sekcji „CR" wyżej:
+
+- **712.3** „Modal double-faced cards have a Magic card face on each side.
+  These faces are usually independent from one another…" (pole `modalBackFace`
+  frontu + `modalFaces {front, back}` na obiekcie gry).
+- **712.3b** „A modal double-faced card's back face is marked by a back-face
+  symbol in its upper left corner…" (tył `support.status: 'back'`).
+- **712.4** „Players who are allowed to look at a double-faced card may look
+  at both sides of that card." (ręka: `modalBack` w `playerView`; pole:
+  `transformToCardId` = druga twarz).
+- **712.6c** „While a double-faced permanent has its front face up, it has
+  only the characteristics of its front face."
+- **202.3a** „The mana value of an object with no mana cost is 0, unless that
+  object is the back face of a nonmodal double-faced permanent or spell, or it
+  is a melded permanent." (Drowned Jungle na polu: MV 0).
+- **305.2** „A player can normally play one land during their turn; however,
+  continuous effects may increase this number." (zagranie tyłem zużywa land
+  drop; ta sama akcja specjalna `play_land` z `face: 'back'`).
+- **106.1b** „There are six types of mana: white, blue, black, red, green, and
+  colorless." / **107.4c** „The colorless mana symbol {C} is used to represent
+  one colorless mana…" (wydanie jednostki bezbarwnej księguje się znacznikiem
+  `'C'` w `manaColorsSpent`; to nie kolor — `countColorsOfManaSpent` i Adamant
+  liczą wyłącznie WUBRG).
+
+Decyzje projektowe (bez nazw kart, ADR 0002): auto-płatność nadal nigdy nie
+poświęca (Spawn „Sacrifice: Add {C}" aktywuje gracz/bot przed rzutem — ten sam
+kontrakt co dotąd, `paymentReachableMana`); generator talii liczy hybrydę
+`{G/U}` do pierwszego koloru pary w WUBRG (`coloredPips`, M389), więc
+bezbarwny (devoid) Drowner trafił do `zendikar-wu` (talia 26/9/17).

@@ -23,6 +23,31 @@ import { clearLinkedExileCastPermission, consumeGrantsLinkedToExileCast } from '
  * bez niej martwy manifest wracał w logu jako „Morph" (atak opisany na
  * żywym obiekcie mówił „Manifest", damage na LKI już „Morph").
  */
+/**
+ * Batch 77/E6 — łatka cech karty modalnej dwustronnej (CR 712.6c/712.6e):
+ * permanent z twarzą `face` w górę ma WYŁĄCZNIE cechy tej twarzy. Pola obecne
+ * tylko na drugiej twarzy (np. moc/wytrzymałość frontu-stwora przy tyle-lądzie
+ * albo `entersTapped` lądu przy froncie) wracają do wartości pustej, a pola
+ * twarzy docelowej nadpisują resztę. MV tyłu MDFC to jego własny koszt
+ * (202.3a — ląd: 0), inaczej niż przy transform (202.3b). Zwraca null, gdy
+ * obiekt nie jest kartą modalną albo twarz nie istnieje.
+ */
+export function modalFacePatch(object, face) {
+  const faces = object?.modalFaces;
+  const target = faces?.[face];
+  if (!target) return null;
+  const other = faces[face === 'front' ? 'back' : 'front'] ?? {};
+  const patch = {};
+  for (const [key, value] of Object.entries(other)) {
+    if (key in target) continue;
+    if (Array.isArray(value)) patch[key] = [];
+    else if (typeof value === 'boolean') patch[key] = false;
+    else if (key === 'manaCost') patch[key] = 0;
+    else patch[key] = null;
+  }
+  return { ...patch, ...target, manaCost: target.manaCost ?? 0 };
+}
+
 export function rememberLastKnownObject(state, object) {
   if (!state || !object?.id) return;
   if (!state.lastKnownObjects) state.lastKnownObjects = new Map();
@@ -207,6 +232,14 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
       }),
     };
   }
+  // Batch 77/E6 (CR 712.6a): karta modalna dwustronna poza polem bitwy
+  // i stosem ma wyłącznie cechy FRONTU — zagrany tyłem ląd (Drowned Jungle)
+  // w grobie/ręce/wygnaniu jest znowu kartą frontu (Drowner of Truth, MV 7);
+  // ruling MH3 2024-06-07: „return a land card from your graveyard" go nie widzi.
+  const modalFaceReset = (object.zone === 'battlefield' && toZone !== 'battlefield' && toZone !== 'stack'
+    && object.modalFaces && object.frontFaceId && object.cardId !== object.frontFaceId)
+    ? modalFacePatch(object, 'front')
+    : null;
   // W-9 (D4b, CR 400.7): „An object that moves from one zone to another
   // becomes a new object with no memory of, or relation to, its previous
   // existence.” Efekty „do końca tury” zapisane jako mutacja pól (animacja,
@@ -358,6 +391,7 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
   } : {};
   const rawMoved = {
     ...object, ...untilEndOfTurnReset, ...bestowReset, ...dfcFaceReset, ...exilePermissionReset, ...copyDisplayReset, ...faceDownRevealReset,
+    ...modalFaceReset,
     id: newObjectId, zone: toZone, controllerId: controllerAfterMove,
     ...(object.suspendHasteController && !(object.zone === 'stack' && toZone === 'battlefield' && controllerAfterMove === object.suspendHasteController) ? { suspendHasteController: null, suspendHasteTimestamp: null } : {}),
     // Crew Captain / enteredThisTurn: numer tury WEJŚCIA na pole bitwy.
@@ -440,7 +474,7 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
     // stwór, przód to artefakt) — reset twarzi (M257/K5) nadaje `kind`
     // przedniej strony, a nie stalej `object.kind` (tylnej).
     // W-9: po animacji „do końca tury” — rodzaj sprzed animacji (CR 400.7).
-    kind: object.kind === 'aura' ? (object.baseKind ?? 'creature') : (dfcFaceReset?.kind ?? faceDownRevealReset?.kind ?? copyDisplayReset.kind ?? untilEndOfTurnReset.kind ?? object.kind),
+    kind: object.kind === 'aura' ? (object.baseKind ?? 'creature') : (modalFaceReset?.kind ?? dfcFaceReset?.kind ?? faceDownRevealReset?.kind ?? copyDisplayReset.kind ?? untilEndOfTurnReset.kind ?? object.kind),
     baseKind: null,
   };
   // Zgłoszenie P (CR 400.7): „kolory many wydanej na rzut TEGO czaru” są

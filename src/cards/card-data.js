@@ -16345,6 +16345,47 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     ],
     artId: 689, plan: 'Mirrodin', support: { status: 'supported', limitations: [] },
   }),
+
+  // Batch 77 / E6 — Drowner of Truth // Drowned Jungle (MH3 #253, MDFC).
+  // Karta modalna dwustronna (CR 712.3): w ręce/grobie/bibliotece ma wyłącznie
+  // cechy frontu (712.6a, MV 7), z ręki można ją RZUCIĆ frontem albo ZAGRAĆ
+  // tyłem-lądem (712.9 — land drop, 305.2). Na polu bitwy ma wyłącznie cechy
+  // twarzy w górę (712.6e; MV tyłu = 0, 202.3a). Front: devoid (bezbarwny),
+  // hybryda {G/U} w MANA_COSTS; „When you cast this spell, if {C} was spent
+  // to cast it" — trigger ze stosu (113.6k/601.2i) z intervening-if (603.4).
+  defineCard({
+    id: 'drowner-of-truth', name: 'Drowner of Truth', set: 'MH3',
+    types: ['Creature'], subtypes: ['Eldrazi'], colors: [],
+    power: 7, toughness: 6, manaCost: 7, keywords: ['devoid'],
+    oracleText: 'Devoid (This card has no color.)\nWhen you cast this spell, if {C} was spent to cast it, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."',
+    imageUri: 'https://cards.scryfall.io/large/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227',
+    modalBackFace: 'drowned-jungle',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'you_cast_this_spell', condition: { colorlessManaSpent: true } },
+        effect: [{ ...SPAWN_TOKEN_EFFECT, amount: 2 }],
+      }),
+    ],
+    artId: 687, plan: 'Zendikar', support: { status: 'supported', limitations: [] },
+  }),
+  // Tył MDFC (CR 712.3b) — do gry trafia wyłącznie przez zagranie karty
+  // frontu jako lądu (712.9); osobna definicja niesie cechy i obraz tyłu.
+  defineCard({
+    id: 'drowned-jungle', name: 'Drowned Jungle', set: 'MH3',
+    types: ['Land'], colors: [], entersTapped: true,
+    oracleText: 'This land enters tapped.\n{T}: Add {G} or {U}.',
+    imageUri: 'https://cards.scryfall.io/large/back/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { tap: true },
+        effect: { type: 'add_mana', amount: 1, colors: ['G', 'U'] },
+      }),
+    ],
+    artId: 688, plan: 'Zendikar',
+    support: { status: 'back', limitations: ['Tył karty dwustronnej (Drowner of Truth) — nie do talii ani kreatora; do gry trafia wyłącznie przez zagranie frontu jako lądu'] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

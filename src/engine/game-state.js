@@ -573,7 +573,7 @@ export function createGameState({ seed, players }) {
 export const ADD_OBJECT_FIELDS = Object.freeze([
   'id', 'instanceId', 'cardId', 'controllerId', 'zone', 'kind', 'power', 'toughness',
   'manaCost', 'spell', 'abilities', 'morph', 'plot', 'plotted', 'entersWithCounters',
-  'entersWithCountersIf', 'keywords', 'subtypes', 'transformTo', 'frontFaceId', 'types', 'entersTapped',
+  'entersWithCountersIf', 'keywords', 'subtypes', 'transformTo', 'frontFaceId', 'modalFaces', 'types', 'entersTapped',
   'entersTappedCondition', 'bestow', 'aura', 'equipment', 'backup', 'colors',
   'phyrexianManaCost', 'enchantPlayer', 'untapChoice', 'saga', 'station', 'ownerId', 'devour', 'endure', 'toxic', 'ward', 'echo', 'echoColors', 'chooseColor',
   'exploit', 'treasureAltCost', 'cardName', 'name', 'bloodthirst', 'renown', 'additionalCost',
@@ -643,12 +643,12 @@ function assertAddObjectContract(config) {
 
 export function addObject(state, config) {
   assertAddObjectContract(config);
-  const { id, instanceId, cardId, controllerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId = null, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, echo = null, echoColors = null, chooseColor = null, exploit = null, treasureAltCost = null, cardName = null, name = null, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, plottedAtTurn = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, delve = false, convoke = false, improvise = false, xCost = null, untapChoice = false, cantBlockPrinted = false } = config;
+  const { id, instanceId, cardId, controllerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId = null, modalFaces = null, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, echo = null, echoColors = null, chooseColor = null, exploit = null, treasureAltCost = null, cardName = null, name = null, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, plottedAtTurn = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, delve = false, convoke = false, improvise = false, xCost = null, untapChoice = false, cantBlockPrinted = false } = config;
   assertZone(zone);
   if (!state.players.some((p) => p.id === controllerId) || state.objects.has(id)) {
     throw new Error('Nieprawidłowy kontroler albo zajęte id obiektu');
   }
-  const object = createGameObject({ id, instanceId, cardId, controllerId, ownerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors, phyrexianManaCost, enchantPlayer, untapChoice, saga, station, devour, endure, toxic, ward, echo, echoColors, chooseColor, exploit, treasureAltCost, cardName, name, bloodthirst, renown, additionalCost, kicker, offspring, gift, costReduction, adventure, buyback, protectionFromColors, plottedAtTurn, enterAsCopy, suspend, suspended, timeCounters, suspendReady, warp, warpReady, warpedAtTurn, surge, manifestReady, manifestTurnUpCost, rebound, reboundCast, reboundReady, subtypesBeforeOverride, lostKeywordsUntilEOT, madness, madnessReady, delve, convoke, improvise, xCost, cantBlockPrinted });
+  const object = createGameObject({ id, instanceId, cardId, controllerId, ownerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId, modalFaces, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors, phyrexianManaCost, enchantPlayer, untapChoice, saga, station, devour, endure, toxic, ward, echo, echoColors, chooseColor, exploit, treasureAltCost, cardName, name, bloodthirst, renown, additionalCost, kicker, offspring, gift, costReduction, adventure, buyback, protectionFromColors, plottedAtTurn, enterAsCopy, suspend, suspended, timeCounters, suspendReady, warp, warpReady, warpedAtTurn, surge, manifestReady, manifestTurnUpCost, rebound, reboundCast, reboundReady, subtypesBeforeOverride, lostKeywordsUntilEOT, madness, madnessReady, delve, convoke, improvise, xCost, cantBlockPrinted });
   const placed = zone === 'battlefield'
     // Batch 46 (Bone Shredder): permanent z echem wchodzi z nieopłaconym echem
     // — pierwszy WŁASNY upkeep po wejściu zapyta o zapłatę (CR 702.30).
@@ -6748,7 +6748,7 @@ export function execute(state, input) {
 
   if (cmd.type === 'play_land') {
     try {
-      const e = playLand(state, cmd.playerId, cmd.objectId);
+      const e = playLand(state, cmd.playerId, cmd.objectId, { face: cmd.face === 'back' ? 'back' : 'front' });
       // Batch 46 (Manor Gate): „As this land enters, choose a color other
       // than green." Wybór jest częścią wejścia (CR 614.12 — efekt
       // zastępczy), więc kolejkujemy blokującą decyzję od razu po zagraniu.
@@ -7412,6 +7412,14 @@ export function playerView(state, playerId) {
           // Kolory karty (publiczne) i fyryksyjskie symbole w koszcie —
           // bot planuje płatność „maną albo życiem" z widoku, nie z registry.
           colors: [...(object.colors ?? [])], phyrexianManaCost: object.phyrexianManaCost ?? 0,
+          // Batch 77/E6 (CR 712.4): obie twarze karty dwustronnej są jawne dla
+          // gracza, który może ją oglądać — UI pokazuje tył i nazywa zagranie
+          // „jako ląd", bot wycenia ląd z cech TYŁU (nie frontu-stwora).
+          ...(object.modalFaces?.back ? { modalBack: {
+            cardId: object.modalFaces.back.cardId, kind: object.modalFaces.back.kind,
+            types: [...(object.modalFaces.back.types ?? [])],
+            entersTapped: Boolean(object.modalFaces.back.entersTapped),
+          } } : {}),
         };
       }
       if (zone === 'battlefield') {
@@ -7484,6 +7492,13 @@ export function playerView(state, playerId) {
         // kartę zna (ADR 0017).
         if (!hiddenFromViewer && object.transformTo?.cardId) {
           entry.transformToCardId = object.transformTo.cardId;
+        }
+        // Batch 77/E6 (CR 712.4): karta modalna — druga twarz jest jawna tak
+        // samo (UI pokazuje obie strony; transform nie dotyczy MDFC, pole
+        // służy wyłącznie podglądowi drugiej strony).
+        if (!hiddenFromViewer && !entry.transformToCardId && object.modalFaces) {
+          const other = object.cardId === object.modalFaces.back?.cardId ? object.modalFaces.front : object.modalFaces.back;
+          if (other?.cardId) entry.transformToCardId = other.cardId;
         }
         // M209 (audyt M207, Guildscorn Ward): KOLORY permanentu to informacja
         // publiczna wydrukowana na karcie (CR 105.2) — bez niej bot nie mial
@@ -9975,6 +9990,11 @@ export function playerView(state, playerId) {
     for (const id of state.zones.hand) {
       const object = state.objects.get(id);
       if (object?.controllerId === playerId && object.kind === 'land') legalCommands.push(command('play_land', playerId, { objectId: id }));
+      // Batch 77/E6 (CR 712.9, 305.2): karta modalna z tyłem-lądem — zagranie
+      // tyłem to ta sama akcja specjalna (land drop), z wyborem twarzy.
+      else if (object?.controllerId === playerId && object.modalFaces?.back?.kind === 'land') {
+        legalCommands.push(command('play_land', playerId, { objectId: id, face: 'back' }));
+      }
     }
     // M361/B3 (ZŁOTO; CR 701.18a/b): landy z exile w żywym oknie impulsu —
     // „you may play that card" (Gila Courser). DOPISANE po landach z ręki
@@ -9983,6 +10003,10 @@ export function playerView(state, playerId) {
       const object = state.objects.get(id);
       if (object?.controllerId === playerId && object.kind === 'land'
         && canPlayByImpulseFromExile(object, state)) legalCommands.push(command('play_land', playerId, { objectId: id }));
+      // Ruling MH3 2024-06-07: „play" (nie „cast") pozwala zagrać kartę
+      // modalną także tyłem-lądem.
+      else if (object?.controllerId === playerId && object.modalFaces?.back?.kind === 'land'
+        && canPlayByImpulseFromExile(object, state)) legalCommands.push(command('play_land', playerId, { objectId: id, face: 'back' }));
     }
   }
   if (state.status === 'active' && firstDecisionOwner == null && state.pendingMulligans.length === 0 && !state.pendingMulliganBottom && !state.pendingScry && !state.pendingSurveil

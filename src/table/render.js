@@ -920,7 +920,8 @@ function interchangeableKey(command, view) {
   const object = view.zones?.hand?.find((o) => o.id === command.objectId);
   // Bez znanej karty (FoW / brak obiektu) nie ryzykujemy scalania.
   if (!object?.cardId) return null;
-  return `play_land:${object.cardId}`;
+  // Batch 77/E6: zagranie tyłem karty modalnej to inna decyzja niż zwykły ląd.
+  return `play_land:${object.cardId}${command.face === 'back' ? ':back' : ''}`;
 }
 
 /**
@@ -2207,6 +2208,8 @@ function triggerConditionClause(trigger) {
   if (cond.minTotalPowerYouControl) czlony.push(`łączna siła kontrolowanych stworów ≥ ${cond.minTotalPowerYouControl}`);
   if (cond.spellManaValueAtLeast != null) czlony.push(`rzucany czar ma koszt ≥ ${cond.spellManaValueAtLeast}`);
   if (cond.spellIsColorless) czlony.push('rzucany czar jest bezbarwny');
+  // Batch 77/E6 (Drowner of Truth): intervening-if na płatności rzutu.
+  if (cond.colorlessManaSpent) czlony.push('na jego rzucenie wydano {C}');
   if (cond.spellColorsInclude) czlony.push(`rzucany czar jest koloru ${cond.spellColorsInclude.join('/')}`);
   // Batch 75 (Mister Gutsy): unia typów i PODTYPÓW rzucanego czaru (CR 205.3i
   // — Aura/Equipment to podtypy; semantyka w conditionHolds, triggers.js).
@@ -2389,6 +2392,11 @@ function describeTriggered(ability, controllerId = HUMAN_ID) {
   if (trigger.event === 'you_cast_instant_or_sorcery_spell') return `Opus — gdy rzucisz instant lub sorcery: ${parts}.`;
   if (trigger.event === 'you_cast_noncreature_spell') return `Gdy rzucisz czar niebędący stworem: ${parts}.`;
   if (trigger.event === 'when_you_cast_spell') return `Gdy rzucisz czar: ${parts}.`;
+  // Batch 77/E6 (CR 113.6k): trigger działający ze stosu — „When you cast this spell".
+  if (trigger.event === 'you_cast_this_spell') {
+    const clause = triggerConditionClause(trigger);
+    return `Gdy rzucisz ten czar${clause ? `, jeśli ${clause}` : ''}: ${parts}.`;
+  }
   if (trigger.event === 'beginning_of_second_main') {
     // Batch 56 (Cautious Survivor, M366): Survival — „At the beginning of your
     // second main phase, if this creature is tapped…" Kafel mówi CZAS (druga
@@ -3892,7 +3900,16 @@ function commandLabelBase(cmd, session, view) {
     case 'draw_card': return 'Dobierz kartę';
     case 'pass_priority': return 'Dalej (pass)';
     case 'concede': return 'Poddaj partię';
-    case 'play_land': return `Zagraj ląd: ${nameOfObjectId(cmd.objectId)}`;
+    case 'play_land': {
+      // Batch 77/E6 (CR 712.9): karta modalna zagrywana TYŁEM-lądem — etykieta
+      // nazywa twarz, która wejdzie na pole bitwy, i kartę, z której pochodzi.
+      if (cmd.face === 'back') {
+        const backId = obj(cmd.objectId)?.modalBack?.cardId ?? null;
+        const backName = backId ? escapeHtml(session.nameOf(backId)) : '?';
+        return `Zagraj jako ląd: ${backName} (tył karty ${nameOfObjectId(cmd.objectId)})`;
+      }
+      return `Zagraj ląd: ${nameOfObjectId(cmd.objectId)}`;
+    }
     case 'tap_for_mana': return `Przygotuj manę: ${nameOfObjectId(cmd.objectId)}`;
     case 'plot_card': {
       const card = obj(cmd.objectId);

@@ -133,6 +133,11 @@ test('F1/8: bez rezerwy kolejność konsumpcji pozostaje dotychczasowa', () => {
   // rezerwa nie zachodzi (bezb. najpierw — „od najmniej kolorowych").
   const player = { id: 'p1', manaPool: { '': 1, G: 1 }, restrictedPool: {} };
   const wydane = consumeManaPool(player, 1, [], true, []);
-  assert.deepEqual(wydane, [], 'jednostka bezbarwna nie ma koloru do zaksięgowania');
+  // Batch 77/E6 (Drowner of Truth — „if {C} was spent to cast it", CR
+  // 106.1b/107.4c): wydanie jednostki BEZBARWNEJ jest faktem płatności i
+  // księguje się znacznikiem 'C'. To nie kolor (CR 105.1) — Converge/Adamant
+  // liczą wyłącznie WUBRG (test/real-cards-batch77-e6.test.js). Kolejność
+  // konsumpcji (sedno tej kotwicy) bez zmian.
+  assert.deepEqual(wydane, ['C'], 'jednostka bezbarwna księguje znacznik {C}, nie kolor');
   assert.deepEqual(player.manaPool, { G: 1 }, 'bez preserveColors bezbarwna schodzi pierwsza');
 });
