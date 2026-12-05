@@ -3847,6 +3847,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const ev = ability.trigger?.event;
       if (ev !== 'attacks' && ev !== 'attacks_alone') continue;
       if (ability.trigger?.payMana != null || (ability.trigger?.payColors?.length ?? 0) > 0) continue;
+      // E7 (audyt PR #195, Delta Bloodflies TDM): warunek triggera ataku
+      // „if you control a creature with a counter on it" liczony z widoku —
+      // lustro silnika (triggers.js:191, CR 603.4 — dosłowny cytat w
+      // docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md). Pomiar PRZED
+      // (repro headless L11): rzut Bloodflies 68.1009 w OBU stanach
+      // (z licznikiem na polu i bez) — noga lose_life (+4) bez bramki.
+      // Warunki zależne od PRZYSZŁEGO kontekstu ataku (attackedWithGreater-
+      // Power, saddled, anotherOpponentExists) i od stanu śmierci (dies:
+      // notBlocking, noMinusCountersWhenDied) zostają przy likelihood-0.5
+      // — świadomy wybór, inwentarz: test/bot-atak-warunek-licznik.test.js.
+      const attackCond = ability.trigger.condition ?? {};
+      if (attackCond.controlsCreatureWithCounter
+        && !myCreatures(view).some((o) => Object.values(o.counters ?? {}).some((n) => n > 0))) continue;
       const req = ability.trigger.requiresTarget ?? null;
       const effs = unwrapConditionals(view, Array.isArray(ability.effect) ? ability.effect : [ability.effect]);
       for (const e of effs) {
