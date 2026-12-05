@@ -412,7 +412,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   → 2 Spawn, bez {C} → 0, kontra po triggerze → Spawny i tak powstają;
   efekty „land card" w grobie nie widzą MDFC (ruling).
 
-### E7 — Spójność katalogu i talii `[ ]`
+### E7 — Spójność katalogu i talii `[x]`
 - `git diff decks/` całego batcha, ewentualne migracje talii (ADR 0024)
   i grep starych nazw (H12); README (liczby katalogu), strażniki katalogu;
   lista „w toku" D/14 pusta.
@@ -551,3 +551,19 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   dryfu — `zendikar-wu` poza parami). Benchmark pominięty świadomie:
   `zendikar-wu` poza BENCH_DECKS (alara … forgotten-realms-br), wycena bota
   zmieniła się tylko dla `face: 'back'`.
+- **E7** — `git diff ab8fa2d..HEAD -- decks/`: 10 plików (23+/13−), 11 pozycji
+  właściciela → 10 kart w taliach (tył 688 poza taliami): Dawnhand → `lorwyn`,
+  Drowner → `zendikar-wu`, Geargrabber → `mirrodin-brg`, Kathari → `alara`
+  (stary druk opisany jako `Bone Splinters (ALA)`), Bone Splinters BFZ →
+  `zendikar-brg` (migracja `zendikar-rg` → `zendikar-brg` z E1), Oscorp →
+  `worek-dziki` (Marvel), Transmogrant → `dominaria-ub`, Aim for the Head
+  i Harvesttide → `innistrad-brg` (Ghoulcaller's Bell przeszedł do
+  `innistrad-wu` — rebalans podziału, ADR 0024), Time Wipe → `ravnica-wur`.
+  Generator idempotentny (32/32 talie, dryf 0), żadna karta `supported` bez
+  talii ani w dwóch taliach; grep `zendikar-rg` (H12): wyłącznie komentarze
+  historyczne i strażnik „stara nazwa nie wraca". README (689 kart, 11
+  tyłów, tabela talii) i lista „w toku" (pusta) domknięte w E6. Nowy
+  strażnik `test/batch77-spojnosc-katalogu-i-talii.test.js` (CSV == lista
+  właściciela == definicja; talia planu albo worek z `WOREK_DECKS` — wpisy
+  martwe po AUTO-AWANSIE uwzględnione; pliki == generator) 3/3, mutacje 4/4.
+  `npm test` **11008/11008** (bez zmian `src`).
