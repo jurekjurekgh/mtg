@@ -329,6 +329,8 @@ export function createGameObject({ id, instanceId, cardId, controllerId, zone, p
     // Dead Three): numer tury, po którym zdolność wygasa (null = brak).
     // Przetrwało cleanup, bo to nie grant „do końca tury".
     hexproofUntilTurn: null, cantBeBlockedUntilTurn: null,
+    // Batch 77 / E2: próg mocy blokera „this turn" ({ maxPower, untilTurn }).
+    cantBeBlockedByPowerUntil: null,
     // LKI (CR 603.10): wypełniane dopiero przy zmianie strefy (objects.js).
     formerCounters: Object.freeze({}), formerZone: null, formerAbilityGrants: Object.freeze([]),
     formerKind: null, formerTypes: Object.freeze([]),

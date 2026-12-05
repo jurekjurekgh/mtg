@@ -740,4 +740,8 @@ export const MANA_COSTS = {
   "oscorp-research-team": "{3}{U}",
   "bone-splinters-bfz": "{B}",
   "skeletal-kathari": "{4}{B}",
+  // E2: 686/693/696
+  "dawnhand-eulogist": "{3}{B}",
+  "retrofitted-transmogrant": "{B}",
+  "harvesttide-sentry": "{1}{G}",
 };

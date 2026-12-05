@@ -2557,6 +2557,8 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
       // --- Uwagi D (2026-08-10): żaden typ zdarzenia nie może wypaść w logu ---
       // --- surowo. „return null" = świadome pominięcie (dublet informacji). ---
       case 'cant_be_blocked_granted': return `${nameOf(e.cardId)} nie może być blokowany do końca tury`;
+      // Batch 77 / E2 (Harvesttide Sentry): próg mocy blokera „this turn".
+      case 'block_power_restriction_granted': return `${nameOf(e.cardId)} nie może być blokowany przez stwory o sile ${e.maxPower} lub mniejszej do końca tury`;
       case 'cards_milled': {
         // M73d (G2): odmiana „karta/karty/kart" (audyt żywym testerem).
         // M86: od spodu to NIE zawsze Sweet Oblivion (Cellar Door też mieli

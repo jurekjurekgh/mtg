@@ -68,18 +68,26 @@ test('A/1: rozstrzygnięcie WŁASNEGO czaru w auto-passie nie jest pauzą (szum)
   // wchodzi do brg, Blazing Torch odpada) — otwarcie ma teraz Ghoulcaller's
   // Bell jako jedyną ofertę RZUTU ARTEFAKTU (ten sam kształt: permanent,
   // nie czar natychmiastowy); pin dalej wskazuje kartę po `cardId`.
+  // Batch 77/E2: generator (ADR 0024) zamienił Ghoulcaller's Bell i Scroll of
+  // Avacyn między połówkami Innistradu (Harvesttide Sentry wszedł do brg) —
+  // otwarcie ma teraz Scroll of Avacyn: ten sam kształt (artefakt {1} ze
+  // zdolnością aktywowaną), więc sedno zgłoszenia A bez zmian.
   const torch = session.view().legalCommands.find(
-    (c) => c.type === 'cast_permanent' && session.state.objects.get(c.objectId)?.cardId === 'ghoulcallers-bell',
+    (c) => c.type === 'cast_permanent' && session.state.objects.get(c.objectId)?.cardId === 'scroll-of-avacyn',
   );
-  assert.ok(torch, 'setup: czar do rzucenia (Ghoulcaller\'s Bell)');
+  assert.ok(torch, 'setup: czar do rzucenia (Scroll of Avacyn)');
   session.apply(torch);
   // Batch 74/Etap 3: nowa oferta otwarcia to artefakt ze zdolnością
   // aktywowaną (Ghoulcaller's Bell), więc po rzucie priorytet wraca do
   // człowieka — sesja NIE auto-passuje (ma co robić: może aktywować lub
   // spasować). Sedno zgłoszenia A (rozstrzygnięcie własnego czaru nie jest
   // pauzą) sprawdzamy wprost, a potem przechodzimy pasem do granicy tury.
-  assert.equal(session.botPausePending, false,
-    'rozstrzygnięcie własnego czaru nie jest pauzą (szum)');
+  // Batch 77/E2: Scroll of Avacyn ({1}) zużywa jedyną manę, a jego zdolność
+  // ({1}, Sacrifice) nie jest już opłacalna — człowiek nie ma akcji, więc
+  // sesja auto-passuje od razu do granicy tury. Sedno A sprawdzamy więc na
+  // PIERWSZEJ pauzie po rzucie: musi to być pauza graniczna z nagłówkiem
+  // „Tura 3 — …" (asercje niżej), a nie postój na samym „własny czar
+  // wchodzi/rozstrzyga się" — taki postój nie miałby nagłówka.
   for (let i = 0; i < 20 && !session.botPausePending; i += 1) {
     const pass = session.view().legalCommands.find((c) => c.type === 'pass_priority');
     assert.ok(pass, 'setup: okno priorytetu z pasem');

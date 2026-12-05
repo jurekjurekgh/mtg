@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 682 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 685 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -71,18 +71,18 @@ zgodnie z konwencją generatora i strażnika liczności.
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
 | `alara` | Alara | WUBRG | 42 | 14 | 28 |
-| `dominaria-ub` | Dominaria (UB) | WUB | 36 | 12 | 24 |
+| `dominaria-ub` | Dominaria (UB) | WUB | 38 | 13 | 25 |
 | `dominaria-wrg` | Dominaria (WRG) | WBRG | 36 | 12 | 24 |
 | `eldraine` | Eldraine | WUBRG | 29 | 10 | 19 |
 | `final-fantasy` | Final Fantasy | WUBRG | 30 | 10 | 20 |
 | `forgotten-realms-br` | Forgotten Realms (BR) | BR | 24 | 8 | 16 |
 | `forgotten-realms-wug` | Forgotten Realms (WUG) | WUG | 24 | 8 | 16 |
-| `innistrad-brg` | Innistrad (BRG) | BRG | 33 | 11 | 22 |
+| `innistrad-brg` | Innistrad (BRG) | BRG | 35 | 12 | 23 |
 | `innistrad-wu` | Innistrad (WU) | WU | 35 | 12 | 23 |
 | `ixalan` | Ixalan | WUBRG | 32 | 11 | 21 |
 | `kaladesh` | Kaladesh | WUBRG | 33 | 11 | 22 |
 | `kaldheim` | Kaldheim | WUBRG | 24 | 8 | 16 |
-| `lorwyn` | Lorwyn | WUBRG | 23 | 8 | 15 |
+| `lorwyn` | Lorwyn | WUBRG | 24 | 8 | 16 |
 | `mirrodin-brg` | Mirrodin (BRG) | BRG | 39 | 13 | 26 |
 | `mirrodin-wu` | Mirrodin (WU) | WU | 35 | 12 | 23 |
 | `ravnica-bg` | Ravnica (BG) | WUBRG | 24 | 8 | 16 |

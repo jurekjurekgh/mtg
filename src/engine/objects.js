@@ -394,6 +394,8 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
     // (CR 400.7) — razem z grantami, licznikami i przypięciem.
     keywordGrantTs: null, lostKeywordTs: null, counterTs: null, subtypeOverrideTs: null, attachedTs: null,
     goaded: false, goadedUntilTurn: null, hexproofUntilTurn: null, cantBeBlockedUntilTurn: null,
+    // Batch 77 / E2: próg mocy blokera „this turn" (Harvesttide Sentry).
+    cantBeBlockedByPowerUntil: null,
     // CR 400.7: flagi opisujące HISTORIĘ permanentu w tej turze też nie
     // przechodzą na nowy obiekt. Bez tego:
     //  - `damagedThisTurn` czyniło świeży obiekt legalnym celem dla „target

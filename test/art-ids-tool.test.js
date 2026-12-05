@@ -112,8 +112,8 @@ test('lokalny słownik zawiera wszystkie karty z ID setu, bez ucieczek i z duble
   // Batch 73 (2026-11-11, kolekcja 645–655, 11 pozycji) → 654.
   // Batch 74 (2026-11-16, kolekcja 656–665, 10 pozycji) → 664.
   // Batch 75 (2026-11-27, kolekcja 666–675, 10 pozycji) → 674.
-  // Batch 76 → 684. Batch 77 E1 (690/691/692) → 687.
-  assert.equal(data.length, 687, 'lista kolekcji: batch 77 E1, trzy dodane pozycje');
+  // Batch 76 → 684. Batch 77 E1 (690/691/692) → 687; E2 (686/693/696) → 690.
+  assert.equal(data.length, 690, 'lista kolekcji: batch 77 E2, trzy dodane pozycje');
   for (const [art, name] of data) {
     assert.match(art, /^\d+[A-Za-z0-9_]*$/, `ID ilustracji bez znaków specjalnych: ${art}`);
     assert.ok(name.trim(), `nazwa nie może być pusta (ID ${art})`);
@@ -190,8 +190,8 @@ test('lokalny słownik (tools/collection-art-ids.csv) pokrywa karty z artId', ()
   // Batch 73: +11 nazw (645–655) → 651.
   // Batch 74: +10 nazw (656–665) → 661.
   // Batch 75: +10 nazw (666–675) → 671.
-  // Batch 76 → 681. Batch 77 E1: +2 nazwy (Bone Splinters BFZ to drugi druk znanej nazwy) → 683.
-  assert.equal(dict.size, 683, 'słownik kolekcji: batch 77 E1, dwie nowe nazwy');
+  // Batch 76 → 681. Batch 77 E1: +2 nazwy (Bone Splinters BFZ to drugi druk znanej nazwy) → 683; E2: +3 → 686.
+  assert.equal(dict.size, 686, 'słownik kolekcji: batch 77 E2, trzy nowe nazwy');
 
   // Każda karta z artId w katalogu ma zgodny wpis w słowniku — gdy nowy batch
   // doda kartę bez odświeżenia słownika, ten test od razu to wskaże.
@@ -240,8 +240,8 @@ test('lokalny słownik (tools/collection-art-ids.csv) pokrywa karty z artId', ()
   // Batch 69 (412–425): +10 → 613.
   // Batch 70 (426–624): +10 → 623; Batch 71 (625–634): +10 → 633.
   // Batch 74 (Etap 3, 656–665): +10 kart z artId → 664.
-  // Batch 77 E1: +3 karty z artId (690/691/692) → 687.
-  assert.equal(withArt.length, 687, 'wszystkie realne karty i tyły DFC mają artId (Batch 77 E1)');
+  // Batch 77 E1: +3 karty z artId (690/691/692) → 687; E2: +3 → 690.
+  assert.equal(withArt.length, 690, 'wszystkie realne karty i tyły DFC mają artId (Batch 77 E2)');
   const byName = artIdsBySetFromRows(parseCSV(fs.readFileSync('tools/collection-art-ids.csv', 'utf8')));
   for (const card of withArt) {
     const entries = byName.get(card.name.toLowerCase()) ?? [];

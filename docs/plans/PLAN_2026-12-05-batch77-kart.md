@@ -198,7 +198,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   w `audyt-katalog-dane-vs-snapshoty` liczył różnicę od nieaktualnego 671
   („-13 snapshotów") — oczekiwanie w jednej stałej.
 
-### E2 — Małe rozszerzenia deskryptorów: Retrofitted Transmogrant, Dawnhand Eulogist, Harvesttide Sentry `[ ]`
+### E2 — Małe rozszerzenia deskryptorów: Retrofitted Transmogrant, Dawnhand Eulogist, Harvesttide Sentry `[x]`
 - Transmogrant: `return_to_battlefield_tapped` + `counters` (czytelnik
   w silniku, H1); powrót tylko z grobu właściciela, tapnięty, dwa +1/+1,
   nowy obiekt (400.7), instant-speed, choroba summoningowa.
@@ -215,6 +215,48 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   wygasa w cleanup.
 - Krok 4b: zdarzenia + `describeGameEventRaw`, etykiety PL, wycena bota /
   `REVIEWED_UNVALUED`, pola obiektu gry.
+- [x] **Naprawa po drodze (RED→GREEN):** warunek triggera
+  `subtypeCardInYourGraveyard` (Creakwood Safewright) czytał surowe
+  `card.subtypes` — Changeling Berserker w grobie nie był „Elf card"
+  (CR 702.73a). RED `3 !== 2`; wspólny predykat
+  `hasCreatureTypeCardInGraveyard` (`permanents.js`, przez
+  `hasCreatureType`; „your graveyard" = właściciel karty, tylko karty)
+  dla triggera i nowego warunku EFEKTU.
+- [x] Dawnhand: `effect.condition.subtypeCardInYourGraveyard` w drabinie
+  warunków efektu (`effects.js`, CR 608.2c — po millu, nie intervening-if).
+- [x] Transmogrant: `return_to_battlefield_tapped.counters` — czytelnik
+  w silniku (liczniki na NOWYM obiekcie po `applyEnterCounters`).
+- [x] Harvesttide: efekt `cant_be_blocked_by_power_this_turn` (pole obiektu
+  `cantBeBlockedByPowerUntil {maxPower, untilTurn}`, reset przy zmianie
+  strefy w `objects.js` + fabryka `identity.js`; odcisk automatycznie przez
+  `...rest` — strażnik B2). Odczyt w `attackerBlockPowerRestriction`
+  (walidacja bloków + pula + widok gracza → bot/kafel).
+- [x] **Naprawa po drodze:** `attackerBlockPowerRestriction` zwracała
+  PIERWSZE znalezione źródło progu — przy kilku źródłach (statyka, sprzęt,
+  efekt czasowy) obowiązuje NAJWYŻSZY (CR 509.1b). Pin z Arlinn's Wolf.
+- [x] **Naprawa po drodze (UI, lekcja F-17):** warunki efektu `delirium`
+  i `addendum` nie miały etykiety na kaflu (efekt warunkowy wyglądał na
+  bezwarunkowy); `lose_life` z `scope: 'each_opponent'` pokazywał „utrata
+  N życia" bez podmiotu — teraz „każdy przeciwnik traci N życia".
+- [x] Krok 4b: zdarzenie `block_power_restriction_granted` (EVENT_TYPES +
+  log PL), etykiety PL trzech efektów; nowe pola tylko w deskryptorach
+  zdolności (bez zmian `gameObjectDataOf`/`installDeck`); efekt bez celu —
+  strażnik wyceny celowanych efektów nie dotyczy, próg bot czyta z widoku.
+- [x] Testy `test/real-cards-batch77-e2.test.js` (14) — **mutacje 9/9
+  zabite** (predykat bez changelinga / bez „your", warunek efektu
+  ignorowany, liczniki ignorowane, próg bez terminu / nieczytany / pierwsze
+  źródło, Harvesttide bez coven, Dawnhand bez menace).
+- [x] Generator: Dawnhand → `lorwyn`, Transmogrant → `dominaria-ub`
+  (+1 Island), Harvesttide → `innistrad-brg`; generator zamienił Ghoulcaller's
+  Bell ↔ Scroll of Avacyn między połówkami Innistradu. Pin otwarcia
+  `bug-a-pauza-naglowek-tury` przepisany na sedno (pierwsza pauza po rzucie
+  ma nagłówek tury) — mutacja oryginalnej naprawy w `session.js` nadal
+  czerwieni test. README: 685 kart, wiersze talii z plików (skrypt).
+- [x] **Benchmark quick (BENCH: `alara` zmieniona w E1, `dominaria-ub`
+  w E2 — H13):** heuristic **601/672** (przed batchem 604/672), aggro
+  65/336 (przed 60), random 6/336 (przed 8). Δ −3/672 przy zmienionym
+  składzie dwóch talii BENCH; bot nie zna jeszcze nowych kart — do oceny
+  w PMSSB-94 (E8), bez korekty progów.
 
 ### E3 — Aim for the Head `[ ]`
 - Tryb 1: cel „Zombie" (permanent z typem stwora Zombie; changeling;
@@ -328,3 +370,21 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   (słownik art 684→687 / nazwy 681→683 / artId 684→687, deskryptory celów
   286→287) — zaktualizowane z komentarzem, celowane 15/15; drzewo `src/`
   nieruchome od startu biegu (H16). Build 83 moduły / 6190,6 kB.
+  Commit `ca3af52`.
+- **E2** — RED Creakwood (changeling w grobie) `3 !== 2` → GREEN; testy
+  E2 14/14, mutacje 9/9 zabite. Pierwszy bieg `npm test` 10949/10953:
+  (1) kotwica typów efektów 194→195 (nowy typ), (2) strażnik B2 —
+  `cantBeBlockedByPowerUntil` było jawnie wyjęte z `...rest` i dodawane
+  warunkowym spreadem (tylko gdy ustawione), a B2 wymaga, by KAŻDE pole
+  fabryki było w odcisku albo w `OBJECT_FINGERPRINT_EXCLUSIONS` → wyjęcie
+  usunięte, pole idzie przez `...rest` jak pozostałe pola obiektu
+  (`fingerprint.js` bez zmian względem `ca3af52`), (3) pin otwarcia
+  `bug-a-pauza` (zamiana Bell↔Scroll w Innistradzie; przepisany na sedno,
+  mutacja naprawy A zabita), (4) suma nielandów Innistradu 45→46. Drugi
+  bieg (src nieruchome, H16): **10953/10953**, build 83 moduły /
+  6200,2 kB. Strażnik CR: OK (591 numerów w tabeli, 571 w kodzie).
+  Celowane pliki z `slow` (golden master `bot-scoring-snapshot`, m212,
+  strażnik CR mechanik, sesje na realnych taliach, table-ui, heuristic-bot,
+  synthetic-game): **153/153**.
+  Benchmark quick: heuristic 601/672 (przed batchem 604/672 — bieg
+  z 11:14, po S6).

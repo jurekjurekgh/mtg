@@ -1788,19 +1788,24 @@ function attackerBlockKeywordRestriction(state, attacker) {
  * less" — Rust-Shield Rampager), z własnej zdolności lub nadanej sprzętem.
  * Eksportowane dla PlayerView (bot czyta próg ewazji — audyt Batch53/C). */
 export function attackerBlockPowerRestriction(state, attacker) {
+  // Batch 77 / E2: kilka źródeł progu (statyka, sprzęt, efekt „this turn" —
+  // Harvesttide Sentry) działa NARAZ (CR 509.1b: każda restrykcja musi być
+  // spełniona), więc obowiązuje NAJWYŻSZY próg. Wcześniej wygrywało pierwsze
+  // znalezione źródło — przy statyce 1 i sprzęcie 2 bloker o mocy 2 był
+  // przepuszczany.
+  let cap = null;
+  const take = (value) => { if (value != null && (cap == null || value > cap)) cap = value; };
   for (const ability of effectiveAbilities(attacker)) {
-    if (ability?.type === 'static' && ability.cantBeBlockedByPower != null) {
-      return ability.cantBeBlockedByPower;
-    }
+    if (ability?.type === 'static') take(ability.cantBeBlockedByPower);
   }
   for (const attachment of attachmentsAttachedTo(state, attacker.id)) {
     for (const ability of attachment.equipment?.grantedAbilities ?? []) {
-      if (ability?.type === 'static' && ability.cantBeBlockedByPower != null) {
-        return ability.cantBeBlockedByPower;
-      }
+      if (ability?.type === 'static') take(ability.cantBeBlockedByPower);
     }
   }
-  return null;
+  const temporary = attacker.cantBeBlockedByPowerUntil;
+  if (temporary && state.turn.number < temporary.untilTurn) take(temporary.maxPower);
+  return cap;
 }
 
 /** Keywordy, którymi dany stwór MOŻE blokować WYŁĄCZNIE (Vaporkin, batch 75:

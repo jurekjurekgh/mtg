@@ -16,7 +16,7 @@ import { changeLife, removeRadCounters, setPlayerSpeed } from './players.js';
 // CARD_TYPES (O-2 audytu PR #134, L41): zamknięta lista typów kart (CR 205.2a)
 // ma JEDNO źródło w `permanents.js` — delirium (CR 207.2c), licznik wszystkich
 // grobów i dozwolone typy w `render.js` czytają tę samą listę.
-import { CARD_TYPES, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, wardAmountOf, grantKeywordsUntilEndOfTurn } from './permanents.js';
+import { CARD_TYPES, hasCreatureTypeCardInGraveyard, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, wardAmountOf, grantKeywordsUntilEndOfTurn } from './permanents.js';
 import { moveObjectDirectly } from './objects.js';
 import { tapLandForMana, canPayColoredCost, spendMana, producibleMana } from './resources.js';
 import { hasPotentialManaAbility, hasPotentialSingleManualTapColor } from './mana-sources.js';
@@ -292,16 +292,11 @@ function conditionHolds(trigger, state, sourceObject = null, eventData = {}) {
   // and this creature has a -1/-1 counter on it…" — intervening-if (CR 603.4)
   // z DWÓCH deskryptorów; oba są danymi (podtyp, nazwa licznika), nie kodem
   // karto-specyficznym (ADR 0002).
-  if (condition.subtypeCardInYourGraveyard) {
-    const ownerId = sourceObject?.controllerId;
-    const wanted = condition.subtypeCardInYourGraveyard;
-    const found = (state.zones.graveyard ?? []).some((id) => {
-      const card = state.objects.get(id);
-      if (!card || card.zone !== 'graveyard') return false;
-      if (card.ownerId !== ownerId && card.controllerId !== ownerId) return false;
-      return (card.subtypes ?? []).includes(wanted);
-    });
-    if (!found) return false;
+  // Batch 77 / E2: wspólny predykat z warunkiem efektu (Dawnhand Eulogist) —
+  // changeling w grobie liczy się jako karta każdego typu stwora (CR 702.73a).
+  if (condition.subtypeCardInYourGraveyard
+    && !hasCreatureTypeCardInGraveyard(state, sourceObject?.controllerId, condition.subtypeCardInYourGraveyard)) {
+    return false;
   }
   if (condition.selfHasCounter) {
     const live = state.objects.get(sourceObject?.id);

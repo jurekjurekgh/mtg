@@ -1420,7 +1420,11 @@ function describeEffect(e, ctx = {}) {
         ? `; jeśli nie — utwórz token ${e.elseEffect.name ?? '?'} ${e.elseEffect.power ?? '?'}/${e.elseEffect.toughness ?? '?'}`
         : ''),
     draw_cards: () => `dobierz ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')}`,
-    lose_life: () => `utrata ${e.amount ?? 1} życia`,
+    // Batch 77 / E2: zakres „each opponent" jawnie (Dawnhand Eulogist, Hellkite
+    // Charger…) — samo „utrata N życia" nie mówiło, KTO traci.
+    lose_life: () => (e.scope === 'each_opponent'
+      ? `każdy przeciwnik traci ${lifeCount(e.amount ?? 1)}`
+      : `utrata ${e.amount ?? 1} życia`),
     pay_mana: () => `zapłać ${e.amount} many`,
     pay_life: () => `zapłać ${e.amount} życia`,
     return_permanent_from_graveyard: () => `wróć ${e.allowLands ? 'permanent' : 'permanent niebędący lądem'} z grobu${e.entersTapped ? ' (tapnięty)' : ''}${e.finalityCounter ? ' z licznikiem ostateczności' : ''}`,
@@ -1492,6 +1496,8 @@ function describeEffect(e, ctx = {}) {
     prevent_all_combat_damage_this_turn: () => 'obrażenia bojowe zapobiegnięte do końca tury',
     look_at_facedown_combatants: () => 'podejrzyj zakryte stwory atakujące i blokujące',
     cant_be_blocked: () => (e.applyTo === 'self' ? 'to stworzenie nie może być blokowane w tej turze' : 'nie może być blokowany'),
+    // Batch 77 / E2 (Harvesttide Sentry): próg mocy blokera do końca tury.
+    cant_be_blocked_by_power_this_turn: () => `${e.applyTo === 'self' ? 'to stworzenie' : 'cel'} nie może być blokowane przez stwory o sile ${e.maxPower ?? '?'} lub mniejszej w tej turze`,
     cant_be_regenerated_this_turn: () => 'nie może być regenerowany',
     cant_block: () => 'nie może blokować',
     cloak: () => 'cloak (wierzch biblioteki twarzą w dół jako 2/2)',
@@ -1750,7 +1756,12 @@ function describeEffect(e, ctx = {}) {
     return_banished_to_hand: () => 'zwróć wygnane na rękę',
     return_creature_card_to_hand: () => 'stwór z grobu na rękę',
     return_exiled_to_battlefield: () => 'wygnane wraca na pole bitwy',
-    return_to_battlefield_tapped: () => 'wróć na pole bitwy tapnięte',
+    // Batch 77 / E2 (Retrofitted Transmogrant): liczniki wejścia z deskryptora.
+    return_to_battlefield_tapped: () => {
+      const extra = Object.entries(e.counters ?? {})
+        .map(([counter, n]) => `${n} ${polishPluralCount(n, 'licznikiem', 'licznikami', 'licznikami')} ${counterLabelGen(counter)}`);
+      return `wróć na pole bitwy tapnięte${extra.length ? ` z ${extra.join(' i ')}` : ''}`;
+    },
     return_to_battlefield_under_control_at_upkeep: () => 'wróć na pole bitwy na początku podtrzymania',
     return_with_counter: () => 'wróć na pole bitwy z licznikiem',
     reveal_hand_choose_exile: () => 'odsłoń rękę, wybierz do wygnania',
@@ -1810,6 +1821,13 @@ function describeEffect(e, ctx = {}) {
     if (e.condition?.wasGifted) condParts.push('jeśli obiecano dar (Gift)');
     if (e.condition?.manaSpentAtLeast != null) condParts.push(`jeśli wydano ${e.condition.manaSpentAtLeast}+ many`);
     if (e.condition?.manaSpentBelow != null) condParts.push(`jeśli wydano mniej niż ${e.condition.manaSpentBelow} many`);
+    // Batch 77 / E2: warunki EFEKTU czytane przy rozstrzyganiu (effects.js) —
+    // bez etykiety kafel pokazywał efekt warunkowy jako bezwarunkowy (lekcja
+    // audytu F-17: „statyczny warunek renderowany bez warunku"). Delirium
+    // i addendum na efekcie istniały w silniku od Batch 60/71 bez etykiety.
+    if (e.condition?.subtypeCardInYourGraveyard) condParts.push(`jeśli w twoim grobie jest karta ${e.condition.subtypeCardInYourGraveyard}`);
+    if (e.condition?.delirium) condParts.push('jeśli delirium');
+    if (e.condition?.addendum) condParts.push('jeśli rzucono w twojej fazie głównej (addendum)');
     const prefix = condParts.length > 0 ? `${condParts.join(', ')}: ` : '';
     return `${prefix}${fn()}`;
   }

@@ -3,7 +3,7 @@ import { isBattle, battleDefenseDelta } from './battles.js';
 import { destroyPermanents } from './destruction.js';
 import { event } from '../protocol/types.js';
 import { spellExitZone, isCardObject } from './zones.js';
-import { blockingRequirementCount, hasCreatureType, hasTemporaryCantBlock, matchesSubtypeQualifier, preventDamageWithShieldCounter, preventDamageByRemovingCounters, basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, removeLoyaltyForDamage, untapByEffect, allGraveyardsCardTypeCount, animatePermanentUntilEndOfTurn, deathZoneFor, detainUntilYourNextTurn, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, effectiveSubtypes, goadUntilNextTurn, grantAbilitiesUntilEndOfTurn, grantAbilitiesUntilSourceCastFromExile, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, isDamagePrevented, isProtectedFromSource, markDamage, modifyStats, preventDamageTo, replaceObject, turnFaceUp , markDealtDamageThisTurn, transformedCharacteristics, transformInPlaceFields, mergedAnimationLayer, untapObject, tapObject, entersUntappedOverride, entersTappedNow } from './permanents.js';
+import { blockingRequirementCount, hasCreatureType, hasCreatureTypeCardInGraveyard, hasTemporaryCantBlock, matchesSubtypeQualifier, preventDamageWithShieldCounter, preventDamageByRemovingCounters, basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, removeLoyaltyForDamage, untapByEffect, allGraveyardsCardTypeCount, animatePermanentUntilEndOfTurn, deathZoneFor, detainUntilYourNextTurn, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, effectiveSubtypes, goadUntilNextTurn, grantAbilitiesUntilEndOfTurn, grantAbilitiesUntilSourceCastFromExile, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, isDamagePrevented, isProtectedFromSource, markDamage, modifyStats, preventDamageTo, replaceObject, turnFaceUp , markDealtDamageThisTurn, transformedCharacteristics, transformInPlaceFields, mergedAnimationLayer, untapObject, tapObject, entersUntappedOverride, entersTappedNow } from './permanents.js';
 import { CARD_TYPES } from './permanents.js';
 import { addCounter, hasCounter, removeCounter } from './counters.js';
 import { riotCountOf, queueRiotEntry, validRiotChoices, applyRiotOnEntry, riotForEffectEntry } from './riot.js';
@@ -1655,6 +1655,14 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
   // warunek statyczny (L41 — jedna reguła, trzej konsumenci).
   if (effect.condition?.delirium === true
     && countGraveyardCardTypes(state, sourceObject?.controllerId, CARD_TYPES) < 4) return;
+  // Batch 77 / E2 (Dawnhand Eulogist): „mill three cards. Then if there is an
+  // Elf card in your graveyard, each opponent loses 2 life and you gain 2
+  // life." To NIE jest intervening-if (CR 603.4 — „if" nie stoi zaraz po
+  // warunku wyzwolenia), tylko warunek EFEKTU czytany w chwili jego wykonania,
+  // po wcześniejszych instrukcjach (CR 608.2c) — karta zmielona tym samym
+  // triggerem się liczy. Predykat wspólny z warunkiem triggera (L41).
+  if (effect.condition?.subtypeCardInYourGraveyard
+    && !hasCreatureTypeCardInGraveyard(state, sourceObject?.controllerId, effect.condition.subtypeCardInYourGraveyard)) return;
   if (effect.type === 'damage') {
     // M111: `targetIndex` wskazuje slot celu (konwencja reszty efektów) —
     // czar o kilku celach zadaje obrażenia właściwemu z nich, zamiast lać
@@ -3694,6 +3702,14 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     // każdym wejściu na pole bitwy, także przy reanimacji — bez nich
     // Servant of the Scale wraca jako 0/0 i ginie od razu (CR 704.5f).
     applyEnterCounters(state, newId);
+    // Batch 77 / E2 (Retrofitted Transmogrant): „Return this card from your
+    // graveyard to the battlefield tapped WITH TWO +1/+1 COUNTERS ON IT." —
+    // liczniki z deskryptora efektu kładzione na NOWY obiekt (CR 400.7) jako
+    // część tego samego wejścia; przed nim efekt nie miał czytelnika pola.
+    for (const [counter, amount] of Object.entries(effect.counters ?? {})) {
+      if (!Number.isInteger(amount) || amount <= 0) throw new RangeError('return_to_battlefield_tapped: liczba liczników musi być dodatnia');
+      addCounter(state, newId, counter, amount);
+    }
     state.events.push(event('object_moved', { fromId: targetId, object: state.objects.get(newId), fromZone: 'graveyard', toZone: 'battlefield' }));
     return;
   }
@@ -5264,6 +5280,29 @@ function markTemporaryExile(state, exileId, sourceObject) {
     // bieżącej tury + 1; odczyt read-time (wzorzec hexproofUntilTurn).
     state.objects.set(targetId, Object.freeze({ ...object, cantBeBlockedUntilTurn: state.turn.number + 1 }));
     state.events.push(event('cant_be_blocked_granted', { objectId: targetId, cardId: object.cardId }));
+    return;
+  }
+  if (effect.type === 'cant_be_blocked_by_power_this_turn') {
+    // Batch 77 / E2 (Harvesttide Sentry, coven): „this creature can't be
+    // blocked by creatures with power 2 or less this turn." Czasowa wersja
+    // statyki Rust-Shield Rampagera — termin numerem tury (wzorzec
+    // `cantBeBlockedUntilTurn`, CR 514.2), odczyt w JEDNYM miejscu
+    // (`attackerBlockPowerRestriction`, combat.js), z którego korzystają
+    // walidacja bloków, pula kandydatów i widok gracza (bot, kafel).
+    // Rulingi 2021-09-24: po rozstrzygnięciu utrata coven nic nie zmienia;
+    // próg sprawdzany tylko przy deklaracji blokerów (CR 509.1b).
+    const targetId = effect.applyTo === 'self' ? sourceObject?.id : targets[0];
+    const object = targetId ? state.objects.get(targetId) : null;
+    // CR 608.2b / 400.7: obiekt opuścił pole (nowy obiekt) — brak efektu.
+    if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return;
+    const maxPower = effect.maxPower;
+    if (!Number.isInteger(maxPower)) throw new RangeError('cant_be_blocked_by_power_this_turn wymaga całkowitego maxPower');
+    const prev = object.cantBeBlockedByPowerUntil;
+    const untilTurn = state.turn.number + 1;
+    const stillActive = prev && state.turn.number < prev.untilTurn;
+    const merged = stillActive ? Math.max(prev.maxPower, maxPower) : maxPower;
+    state.objects.set(targetId, Object.freeze({ ...object, cantBeBlockedByPowerUntil: Object.freeze({ maxPower: merged, untilTurn }) }));
+    state.events.push(event('block_power_restriction_granted', { objectId: targetId, cardId: object.cardId, maxPower: merged }));
     return;
   }
   if (effect.type === 'destroy_pair_if_same_colors') {

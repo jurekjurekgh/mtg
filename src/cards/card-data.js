@@ -16218,6 +16218,62 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     ],
     artId: 690, plan: 'Alara', support: { status: 'supported', limitations: [] },
   }),
+  // E2 — małe rozszerzenia deskryptorów (warunek efektu po millu, liczniki
+  // przy powrocie z grobu, czasowy próg mocy blokera).
+  defineCard({
+    id: 'dawnhand-eulogist', name: 'Dawnhand Eulogist', set: 'ECL',
+    types: ['Creature'], subtypes: ['Elf', 'Warlock'], colors: ['B'],
+    power: 3, toughness: 3, manaCost: 4, keywords: ['menace'],
+    oracleText: "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    imageUri: 'https://cards.scryfall.io/large/front/7/5/75a97f69-f3dc-4d33-8008-c1f1a7c15a2f.jpg?1783904466',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'enter_battlefield' },
+        // „Then if…" — warunek EFEKTU (CR 608.2c), czytany po millu; nie
+        // intervening-if (CR 603.4). Changeling w grobie to „Elf card".
+        effect: [
+          { type: 'mill_cards', amount: 3 },
+          { type: 'lose_life', amount: 2, scope: 'each_opponent', condition: { subtypeCardInYourGraveyard: 'Elf' } },
+          { type: 'gain_life', amount: 2, condition: { subtypeCardInYourGraveyard: 'Elf' } },
+        ],
+      }),
+    ],
+    artId: 686, plan: 'Lorwyn', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'retrofitted-transmogrant', name: 'Retrofitted Transmogrant', set: 'MH3',
+    types: ['Artifact', 'Creature'], subtypes: ['Zombie'], colors: ['B'],
+    power: 1, toughness: 1, manaCost: 1,
+    oracleText: '{3}{B}: Return this card from your graveyard to the battlefield tapped with two +1/+1 counters on it.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/2/12c1b83d-710b-4680-855a-02ba1f72abf0.jpg?1783911276',
+    abilities: [
+      // Zdolność działa z grobu (CR 113.6m) i bez ograniczenia tempa —
+      // aktywacja w dowolnym oknie priorytetu (CR 602.5 nie ogranicza).
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { mana: 4, colors: ['B'] },
+        fromGraveyard: true,
+        effect: { type: 'return_to_battlefield_tapped', counters: { '+1/+1': 2 } },
+      }),
+    ],
+    artId: 693, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'harvesttide-sentry', name: 'Harvesttide Sentry', set: 'MID',
+    types: ['Creature'], subtypes: ['Human', 'Warrior'], colors: ['G'],
+    power: 3, toughness: 1, manaCost: 2,
+    oracleText: "Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature can't be blocked by creatures with power 2 or less this turn.",
+    imageUri: 'https://cards.scryfall.io/large/front/9/5/9543cf53-8cf5-49d0-9c60-8b11e21da953.jpg?1783925579',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'beginning_of_combat', condition: { distinctCreaturePowersAtLeast: 3 } },
+        effect: { type: 'cant_be_blocked_by_power_this_turn', maxPower: 2, applyTo: 'self' },
+      }),
+    ],
+    artId: 696, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają
