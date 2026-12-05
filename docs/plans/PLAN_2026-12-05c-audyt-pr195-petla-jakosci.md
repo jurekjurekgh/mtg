@@ -62,8 +62,14 @@ bez merge (decyzja właściciela).
       (`test/bot-scouting-hawk-keen-sight.test.js`), piny PMSSB-59 F-B
       przeliczone (77.0991→68.0991, 12.2991→3.2991; waga cast ×0.9).
       Commit 2f8153d; `npm test` 11030/11030, build 83 / 6257.5 kB.
-- [ ] **E6 — Żywy Tester** (build + `npm i` w tools/table-tester): partie
-      z kartami Batch 77, trzy osie audytu; zgłoszenia → naprawy u root cause.
+- [x] **E6 — Żywy Tester** (build + `npm i` w tools/table-tester): **zamknięte
+      2026-12-05** — 3 partie na świeżym dist/ (po fixie E5): zendikar-wu vs
+      ravnica-wur (seed 77; Drowner of Truth ×14, Kor Sanctifiers ×94, Time
+      Wipe ×8), ravnica-wur vs kaldheim (seed 197; Time Wipe ×11), kaldheim vs
+      zendikar-wu (seed 313; Scouting Hawk ×15). Wszystkie trzy osie czyste:
+      noop 0 zgłoszeń (sondy 48–62/partię), log/modal kompletne, auto-pass
+      bez fałszywych przerw; „NIEWYCENIONE: brak". Naprawy testeru: nie były
+      potrzebne. Transkrypty: .arena/zywy-e6-{1,2,3}.txt (poza repo).
 - [ ] **E7 — polowanie CR** inną ścieżką (L11: repro headless przed naprawą;
       ADR 0030: cytat ze źródła).
 - [ ] **E8 — domknięcie**: raport audytu kumulatywny, opis PR, handoff,
