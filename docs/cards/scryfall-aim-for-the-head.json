@@ -1,0 +1,38 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Aim+for+the+Head&set=vow",
+  "print": "vow",
+  "name": "Aim for the Head",
+  "mana_cost": "{2}{B}",
+  "cmc": 3,
+  "type_line": "Sorcery",
+  "oracle_text": "Choose one —\n• Exile target Zombie.\n• Target opponent exiles two cards from their hand.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "B"
+  ],
+  "color_identity": [
+    "B"
+  ],
+  "keywords": [],
+  "set": "vow",
+  "set_name": "Innistrad: Crimson Vow",
+  "collector_number": "92",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/1/1/1174e8e1-2e8e-4070-9871-7d5d93e0dd56.jpg?1783924875",
+    "normal": "https://cards.scryfall.io/normal/front/1/1/1174e8e1-2e8e-4070-9871-7d5d93e0dd56.jpg?1783924875"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2021-11-19",
+      "comment": "If the target opponent only has one card in hand, they will exile that card."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/vow/92/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

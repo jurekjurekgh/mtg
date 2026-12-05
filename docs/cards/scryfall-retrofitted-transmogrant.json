@@ -1,0 +1,32 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Retrofitted+Transmogrant&set=mh3",
+  "print": "mh3",
+  "name": "Retrofitted Transmogrant",
+  "mana_cost": "{B}",
+  "cmc": 1,
+  "type_line": "Artifact Creature — Zombie",
+  "oracle_text": "{3}{B}: Return this card from your graveyard to the battlefield tapped with two +1/+1 counters on it.",
+  "power": "1",
+  "toughness": "1",
+  "colors": [
+    "B"
+  ],
+  "color_identity": [
+    "B"
+  ],
+  "keywords": [],
+  "set": "mh3",
+  "set_name": "Modern Horizons 3",
+  "collector_number": "106",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/1/2/12c1b83d-710b-4680-855a-02ba1f72abf0.jpg?1783911276",
+    "normal": "https://cards.scryfall.io/normal/front/1/2/12c1b83d-710b-4680-855a-02ba1f72abf0.jpg?1783911276"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [],
+  "rulingsSource": "https://api.scryfall.com/cards/mh3/106/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

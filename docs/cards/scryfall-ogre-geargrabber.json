@@ -1,0 +1,53 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Ogre+Geargrabber&set=som",
+  "print": "som",
+  "name": "Ogre Geargrabber",
+  "mana_cost": "{4}{R}{R}",
+  "cmc": 6,
+  "type_line": "Creature — Ogre Warrior",
+  "oracle_text": "Whenever this creature attacks, gain control of target Equipment an opponent controls until end of turn. Attach it to this creature. When you lose control of that Equipment, unattach it.",
+  "power": "4",
+  "toughness": "4",
+  "colors": [
+    "R"
+  ],
+  "color_identity": [
+    "R"
+  ],
+  "keywords": [],
+  "set": "som",
+  "set_name": "Scars of Mirrodin",
+  "collector_number": "99",
+  "rarity": "uncommon",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/f/0/f0f6e2c3-0e0d-47ff-9d92-afc86a8c8aac.jpg?1783941722",
+    "normal": "https://cards.scryfall.io/normal/front/f/0/f0f6e2c3-0e0d-47ff-9d92-afc86a8c8aac.jpg?1783941722"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2011-01-01",
+      "comment": "If the targeted Equipment can’t be attached to Ogre Geargrabber for some reason, you’ll still gain control of it until end of turn."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2011-01-01",
+      "comment": "Any ability of the targeted Equipment that triggers “whenever equipped creature attacks” won’t trigger. That’s because Ogre Geargrabber is already attacking at the time that Equipment becomes attached to it."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2011-01-01",
+      "comment": "The delayed triggered ability (“When you lose control of that Equipment, unattach it”) triggers the next time you lose control of the Equipment for any reason, not just when Ogre Geargrabber’s control-changing effect ends. The Equipment will become unattached from whatever creature it happens to be attached to at that time. It doesn’t matter if Ogre Geargrabber is still on the battlefield at this time."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2011-01-01",
+      "comment": "Ogre Geargrabber’s control-changing effect ends during the cleanup step, at the same time that damage marked on permanents is removed. If you still controlled the Equipment at that time, this causes the delayed triggered ability to trigger. It goes on the stack and players can respond (which normally doesn’t happen during the cleanup step), then, once that cleanup step ends, another one begins."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/som/99/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

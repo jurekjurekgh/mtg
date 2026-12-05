@@ -1,0 +1,304 @@
+# Batch 77 — kolekcja właściciela 686–696 (11 wpisów = 10 kart taliowalnych + tył MDFC)
+
+Sesja `arena/8648b592-mtg`, PR #195 (1 sesja = 1 PR). Zlecenie właściciela
+2026-12-05: przeczytać dokumentację, przestudiować historię ostatnich
+batchy (co zrobiono dobrze, czego brakowało i co audytor musiał dorobić),
+przygotować precyzyjną roadmapę, potem wykonywać ją **powoli, punkt po
+punkcie**, odhaczając i commitując po każdym etapie.
+
+Źródła reguł i rulingów: [`docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md`](../audits/BATCH77_ZRODLA_REGUL_2026-12-05.md).
+Status etapów: `[ ]` do zrobienia, `[x]` zrobione (z hashem commita),
+`[~]` w toku. Ten plik jest aktualizowany w każdym commicie etapu.
+
+## 0. Lista właściciela (Plan WIĄŻĄCY — kopiowany 1:1 do pola `plan`)
+
+| Art | Nazwa | Set | Plan | id w katalogu |
+|---|---|---|---|---|
+| 686ECL | Dawnhand Eulogist | ECL | Lorwyn | `dawnhand-eulogist` |
+| 687MH3 | Drowner of Truth | MH3 | Zendikar | `drowner-of-truth` (front MDFC) |
+| 688MH3 | Drowned Jungle | MH3 | Zendikar | `drowned-jungle` (tył MDFC, `status: 'back'`) |
+| 689SOM | Ogre Geargrabber | SOM | Mirrodin | `ogre-geargrabber` |
+| 690ALA | Skeletal Kathari | ALA | Alara | `skeletal-kathari` |
+| 691BFZ | Bone Splinters | BFZ | Zendikar | `bone-splinters-bfz` (drugi druk; ALA = `bone-splinters`, art 136, Alara) |
+| 692SPM | Oscorp Research Team | SPM | Marvel | `oscorp-research-team` |
+| 693MH3 | Retrofitted Transmogrant | MH3 | Dominaria | `retrofitted-transmogrant` |
+| 694VOW | Aim for the Head | VOW | Innistrad | `aim-for-the-head` |
+| 695TDC | Time Wipe | TDC | Ravnica | `time-wipe` |
+| 696MID | Harvesttide Sentry | MID | Innistrad | `harvesttide-sentry` |
+
+Zweryfikowane na Scryfallu: Drowner of Truth // Drowned Jungle to
+`layout: modal_dfc` (MH3 #253) — jedna karta, dwie twarze; tył **nie**
+trafia do talii osobno (jak Bladewheel Chariot), ale w odróżnieniu od TDFC
+tył MDFC jest **grywalny z ręki jako ląd** (CR 712.9). Numer w kolejnych
+batchach: **Batch 77**, pętla **PMSSB-94** (PMSSB-93 = Batch 76),
+kamień milowy **M469**.
+
+## 1. Wnioski z historii (co audytor musiał dorabiać) → obowiązkowe kontrole
+
+Przeczytane: `AGENTS.md`, `HOW_TO_ADD_CARD.md`, ADR 0002/0010/0014/0022/0023/
+0028/0029/0030, `docs/PMSSB.md` (§„Czym PMSSB JEST i czym NIE jest",
+procedura, rejestr), plany batchy 73–76, audyty PR185/PR190/PR192/PR193
+(+ korekta osądu Batch 76), `BATCH75_WNIOSKI_DLA_BATCH76`, historia
+w `PROJECT_HISTORY.md`.
+
+| # | Co zawiodło wcześniej (źródło) | Kontrola w tym batchu |
+|---|---|---|
+| H1 | Wynaleziony klucz deskryptora, którego silnik nie czyta (F-5 `toEachOpponent`, F-3 `qualifier` celu — Batch 73) | Każdy NOWY klucz ma czytelnika w silniku i test z mutacją „usuń czytelnika → RED". Grep każdego klucza w `src/engine` przed commitem. |
+| H2 | Warunek zapisany, nikt go nie ewaluuje (F-1 Threshold, F-2 `equipped`) | Każdy warunek: test pozytywny + kontrola ujemna (warunek fałszywy → brak efektu). |
+| H3 | Pole katalogu nie dociera do obiektu gry (F-7 `ward` tylko z fallbacku) | Testy przez `createCardDeck`/`installDeck` (ścieżka produktu), nie tylko `addObject`; nowe pola → `gameObjectDataOf` + jawna lista w `installDeck` (strażnik m379). |
+| H4 | Snapshoty bez `rulings` (F-18) | Zrobione w E0: 10/10 snapshotów z `rulings` + `rulingsSource`. |
+| H5 | Brak testów zgodności z Oracle (F-11; 6/7 mutacji przeżyło) | `test/real-cards-batch77-*.test.js`: dla każdej karty scenariusz legalny + nielegalny przez `playerView`/`execute`, rulingi jako piny. |
+| H6 | PMSSB jako inwentarz wycen zamiast osądu momentu rzutu (PMSSB-92, wnioski B75) | Etap E8: osąd pro-playera T/C/S/K dla KAŻDEJ z 11 pozycji, pomiar PRZED zapisany w repo PRZED pierwszą zmianą wyceny, fixture'y sprawdzone ofertami silnika, etykiety scen zgodne ze stanem. |
+| H7 | Enumeracja kombinacji w ofertach (Flames/Pinecone, Batch 76) | Zasada właściciela: wybory jako deskryptory (`targetChoice`/`discardChoice`/`sacrificeChoice`…), bot buduje JEDEN wybór kryterium per element + jedna kontrola legalności. Nowe decyzje (Time Wipe, Aim for the Head) od razu w tej formie. |
+| H8 | Nadmierny zakaz / weto w bocie (Reflexes, `combatTrickCastVeto` wycofane) | Anty-over-fix M429 w każdej poprawce PMSSB: najsłabszy realny wariant = dawna wartość, nowe wymiary to dopłaty/kary, nie zakazy legalnych zagrań. |
+| H9 | Brak wpisów w `ENGINE_MILESTONES`/rejestrze PMSSB (F-16; Batch 76 nie ma M-wpisu ani wiersza PMSSB-93) | E9: M469 + wiersz rejestru PMSSB-94; dopisać brakujący wiersz PMSSB-93 (Batch 76) z uczciwym statusem. |
+| H10 | Surowy slug na kaflu (Blitz, `DYNAMIC_AMOUNT_NOUNS`) | Etykieta PL w `render.js` dla każdego nowego efektu/warunku/zdarzenia; strażnik `surowy-slug-kafel-katalog` musi przejść dla nowych kart. |
+| H11 | Nowe numery CR bez regeneracji tabeli (korekta bramy PR190) | Po każdym etapie z nowymi cytatami: `node tools/cr-numery.mjs --zapisz --cr .arena/cr.txt` i ponowny fast. |
+| H12 | Karta `supported` bez talii łamie odległe strażniki (M109) / migracje talii zostawiają martwe nazwy (F-22) | Karta wchodzi do katalogu RAZEM z wierszem CSV i regeneracją `generate-plan-decks.mjs`; `git diff decks/` przejrzany; przy migracji talii grep starych nazw w `tools/` i `test/`. |
+| H13 | Golden-master regenerowany bez analizy; benchmark BENCH-talii | Bez ślepej regeneracji; jeśli zmieni się talia BENCH → quick benchmark obowiązkowy i opis przyczyny. |
+| H14 | `describeGameEventRaw`/etykiety logu dla nowych zdarzeń | Krok 4b w każdym etapie z nowym zdarzeniem. |
+| H15 | Bot bez wyceny nowego efektu (strażnik `bot-targeted-effect-valuation-guard`) | Wycena albo jawny wpis `REVIEWED_UNVALUED` z uzasadnieniem — w etapie mechaniki, nie „po fakcie". |
+| H16 | Mieszane bramy (zmiana src w trakcie pełnego biegu) | Bramy na nieruchomym drzewie; po edycji src — restart biegu. Logi ciche do `.arena/*.log`. |
+| H17 | Fikcyjna kompletność („100% CR", „DONE") | Raport tylko z liczbami, mianownikami i jawnymi granicami; bez gwarancji poza dowodem. |
+
+Utrwalone ograniczenia właściciela: plan nie podlega dyskusji; 100% Oracle
+(ADR 0022, `limitations` tylko token / tył DFC / brak strefy dowodzenia);
+zero wyjątków po nazwie karty (ADR 0002); talie wyłącznie generatorem;
+rulingi obowiązkowe; PMSSB obowiązkowe dla nowych mechanik; bez force-push,
+przed pushem `git fetch` + porównanie `HEAD..FETCH_HEAD`; bez pełnego B0;
+1 sesja = 1 PR; błędy znalezione po drodze naprawiane od razu, chirurgicznie.
+
+## 2. Inwentarz kart — Oracle, potrzebne mechaniki, ryzyka
+
+Kod sprawdzony grepem 2026-12-05 (wskazówki, nie dowód kompletności).
+
+1. **Oscorp Research Team** (SPM) `{3}{U}` 1/5 Human Scientist — „{6}{U}:
+   Draw two cards." Istniejące: aktywowana z kosztem many + `draw_cards`.
+   Ryzyko: tylko bot (moment aktywacji — koniec tury rywala vs rozwój).
+2. **Bone Splinters** (BFZ) `{B}` sorcery — drugi druk istniejącej karty
+   (dodatkowy koszt ofiary stwora, destroy target creature). Kopia
+   deskryptora z ALA, własny art/plan/obraz. Ryzyko: pin M197/K3 (plany
+   druków), `zgloszenie-a-druk-karty-z-arkusza`.
+3. **Skeletal Kathari** (ALA) `{4}{B}` 3/2 flying — „{B}, Sacrifice a
+   creature: Regenerate this creature." Istniejące: tarcze regeneracji
+   (CR 701.19a), koszt `sacrificeCreature` (źródło dozwolone bez
+   `another` — audyt PR190). Ruling: poświęcenie samego siebie jest legalne,
+   ale nie regeneruje. Ryzyko: tarcza na obiekcie, którego już nie ma;
+   bot nie może karmić regeneracji samym sobą/cennym stworem.
+4. **Retrofitted Transmogrant** (MH3) `{B}` 1/1 Artifact Creature — Zombie —
+   „{3}{B}: Return this card from your graveyard to the battlefield tapped
+   with two +1/+1 counters on it." Istniejące: `fromGraveyard` +
+   `return_to_battlefield_tapped` (Reassembling Skeleton). Brak: liczniki
+   wejścia w tym efekcie (`counters`). Timing: instant (brak restrykcji).
+5. **Dawnhand Eulogist** (ECL) `{3}{B}` 3/3 Elf Warlock, menace — ETB:
+   „mill three cards. Then if there is an Elf card in your graveyard, each
+   opponent loses 2 life and you gain 2 life." Istniejące: `mill_cards`,
+   `lose_life scope each_opponent`, `gain_life`, warunek TRIGGERA
+   `subtypeCardInYourGraveyard` (Creakwood). Brak: ten sam warunek na
+   poziomie EFEKTU, czytany po millu (CR 608.2c — to nie intervening-if).
+   **Znalezisko do naprawy po drodze:** predykat Creakwood porównuje surowe
+   `card.subtypes`, więc karta z changelingiem w grobie nie liczy się jako
+   „Elf card" (CR 702.73a „works everywhere"); w repo istnieje
+   `hasCreatureType` (changeling) — wspólny predykat dla obu ścieżek (L41).
+6. **Harvesttide Sentry** (MID) `{1}{G}` 3/1 — Coven: na początku walki
+   w mojej turze, jeśli kontroluję ≥3 stwory o różnych mocach, „this
+   creature can't be blocked by creatures with power 2 or less this turn."
+   Istniejące: trigger `beginning_of_combat` + `distinctCreaturePowersAtLeast`
+   (Candlegrove Witch), statyczne `cantBeBlockedByPower` (Rust-Shield).
+   Brak: CZASOWY próg mocy blokera (do końca tury) czytany w
+   `attackerBlockPowerRestriction` (z której korzysta też PlayerView/bot).
+7. **Aim for the Head** (VOW) `{2}{B}` sorcery — „Choose one — • Exile target
+   Zombie. • Target opponent exiles two cards from their hand." Istniejące:
+   modal z `modeIndex`, cele z podtypem. Do sprawdzenia: czy cel „Zombie"
+   obejmuje changeling i niestworowe permanenty z typem stwora (CR 205.3m).
+   Brak: efekt „gracz wygnuje N kart z WŁASNEJ ręki według własnego wyboru"
+   (to NIE jest discard — bez triggerów odrzucenia/madness); ruling: przy
+   jednej karcie wygnuje ją. Decyzja jako deskryptor wyboru (H7).
+8. **Time Wipe** (TDC) `{2}{W}{W}{U}` sorcery — „Return a creature you
+   control to its owner's hand, then destroy all creatures." Brak: wybór
+   przy rozstrzyganiu (bez celu) stwora, którego kontroluję → ręka
+   WŁAŚCICIELA, potem `destroy_all` stworów; ruling: brak akcji pomiędzy;
+   bez stworów — samo zniszczenie. Decyzja jako deskryptor (H7); bot wybiera
+   per element (najcenniejszy własny stwór), bez enumeracji.
+9. **Ogre Geargrabber** (SOM) `{4}{R}{R}` 4/4 — „Whenever this creature
+   attacks, gain control of target Equipment an opponent controls until end
+   of turn. Attach it to this creature. When you lose control of that
+   Equipment, unattach it." Istniejące: `gain_control_until_end_of_turn`
+   (tylko stwory, na sztywno untap+haste — Awaken the Sleeper), powrót
+   kontroli w cleanup, `attachments.js`, triggery w cleanup (M359,
+   CR 514.3a). Brak: wariant dla niestworowego permanentu bez untap/haste,
+   cel „Equipment an opponent controls", dołączenie do źródła, opóźniony
+   trigger „gdy stracisz kontrolę — odczep" (każdy powód utraty, raz).
+   Rulingi: brak możliwości dołączenia nie cofa przejęcia; „whenever
+   equipped creature attacks" sprzętu się nie odpala.
+10. **Drowner of Truth // Drowned Jungle** (MH3, MDFC). Front: `{5}{G/U}{G/U}`
+    7/6 Eldrazi, Devoid; „When you cast this spell, if {C} was spent to cast
+    it, create two 0/1 colorless Eldrazi Spawn creature tokens with
+    'Sacrifice this token: Add {C}.'" Tył: Land, „This land enters tapped.
+    {T}: Add {G} or {U}." **Silnik nie zna MDFC** (grep `modal_dfc`/`mdfc`
+    pusty); zna TDFC (`transformTo` + wpis tyłu `status: 'back'`).
+    Brak: (a) zagranie karty z ręki jako ląd tyłem (CR 712.9, 305.2 — land
+    drop), obiekt na polu ma cechy tyłu (712.6e), poza polem/stosem cechy
+    frontu (712.6a — grób, ręka, biblioteka; MV w ręce = 7); (b) trigger
+    „when you cast this spell" działający ze stosu (CR 601.2i, 113.6k) +
+    intervening-if „{C} was spent" (603.4; `manaColorsSpent` istnieje,
+    trzeba sprawdzić zapis jednostek {C}); ruling: trigger rozstrzyga się
+    nawet, gdy czar zostanie skontrowany. Istniejące: hybryda w kosztach,
+    token Spawn, devoid jako dane (`colors: []`). Ryzyko: generator talii
+    (bezbarwny front z hybrydą GU, ląd na tyle — jak liczony do lądów),
+    UI ręki (dwie akcje jednej karty), bot (land vs czar — PMSSB).
+
+## 3. Etapy — kolejność commitów i kryteria ukończenia
+
+Każdy etap kartowy = definicja(e) + `MANA_COSTS` + wiersz(e)
+`tools/collection-art-ids.csv` + regeneracja talii generatorem + usunięcie
+id ze `SNAPSHOTY_BATCH70_W_TOKU` (`test/druki-druga-strona-i-uuid-obrazu.test.js`)
++ testy batcha. **Bramka etapu:** testy celowane RED→GREEN (z RED zapisanym
+w opisie), `npm test` (cichy log `.arena/`), `npm run build`, przy nowych
+cytatach CR regeneracja tabeli; `git fetch` + `HEAD..FETCH_HEAD`, commit,
+push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
+
+### E0 — Dane i roadmapa (bez kodu) `[x]`
+- [x] 10 snapshotów `docs/cards/scryfall-*.json` z `set=` + rulingi (0/12/4/1/2/0/0/1/2/6).
+- [x] Źródła reguł `docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md` (CR dosłownie, SHA mirroru).
+- [x] 10 id dopisanych do list „w toku" TRZECH równoległych strażników: D/14 (`druki-druga-strona-i-uuid-obrazu`), OW/6 (`obiekty-wsparcia-poza-rejestrem`), `OSIEROCONE_SNAPSHOTY` + licznik plików 682→692 (`audyt-katalog-dane-vs-snapshoty`; pary bez zmian = 681). Pierwszy pełny `npm test` wykazał 2 czerwone (OW/6, licznik) — lista strażników uzupełniona, nie osłabiona.
+- [x] Ten plan; commit + push; aktualizacja body PR #195.
+- Kryterium: `npm test` zielony z dopisaną listą w toku; zero zmian `src/`.
+
+### E1 — Karty na istniejących mechanikach: Oscorp Research Team, Bone Splinters (BFZ), Skeletal Kathari `[ ]`
+- Definicje, koszty, CSV 692/691/690, generator.
+- Testy (`test/real-cards-batch77-e1.test.js`): Oscorp — oferta tylko przy
+  7 manie z {U}, dobór 2 po rozstrzygnięciu, brak oferty przy 6; Bone
+  Splinters BFZ — brak oferty bez stwora do poświęcenia, ofiara jako koszt
+  (CR 601.2h), kontra nie zwraca ofiary, deskryptor identyczny z ALA
+  (jedno źródło reguły), plan Zendikar vs Alara (M197/K3); Kathari —
+  flying, aktywacja {B}+ofiara tworzy tarczę, destroy → tap + zdjęte
+  obrażenia + usunięcie z walki (701.19a), ofiara SIEBIE legalna i nie
+  regeneruje (ruling), tarcza wygasa w cleanup.
+- Kryterium: 3 karty `supported`, `limitations: []`, w taliach z generatora.
+
+### E2 — Małe rozszerzenia deskryptorów: Retrofitted Transmogrant, Dawnhand Eulogist, Harvesttide Sentry `[ ]`
+- Transmogrant: `return_to_battlefield_tapped` + `counters` (czytelnik
+  w silniku, H1); powrót tylko z grobu właściciela, tapnięty, dwa +1/+1,
+  nowy obiekt (400.7), instant-speed, choroba summoningowa.
+- Dawnhand: warunek efektu `subtypeCardInYourGraveyard` czytany przy
+  rozstrzyganiu PO millu (608.2c) — wspólny predykat z warunkiem triggera,
+  oparty o `hasCreatureType` (changeling, 702.73a). **Najpierw RED** na
+  Creakwood z changelingiem w grobie (naprawa po drodze), potem Dawnhand:
+  Elf zmielony tym samym ETB liczy się; bez Elfa brak drenażu; menace.
+- Harvesttide: czasowy próg mocy blokera do końca tury (np. pole na
+  obiekcie z numerem tury, wzorzec `cantBeBlockedUntilTurn`) czytany
+  w `attackerBlockPowerRestriction`; coven sprawdzany przy wyzwoleniu
+  i rozstrzyganiu (603.4); po rozstrzygnięciu utrata coven nie znosi
+  ograniczenia; ograniczenie tylko przy deklaracji blokerów (509.1b);
+  wygasa w cleanup.
+- Krok 4b: zdarzenia + `describeGameEventRaw`, etykiety PL, wycena bota /
+  `REVIEWED_UNVALUED`, pola obiektu gry.
+
+### E3 — Aim for the Head `[ ]`
+- Tryb 1: cel „Zombie" (permanent z typem stwora Zombie; changeling;
+  sprawdzić istniejący typ celu i ewentualnie generyczny odpowiednik dla
+  permanentów — bez wyjątków po nazwie). Exile, nie destroy.
+- Tryb 2: cel przeciwnik; nowy efekt „gracz wygnuje N kart z własnej ręki
+  według własnego wyboru" — decyzja jako deskryptor wyboru (wybór per
+  element), automatycznie gdy ręka ≤ N (ruling), bez zdarzeń discard.
+- Testy: tryb niedostępny bez legalnego celu (700.2a), cel nielegalny przy
+  rozstrzyganiu (608.2b), wybór należy do przeciwnika, ręka 0/1/2/5.
+- Krok 4b jak wyżej (nowa decyzja w PlayerView, kreator UI, bot).
+
+### E4 — Time Wipe `[ ]`
+- Nowy efekt: wybór przy rozstrzyganiu stwora, którego kontroluję
+  (bez celu, bez okna priorytetu), powrót do ręki WŁAŚCICIELA, potem
+  `destroy_all` stworów (701.8a; regeneracja działa, bo Oracle jej nie
+  zabrania). Brak stworów → samo zniszczenie. Decyzja jako deskryptor.
+- Testy: wybór cudzego stwora niemożliwy; przejęty stwór wraca do ręki
+  właściciela; wybrany przeżywa, reszta (obie strony) ginie; zero stworów;
+  dies-triggery reszty.
+- Krok 4b (zdarzenia, etykiety, PlayerView, kreator, bot: wybór per element).
+
+### E5 — Ogre Geargrabber `[ ]`
+- Cel „Equipment an opponent controls" (istniejący typ celu albo generyczny
+  filtr). Wariant przejęcia do końca tury dla niestworów BEZ untap/haste
+  (flagi deskryptora; Awaken the Sleeper bez zmiany zachowania — pin).
+  Dołączenie do źródła (301.5d — kontroler sprzętu i stwora mogą się
+  różnić); gdy dołączyć się nie da — przejęcie zostaje (ruling).
+  Opóźniony trigger „gdy stracisz kontrolę nad tym sprzętem — odczep go"
+  (603.7b: raz, przy KAŻDEJ utracie kontroli; w cleanup trafia na stos
+  i otwiera kolejny cleanup — 514.3a).
+- Testy: atak bez wrogiego sprzętu → brak triggera/celu; przejęcie +
+  dołączenie + bonus sprzętu; „whenever equipped creature attacks" się nie
+  odpala; cleanup: kontrola wraca, trigger odczepia, sprzęt u właściciela
+  nieprzypięty; Geargrabber zginął w walce → trigger i tak odczepia;
+  utrata kontroli wcześniej (np. inny efekt) → odczep wtedy.
+
+### E6 — MDFC: Drowner of Truth // Drowned Jungle `[ ]`
+- E6a infrastruktura MDFC (generyczna, bez nazw): pole frontu wskazujące
+  tył (np. `modalBackFace`), oferta zagrania ręki tyłem-lądem (land drop
+  305.2, timing jak ląd), obiekt na polu z cechami tyłu (712.6e), powrót
+  do cech frontu poza polem/stosem (712.6a: grób/ręka/biblioteka/wygnanie),
+  MV w ręce = front. Pole w `gameObjectDataOf` + `installDeck` (H3).
+- E6b trigger „when you cast this spell" działający ze stosu (601.2i,
+  113.6k) + intervening-if „{C} was spent" (603.4) na migawce płatności;
+  sprawdzić, jak `manaColorsSpent` zapisuje jednostkę {C} (Spawn, ląd
+  bezbarwny) i hybrydę; trigger rozstrzyga się przed czarem i mimo kontry
+  (ruling).
+- E6c karty: front (`colors: []`, keyword devoid, hybryda w `MANA_COSTS`),
+  tył `status: 'back'` + `limitations` „tył karty dwustronnej" (ADR 0022);
+  CSV 687+688; generator — sprawdzić klasyfikację (ląd/nieląd, kolory)
+  i opisać wynik, nie hardkodować.
+- E6d UI: kafel ręki pokazuje obie twarze, akcja „Zagraj jako ląd
+  (Drowned Jungle)", log zdarzeń; built-HTML sonda ścieżki.
+- Testy: zagranie tyłem zużywa land drop i wchodzi tapnięte, daje G lub U;
+  zniszczony ląd w grobie = Drowner of Truth (MV 7); rzut frontem z {C}
+  → 2 Spawn, bez {C} → 0, kontra po triggerze → Spawny i tak powstają;
+  efekty „land card" w grobie nie widzą MDFC (ruling).
+
+### E7 — Spójność katalogu i talii `[ ]`
+- `git diff decks/` całego batcha, ewentualne migracje talii (ADR 0024)
+  i grep starych nazw (H12); README (liczby katalogu), strażniki katalogu;
+  lista „w toku" D/14 pusta.
+
+### E8 — PMSSB-94: pętla ręcznego strojenia Batcha 77 `[ ]`
+- Plan `docs/plans/PLAN_2026-12-05-pmssb94-batch77.md` (commit przed sondą).
+- Sonda `tools/pmssb94-batch77-sonda.mjs` (wzorzec pmssb91/92/93): sceny
+  realnymi ofertami `playerView`/`execute`, asercje legalności i stanu
+  (pole, ręka, grób, biblioteka, faza, priorytet), pełna precyzja score.
+- **Pomiar PRZED** zapisany w repo przed pierwszą zmianą wyceny (H6).
+- Osąd pro-playera T/C/S/K dla każdej pozycji, m.in.: Drowner — ląd
+  vs czar zależnie od tury/lądów w ręce/krzywej (land drop w turach 2–4,
+  rzut 7/6 późno), płatność {C} gdy dostępna (Spawny); Time Wipe — kiedy
+  wipe jest korzystny (bilans stołu, ratowany najcenniejszy własny stwór,
+  nie rzucać z przewagą stołu); Aim for the Head — tryb 2 przy pełnej ręce
+  rywala vs tryb 1 przy groźnym Zombie (Transmogrant/Necrosavant);
+  Geargrabber — wartość ataku z przejętym sprzętem, wybór najlepszego
+  sprzętu; Harvesttide — budowa coven przed walką (kolejność zagrań
+  w main 1); Kathari — kiedy karmić regenerację (tokeny, chump-blocker
+  skazany) a kiedy nie; Transmogrant — powrót z grobu na końcu tury rywala
+  / jako blocker; Oscorp — aktywacja z wolnej many na końcu tury rywala;
+  Dawnhand — wartość drenażu zależna od Elfów w talii/grobie, drenaż
+  biblioteki (`libraryDrainVeto`); Bone Splinters — ofiara tokena/słabego
+  stwora za groźbę (sacrifice economics).
+- Findingi F1…Fn → poprawki generyczne RED→GREEN + mutacje + anty-over-fix
+  (H8), L41/S11/M429 sprawdzone; pomiar PO; golden-master bez ślepej
+  regeneracji, tie-audit, lustro A/B gdzie uczciwe, Żywy Tester na
+  taliach z nowymi kartami (pokrycie/niepokrycie jawnie).
+
+### E9 — Dokumentacja i bramy końcowe `[ ]`
+- `PROJECT_HISTORY.md` (wpis Batch 77), `ENGINE_MILESTONES.md` (M469),
+  `PMSSB.md` (raport PMSSB-94 + wiersz rejestru; brakujący wiersz
+  PMSSB-93 dla Batcha 76 z uczciwym statusem), `HOW_TO_ADD_CARD.md`
+  (sekcja MDFC, jeśli procedura się zmieni), handoff
+  `docs/setup/HANDOFF_2026-12-05-batch77.md`; LESSONS tylko jeśli budżet
+  pozwala (131 kB — precedens PR136: opis w hubie i dzienniku).
+- Bramy na nieruchomym drzewie: `npm test`, `npm run test:all`,
+  `npm run build`, CR guard, quick benchmark (jeśli zmieniła się talia
+  BENCH), body PR #195 z liczbami.
+
+## 4. Dziennik etapów
+
+(uzupełniany w każdym commicie: hash, RED→GREEN, liczby bram)
+
+- **E0** — snapshoty + rulingi + źródła CR + roadmapa. `npm test` przed
+  uzupełnieniem list: 10929/10931 (2 × strażnik sierot — oczekiwane po
+  dodaniu plików); po uzupełnieniu celowane 26/26 + 37/37 zielone; zmiany
+  tylko w `docs/` i listach strażników (brak `src/`, więc bez builda).

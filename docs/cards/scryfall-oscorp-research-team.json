@@ -1,0 +1,32 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Oscorp+Research+Team&set=spm",
+  "print": "spm",
+  "name": "Oscorp Research Team",
+  "mana_cost": "{3}{U}",
+  "cmc": 4,
+  "type_line": "Creature — Human Scientist",
+  "oracle_text": "{6}{U}: Draw two cards.",
+  "power": "1",
+  "toughness": "5",
+  "colors": [
+    "U"
+  ],
+  "color_identity": [
+    "U"
+  ],
+  "keywords": [],
+  "set": "spm",
+  "set_name": "Marvel's Spider-Man",
+  "collector_number": "40",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/a/8/a800ffb4-0c48-41eb-b221-cf1d855131d9.jpg?1783905350",
+    "normal": "https://cards.scryfall.io/normal/front/a/8/a800ffb4-0c48-41eb-b221-cf1d855131d9.jpg?1783905350"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [],
+  "rulingsSource": "https://api.scryfall.com/cards/spm/40/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

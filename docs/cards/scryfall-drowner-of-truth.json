@@ -1,0 +1,131 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Drowner+of+Truth&set=mh3",
+  "print": "mh3",
+  "layout": "modal_dfc",
+  "name": "Drowner of Truth // Drowned Jungle",
+  "mana_cost": "{5}{G/U}{G/U}",
+  "cmc": 7,
+  "type_line": "Creature — Eldrazi // Land",
+  "oracle_text": null,
+  "power": "7",
+  "toughness": "6",
+  "colors": [],
+  "color_identity": [
+    "G",
+    "U"
+  ],
+  "keywords": [
+    "Devoid"
+  ],
+  "produced_mana": [
+    "C",
+    "G",
+    "U"
+  ],
+  "set": "mh3",
+  "set_name": "Modern Horizons 3",
+  "collector_number": "253",
+  "rarity": "uncommon",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227",
+    "normal": "https://cards.scryfall.io/normal/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227"
+  },
+  "card_faces": [
+    {
+      "name": "Drowner of Truth",
+      "mana_cost": "{5}{G/U}{G/U}",
+      "type_line": "Creature — Eldrazi",
+      "oracle_text": "Devoid (This card has no color.)\nWhen you cast this spell, if {C} was spent to cast it, create two 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"",
+      "colors": [],
+      "power": "7",
+      "toughness": "6",
+      "image_uris": {
+        "large": "https://cards.scryfall.io/large/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227",
+        "normal": "https://cards.scryfall.io/normal/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227"
+      }
+    },
+    {
+      "name": "Drowned Jungle",
+      "mana_cost": "",
+      "type_line": "Land",
+      "oracle_text": "This land enters tapped.\n{T}: Add {G} or {U}.",
+      "colors": [],
+      "image_uris": {
+        "large": "https://cards.scryfall.io/large/back/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227",
+        "normal": "https://cards.scryfall.io/normal/back/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227"
+      }
+    }
+  ],
+  "all_parts_token": {
+    "name": "Eldrazi Spawn",
+    "type_line": "Token Creature — Eldrazi Spawn",
+    "uri": "https://api.scryfall.com/cards/e32795e1-5548-43ef-8cd6-c605a19ef708"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "Drowner of Truth's triggered ability will resolve before Drowner of Truth does. If Drowner of Truth is countered or otherwise leaves the stack in response to that triggered ability, the triggered ability will still resolve as normal."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "To determine whether it is legal to play a modal double-faced card, consider only the characteristics of the face you're playing and ignore the other face's characteristics. For example, if an effect stops you from casting creature spells, you can't cast Disciple of Freyalise, but you can still play Garden of Freyalise."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "If an effect allows you to play a specific modal double-faced card, you may cast it as a spell or play it as a land, as determined by which face you choose to play. If an effect allows you to cast (rather than \"play\") a specific modal double-faced card, you can't play it as a land."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "If an effect allows you to play a land or cast a spell from among a group of cards, you may play or cast a modal double-faced card with any face that fits the criteria of that effect. For example, if an effect allows you to play lands from your graveyard, you can play Garden of Freyalise, but you can't cast Disciple of Freyalise."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "If an effect allows you to put a card with particular characteristics onto the battlefield without instructing you to play or cast it, you consider only the characteristics of a modal double-faced card's front face to see if that card qualifies. If it does, it enters the battlefield with its front face up. For example, if an effect allows you to put a creature card from your graveyard onto the battlefield, you can put Disciple of Freyalise onto the battlefield. However, an effect that lets you return a land card from your graveyard to your hand won't let you return Garden of Freyalise to your hand, as that card has only its front face's characteristics while in the graveyard."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "The mana value of a modal double-faced card is based on the characteristics of the face that's being considered. On the stack or the battlefield, consider whichever face is up. In all other zones, consider only the front face. This is different than how the mana value of a transforming double-faced card is determined."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "A modal double-faced card can't be transformed or be put onto the battlefield transformed. Ignore any instruction to transform a modal double-faced card or to put one onto the battlefield transformed."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "A card with devoid is just colorless. It's not colorless and the colors of mana in its mana cost."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "Other cards and abilities can give a card with devoid a color. If that happens, it's just the new color, not that color and colorless."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "Devoid works in all zones, not just on the battlefield."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "If a card loses devoid, it will still be colorless. This is because effects that change an object's color (like the one created by devoid) are considered before the object loses devoid."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2024-06-07",
+      "comment": "Devoid doesn't affect the color identity of the card for the purposes of the Commander variant. For example, while Abstruse Appropriation is colorless because it has devoid, its color identity is still white and black, and it can't be included in a Commander deck where the commander's color identity doesn't include both white and black."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/mh3/253/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

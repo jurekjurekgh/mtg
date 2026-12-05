@@ -200,8 +200,13 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // (HOW_TO_ADD_CARD.md krok 1) — B3 domyka katalog i lista wraca do zera.
 // Batch 74 (2026-11-16, Etap 1): snapshoty 10 kart weszły PRZED definicjami
 // (HOW_TO_ADD_CARD.md krok 1) — Etap 3 domyka katalog i lista wraca do zera.
+// Batch 77 (2026-12-05, E0): snapshoty 10 druków weszły PRZED definicjami
+// (plan docs/plans/PLAN_2026-12-05-batch77-kart.md); każdy etap kartowy
+// E1–E6 usuwa swoje id, E7 sprawdza, że lista wróciła do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
-  // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
+  'aim-for-the-head', 'bone-splinters-bfz', 'dawnhand-eulogist', 'drowner-of-truth',
+  'harvesttide-sentry', 'ogre-geargrabber', 'oscorp-research-team',
+  'retrofitted-transmogrant', 'skeletal-kathari', 'time-wipe',
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
   // definicyjną, lista wraca do zera.

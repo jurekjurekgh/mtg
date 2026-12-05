@@ -109,6 +109,18 @@ const OSIEROCONE_SNAPSHOTY = Object.freeze([
   // Batch 75 (2026-11-27): wszystkie 10 snapshotów dostało definicje w grupach
   // B1/B2/C. Token Junk (pip) nie ma osobnego pliku — jak pozostałe tokeny.
   // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
+  // Batch 77 (2026-12-05, E0): 10 snapshotów druków przed definicjami (plan
+  // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
+  'aim-for-the-head',
+  'bone-splinters-bfz',
+  'dawnhand-eulogist',
+  'drowner-of-truth',
+  'harvesttide-sentry',
+  'ogre-geargrabber',
+  'oscorp-research-team',
+  'retrofitted-transmogrant',
+  'skeletal-kathari',
+  'time-wipe',
   'undercity',
 ]);
 
@@ -259,7 +271,8 @@ test('pokrycie snapshotów katalogu jest jawne i dokładne', () => {
   // Batch 74 (Etap 1): +10 snapshotów w toku (656–665) → 662 plików; par sparowanych nadal 651 do Etapu 3.
   // Batch 75 (fala B1): +4 snapshotów (666/667/668/673) → 666 plików.
   // Batch 75 (grupa B): +6 snapshotów (669/670/671/672/674/675) → 672 plików.
-  assert.equal(idsSnapshotow.length, 682, 'liczba snapshotów wymaga przeglądu po zmianie dokumentów');
+  // Batch 76: +10 snapshotów → 682. Batch 77 (E0): +10 snapshotów w toku (MDFC 687/688 jako 1 plik) → 692.
+  assert.equal(idsSnapshotow.length, 692, 'liczba snapshotów wymaga przeglądu po zmianie dokumentów');
   assert.deepEqual(brakujace, [...BEZ_SNAPSHOTU], 'zmieniła się jawna lista kart bez snapshotu');
   assert.deepEqual(osierocone, [...OSIEROCONE_SNAPSHOTY], 'zmieniły się snapshoty bez definicji katalogowej');
   // Batch 67: 581 + 5 snapshotów fali A (pary snapshot↔definicja już istnieją).
