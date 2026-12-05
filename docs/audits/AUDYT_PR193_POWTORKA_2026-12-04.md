@@ -19,7 +19,7 @@ uznał za nieudany.
 | A6 | Komentarz testu `real-cards-batch11` obiecuje „wszystkie 6 wyborów legalne”, test sprawdza jeden | luka komentarza | **naprawione** `a17d2a8`: test sprawdza wszystkie 6 wyborów (grób, dobranie, wierzch); mutacja „ignoruj topOrder” daje RED |
 | A7 | Dokumenty #193 mają masowo sklejone tokeny („Fast10868/10868”, „vsrandom325/336”): 54 / 54 / 37 wystąpień w KOREKTA / PLAN / HANDOFF | czytelność | **naprawione** `2576d0e` (KOREKTA, PLAN #192, HANDOFF, AUDYT_PR192, wpisy #193 w historii) |
 | A8 | Scry kładł spód zawsze w kolejności podglądu, a CR 701.22a (dosłownie): „put any number of them on the bottom of your library in any order” | błąd reguły (sprzed #193) | **naprawione** `0b3ac5a`: silnik i kreator, RED→GREEN |
-| A9 | Enumeracja wszystkich wariantów w kontrolerach i silniku — wbrew zasadzie właściciela (wybór jednego wariantu, walidacja tylko jego) | architektura | w toku: kontrolery `a17d2a8`, scry `0b3ac5a`, proliferate `1f45850`; zostają S8 i S4/S5 (plan `PLAN_2026-12-04b`) |
+| A9 | Enumeracja wszystkich wariantów w kontrolerach i silniku — wbrew zasadzie właściciela (wybór jednego wariantu, walidacja tylko jego) | architektura | **naprawione** (druga uwaga właściciela, „Wszystkie te miejsca napraw”): kontrolery `a17d2a8`, scry `0b3ac5a`, proliferate `1f45850`, discard N `8857a02`, cele `31c82d4`–`c16d578`, convoke/improvise/ofiary per kolor `c78c440`, usunięcie enumeratorów `1b80570`; szczegóły w sekcji „Wszystkie miejsca” |
 
 Reszta #193 przeszła przegląd logiki bez uwag (tabela niżej). Nie znaleziono
 regresji silnika ani łamania reguł.
@@ -195,18 +195,61 @@ przestrzeń scry zamiast brać pierwszą ofertę.
 Uwaga do commitu A7: jego opis mówi, że dodano wyłącznie spacje. Wyjątek to
 „listN×M” → „listy N×M”.
 
+## Wszystkie miejsca (druga uwaga właściciela, 2026-12-04)
+
+Każdy rodzaj wyboru — także w heurystycznym bocie — to kryterium per
+element i JEDNO sprawdzenie legalności zbudowanej komendy. Silnik daje
+ziarno (pierwszy legalny wybór, przegląd zatrzymany na nim) i deskryptor
+pul; `execute` waliduje wysłany wybór.
+
+| Miejsce | Przed | Po |
+|---|---|---|
+| discard 2 z 10 kart (okna rzutu) | 45 ofert | 1 ziarno (`discardChoice`) |
+| Shock w oknie rzutu, 30 stworów | 32 | 1 ziarno (`targetChoice`) |
+| Wrap in Flames, 30 stworów | 4526 | 1 ziarno („up to N”) |
+| Aerith „Schody”, 6 stworów | 97 | 1 ziarno |
+| aktywacje z ręki, kilka pozycji celu | krotki | 1 ziarno |
+| Kavu Primarch (convoke), 10 stworów | 64 (ucięte!) | 1 ziarno (`paymentChoice`) |
+| Fen Hauler (improvise), 6 artefaktów | 32 | 1 ziarno |
+| Angel's Herald, 5 stworów na kolor | 150 trójek | 1 ziarno (`sacrificeChoice`) |
+| `chooseKillSet` (walka) | maski po blokerach | kryterium per bloker |
+
+Enumeratory `legalTargetCombos`, `dividedDamageDivisions`,
+`divisionChoices`, `targetCommandChoices`, `convokePaymentVariants`,
+`improvisePaymentVariants` i flaga `compactDivisions` nie istnieją w `src/`;
+strażnik `test/bot-constructive-choice.test.js` skanuje całe `src/`.
+Oracle pełnej listy dla testów porównawczych: `test/helpers/division-oracle.js`.
+
+Błędy znalezione po drodze (naprawione, każdy ze strażnikiem RED na starym
+kodzie):
+
+- Zachłanne „pierwszy pasujący pip” w convoke odrzucało legalne płatności
+  przy hybrydach ({R/G}{R} opłacane R i G) — teraz jedno dopasowanie
+  (Kuhn, `matchUnitsToPips`), wspólne dla silnika i botów.
+- Kreatory stołu z deskryptorem (cele, karty kosztu, a w tym PR także
+  płatność i ofiary): „Zatwierdź” rzucał `ReferenceError` — `onComplete`
+  czytał `skipCrewWizard` spoza zasięgu `play()`. Testy budowniczych tego
+  nie widziały, bo nie klikają. Strażnik
+  `test/stol-kreatory-zatwierdz-zasieg.test.js` (L197).
+- Konstrukcja płatności wywracała się na komendzie aktywacji bez opisu
+  zdolności w widoku (benchmark aggro×heuristic, seed 2031).
+- Filtr „opłacalne automatem” oceniał ziarno płatności zamiast wyboru,
+  który bot wyśle — ziarno płatności buduje się teraz przed filtrem.
+
+Golden master: przy S9 wybory i wyceny wybranych ruchów identyczne bit
+w bit; ślad zawiera jeden zbudowany wariant convoke (najlepszy z dawnych)
+zamiast listy kombinacji. Fixture zregenerowany po tej weryfikacji.
+Przy S6 bez zmian.
+
 ## Otwarte
 
-- A9/S8: okna darmowego rzutu (epic/suspend/rebound/darmowy rzut z ręki)
-  wyliczają podziały, cele i kombinacje kosztu „discard N”. Walidują przez
-  przynależność do listy ofert, więc potrzebna jest przebudowa walidacji.
-- A9/S4–S5: `legalTargetCombos` (iloczyn pozycji celu dla czarów
-  wielocelowych, triggerów, aktywacji) i „up to N target” (kombinacje)
-  w ofercie widoku. Docelowo deskryptor `targetChoice` z ograniczeniami
-  (CR 601.2c, 115.4).
 - K6 — do decyzji właściciela: ograniczone wewnętrzne przeszukiwanie wyceny
   bota (≤32 podzbiory atakujących, maski bloku ≤2^12 z zachłannym fallbackiem).
   To nie jest oferta ani walidacja, ale formalnie jest wyliczaniem.
+- Okna darmowego rzutu dopasowują komendę do oferty po wymiarach
+  jednoelementowych (tryb, stun, ofiara kosztu, payAlt, X); cele, podział
+  i karty kosztu waliduje `castSpell`. Kombinacji nie ma, ale dopasowanie
+  zostaje (L48).
 - Osąd Q1/Q4 dla 10 kart Batch76.
 - A5: jeśli kiedyś powstanie drugi producent `preserveTargetSlots`, najpierw
   test kreatora UI dla tego kształtu.

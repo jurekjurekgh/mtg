@@ -4078,3 +4078,16 @@ jeden helper” (J2, M429 — anty-over-fix ma też stronę odwrotną: pod-fix).
 Pełna sekwencja: fix E2-1 (commit `4781be8`), regresja 5 faili, poprawka
 fallbacku przed pushem; testy strażników: `zgloszenie-j2` U/2,
 `uwagi-pyxis` G/b1–b3, `veiled-ascension-cloak-may` F1v2/2.
+
+## L197 (2026-12-04) — callback kreatora czyta tylko własne parametry
+
+Kreatory z deskryptora (cele w S4.2, karty kosztu w S8/S9) dostały
+`onComplete: (built) => play(built, { skipCrewWizard, skipTapArtifactsWizard })`
+skopiowane z wnętrza `play()`. Poza `play()` te nazwy nie istnieją, więc
+„Zatwierdź” rzucał `ReferenceError` — od `0363fc0`/`8857a02` do `c78c440`.
+Wszystkie testy kreatorów sprawdzały budowniczego komendy
+(`commandForTargetChoiceSelection` i rodzinę), a testy vm `play()` kończyły
+się na otwarciu kreatora — żaden nie klikał. Wyszło przy przeglądzie
+kreatorów S9 (płatność, ofiary), które skopiowały ten sam wzorzec.
+Naprawa: opcje przekazywane parametrem; strażnik skanuje funkcje fabryki
+stołu i wymaga, by każda używająca tych nazw sama je deklarowała.

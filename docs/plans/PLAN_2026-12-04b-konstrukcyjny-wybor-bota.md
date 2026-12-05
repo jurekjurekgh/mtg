@@ -89,10 +89,13 @@ ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
   (`0b3ac5a`).
 - [x] E3a — S2 proliferate: zawsze ziarna; konstrukcja w heuristic
   (wspinaczka), losowy podzbiór w random; kreator stołu już konstruował.
-- [ ] E3b — S8 (z S3): okna darmowego rzutu — walidacja jednego wariantu
+- [x] E3b — S8 (z S3): okna darmowego rzutu — walidacja jednego wariantu
   zamiast przynależności do ofert; oferta = ziarno + deskryptory.
-- [ ] E4 — S4/S5: deskryptor `targetChoice` dla wszystkich czarów
-  wielocelowych.
+  (`8857a02`, `0363fc0`: cele, podział i karty kosztu waliduje `castSpell`;
+  dopasowanie do oferty zostało tylko po wymiarach jednoelementowych —
+  tryb, stun, ofiara kosztu, payAlt, X.)
+- [x] E4 — S4/S5: deskryptor `targetChoice` dla wszystkich czarów
+  wielocelowych (`31c82d4`–`c16d578`).
   - Pule per pozycja plus ograniczenia: rozłączność „target” (CR 601.2c),
     `anotherTarget` (CR 115.4), opcjonalność, liczność „up to N”.
   - Kontroler konstruuje, a `execute` waliduje jeden wariant.
@@ -101,8 +104,9 @@ ataku/bloku, zestawy celów triggera (ziarna), `resolve_reveal_order`,
   2026-12-02, AUDYT_PR192, wpisy #193 w PROJECT_HISTORY). Narzędzie
   przepuszcza ścieżki, hashe i identyfikatory; każdą zmianę przeglądam
   w word-diff.
-- [ ] E6 — raport („Otwarte” był błędny), LESSONS (lekcja + kondensacja),
+- [x] E6 — raport („Otwarte” był błędny), LESSONS (lekcja + kondensacja),
   PROJECT_HISTORY, handoff, opis PR, `test:all`, quick vs 599/672.
+  (L197 + skrócenie L196; quick 604/672 na `1b80570`.)
 
 Każdy etap: `npm test` + `npm run build` zielone (ciche logi w `.arena/`),
 commit, push. Bez force push, bez merge, bez progów i bez regeneracji wzorców.

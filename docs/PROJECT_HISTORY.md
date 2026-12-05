@@ -20120,3 +20120,14 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   kładzie spód w kolejności gracza (CR 701.22a). Otwarte: okna darmowego
   rzutu (walidacja przez listę ofert), iloczyn celów w ofercie widoku.
   Fast 10899/10899, build 81 / 6135,2 kB, quick 602/672.
+
+- 2026-12-04 — PR #195, druga uwaga właściciela („Wszystkie te miejsca
+  napraw”): każdy wybór — także heurystyki — to kryterium per element
+  i jedno sprawdzenie legalności. Ziarna + deskryptory dla „discard N”,
+  celów (z „up to N”, stunem, aktywacjami z ręki), convoke/improvise
+  (Kavu przy 10 stworach: 64 ucięte → 1) i ofiar Angel's Herald (150 → 1);
+  `chooseKillSet` per bloker. Enumeratory usunięte z `src/` (strażnik skanuje
+  całe `src/`). Po drodze naprawione: zachłanne dopasowanie pipów convoke
+  przy hybrydach, „Zatwierdź” w kreatorach deskryptora (ReferenceError,
+  L197), wywrotka konstrukcji płatności w benchmarku. Fast 10931/10931,
+  test:all 11215/11215, build 83 / 6187,9 kB, quick 604/672.
