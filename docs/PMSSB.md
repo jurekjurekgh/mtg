@@ -146,6 +146,8 @@ teraz obowiązkowy, a nie zalecany.
 | Batch 73 — pętla RĘCZNA (PMSSB-90): timing (tura/faza/krok) × cel × kontekst stanu gry (stół, ręka, biblioteka, grób, mana, próg) dla 11 kart realnych 645–655 | 11 | **DONE (2026-11-16)** | §PMSSB-90; `tools/pmssb90-batch73-petla-sonda.mjs` (53 scenariusze / 189 rekordów, wymiary S/C/T/K, harness H-1…H-7); `test/audyt-pmssb90-batch73.test.js` (46 pinów RED→GREEN + 3 kotwice); NAPRAWIONE: F-90/1 (silnik: oferta aktywacji z grobu bez `sacrificeCreatureId` — `session.js` przerywała partię), F-90/2 (`craft_transform` bez wyceny), F-90/3 (warunek ETB `tapped_creature`+`opponentControls`), F-90/4 (Threshold `must_block_enchanted`), F-90/5 (explore = wspólna skala z surveil), F-90/7+8 (equip: treść triggera sprzętu i statyka hosta `condition.equipped`), F-90/9 (`damage_each_opponent` → `opponentLifeEffectValue`), F-90/11 (haste: choroba hosta + okno `precombat_main`), F-90/12 (w PR #187: `hasPendingAbilityTwin`); ZAMKNIĘTE DECYZJĄ WŁAŚCICIELA (2026-11-16, usunięte z backlogu): F-90/5b+F-90/6 (bez nowego modelu progów; synergia grobowa przy ≥25 kartach w bibliotece), F-90/10 (paliwo triggera trwałego zostaje jak jest), `declare_attackers` vs CR 508.1 (zostaje jak jest); 26 mutacji (3 udokumentowane PRZEŻYŁE); pokrętła ×0; snapshot 4/4 bez regeneracji; tie-audit RC=0; Żywy Tester 3 partie × 400 kroków — 0 detektorów, 0 niewycenionych; bramy 10 437 fast / 10 719 all / build 5920,2 kB |
 | Batch 74 — pętla RĘCZNA (PMSSB-91): timing (tura/faza/krok) × cel × kontekst stanu gry (stół, ręka, biblioteka, grób, mana) dla 10 kart realnych 656–665 | 10 | **DONE (2026-11-16)** | §PMSSB-91; `tools/pmssb91-batch74-petla-sonda.mjs` (23 scenariusze / 96 rekordów, wymiary T/C/S/K, harness H-1…H-7 + `deklarujAtak`); `test/audyt-pmssb91-batch74.test.js` (23 piny RED→GREEN); NAPRAWIONE: F-91/1 (cap mocy debuffu — `negativePumpPowerCap`), F-91/2 (bramka ewazji dla samo-celu `cant_be_blocked` — `selfEvasionWastedPenalty`, rozjazd L41 z gałęzią ETB), F-91/3 (hold-for-Raid — `raidHoldBonus`), F-91/5 (trigger o warunku zewnętrznym nie jest powtarzalnym źródłem doboru — `externalTriggerDrainScale`); ZMIERZONE I UDOKUMENTOWANE (pin, bez zmiany kodu): F-91/4 (rad płaski), F-91/6 (sac-draw: end rywala 18,00/14,00 > main1 8,00/4,00), F-91/7 (tryby Roli bez modelu trample); ZWERYFIKOWANE: F-91/8 (battle cry), F-91/9 (Grollub), F-91/10 (Harrier), F-91/11 (deck-out); 4 mutacje (każda zabija własne piny); pokrętła ×0 odtwarzają PRZED; snapshot 4/4 bez regeneracji (`27a4e7b5…`); tie-audit 12/12; lustro 6:6, 6:6, 7:5; bramy 10 532 fast / 282 slow / build 5978,8 kB |
 | Batch 75 — wyceny nowych mechanik (spellTypesInclude, counters_on_source, artifactOrAnother) bez nowych pokręteł dla 10 kart realnych 666–675 + token Junk | 10 | **DONE (2026-11-27)** | §PMSSB-92 niżej; `test/real-cards-batch75.test.js` (18); benchmark quick 672 meczów (0 niedokończonych, 90,5% ogółem / 83,9% vs aggro / 97,0% vs random); Żywy Tester 8 partii (0 detektorów) |
+| Batch 76 — pętla RĘCZNA (PMSSB-93) dla 10 kart realnych 676–685 (Tormenting Voice, Seven Dwarves, Keldon Halberdier, Jeskai Banner, Gravpack Monoist, Riverguard's Reflexes, Flames of the Firebrand, Fugitive Wizard, Pinecone Strike, Taigam's Scheming) | 10 | **MANUALNY OSĄD 10/10 ZAMKNIĘTY, F1–F16 (2026-11-27→12-02); korekta PR #193 — weto `combatTrickCastVeto` WYCOFANE decyzją właściciela** | wiersz dopisany retroaktywnie w PMSSB-94 (H9: brakowało go w rejestrze); osąd `docs/audits/PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md`, dziennik `docs/audits/PMSSB93_BATCH76_POMIAR_PRZED_2026-11-27.md`, korekta `docs/audits/PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`; testy `test/audyt-pmssb93-*.test.js`. Uczciwy status: osąd dotyczy zbadanych stanów, nie optymalnej gry we wszystkich pozycjach; macierz kontrastów i triage remisów NIE są wymagane (korekta właściciela) |
+| Batch 77 — pętla RĘCZNA (PMSSB-94) dla 11 pozycji 686–696 (10 kart + tył MDFC Drowned Jungle) | 11 | **DONE (2026-12-05)** — 29 scen, 6 findingów naprawionych (F1–F6), BSP-01 N/A (polityka ofiar 1/1) | §PMSSB-94 niżej; osąd `docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`; sonda `tools/pmssb94-batch77-sonda.mjs`, PRZED/PO `tools/pmssb94-batch77-{przed,po}.json`; `test/audyt-pmssb94-batch77.test.js` (18, RED na PRZED 13/18); pokrętła `colorlessCastRewardLeadOn`, `regenSacrificeSwapCapOn`, `graveyardReturnLastingOn`, `lethalDrainOverridesLibraryFloorOn`, `subtypeGraveyardConditionOn`, `wipeSaveEtbWeight`, `attackStealEquipmentPumpOn`; golden bitowo zgodny; lustro 12:12/24; benchmark identyczny z PRZED |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4671,3 +4673,44 @@ Z SONDY (import `SCENARIUSZE` + `stan`/`decyzja`) — zero duplikacji stanu
 ### Reaudyt PR #190 — VAP-01 (2026-11-27)
 
 Poprzedni pomiar VAP-01 w `tools/pmssb92-batch75-pomiar-po.txt` zachowany historycznie: „ground” używał dwóch Leafcrown Dryad 2/2 **reach** (mogą blokować lotnika), zaś „lotnik 2/2” używał Fear of Burning Alive 4/4 **bez flying** (nie może). Sonda teraz używa dwóch Phyrexian Rager 2/2 bez reach oraz Dementia Bat 2/2 flying, bez zmiany karty ocenianej. Walidacja bloku w teście dowodzi parowania (RED stare dane, GREEN nowe; osobna kontrola reach). Pomiar `tools/pmssb92-vap01-reaudyt-2026-11-27.txt`: atak 8,00 gdy nieblokowalny, 1,00 przy legalnym bloku; oba wyższe od passu 0. Poprzednie wnioski na podstawie etykiet były odwrotne i nie są dowodem tego kontrastu.
+
+## PMSSB-94 — pętla RĘCZNA Batcha 77 (11 pozycji 686–696) (2026-12-05) — DONE
+
+**Zakres:** plan `docs/plans/PLAN_2026-12-05-pmssb94-batch77.md` (etap E8
+roadmapy `docs/plans/PLAN_2026-12-05-batch77-kart.md`). Pełny manualny osąd
+MOMENTU zagrania (T/C/S/K) dla każdej karty, bez macierzy kontrastów i bez
+triage remisów jako celu (korekta właściciela z PMSSB-93), bez B0.
+
+**Metoda:** sonda `tools/pmssb94-batch77-sonda.mjs` — 29 scen z REALNYMI
+lądami (auto-płatność jak w partii; „wirtualna" pula fałszowałaby {C}
+Drownera), oferty z `playerView(...).legalCommands`, każda oferta wykonana
+na klonie, wybór bota wykonany na stanie. POMIAR PRZED zapisany w repo
+(`178d3fb`) przed pierwszą zmianą wyceny.
+
+**Findingi (wszystkie generyczne, ADR 0002; pokrętło 0 = decyzja PRZED):**
+
+| # | Karta (scena) | PRZED | PO | Pokrętło |
+|---|---|---|---|---|
+| F1 | Drowner of Truth (DRW-03) | rzut z lądów, Spawn nietknięty, brak triggera {C} | Spawn → {C}, rzut, 2 Spawny | `colorlessCastRewardLeadOn` |
+| F2 | Skeletal Kathari (KAT-02) | regeneracja ofiarą samej Kathari | pass | `regenSacrificeSwapCapOn` |
+| F3 | Retrofitted Transmogrant (TRN-02) | pass w end stepie rywala | powrót z grobu | `graveyardReturnLastingOn` |
+| F4a | Dawnhand Eulogist (DAW-03) | −∞ (weto biblioteki) przy rywalu na 2 życiach | rzut wygrywa drenażem | `lethalDrainOverridesLibraryFloorOn` |
+| F4b | Dawnhand Eulogist (DAW-04) | drenaż liczony bez Elfa w grobie | warunek respektowany | `subtypeGraveyardConditionOn` |
+| F5 | Time Wipe (TWP-04) | remis Bard (ETB) / Hill Giant | Bard 63,5 > 49 | `wipeSaveEtbWeight` |
+| F6 | Ogre Geargrabber (GEA-02) | brak ataku | atak, cel triggera Brawler's Plate | `attackStealEquipmentPumpOn` |
+
+**OK bez zmian:** DRW-01/02/04/05, TWP-01/02/03 (remis równoważny), AIM-01/02/03,
+GEA-01, HRV-01/02, KAT-01/03, BSP-02, TRN-01, OSC-01/02, DAW-01/02.
+**N/A:** BSP-01 — polityka właściciela (Village Rites): koszt czaru
+„sacrifice a creature" tylko z własnego 1/1; Spawn 0/1 odpada, bramki nie
+luzujemy.
+
+**Kontrola:** golden master bitowo zgodny (bez `--write`); lustro (domyślne
+vs 7 pokręteł na 0, 6 talii z kartami findingów × 2 seedy × obie strony)
+12:12/24, 0 niedokończonych; benchmark quick 672 mecze identyczny co do
+meczu z PRZED (talie BENCH bez kart batcha); Żywy Tester 3 partie, 0
+detektorów — po drodze naprawione dwa błędy narzędzia (kreator pozycyjny:
+ten sam cel dwa razy; kreator many: źródło z kosztem aktywacji) i ucinanie
+JSON `bot-tie-audit` w potoku. Tie-audit 144 partie bez triage (żaden
+przykład nie dotyczy kart batcha). Szczegóły i T/C/S/K per scena:
+`docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`.

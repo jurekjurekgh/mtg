@@ -442,12 +442,12 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   regeneracji, tie-audit, lustro A/B gdzie uczciwe, Żywy Tester na
   taliach z nowymi kartami (pokrycie/niepokrycie jawnie).
 
-### E9 — Dokumentacja i bramy końcowe `[ ]`
+### E9 — Dokumentacja i bramy końcowe `[x]`
 - `PROJECT_HISTORY.md` (wpis Batch 77), `ENGINE_MILESTONES.md` (M469),
   `PMSSB.md` (raport PMSSB-94 + wiersz rejestru; brakujący wiersz
   PMSSB-93 dla Batcha 76 z uczciwym statusem), `HOW_TO_ADD_CARD.md`
   (sekcja MDFC, jeśli procedura się zmieni), handoff
-  `docs/setup/HANDOFF_2026-12-05-batch77.md`; LESSONS tylko jeśli budżet
+  `docs/setup/HANDOFF_2026-12-05.md` (nazwa wg konwencji AGENTS.md); LESSONS tylko jeśli budżet
   pozwala (131 kB — precedens PR136: opis w hubie i dzienniku).
 - Bramy na nieruchomym drzewie: `npm test`, `npm run test:all`,
   `npm run build`, CR guard, quick benchmark (jeśli zmieniła się talia
@@ -589,3 +589,16 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   kreator many — źródło z kosztem aktywacji). Tie-audit 144 partie (bez
   triage — korekta właściciela), naprawione ucinanie JSON w potoku.
   Benchmark 672 mecze identyczny z PRZED (89,4% / 80,7% / 98,2%).
+- **E9** — `ENGINE_MILESTONES.md` M469, `PMSSB.md` (wiersze rejestru PMSSB-93
+  — brakujący, H9 — i PMSSB-94, sekcja §PMSSB-94), `PROJECT_HISTORY.md`,
+  handoff `docs/setup/HANDOFF_2026-12-05.md`, L198 (+ narracja) ze
+  strażnikiem `test/narzedzia-wyjscie-potok-straznik.test.js` (RED na
+  `tools/run-tests.mjs --list` sprzed poprawki — 61 064 B tuż pod 64 KB).
+  `HOW_TO_ADD_CARD` bez zmian (procedura MDFC nie wymagała nowego kroku).
+  Pozycja otwarta z E6 („lista `like` bez `you_cast_this_spell`"):
+  `anticipatedPayValue` dotyczy wyłącznie triggerów z opłatą (`payMana`/
+  `payEnergy`), trigger Drownera opłaty nie ma, a jego wartość niesie
+  `colorlessCastRewardTokens` (F1) — zamknięte bez zmiany kodu.
+  Bramy na nieruchomym drzewie: `npm test` **11028/11028**, `test:all`
+  **11312/11312** (0 fail/cancelled/skipped), build 83 / 6256,7 kB, CR OK.
+  Benchmark: bez zmian od E8 (ten sam kod bota).

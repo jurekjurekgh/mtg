@@ -2001,3 +2001,10 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 **Strażnik:** `test/stol-kreatory-zatwierdz-zasieg.test.js` (RED na `c16d578`).
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L197)
+
+## L198 (2026-12-05) — narzędzie z wyjściem JSON nie woła `process.exit` zaraz po `console.log`
+
+**Reguła:** zapis do potoku jest asynchroniczny — `process.exit` po `console.log` ucina wyjście na granicy bufora. Pisz `process.stdout.write(…, resolve)`, czekaj, dopiero potem wychodź. Plik pomiaru, który nie parsuje się jako JSON, to błąd narzędzia, nie „szum”.
+**Strażnik:** `test/narzedzia-wyjscie-potok-straznik.test.js` (RED na `tools/run-tests.mjs` sprzed poprawki).
+
+→ narracja: `docs/LESSONS_PRZYPADKI.md` (L198)

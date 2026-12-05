@@ -67,7 +67,9 @@ if (files.length === 0) {
 }
 
 if (listOnly) {
-  console.log(JSON.stringify({ mode, files, env: auditEnv }, null, 2));
+  // L198: `process.exit` zaraz po zapisie do POTOKU ucina wyjście — czekamy
+  // na opróżnienie bufora (lista plików testów przekracza 64 KB).
+  await new Promise((resolve) => process.stdout.write(`${JSON.stringify({ mode, files, env: auditEnv }, null, 2)}\n`, resolve));
   process.exit(0);
 }
 

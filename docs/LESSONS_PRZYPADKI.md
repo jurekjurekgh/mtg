@@ -4091,3 +4091,15 @@ się na otwarciu kreatora — żaden nie klikał. Wyszło przy przeglądzie
 kreatorów S9 (płatność, ofiary), które skopiowały ten sam wzorzec.
 Naprawa: opcje przekazywane parametrem; strażnik skanuje funkcje fabryki
 stołu i wymaga, by każda używająca tych nazw sama je deklarowała.
+
+## L198 (2026-12-05) — `process.exit` ucina JSON w potoku
+
+Przy kontroli regresji PMSSB-94 `node tools/bot-tie-audit.mjs --gry=12 --json`
+przekierowany przez `grep` dał plik dokładnie 131 073 B i niepoprawny JSON
+(„Bad control character” w połowie napisu). Narzędzie robiło
+`console.log(JSON.stringify(…)); process.exit(0);` — przy potoku stdout jest
+asynchroniczny, więc proces kończył się z niezapisanym buforem. Poprzednie
+pomiary (≤ 78 kB) mieściły się w buforze i błąd był niewidoczny. Ten sam wzorzec
+miał `tools/run-tests.mjs --list` (61 064 B — tuż pod 64 KB). Naprawa w obu:
+zapis z callbackiem, `process.exit` po opróżnieniu bufora; strażnik skanuje
+`tools/` i parsuje realne wyjście `run-tests --list` przez potok.

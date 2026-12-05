@@ -20131,3 +20131,19 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   przy hybrydach, „Zatwierdź” w kreatorach deskryptora (ReferenceError,
   L197), wywrotka konstrukcji płatności w benchmarku. Fast 10931/10931,
   test:all 11215/11215, build 83 / 6187,9 kB, quick 604/672.
+
+- 2026-12-05 — PR #195, Batch 77 (11 pozycji właściciela 686–696: Dawnhand
+  Eulogist, Drowner of Truth // Drowned Jungle (MDFC), Ogre Geargrabber,
+  Skeletal Kathari, Bone Splinters BFZ, Oscorp Research Team, Retrofitted
+  Transmogrant, Aim for the Head, Time Wipe, Harvesttide Sentry). Roadmapa
+  `docs/plans/PLAN_2026-12-05-batch77-kart.md` z lekcjami audytora H1–H17,
+  etapy E0–E9 z commitem po każdym. Generyczne MDFC (`modalBackFace`,
+  `play_land {face:'back'}`, trigger `you_cast_this_spell` + `colorlessManaSpent`),
+  nowe deskryptory (powrót z grobu tapped z licznikami, warunek podtypu
+  w grobie, czasowy próg mocy blokera, cel stwora danego typu, exile z ręki
+  wybierany przez gracza, zwrot własnego stwora przed wipe, przejęcie
+  sprzętu przeciwnika). PMSSB-94: 29 scen z realnymi lądami, 6 findingów
+  naprawionych z pokrętłami ×0 (`docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`).
+  Po drodze: Creakwood (changeling w grobie), dwa błędy Żywego Testera,
+  ucinanie JSON w potoku (L198). Liczby bram — HANDOFF
+  `docs/setup/HANDOFF_2026-12-05.md`.
