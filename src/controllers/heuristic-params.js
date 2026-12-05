@@ -801,6 +801,14 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // o trwałym skutku (token/licznik) płacona tam jest darmowa i poza nią odroczona (wynik ≤ −koszt);
   // 0 = wyłączone (pomiar ×0 i porównanie z dawnym zachowaniem). Walka wyłączona z odroczenia.
   'lastingManaWindowOn',
+  // PMSSB-94 (Batch 77) — pokrętła ×0 (1 = mechanizm włączony, 0 = dawne zachowanie):
+  'colorlessCastRewardLeadOn',        // F1: źródło {C} przed rzutem z nagrodą „if {C} was spent"
+  'regenSacrificeSwapCapOn',          // F2: regeneracja kosztem ofiary = wymiana ciał (ofiara samej siebie nic nie ratuje)
+  'graveyardReturnLastingOn',         // F3: powrót z grobu „tapped" = trwały rozwój w oknie end step + wartość ciała
+  'lethalDrainOverridesLibraryFloorOn', // F4a: pewny letalny drenaż ETB zdejmuje podłogę biblioteki
+  'subtypeGraveyardConditionOn',      // F4b: warunek „karta podtypu w twoim grobie" czytany z widoku
+  'wipeSaveEtbWeight',                // F5: waga dodatniego ETB ocalonego stwora (powtórny rzut)
+  'attackStealEquipmentPumpOn',       // F6: trigger ataku przejmujący wrogi sprzęt podnosi staty atakującego
   // PMSSB-62 (batch 67, energia CR 122.1): wartość JEDNEGO licznika {E} —
   // wspólna dla kosztu (zdolność, opcjonalna opłata triggera) i zysku
   // (`get_energy`), żeby 3 liczniki nie remisowały z zerem (S11). Dawna stała
@@ -1514,6 +1522,14 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // zdolności z `add_mana` (koszt policzony w `net`, PMSSB-32/A).
   abilityManaCostPenalty: 1,
   lastingManaWindowOn: 1,
+  // PMSSB-94 (Batch 77): pomiar PRZED/PO w tools/pmssb94-batch77-{przed,po}.json.
+  colorlessCastRewardLeadOn: 1,
+  regenSacrificeSwapCapOn: 1,
+  graveyardReturnLastingOn: 1,
+  lethalDrainOverridesLibraryFloorOn: 1,
+  subtypeGraveyardConditionOn: 1,
+  wipeSaveEtbWeight: 1,
+  attackStealEquipmentPumpOn: 1,
   // PMSSB-62: 1 licznik {E} = 3 pkt (dawna kara `-3 * ability.cost.energy`
   // z PMSSB-56, teraz wspólna dla wszystkich ścieżek płatności i zysku).
   energyCounterValue: 3,

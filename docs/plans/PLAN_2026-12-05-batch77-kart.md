@@ -417,7 +417,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   i grep starych nazw (H12); README (liczby katalogu), strażniki katalogu;
   lista „w toku" D/14 pusta.
 
-### E8 — PMSSB-94: pętla ręcznego strojenia Batcha 77 `[ ]`
+### E8 — PMSSB-94: pętla ręcznego strojenia Batcha 77 `[x]`
 - Plan `docs/plans/PLAN_2026-12-05-pmssb94-batch77.md` (commit przed sondą).
 - Sonda `tools/pmssb94-batch77-sonda.mjs` (wzorzec pmssb91/92/93): sceny
   realnymi ofertami `playerView`/`execute`, asercje legalności i stanu
@@ -567,3 +567,25 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   właściciela == definicja; talia planu albo worek z `WOREK_DECKS` — wpisy
   martwe po AUTO-AWANSIE uwzględnione; pliki == generator) 3/3, mutacje 4/4.
   `npm test` **11008/11008** (bez zmian `src`).
+- **E8** — PMSSB-94. E8/0 plan `81a7d1e`; E8/1 sonda 29 scen + POMIAR PRZED
+  `178d3fb`. E8/2: osąd T/C/S/K
+  (`docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`) — 6 findingów
+  naprawionych generycznie, każdy z pokrętłem ×0: F1 Drowner {C} ze Spawna
+  przed rzutem (`colorlessCastRewardLeadOn`), F2 Kathari — regeneracja ofiarą
+  ograniczona stratą ofiary (`regenSacrificeSwapCapOn`), F3 Transmogrant —
+  powrót z grobu w end stepie rywala (`graveyardReturnLastingOn`), F4a/F4b
+  Dawnhand — letalny drenaż znosi weto biblioteki
+  (`lethalDrainOverridesLibraryFloorOn`), warunek podtypu w grobie
+  (`subtypeGraveyardConditionOn`), F5 Time Wipe — ETB w wartości ocalenia
+  (`wipeSaveEtbWeight`), F6 Geargrabber — pompa przejmowanego sprzętu przy
+  ataku (`attackStealEquipmentPumpOn`). Testy `audyt-pmssb94-batch77` 18/18,
+  RED na kodzie PRZED 13/18 (5 = anty-over-fix/strażnicy OK). Pierwszy bieg
+  `npm test` 11024/11026: CR-guard (104.4a, 508.1m → usunięte, cytaty
+  704.5a/704.5d/509.1 zweryfikowane w `.arena/cr.txt`) i M274 (F4b czytał
+  pola grobu spoza widoku → definicja po `cardId`); drugi bieg **11026/11026**.
+  Golden master bitowo zgodny (bez `--write`). Build 83 / 6256,7 kB. Lustro
+  12:12/24, 0 niedokończonych. Żywy Tester: 3 partie, 0 detektorów; 2 błędy
+  narzędzia naprawione (kreator pozycyjny — ten sam cel dwa razy, CR 115.3;
+  kreator many — źródło z kosztem aktywacji). Tie-audit 144 partie (bez
+  triage — korekta właściciela), naprawione ucinanie JSON w potoku.
+  Benchmark 672 mecze identyczny z PRZED (89,4% / 80,7% / 98,2%).

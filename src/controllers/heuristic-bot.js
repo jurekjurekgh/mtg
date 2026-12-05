@@ -3688,6 +3688,37 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + (o.power ?? 0) * P.creaturePowerWeight + (o.toughness ?? 0) * P.creatureToughnessWeight));
   };
 
+  /**
+   * PMSSB-94/F4a (Batch 77, Dawnhand Eulogist przy cienkiej bibliotece):
+   * czy lista efektów JEDNEJ zdolności na pewno zabiera przeciwnikowi całe
+   * życie — suma `lose_life` „each opponent" (brak `scope` = każdy
+   * przeciwnik, jak w silniku), których warunek zachodzi TERAZ (warunek
+   * nieznany = nie liczymy). Mielenie własnej biblioteki przed drenażem nie
+   * przegrywa (CR 704.5b dotyczy dobrania z pustej biblioteki), więc
+   * dopuszczamy wyłącznie mill; dobranie z pustej biblioteki to inny wynik SBA.
+   * Pokrętło `lethalDrainOverridesLibraryFloorOn` (0 = dawne zachowanie).
+   */
+  const etbAbilityLethalDrain = (view, effs) => {
+    if (!(P.lethalDrainOverridesLibraryFloorOn > 0)) return false;
+    const foe = enemy(view);
+    if (!foe) return false;
+    let drain = 0;
+    for (const e of effs ?? []) {
+      if (e?.type === 'draw_cards' || e?.type === 'draw_then_discard') return false;
+      if (e?.type !== 'lose_life' || (e.scope ?? 'each_opponent') !== 'each_opponent') continue;
+      if (e.condition != null && effectConditionHolds(view, e) !== true) continue;
+      if (Number.isInteger(e.amount)) drain += e.amount;
+    }
+    return drain > 0 && drain >= (foe.life ?? 20);
+  };
+  /** PMSSB-94/F4a: rzut stwora, którego ETB na pewno kończy grę (patrz wyżej). */
+  const castWinsByEtbDrain = (view, cmd) => {
+    if (cmd?.type !== 'cast_permanent') return false;
+    const def = cardDef(handCard(view, cmd.objectId)?.cardId);
+    return (def?.abilities ?? []).some((a) => a?.type === 'triggered'
+      && a.trigger?.event === 'enter_battlefield' && a.trigger?.condition == null
+      && etbAbilityLethalDrain(view, Array.isArray(a.effect) ? a.effect : [a.effect]));
+  };
   const etbEnterBonusValue = (view, def, { kicked = false, offspring = false, reservedMana = 0, miller = 'mine' } = {}) => {
     if (!def) return 0;
     let total = 0;
@@ -3721,7 +3752,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // gdy efekt to przewyzsza — stad podloga 0 na sumie zdolnosci.
       // Jednostka: wspolna drabina selfLifeLossPenalty (L48), bez nowej skali.
       let sub = 0;
+      // PMSSB-94/F4a: pewny letalny drenaż tej samej zdolności kończy grę przy
+      // rozstrzyganiu (SBA, CR 704.5a) — mill wcześniej w tej zdolności
+      // nie dojdzie do żadnego dobrania (CR 704.5b), więc nie jest kosztem.
+      const etbLethalDrain = etbAbilityLethalDrain(view, effs);
       for (const e of effs) {
+        if (effectConditionHolds(view, e) === false) continue;
+        if (etbLethalDrain && (e?.type === 'mill_cards' || e?.type === 'mill_from_bottom')) continue;
         // J (zgłoszenie właściciela 2026-11-23, Moldgraf Millipede): ETB
         // `mill_cards` był wyceniany jak mill WROGA (tabela +20+3n = +29),
         // więc auto-mill własnej biblioteki był PREMIĄ przy dowolnym stanie
@@ -5652,7 +5689,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // talii — podłoga nie wetuje (ta sama konwencja co libraryLossPenalty).
     if (myLib > 0) {
       const n = commandSelfDrain(view, cmd);
-      if (n > 0 && myLib - n < P.libraryDrainFloor) return true;
+      // PMSSB-94/F4a: podłoga chroni przed przegraną dobraniem w PRZYSZŁOŚCI;
+      // drenaż kończący grę przy rozstrzyganiu tej samej zdolności tej
+      // przyszłości nie ma (sonda DAW-03: rywal 2 życia, biblioteka 2 —
+      // dawniej weto −∞ na rzucie, który wygrywa).
+      if (n > 0 && myLib - n < P.libraryDrainFloor && !castWinsByEtbDrain(view, cmd)) return true;
     }
     if (symmetricDrainRace(view, cmd)) return true;
     if (springbloomFizzle(view, cmd)) return true;
@@ -6392,6 +6433,23 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Sorcery-speed wyłączone (w end step przeciwnika nie da się ich użyć).
    */
   const LASTING_MANA_EFFECTS = new Set(['create_token', 'add_counter']);
+  /**
+   * PMSSB-94/F3 (Batch 77, Retrofitted Transmogrant; rodzina Reassembling
+   * Skeleton): zdolność Z GROBU, której cała treść to „wróć na pole tapped"
+   * (opcjonalnie z licznikami). Pomiar PRZED (sonda TRN-01/02): wycena =
+   * baza − koszt many, BEZ wartości ciała — Transmogrant −2 zarówno w mojej
+   * main 1, jak i w end stepie przeciwnika (bot nigdy go nie wracał),
+   * Skeleton 0 = remis z passem w każdym oknie. Pro-player: stwór wchodzi
+   * TAPPED, więc w mojej turze nie zaatakuje ani nie zablokuje w turze
+   * rywala — okno end step przeciwnika (CR 513.1; lądy odtapowują się w moim
+   * untap, CR 502.3) daje to samo ciało bez oddawania many na moją turę.
+   * Pokrętło `graveyardReturnLastingOn` (0 = dawne zachowanie).
+   */
+  const graveyardSelfReturnOnly = (ability) => {
+    if (!(P.graveyardReturnLastingOn > 0) || ability?.fromGraveyard !== true) return false;
+    const effs = Array.isArray(ability?.effect) ? ability.effect : (ability?.effect ? [ability.effect] : []);
+    return effs.length > 0 && effs.every((e) => e?.type === 'return_to_battlefield_tapped');
+  };
   const COMBAT_STEPS = new Set(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
   // Z (zgłoszenie właściciela 2026-10-26, Cenn's Tactician): koszt TAPNIĘCIA nie
   // wyklucza odroczenia — wręcz przeciwnie, to DRUGI powód, żeby poczekać.
@@ -6412,6 +6470,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   const isLastingManaAbility = (ability, manaCost) => {
     if (!(manaCost > 0) || ability?.timing === 'sorcery') return false;
     const effs = Array.isArray(ability?.effect) ? ability.effect : (ability?.effect ? [ability.effect] : []);
+    // PMSSB-94/F3: powrót SAMEGO SIEBIE z grobu „tapped" (Reassembling
+    // Skeleton, Retrofitted Transmogrant) to trwały rozwój planszy za manę —
+    // ta sama zasada okna end step co token/licznik (PMSSB-66).
+    if (graveyardSelfReturnOnly(ability)) return true;
     if (!(effs.length > 0 && effs.every((e) => LASTING_MANA_EFFECTS.has(e?.type)))) return false;
     // Z (uwaga Z): licznik WROGI (−1/−1, stun) na zdolności Z TAPEM to
     // USUNIĘCIE, nie „rozwój planszy” — jego wartość zależy od momentu
@@ -8213,6 +8275,78 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return { cmd: activation, score: best + 10 };
   };
 
+  /**
+   * PMSSB-94/F1 (Batch 77, Drowner of Truth): nagroda RZUTU zależna od RODZAJU
+   * wydanej many — trigger „when you cast this spell, if {C} was spent to cast
+   * it" (CR 601.2i/603.4; deskryptor `you_cast_this_spell` +
+   * `condition.colorlessManaSpent`). Silnik liczy warunek z `manaColorsSpent`
+   * (triggers.js), a auto-płatność NIGDY nie odpala sama źródła o koszcie
+   * ręcznym (poświęcenie Eldrazi Spawn — korekta właściciela „N").
+   *
+   * Pomiar PRZED (sonda DRW-03): 7 lądów (Forest/Island) + Spawn — bot rzucał
+   * Drownera auto-tapem lądów (72,91), Spawn zostawał, a trigger tracił dwa
+   * Spawny; aktywacja Spawna PRZED rzutem miała −10 (M128: „nic nie
+   * odblokowuje", bo rzut i tak był w ofercie). Pro-player: poświęć 0/1 na {C}
+   * i rzuć — netto +1 Spawn i wolny ląd.
+   *
+   * Ten sam kształt co `treasureRefundLead` (akcja-przed, wartość z wyceny
+   * TEGO rzutu, L41). Bramki (anty-over-fix M429):
+   *  - warunek {C} NIE jest już zapewniony: w puli ani w nietapniętych lądach
+   *    nie ma jednostki bezbarwnej (pula = wydawana pierwsza; ląd {C} może
+   *    zapłacić sam),
+   *  - aktywacja produkuje {C}, nie ma celów, a po niej rzut nadal jest
+   *    opłacalny (`canCastWithUnits` na jednostkach PO aktywacji),
+   *  - nagroda (tokeny triggera — ta sama `tokenBodyValue`) > strata ciała
+   *    źródła (`bodyWorth`, gdy koszt poświęca stwora) — inne nagrody nie są
+   *    zgadywane,
+   *  - rzut ma dodatnią wycenę (bot i tak chce go teraz zagrać).
+   * Pokrętło `colorlessCastRewardLeadOn` (0 = dawne zachowanie).
+   */
+  const colorlessCastRewardTokens = (cardId) => (cardDef(cardId)?.abilities ?? [])
+    .filter((a) => a?.type === 'triggered' && a.trigger?.event === 'you_cast_this_spell'
+      && a.trigger?.condition?.colorlessManaSpent === true)
+    .flatMap((a) => (Array.isArray(a.effect) ? a.effect : [a.effect]));
+  const colorlessCastRewardLead = (view) => {
+    if (!(P.colorlessCastRewardLeadOn > 0)) return null;
+    const isColorlessUnit = (unit) => (unit ?? []).length === 0;
+    const units = manaUnitsOfView(view);
+    if (units.some(isColorlessUnit)) return null;
+    const candidates = botCommandCandidates(view);
+    const casts = candidates.filter((cmd) => UNLOCK_CAST_TYPES.has(cmd.type)
+      && colorlessCastRewardTokens(handCard(view, cmd.objectId)?.cardId).length > 0);
+    if (casts.length === 0) return null;
+    const saved = lastUnvaluedType;
+    try {
+      for (const cast of casts) {
+        const card = handCard(view, cast.objectId);
+        const effects = colorlessCastRewardTokens(card?.cardId);
+        if (!effects.every((e) => e?.type === 'create_token')) continue;
+        const reward = effects.reduce((sum, e) => sum + tokenBodyValue(view, e), 0);
+        const castValue = scoreCommand(view, cast);
+        if (!(Number.isFinite(castValue) && castValue > 0)) continue;
+        for (const cmd of candidates) {
+          if (cmd.type !== 'activate_ability') continue;
+          const source = objectOnBoard(view, cmd.objectId);
+          const ability = (source?.activatableAbilities ?? [])[cmd.abilityIndex ?? 0];
+          if (!ability || (ability.targets ?? []).length > 0) continue;
+          const legs = Array.isArray(ability.effect) ? ability.effect : [ability.effect];
+          if (legs.length !== 1 || legs[0]?.type !== 'add_mana' || (legs[0].colors ?? []).length > 0) continue;
+          const purpose = { castingSpell: true, artifactSpell: (card?.types ?? []).includes('Artifact'),
+            enchantmentSpell: (card?.types ?? []).includes('Enchantment') };
+          const after = unitsAfterManaAbility(view, legs[0], ability.cost, purpose, source);
+          if (!after || !canCastWithUnits(after, card)) continue;
+          const sourceIsCreature = source.kind === 'creature' || (source.types ?? []).includes('Creature');
+          const loss = ability.cost?.sacrificeSelf && sourceIsCreature ? bodyWorth(source) : 0;
+          if (!(reward > loss)) continue;
+          return { cmd, score: castValue + 10 };
+        }
+      }
+    } finally {
+      lastUnvaluedType = saved;
+    }
+    return null;
+  };
+
   const myBoardPower = (view) => myCreatures(view).reduce((sum, o) => sum + combatPower(o), 0);
   /**
    * PMSSB-26: wartość landu przy decyzji „zostawić czy oddać" — DRABINA
@@ -9627,7 +9761,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   function savedFromWipeValue(view, object) {
     if (!object || object.isToken) return 0;
     if ((object.ownerId ?? object.controllerId) !== view.playerId) return 0;
-    return sacrificePermanentLoss(view, object);
+    // PMSSB-94/F5: karta wraca na RĘKĘ, więc ponowny rzut znów odpali jej
+    // ETB — dodatni payoff ETB (ta sama miara co przy rzucie,
+    // `etbEnterBonusValue`, L41) jest częścią wartości ocalenia. Ponowny rzut
+    // jest dobrowolny, więc ujemny ETB nie obniża ocalenia (max 0). Pomiar
+    // PRZED (sonda TWP-04): Inspiring Bard 3/3 (ETB) i Hill Giant 3/3 —
+    // remis 49/49, wybór z kolejności pola. Waga `wipeSaveEtbWeight` (0 =
+    // dawne zachowanie).
+    const etb = P.wipeSaveEtbWeight > 0
+      ? Math.max(0, etbEnterBonusValue(view, cardDef(object.cardId))) : 0;
+    return sacrificePermanentLoss(view, object) + P.wipeSaveEtbWeight * etb;
   }
   /** Id stwora, którego bot ocali (najwyższa wartość ocalenia; remis =
    *  kolejność pola) — tylko gdy czar ma efekt powrotu własnego stwora. */
@@ -10036,6 +10179,25 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   const effectConditionHolds = (view, effect) => {
     const cond = effect?.condition;
     if (!cond || typeof cond !== 'object') return null;
+    // PMSSB-94/F4b (Batch 77, Dawnhand Eulogist): „if there is an Elf card in
+    // your graveyard" — lustro silnikowego `hasCreatureTypeCardInGraveyard`
+    // (karta = nie token, CR 108.2b; changeling = każdy typ stworów, CR
+    // 702.73a), czytane z jawnego grobu w widoku. Pomiar PRZED: wycena
+    // Dawnhand 55,80 z Elfem, bez Elfa i z samym Hill Giantem w grobie —
+    // drenaż liczony bez względu na warunek. Brak karty teraz = false:
+    // mill może ją dorzucić, ale treść biblioteki jest zakryta (CR 401.2),
+    // więc premii nie zgadujemy (anty-over-fix M429).
+    if (cond.subtypeCardInYourGraveyard && P.subtypeGraveyardConditionOn > 0) {
+      const subtype = cond.subtypeCardInYourGraveyard;
+      // Widok grobu (M274) niesie cardId/controllerId — linia typów i
+      // keywordy z definicji karty (tokeny w grobie przestają istnieć, CR 704.5d).
+      return (view.zones.graveyard ?? []).some((o) => {
+        if (o?.controllerId !== view.playerId) return false;
+        const printed = cardDef(o.cardId);
+        if (!printed || printed.support?.status === 'token') return false;
+        return (printed.subtypes ?? []).includes(subtype) || (printed.keywords ?? []).includes('changeling');
+      });
+    }
     if (cond.delirium === true) {
       // L41: ten sam zbiór typów co silnik (`CARD_TYPES`) i ten sam liść
       // liczenia — czytany z widoku, bo decydent nie ma stanu gry.
@@ -17273,7 +17435,43 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             score -= 12;
           }
         }
-        if (isRegenerateAbility) score += regenerationValue(view, target ?? source, { ability: true });
+        // PMSSB-94/F3: wartość wracającego CIAŁA (z licznikami +1/+1 z
+        // deskryptora) — ta sama drabina 2·moc + wytrzymałość, którą liczona
+        // jest strata stwora (`sacrificePermanentLoss`, L41). Okno decyduje
+        // reguła odroczenia PMSSB-66 niżej (end step przeciwnika).
+        if (graveyardSelfReturnOnly(ability)) {
+          const returningDef = cardDef(abilityObject?.cardId);
+          if ((returningDef?.types ?? []).includes('Creature')) {
+            const plus = Number(effects[0]?.counters?.['+1/+1'] ?? 0);
+            score += sacrificePermanentLoss(view, {
+              kind: 'creature',
+              power: (returningDef.power ?? 0) + plus,
+              toughness: (returningDef.toughness ?? 0) + plus,
+            });
+          }
+        }
+        if (isRegenerateAbility) {
+          const regenVictim = target ?? source;
+          let regenValue = regenerationValue(view, regenVictim, { ability: true });
+          // PMSSB-94/F2 (Batch 77, Skeletal Kathari „{B}, Sacrifice a creature:
+          // Regenerate this creature"): regeneracja opłacona OFIARĄ stwora to
+          // WYMIANA CIAŁ. Pomiar PRZED (sonda KAT-02, Shock na Kathari):
+          // ofiara samej Kathari 23 > ofiara Rhoxa 5/4 17 > pass 0 — bot
+          // poświęcał chroniony obiekt (regeneracja nie ma już czego ocalić,
+          // CR 701.19a: tarcza działa tylko na zniszczenie permanentu, a
+          // poświęcony odchodzi do grobu bez zniszczenia) albo oddawał większe
+          // ciało za mniejsze. Ocalenie jest warte tyle, ile strata OCALANEGO
+          // (ta sama drabina `sacrificePermanentLoss`, którą liczony jest koszt
+          // ofiary — L41), a ofiara samego ocalanego nie dodaje nic (≤ 0). Bez ofiary (koszt
+          // many) wycena bez zmian (anty-over-fix M429).
+          const swapFodder = ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId
+            ? objectOnBoard(view, cmd.sacrificeCreatureId) : null;
+          if (P.regenSacrificeSwapCapOn > 0 && swapFodder && regenVictim) {
+            regenValue = swapFodder.id === regenVictim.id ? Math.min(regenValue, 0)
+              : Math.min(regenValue, sacrificePermanentLoss(view, regenVictim));
+          }
+          score += regenValue;
+        }
         score -= landRampActionPenalty(view, effects, ability?.timing);
         // PMSSB-2/B (F1): timing tokena raz na zdolność (L41 z cast_spell).
         let tokenAbilityTimingApplied = false;
@@ -18851,7 +19049,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-66: ODROCZENIE. Poza oknem end step przeciwnika (i poza walką) zdolność za manę o
         // trwałym skutku nie jest grywalna teraz — tę samą manę zapłacimy za darmo w oknie. Wynik ≤ −koszt,
         // więc pass wygrywa. Walka wyłączona: licznik +1/+1 może zmienić blok/atak w tym samym kroku.
-        if (lastingMana && !freeWindow && !COMBAT_STEPS.has(view.turn.step) && !lethalNow) {
+        // PMSSB-94/F3: stwór wracający TAPPED nie zmienia toczącej się walki
+        // (nie zaatakuje ani nie zablokuje), więc wyjątek kroków walki go nie dotyczy.
+        const combatExempt = COMBAT_STEPS.has(view.turn.step) && !graveyardSelfReturnOnly(ability);
+        if (lastingMana && !freeWindow && !combatExempt && !lethalNow) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
         // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
@@ -19012,9 +19213,40 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // te legi jako 0, więc dołożenie drugiego atakującego do zestawu nie
         // dostawało nagrody. Bramki: trigger z `condition`/płatnością pomijamy
         // (niemodelowane), `excludeSource` wyklucza sam nosiciel (CR 702.91a).
+        // PMSSB-94/F6 (Batch 77, Ogre Geargrabber): trigger „whenever this
+        // creature attacks, gain control of target Equipment an opponent
+        // controls until end of turn. Attach it to this creature" rozstrzyga
+        // się PRZED blokami (CR 509.1), więc blokujący widzą już
+        // atakującego ZE sprzętem. Pomiar PRZED (sonda GEA-02): Ogre 4/4
+        // przeciw Hill Giantowi 5/5 z Brawler's Plate — `attack[]` 0 = pass,
+        // choć po przejęciu Plate Ogre jest 6/6 trample. Bierzemy NAJLEPSZY
+        // dostępny sprzęt (ta sama miara `equipPumpOf` co decyzja equipu, L41;
+        // sam cel wybiera osobna decyzja triggera). Osłabienia dotychczasowego
+        // nosiciela NIE modelujemy (zachowawczo, anty-over-fix M429).
+        // Pokrętło `attackStealEquipmentPumpOn` (0 = dawne zachowanie).
+        const stolenEquipmentPump = (selfId) => {
+          if (!(P.attackStealEquipmentPumpOn > 0)) return { power: 0, toughness: 0 };
+          const object = objectOnBoard(view, selfId);
+          const def = cardDef(object?.cardId);
+          const steals = (def?.abilities ?? []).some((ability) => ability?.trigger?.event === 'attacks'
+            && ability.trigger.condition == null
+            && ability.trigger.requiresTarget?.type === 'equipment_opponent_controls'
+            && (Array.isArray(ability.effect) ? ability.effect : [ability.effect])
+              .some((leg) => leg?.type === 'attach_equipment_to_source'));
+          if (!steals) return { power: 0, toughness: 0 };
+          let best = { power: 0, toughness: 0 };
+          for (const o of view.zones.battlefield ?? []) {
+            if (!o?.equipment || o.controllerId === view.playerId) continue;
+            if (hasKeyword(o, 'shroud') || hasKeyword(o, 'hexproof')) continue;
+            const pump = equipPumpOf(view, o.equipment, o, object);
+            if (pump.power + pump.toughness > best.power + best.toughness) best = pump;
+          }
+          return best;
+        };
         const teamAttackPump = (selfId) => {
-          let power = 0;
-          let toughness = 0;
+          const stolen = stolenEquipmentPump(selfId);
+          let power = stolen.power;
+          let toughness = stolen.toughness;
           for (const sourceId of attackers) {
             const object = objectOnBoard(view, sourceId);
             if (!object) continue;
@@ -22230,6 +22462,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           options: [{ cmd: summarize(refundLead.cmd, view), score: refundLead.score }],
         });
         return refundLead.cmd;
+      }
+      // PMSSB-94/F1: źródło {C} wyprzedza rzut z nagrodą „if {C} was spent".
+      const colorlessLead = colorlessCastRewardLead(view);
+      if (colorlessLead) {
+        history.push({
+          turn: view.turn.number, step: view.turn.step,
+          chosen: summarize(colorlessLead.cmd, view), score: colorlessLead.score,
+          options: [{ cmd: summarize(colorlessLead.cmd, view), score: colorlessLead.score }],
+        });
+        return colorlessLead.cmd;
       }
       const scored = breakCastSpellManaTies(view, enabled && helpers?.simulate
         ? scoredWithLookahead(view, helpers.simulate)

@@ -635,7 +635,14 @@ export async function runTableGame({
       return true;
     }
     logL(`  [kreator many] ${intro} — źródła: ${sources.length}`);
-    for (let i = 0; i < sources.length; i += 1) {
+    // PMSSB-94 (Żywy Tester, alara vs ravnica-wur s11): źródło z kosztem
+    // aktywacji (Mana Cylix „{1}, {T}: dowolny kolor") po kliknięciu
+    // DOPIERO wtedy pokazuje lądy płacące jego {1} — lista źródeł rośnie.
+    // Pętla po liczbie źródeł z PIERWSZEGO odczytu (1) kończyła się przed tym
+    // krokiem: anulowanie, ponowny rzut, 1210 powtórzeń do limitu czasu.
+    // Teraz klikamy, dopóki kreator jest otwarty i ma źródła (z bezpiecznikiem).
+    const MANA_WIZARD_CLICK_LIMIT = Math.max(16, sources.length * 2);
+    for (let i = 0; i < MANA_WIZARD_CLICK_LIMIT; i += 1) {
       const fresh = $$('#mana-wizard .mana-wizard-source');
       if (fresh.length === 0 || !visible($('#mana-wizard'))) break;
       // Gracz tapuje ŚWIADOMIE: najpierw źródło pokrywające brakujący kolor
@@ -890,10 +897,22 @@ export async function runTableGame({
           }
         }
         logL(`  [slots wizard] ${intro.slice(0, 90)} — pozycji ${grupy.size}, ptaszków ${slotToggles.length}`);
+        // PMSSB-94 (Żywy Tester, dominaria-ub vs zendikar-wu s7): Dead Ringers
+        // — „two target nonblack creatures": obie pozycje mają TĘ SAMĄ listę,
+        // a jeden obiekt nie może być celem dwóch pozycji jednego słowa
+        // „target" (CR 115.3). „Pierwszy wiersz każdej pozycji" wybierał
+        // dwa razy ten sam stwór → Zatwierdź wyłączony, 5 prób i przerwana
+        // partia. Polityka: pierwszy wiersz o etykiecie jeszcze niewybranej
+        // na wcześniejszej pozycji (po jednym elemencie, bez kombinacji).
+        const etykieta = (b) => text(b.closest?.('label') ?? b.parentElement ?? b);
+        const wybrane = new Set();
         for (const idx of [...grupy.keys()].sort((a, b) => a - b)) {
           const wiersze = grupy.get(idx);
-          if (wiersze.some((b) => b.checked === true)) continue;
-          wiersze[0].click();
+          const juz = wiersze.find((b) => b.checked === true);
+          if (juz) { wybrane.add(etykieta(juz)); continue; }
+          const wiersz = wiersze.find((b) => !wybrane.has(etykieta(b))) ?? wiersze[0];
+          wybrane.add(etykieta(wiersz));
+          wiersz.click();
           await sleep(20);
         }
         const confirmSlots = $$('#choice-request button').find((b) => /multi-target-confirm/.test(String(b.className)));

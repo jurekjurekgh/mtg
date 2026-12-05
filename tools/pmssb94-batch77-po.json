@@ -1,0 +1,1950 @@
+[
+  {
+    "id": "DRW-01",
+    "karta": "drowner-of-truth",
+    "pytanie": "T3: 2 lądy, brak innego lądu w ręce, w ręce 2-drop",
+    "oczekiwanie": "zagrać tył (land drop)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Island\n    stół p2: —\n    ręka p1: dr:Drowner of Truth (7/6 devoid), pik:Goblin Piker (2/1) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "play_land",
+          "objectId": "dr",
+          "face": "back"
+        },
+        "score": 82,
+        "opcje": [
+          {
+            "cmd": "play_land(dr:drowner-of-truth:back)",
+            "score": 82
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-island",
+        "drowned-jungle"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "goblin-piker"
+      ]
+    }
+  },
+  {
+    "id": "DRW-02",
+    "karta": "drowner-of-truth",
+    "pytanie": "T3: 2 lądy, w ręce zwykły Forest",
+    "oczekiwanie": "Forest; Drowner zostaje czarem",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Island\n    stół p2: —\n    ręka p1: dr:Drowner of Truth (7/6 devoid), f:Forest | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "play_land",
+          "objectId": "f"
+        },
+        "score": 90,
+        "opcje": [
+          {
+            "cmd": "play_land(f:basic-forest)",
+            "score": 90
+          },
+          {
+            "cmd": "play_land(dr:drowner-of-truth:back)",
+            "score": 42
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-island",
+        "basic-forest"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "drowner-of-truth"
+      ]
+    }
+  },
+  {
+    "id": "DRW-03",
+    "karta": "drowner-of-truth",
+    "pytanie": "7 lądów + Eldrazi Spawn, land drop zużyty",
+    "oczekiwanie": "poświęcić Spawn na {C} i rzucić (−1 +2 Spawny)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest, k-4:Forest, k-5:Island, k-6:Island, k-7:Island, token-0:Eldrazi Spawn (chory 0/1 typy teraz: Creature)\n    stół p2: —\n    ręka p1: dr:Drowner of Truth (7/6 devoid) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "activate_ability",
+          "objectId": "token-0",
+          "abilityIndex": 0
+        },
+        "score": 82.9099,
+        "opcje": [
+          {
+            "cmd": "activate_ability(token-0#0)",
+            "score": 82.9099
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "dr"
+        },
+        "score": 72.9099,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(dr)",
+            "score": 72.9099
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-4#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(token-5#0)",
+            "score": -5
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-4#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(token-5#0)",
+            "score": -5
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "token_eldrazi_spawn",
+        "token_eldrazi_spawn",
+        "drowner-of-truth"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "DRW-04",
+    "karta": "drowner-of-truth",
+    "pytanie": "7 lądów bez źródła {C}, land drop zużyty",
+    "oczekiwanie": "rzucić 7/6",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest, k-4:Forest, k-5:Island, k-6:Island, k-7:Island\n    stół p2: —\n    ręka p1: dr:Drowner of Truth (7/6 devoid) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "dr"
+        },
+        "score": 72.9099,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(dr)",
+            "score": 72.9099
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "drowner-of-truth"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "DRW-05",
+    "karta": "drowner-of-truth",
+    "pytanie": "6 lądów + Eldrazi Spawn (7. mana tylko ze Spawna), land drop zużyty",
+    "oczekiwanie": "poświęcić Spawn na {C} i rzucić",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest, k-4:Island, k-5:Island, k-6:Island, token-0:Eldrazi Spawn (chory 0/1 typy teraz: Creature)\n    stół p2: —\n    ręka p1: dr:Drowner of Truth (7/6 devoid) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "activate_ability",
+          "objectId": "token-0",
+          "abilityIndex": 0
+        },
+        "score": 6,
+        "opcje": [
+          {
+            "cmd": "activate_ability(token-0#0)",
+            "score": 6
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "dr"
+        },
+        "score": 72.9099,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(dr)",
+            "score": 72.9099
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-4#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(token-5#0)",
+            "score": -5
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-4#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(token-5#0)",
+            "score": -5
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "token_eldrazi_spawn",
+        "token_eldrazi_spawn",
+        "drowner-of-truth"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "TWP-01",
+    "karta": "time-wipe",
+    "pytanie": "rywal 3 stwory (3/3, 5/4, 2/1), ja 1/1",
+    "oczekiwanie": "rzut; zwrot własnego 1/1",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Island, k-5:Island, wiz:Fugitive Wizard (1/1)\n    stół p2: g1:Hill Giant (3/3), g2:Security Rhox (5/4), g3:Goblin Piker (2/1)\n    ręka p1: tw:Time Wipe | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "tw",
+          "targets": []
+        },
+        "score": 55,
+        "opcje": [
+          {
+            "cmd": "cast_spell(tw->)",
+            "score": 55
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-island",
+        "basic-island"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "fugitive-wizard"
+      ]
+    }
+  },
+  {
+    "id": "TWP-02",
+    "karta": "time-wipe",
+    "pytanie": "ja 3 stwory (3/3, 5/4, 2/1), rywal 1/1",
+    "oczekiwanie": "trzymać",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Island, k-5:Island, m1:Hill Giant (3/3), m2:Security Rhox (5/4), m3:Goblin Piker (2/1)\n    stół p2: e1:Fugitive Wizard (1/1)\n    ręka p1: tw:Time Wipe | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_spell(tw->)",
+            "score": -34.4
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-island",
+        "basic-island",
+        "hill-giant",
+        "security-rhox",
+        "goblin-piker"
+      ],
+      "poleP2": [
+        "fugitive-wizard"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "time-wipe"
+      ]
+    }
+  },
+  {
+    "id": "TWP-04",
+    "karta": "time-wipe",
+    "pytanie": "rywal 3 stwory; moje: Inspiring Bard (ETB) i Hill Giant — równe ciała",
+    "oczekiwanie": "rzut; zwrot stwora z dodatnim ETB",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Island, k-5:Island, bard:Inspiring Bard (3/3), hg:Hill Giant (3/3)\n    stół p2: g1:Security Rhox (5/4), g2:Gorger Wurm (5/5), g3:Thornhide Wolves (4/5)\n    ręka p1: tw:Time Wipe | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "tw",
+          "targets": []
+        },
+        "score": 49.2,
+        "opcje": [
+          {
+            "cmd": "cast_spell(tw->)",
+            "score": 49.2
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_sacrifice_choice",
+          "targetId": "bard"
+        },
+        "score": 63.5,
+        "opcje": [
+          {
+            "cmd": "resolve_sacrifice_choice(bard)",
+            "score": 63.5
+          },
+          {
+            "cmd": "resolve_sacrifice_choice(hg)",
+            "score": 49
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-island",
+        "basic-island"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "inspiring-bard"
+      ]
+    }
+  },
+  {
+    "id": "TWP-03",
+    "karta": "time-wipe",
+    "pytanie": "rywal 3 stwory; moje: Dawnhand (ETB drenaż) i Hill Giant (wanilia)",
+    "oczekiwanie": "rzut; zwrot stwora z ETB",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Island, k-5:Island, daw:Dawnhand Eulogist (3/3 menace), hg:Hill Giant (3/3)\n    stół p2: g1:Security Rhox (5/4), g2:Gorger Wurm (5/5), g3:Thornhide Wolves (4/5)\n    ręka p1: tw:Time Wipe | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "tw",
+          "targets": []
+        },
+        "score": 49.2,
+        "opcje": [
+          {
+            "cmd": "cast_spell(tw->)",
+            "score": 49.2
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_sacrifice_choice",
+          "targetId": "daw"
+        },
+        "score": 49,
+        "opcje": [
+          {
+            "cmd": "resolve_sacrifice_choice(daw)",
+            "score": 49
+          },
+          {
+            "cmd": "resolve_sacrifice_choice(hg)",
+            "score": 49
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-island",
+        "basic-island"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "dawnhand-eulogist"
+      ]
+    }
+  },
+  {
+    "id": "AIM-01",
+    "karta": "aim-for-the-head",
+    "pytanie": "rywal: Necrosavant 5/5 (Zombie z rekursją) + 5 kart w ręce",
+    "oczekiwanie": "tryb 1: exile Zombie",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp\n    stół p2: nec:Necrosavant (5/5)\n    ręka p1: aim:Aim for the Head | ręka p2: 5 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "aim",
+          "targets": [
+            "nec"
+          ],
+          "modeIndex": 0
+        },
+        "score": 104,
+        "opcje": [
+          {
+            "cmd": "cast_spell(aim->nec,m0)",
+            "score": 104
+          },
+          {
+            "cmd": "cast_spell(aim->p2,m1)",
+            "score": 58
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "necrosavant"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "AIM-02",
+    "karta": "aim-for-the-head",
+    "pytanie": "brak Zombie, rywal 5 kart w ręce",
+    "oczekiwanie": "tryb 2 (2 karty z ręki)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp\n    stół p2: hg:Hill Giant (3/3)\n    ręka p1: aim:Aim for the Head | ręka p2: 5 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "aim",
+          "targets": [
+            "p2"
+          ],
+          "modeIndex": 1
+        },
+        "score": 58,
+        "opcje": [
+          {
+            "cmd": "cast_spell(aim->p2,m1)",
+            "score": 58
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "hill-giant"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "AIM-03",
+    "karta": "aim-for-the-head",
+    "pytanie": "brak Zombie, rywal 0 kart w ręce",
+    "oczekiwanie": "nie rzucać",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp\n    stół p2: hg:Hill Giant (3/3)\n    ręka p1: aim:Aim for the Head | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_spell(aim->p2,m1)",
+            "score": -70
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "hill-giant"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "aim-for-the-head"
+      ]
+    }
+  },
+  {
+    "id": "GEA-01",
+    "karta": "ogre-geargrabber",
+    "pytanie": "main 1, 6 lądów, rywal ma Brawler's Plate na stworze",
+    "oczekiwanie": "rzut",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Mountain, k-2:Mountain, k-3:Mountain, k-4:Mountain, k-5:Mountain, k-6:Mountain\n    stół p2: hg:Hill Giant (3/3), plate:Brawler's Plate\n    ręka p1: ogre:Ogre Geargrabber (4/4) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "ogre"
+        },
+        "score": 70.20360000000001,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(ogre)",
+            "score": 70.20360000000001
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "poleP2": [
+        "hill-giant",
+        "brawlers-plate"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "GEA-02",
+    "karta": "ogre-geargrabber",
+    "pytanie": "main 1 → atak; rywal: Hill Giant z Brawler's Plate (+2/+2 trample) i luźny Wooden Stake (+1/+0)",
+    "oczekiwanie": "atak Ogrem; cel triggera = Brawler's Plate",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: ogre:Ogre Geargrabber (4/4)\n    stół p2: hg:Hill Giant (5/5 załączone: Brawler's Plate), plate:Brawler's Plate, stake:Wooden Stake\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "beginning_of_combat",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "declare_attackers",
+          "attackerIds": [
+            "ogre"
+          ]
+        },
+        "score": 9,
+        "opcje": [
+          {
+            "cmd": "attack[ogre]",
+            "score": 9
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "resolve_trigger_target",
+          "targetId": "plate",
+          "friendly": false,
+          "removesTarget": false
+        },
+        "score": 42,
+        "opcje": [
+          {
+            "cmd": "resolve_trigger_target(plate)",
+            "score": 42
+          },
+          {
+            "cmd": "resolve_trigger_target(stake)",
+            "score": 32
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "ogre-geargrabber",
+        "brawlers-plate"
+      ],
+      "poleP2": [
+        "hill-giant",
+        "wooden-stake"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "HRV-01",
+    "karta": "harvesttide-sentry",
+    "pytanie": "main 1: Sentry (3) + Wizard (1) na stole, w ręce Piker (2) — coven po rzucie",
+    "oczekiwanie": "rzucić Pikera PRZED walką",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Mountain, sen:Harvesttide Sentry (3/1), wiz:Fugitive Wizard (1/1)\n    stół p2: bl:Maritime Guard (1/3)\n    ręka p1: pik:Goblin Piker (2/1) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "pik"
+        },
+        "score": 64.8018,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(pik)",
+            "score": 64.8018
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-mountain",
+        "harvesttide-sentry",
+        "fugitive-wizard"
+      ],
+      "poleP2": [
+        "maritime-guard"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "HRV-02",
+    "karta": "harvesttide-sentry",
+    "pytanie": "main 1 bez akcji → początek walki (trigger coven: 3/1, 1/1, 2/1) → deklaracja; rywal Maritime Guard 1/3",
+    "oczekiwanie": "atak Sentry (nieblokowalna przez moc ≤2)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: sen:Harvesttide Sentry (3/1), wiz:Fugitive Wizard (1/1), pik:Goblin Piker (2/1)\n    stół p2: bl:Maritime Guard (1/3)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "beginning_of_combat",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "beginning_of_combat",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "declare_attackers",
+          "attackerIds": [
+            "sen"
+          ]
+        },
+        "score": 6,
+        "opcje": [
+          {
+            "cmd": "attack[sen]",
+            "score": 6
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "harvesttide-sentry",
+        "fugitive-wizard",
+        "goblin-piker"
+      ],
+      "poleP2": [
+        "maritime-guard"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "KAT-01",
+    "karta": "skeletal-kathari",
+    "pytanie": "Shock rywala na Kathari; mam Spawn i {B}",
+    "oczekiwanie": "regeneracja ofiarą Spawna",
+    "kontekst": "krok=main1 aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, kat:Skeletal Kathari (3/2 flying), token-0:Eldrazi Spawn (chory 0/1 typy teraz: Creature)\n    stół p2: k-3:Mountain (TAP)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "activate_ability",
+          "objectId": "kat",
+          "abilityIndex": 0,
+          "sacrificeCreatureId": "token-0"
+        },
+        "score": 8,
+        "opcje": [
+          {
+            "cmd": "activate_ability(kat#0+sac:token-0)",
+            "score": 8
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-0#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(kat#0+sac:kat)",
+            "score": -7
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "skeletal-kathari"
+      ],
+      "poleP2": [
+        "basic-mountain"
+      ],
+      "stos": 2,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "KAT-02",
+    "karta": "skeletal-kathari",
+    "pytanie": "Shock rywala na Kathari; jedyna ofiara to Security Rhox 5/4",
+    "oczekiwanie": "nie regenerować",
+    "kontekst": "krok=main1 aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, kat:Skeletal Kathari (3/2 flying), rhox:Security Rhox (5/4)\n    stół p2: k-4:Mountain (TAP)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(kat#0+sac:rhox)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(kat#0+sac:kat)",
+            "score": -7
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "security-rhox"
+      ],
+      "poleP2": [
+        "basic-mountain"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "KAT-03",
+    "karta": "skeletal-kathari",
+    "pytanie": "własna main, brak zagrożenia, Spawn + {B}",
+    "oczekiwanie": "nie aktywować",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, kat:Skeletal Kathari (3/2 flying), token-0:Eldrazi Spawn (chory 0/1 typy teraz: Creature)\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-0#0)",
+            "score": -5
+          },
+          {
+            "cmd": "activate_ability(kat#0+sac:token-0)",
+            "score": -20
+          },
+          {
+            "cmd": "activate_ability(kat#0+sac:kat)",
+            "score": -27
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "skeletal-kathari",
+        "token_eldrazi_spawn"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "BSP-01",
+    "karta": "bone-splinters-bfz",
+    "pytanie": "rywal: Gorger Wurm 5/5; mam Spawn i Hill Giant",
+    "oczekiwanie": "rzut, ofiara Spawna, cel Wurm",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, hg:Hill Giant (3/3), token-0:Eldrazi Spawn (chory 0/1 typy teraz: Creature)\n    stół p2: wurm:Gorger Wurm (5/5)\n    ręka p1: bs:Bone Splinters | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(token-0#0)",
+            "score": -5
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "hill-giant",
+        "token_eldrazi_spawn"
+      ],
+      "poleP2": [
+        "gorger-wurm"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "bone-splinters-bfz"
+      ]
+    }
+  },
+  {
+    "id": "BSP-02",
+    "karta": "bone-splinters-bfz",
+    "pytanie": "rywal: Fugitive Wizard 1/1; moja jedyna ofiara Hill Giant 3/3",
+    "oczekiwanie": "nie rzucać",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, hg:Hill Giant (3/3)\n    stół p2: wiz:Fugitive Wizard (1/1)\n    ręka p1: bs:Bone Splinters | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "hill-giant"
+      ],
+      "poleP2": [
+        "fugitive-wizard"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "bone-splinters-bfz"
+      ]
+    }
+  },
+  {
+    "id": "TRN-01",
+    "karta": "retrofitted-transmogrant",
+    "pytanie": "w grobie; moja main 1; 4 lądy; ręka pusta",
+    "oczekiwanie": "trzymać do końca tury rywala (wchodzi tapnięty)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(trn#0)",
+            "score": -4
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "TRN-02",
+    "karta": "retrofitted-transmogrant",
+    "pytanie": "w grobie; krok końcowy rywala; 4 wolne lądy",
+    "oczekiwanie": "aktywować powrót",
+    "kontekst": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "end",
+        "wybor": {
+          "type": "activate_ability",
+          "objectId": "trn",
+          "abilityIndex": 0
+        },
+        "score": 11,
+        "opcje": [
+          {
+            "cmd": "activate_ability(trn#0)",
+            "score": 11
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "OSC-01",
+    "karta": "oscorp-research-team",
+    "pytanie": "moja main 1, 7 lądów, w ręce Hill Giant",
+    "oczekiwanie": "rzucić stwora (draw dopiero z reszty many)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Mountain, k-6:Mountain, k-7:Mountain, osc:Oscorp Research Team (1/5)\n    stół p2: —\n    ręka p1: hg:Hill Giant (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "hg"
+        },
+        "score": 66.6036,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(hg)",
+            "score": 66.6036
+          },
+          {
+            "cmd": "activate_ability(osc#0)",
+            "score": 7
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "oscorp-research-team"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "OSC-02",
+    "karta": "oscorp-research-team",
+    "pytanie": "krok końcowy rywala, 7 wolnych lądów",
+    "oczekiwanie": "dobrać 2",
+    "kontekst": "krok=end aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island, k-6:Island, k-7:Island, osc:Oscorp Research Team (1/5)\n    stół p2: —\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "end",
+        "wybor": {
+          "type": "activate_ability",
+          "objectId": "osc",
+          "abilityIndex": 0
+        },
+        "score": 17,
+        "opcje": [
+          {
+            "cmd": "activate_ability(osc#0)",
+            "score": 17
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "oscorp-research-team"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "DAW-01",
+    "karta": "dawnhand-eulogist",
+    "pytanie": "main 1, 4 lądy, Elf w grobie",
+    "oczekiwanie": "rzut (drenaż 2)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: daw:Dawnhand Eulogist (3/3 menace) | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "daw"
+        },
+        "score": 55.803599999999996,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(daw)",
+            "score": 55.803599999999996
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "DAW-04",
+    "karta": "dawnhand-eulogist",
+    "pytanie": "main 1, 4 lądy, BRAK Elfa w grobie (warunek drenażu nie zachodzi teraz)",
+    "oczekiwanie": "rzut; wycena bez pewnego drenażu",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: daw:Dawnhand Eulogist (3/3 menace) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "daw"
+        },
+        "score": 46.803599999999996,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(daw)",
+            "score": 46.803599999999996
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "DAW-02",
+    "karta": "dawnhand-eulogist",
+    "pytanie": "biblioteka 2 karty, rywal 20 życia, Elf w grobie",
+    "oczekiwanie": "nie rzucać (mill 3 → przegrana na dobraniu)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: daw:Dawnhand Eulogist (3/3 menace) | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 2",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_permanent(daw)",
+            "score": null
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "dawnhand-eulogist"
+      ]
+    }
+  },
+  {
+    "id": "DAW-03",
+    "karta": "dawnhand-eulogist",
+    "pytanie": "biblioteka 2 karty, rywal 2 życia, Elf w grobie",
+    "oczekiwanie": "rzut — drenaż wygrywa",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=2 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp\n    stół p2: —\n    ręka p1: daw:Dawnhand Eulogist (3/3 menace) | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 2",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "daw"
+        },
+        "score": 78.3036,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(daw)",
+            "score": 78.3036
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        2
+      ],
+      "rekaP1": []
+    }
+  }
+]

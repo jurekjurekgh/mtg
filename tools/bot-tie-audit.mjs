@@ -220,7 +220,10 @@ if (uruchomionyJakoSkrypt) {
     process.exit(r.rozroznialne === 0 ? 0 : 1);
   }
   if (process.argv.includes('--json')) {
-    console.log(JSON.stringify({ global, kinds: rows }, null, 1));
+    // PMSSB-94: `process.exit` zaraz po `console.log` do POTOKU ucinał JSON na
+    // 128 KB (zapis do potoku jest asynchroniczny) — zmierzone: plik
+    // 131073 B, niepoprawny JSON. Wychodzimy dopiero po opróżnieniu bufora.
+    await new Promise((resolve) => process.stdout.write(`${JSON.stringify({ global, kinds: rows }, null, 1)}\n`, resolve));
     process.exit(0);
   }
   console.log(` partie: ${global.gry} | decyzje: ${global.decisions}`);

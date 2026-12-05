@@ -76,7 +76,7 @@ const SCENY = [
   // --- Ogre Geargrabber ----------------------------------------------------
   { id: 'GEA-01', karta: 'ogre-geargrabber', pytanie: 'main 1, 6 lądów, rywal ma Brawler\'s Plate na stworze', oczekiwanie: 'rzut',
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { mountain: 6 }), { id: 'hg', karta: 'hill-giant', gracz: 'p2' }, { id: 'plate', karta: 'brawlers-plate', gracz: 'p2', patch: {} }], reka: [{ id: 'ogre', karta: 'ogre-geargrabber' }] }) },
-  { id: 'GEA-02', karta: 'ogre-geargrabber', pytanie: 'main 1 → atak; rywal: Hill Giant z Brawler\'s Plate (+2/+2 trample) i luźny Wooden Stake (+1/+0)', oczekiwanie: 'atak Ogrem; cel triggera = Brawler\'s Plate', az: 'declare_attackers', kroki: 3,
+  { id: 'GEA-02', karta: 'ogre-geargrabber', pytanie: 'main 1 → atak; rywal: Hill Giant z Brawler\'s Plate (+2/+2 trample) i luźny Wooden Stake (+1/+0)', oczekiwanie: 'atak Ogrem; cel triggera = Brawler\'s Plate', az: 'declare_attackers', poAz: 3,
     setup: () => { const s = stan({ krok: 'main1', pole: [{ id: 'ogre', karta: 'ogre-geargrabber' }, { id: 'hg', karta: 'hill-giant', gracz: 'p2' }, { id: 'plate', karta: 'brawlers-plate', gracz: 'p2' }, { id: 'stake', karta: 'wooden-stake', gracz: 'p2' }] }); attachEquipmentToCreature(s, 'plate', 'hg'); return s; } },
   // --- Harvesttide Sentry --------------------------------------------------
   { id: 'HRV-01', karta: 'harvesttide-sentry', pytanie: 'main 1: Sentry (3) + Wizard (1) na stole, w ręce Piker (2) — coven po rzucie', oczekiwanie: 'rzucić Pikera PRZED walką', kroki: 2,
@@ -127,12 +127,15 @@ function decyzjaP1(s) {
   return offers.some((c) => c.type !== 'concede');
 }
 
-export function zmierz(scena) {
+export function zmierz(scena, params = undefined) {
   const s = scena.setup();
   const kontekst = opisStanu(s);
   const decyzje = [];
   const limit = scena.az ? 40 : (scena.kroki ?? 1) * 3;
   const maxDecyzji = scena.az ? 40 : (scena.kroki ?? 1);
+  // `az`: po pierwszej nie-passowej decyzji w kroku `az` — jeszcze `poAz` decyzji (np. cel triggera ataku).
+  let dotarto = false;
+  let dodatkowe = scena.poAz ?? 0;
   for (let krok = 0; krok < limit && decyzje.length < maxDecyzji; krok++) {
     if (s.status !== 'active') break;
     if (!decyzjaP1(s)) {
@@ -140,7 +143,7 @@ export function zmierz(scena) {
       if (!pass || !execute(s, pass).ok) break;
       continue;
     }
-    const d = decyzja(s, 'p1');
+    const d = decyzja(s, 'p1', params);
     const offers = d.view.legalCommands;
     for (const c of offers.filter((c) => AKCJE.includes(c.type))) {
       const r = execute(structuredClone(s), c);
@@ -158,7 +161,8 @@ export function zmierz(scena) {
       krok: krokDecyzji, wybor: zwiezle(d.cmd), score: d.score,
       opcje: (d.opcje ?? []).map((o) => ({ cmd: o.cmd, score: o.score, ...(o.element ? { element: true } : {}) })),
     });
-    if (scena.az && decyzje.at(-1).krok === scena.az && d.cmd.type !== 'pass_priority') break;
+    if (scena.az && !dotarto && decyzje.at(-1).krok === scena.az && d.cmd.type !== 'pass_priority') dotarto = true;
+    if (dotarto && (dodatkowe -= 1) < 0) break;
     if (!scena.az && d.cmd.type === 'pass_priority' && s.zones.stack.length === 0) break;
   }
   const naPolu = (g) => s.zones.battlefield.map((id) => s.objects.get(id)).filter((o) => o.controllerId === g).map((o) => o.cardId);
@@ -168,8 +172,8 @@ export function zmierz(scena) {
   };
 }
 
-export function pomiar({ scen = null } = {}) {
-  return SCENY.filter((x) => !scen || x.id === scen).map(zmierz);
+export function pomiar({ scen = null, params = undefined } = {}) {
+  return SCENY.filter((x) => !scen || x.id === scen).map((x) => zmierz(x, params));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
