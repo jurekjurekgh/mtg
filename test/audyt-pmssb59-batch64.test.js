@@ -202,14 +202,14 @@ function castScore(state) {
   return { choice, score: optionScore(options, 'cast_permanent(k)') };
 }
 
-test('PMSSB-59/kontrola F-B: Hawk przy zdrowej bibliotece (50) = 77.1 (PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy odblokowany 8·1/3·0.9 = 2.4; było 77.4)', () => {
+test('PMSSB-59/kontrola F-B: Hawk przy zdrowej bibliotece (50) = 68.1 (E5 audyt PR #195: bramka warunku Keen Sight — scena ma 0 lądów po obu stronach, trigger NIE wyzwoli się, więc noga ETB +10 odpada przed wagą cast ×0.9 (netto −9); było 77.1 (PMSSB-67/F5 (próg latania skalowany mocą): było 77.4))', () => {
   const { choice, score } = castScore(hawkScene(50));
   assert.deepEqual(choice, { type: 'cast_permanent', playerId: 'p2', objectId: 'k' });
-  approx(score, 77.0991, 'hawk biblio 50 (F5: było 77.3991)');
+  approx(score, 68.0991, 'hawk biblio 50 (E5: było 77.0991)');
 });
 
-test('PMSSB-59/kontrola F-B: Hawk przy bibliotece 19 = 12.3 (drabinka cienkiej biblioteki — by design; PMSSB-67/F5 (próg latania skalowany mocą): było 12.6)', () => {
-  approx(castScore(hawkScene(19)).score, 12.3, 'hawk biblio 19 (F5: było 12.6)');
+test('PMSSB-59/kontrola F-B: Hawk przy bibliotece 19 = 3.3 (drabinka cienkiej biblioteki — by design; E5 audyt PR #195: bramka Keen Sight, noga ETB −10 przed wagą cast ×0.9 (netto −9); było 12.3 (PMSSB-67/F5 (próg latania skalowany mocą): było 12.6))', () => {
+  approx(castScore(hawkScene(19)).score, 3.2991, 'hawk biblio 19 (E5: było 12.2991)');
 });
 
 test('PMSSB-59/kontrola F-B: Hawk przy bibliotece 4 = twarde weto i pass (korekta właściciela 2026-11-23)', () => {
