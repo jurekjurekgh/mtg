@@ -151,7 +151,6 @@ const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
   'drowner-of-truth',
   'ogre-geargrabber',
-  'time-wipe',
 
   // Batch 74 / Etap 3: definicje 656–665 weszły do katalogu — lista PUSTA
   // (każdy snapshot ma dziś parę w rejestrze); zostaje jako jawny punkt

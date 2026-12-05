@@ -9611,8 +9611,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * pare o najwyzszej wartosci netto. Nieniszczalne nie wchodza; pusty filtr → 0.
    */
   const MASS_EVASION_KEYWORDS = ['flying', 'reach', 'deathtouch', 'lifelink', 'first_strike', 'double_strike'];
+  /**
+   * Batch 77/E4 (Time Wipe — „Return a creature you control to its owner's
+   * hand, then destroy all creatures"): wartość OCALENIA własnego stwora.
+   * Kryterium per element, to samo dla decyzji przy rozstrzyganiu
+   * (`resolve_sacrifice_choice` z `moveTo: 'hand'`) i dla antycypacji przy
+   * rzucie (L41): pełna strata permanentu (`sacrificePermanentLoss`) — tyle
+   * nie stracimy. Token na ręce przestaje istnieć (CR 111.8, 704.5d), więc
+   * jego „ocalenie" jest warte 0; przejęty cudzy stwór wraca na rękę
+   * WŁAŚCICIELA (CR 108.3) — dla nas też 0.
+   */
+  function savedFromWipeValue(view, object) {
+    if (!object || object.isToken) return 0;
+    if ((object.ownerId ?? object.controllerId) !== view.playerId) return 0;
+    return sacrificePermanentLoss(view, object);
+  }
+  /** Id stwora, którego bot ocali (najwyższa wartość ocalenia; remis =
+   *  kolejność pola) — tylko gdy czar ma efekt powrotu własnego stwora. */
+  function wipeSavedOwnCreatureId(view, effects) {
+    if (!(effects ?? []).some((e) => e?.type === 'return_creature_you_control_to_owners_hand')) return null;
+    let best = null;
+    for (const object of myCreatures(view)) {
+      const value = savedFromWipeValue(view, object);
+      if (best == null || value > best.value) best = { id: object.id, value };
+    }
+    // Nic wartego ocalenia (np. same tokeny) — nikt nie jest „wyjęty" z trafionych.
+    return best && best.value > 0 ? best.id : null;
+  }
   function massDestroyAffected(view, effects) {
     const seen = new Set();
+    // Batch 77/E4: stwór wracający na rękę PRZED zniszczeniem nie jest trafiony.
+    const savedId = wipeSavedOwnCreatureId(view, effects);
+    if (savedId != null) seen.add(savedId);
     const hit = [];
     for (const effect of effects) {
       if (effect?.type !== 'destroy_all') continue;
@@ -9657,13 +9687,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
   function massDestroyValue(view, effects) {
     const hit = massDestroyAffected(view, effects);
-    return { count: hit.length, value: sweepHitsValue(view, hit) };
+    // Batch 77/E4: ocalony stwór nie ginie, ale też NIE zostaje na polu jako
+    // bloker (wraca na rękę) — schodzi ze stołu w modelu zagrożenia.
+    const savedId = wipeSavedOwnCreatureId(view, effects);
+    return { count: hit.length, value: sweepHitsValue(view, hit, savedId != null ? [savedId] : []) };
   }
   /** PMSSB-74 (L41): wspólna miara zamiatania — wartość trafionych stworów (wrogie +, moje − z mnożnikiem
    *  odbudowy) plus składnik zagrożenia życia. Używana przez zniszczenie masowe (PMSSB-63) i przez obrażenia
    *  „każdemu stworowi równe mocy poświęconego” (Bloodfire Infusion). Bez zmiany liczb dla zniszczenia masowego. */
-  function sweepHitsValue(view, hit) {
+  function sweepHitsValue(view, hit, leavingIds = []) {
     const hitIds = new Set(hit.map((o) => o.id));
+    const goneIds = new Set([...hitIds, ...leavingIds]);
     const handCreatures = (view.zones.hand ?? []).filter((o) => o.kind === 'creature').length;
     const rebuild = 1 - Math.min(handCreatures, 3) * P.massDestroyRebuildDiscount;
     let value = 0;
@@ -9675,8 +9709,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Zagrozenie zycia: zabrany nieblokowany atak wroga / moje zycie (capped 1).
     const foeAll = enemyCreatures(view);
     const myAll = myCreatures(view);
-    const foeLeft = foeAll.filter((o) => !hitIds.has(o.id));
-    const myLeft = myAll.filter((o) => !hitIds.has(o.id));
+    const foeLeft = foeAll.filter((o) => !goneIds.has(o.id));
+    const myLeft = myAll.filter((o) => !goneIds.has(o.id));
     const removed = unblockedAttackPower(foeAll, myAll) - unblockedAttackPower(foeLeft, myLeft);
     const life = Math.max(1, myLife(view));
     if (removed > 0) value += Math.min(1, removed / life) * P.massDestroyThreatWeight;
@@ -14931,7 +14965,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (allEffectsInertNow(view, effects, cmd)) return finish(-70);
         // PMSSB-63: czysty masowy czar (same destroy_all) startuje od kosztu karty,
         // nie od premii spellBase — jego wartosc to netto stolu (massDestroyValue).
-        const pureMassSpell = effects.length > 0 && effects.every((e) => e?.type === 'destroy_all');
+        // Batch 77/E4 (Time Wipe): powrót własnego stwora przed zniszczeniem jest
+        // częścią rachunku masowego (ocalony nie wchodzi do trafionych), więc
+        // czar nadal liczy się od kosztu karty, a nie od premii spellBase.
+        const pureMassSpell = effects.length > 0 && effects.every((e) => e?.type === 'destroy_all'
+          || e?.type === 'return_creature_you_control_to_owners_hand')
+          && effects.some((e) => e?.type === 'destroy_all');
         // PMSSB-63/S (Secure the Scene): WYMIANA CIAŁ — wygnanie celu + token dla
         // kontrolera celu. Wartość = karta wroga i jej ciało minus ciało tokena
         // (ta sama jednostka co Austere), a koszt MOJEJ karty i many liczymy tą
@@ -19987,6 +20026,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // po opuszczeniu pola przestaje istnieć i nie wróci (CR 704.5d; reguła 111.8), więc
         // jego wygnanie jest pełną stratą, nie odwracalnym ukryciem karty.
         const pending = view.pendingSacrifice;
+        // Batch 77/E4 (Time Wipe): wybrany stwór WRACA na rękę przed
+        // zniszczeniem wszystkich — kryterium odwrotne do poświęcenia:
+        // ocalamy najcenniejszego (ta sama miara co antycypacja przy rzucie).
+        if (pending?.moveTo === 'hand') return finish(40 + savedFromWipeValue(view, target));
         if (pending?.moveTo === 'exile'
           && cmd.targetId !== pending.alternativeSourceId) {
           const offset = cmd.reflexReady === false ? 5 : 40;

@@ -5857,6 +5857,28 @@ export function execute(state, input) {
       }
       return accepted(state, cmd, { ok: true, events: state.events.slice(before) });
     }
+    // Batch 77/E4 (Time Wipe): wybór stwora, który WRACA na rękę właściciela
+    // (CR 108.3) — to nie poświęcenie ani śmierć. Ruch przez wspólny
+    // `bounce_permanent` (właściciel, nie kontroler); wstrzymany czar
+    // kontynuuje w tej samej komendzie (`destroy_all` bez okna priorytetu —
+    // ruling 2019-05-03).
+    if (pending.moveTo === 'hand') {
+      const source = state.objects.get(pending.sourceId);
+      applyEffect(state, { type: 'bounce_permanent' },
+        source ?? { id: pending.sourceId, controllerId: pending.playerId, cardId: pending.cardId },
+        [target.id]);
+      state.pendingSacrifice = null;
+      if (pending.restorePriorityTo && state.players.some((p) => p.id === pending.restorePriorityTo)) {
+        state.turn.priorityPlayerId = pending.restorePriorityTo;
+      }
+      const returnedEvents = state.events.slice(before);
+      if (state.pendingSpell) {
+        const spellPending = state.pendingSpell;
+        state.pendingSpell = null;
+        returnedEvents.push(...resumeSuspendedSpell(state, spellPending));
+      }
+      return accepted(state, cmd, { ok: true, events: returnedEvents });
+    }
     // M269 (błąd #5): wybór ofiary nie zmienia tego, że poświęcenie jest
     // śmiercią (CR 700.4 + 701.21a) — ta sama wspólna strefa docelowa.
     // M272 (błąd #20): strefa musi trafić do ZDARZENIA, bo po niej triggery

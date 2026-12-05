@@ -302,7 +302,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
 - [x] Generator: Aim → `innistrad-brg`; Scroll of Avacyn wraca do `wu`.
   CR: +700.2a, +701.13a w tabeli (`--zapisz`).
 
-### E4 — Time Wipe `[ ]`
+### E4 — Time Wipe `[x]`
 - Nowy efekt: wybór przy rozstrzyganiu stwora, którego kontroluję
   (bez celu, bez okna priorytetu), powrót do ręki WŁAŚCICIELA, potem
   `destroy_all` stworów (701.8a; regeneracja działa, bo Oracle jej nie
@@ -311,6 +311,33 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   właściciela; wybrany przeżywa, reszta (obie strony) ginie; zero stworów;
   dies-triggery reszty.
 - Krok 4b (zdarzenia, etykiety, PlayerView, kreator, bot: wybór per element).
+- [x] **Efekt `return_creature_you_control_to_owners_hand`** (bez celu):
+  kandydaci = stwory kontrolera źródła; 0 → nic (ruling: samo zniszczenie),
+  1 → `bounce_permanent` bez decyzji (brak wyboru — Znalezisko A), ≥2 →
+  wspólny `pendingSacrifice` z wariantem `moveTo: 'hand'` (bez nowej
+  decyzji: walidacja `isValidPendingSacrificeTarget`, widok i odcisk już
+  niosły `moveTo`). Czar czeka w `pendingSpell`; gałąź `moveTo === 'hand'`
+  w `resolve_sacrifice_choice` przenosi przez `bounce_permanent` (ręka
+  WŁAŚCICIELA, CR 108.3) i od razu wznawia czar (`resumeSuspendedSpell`)
+  → `destroy_all` w TEJ SAMEJ komendzie — brak okna priorytetu (ruling
+  2019-05-03). Gałąź championa (wygnanie) bez zmian.
+- [x] UI: tytuł decyzji „Time Wipe — wybierz stwora, który wraca na rękę
+  (reszta zostanie zniszczona)", opcje „Wróć na rękę: …", log „X wskazuje
+  własnego stwora, który wraca na rękę właściciela" (czasownik istniał —
+  Z1c bez zmian), etykieta kafla i nazwa efektu w sesji.
+- [x] Bot (jedno kryterium per element, L41): `savedFromWipeValue` =
+  `sacrificePermanentLoss` stwora, 0 dla tokena (CR 111.8/704.5d) i dla
+  przejętego cudzego (wraca do właściciela). Decyzja: 40 + wartość ocalenia
+  (najcenniejszy). Rzut: ocalony (najwyższa wartość > 0) nie wchodzi do
+  trafionych `massDestroyAffected` i schodzi ze stołu w modelu zagrożenia
+  (`sweepHitsValue(..., leavingIds)` — Bloodfire bez zmian); Time Wipe to
+  „czysty" czar masowy (start od `massDestroyCastCost`).
+- [x] Testy `test/real-cards-batch77-e4.test.js` (12) — **mutacje 16/16
+  zabite** (filtr kontrolera, 0/1 kandydat, wznowienie czaru, gałąź hand,
+  znak/token/właściciel w ocenie, wyjęcie z trafionych, próg > 0, czysty
+  czar masowy, model zagrożenia, 4 etykiety).
+- [x] Generator: Time Wipe → `ravnica-wur` (+1 Plains, 27→29). CR: +111.8
+  w tabeli (`--zapisz`).
 
 ### E5 — Ogre Geargrabber `[ ]`
 - Cel „Equipment an opponent controls" (istniejący typ celu albo generyczny
@@ -438,3 +465,16 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   Benchmark pominięty świadomie: żadna talia z BENCH_DECKS się nie
   zmieniła (Innistrad poza próbką), a bot dostał tylko nowy typ efektu
   (4 partie golden-mastera bez Innistradu — bit w bit).
+- **E4** — testy E4 12/12, mutacje 16/16 zabite. Pierwszy bieg `npm test`
+  10975/10977: README (nagłówek 686→687 kart, tabela talii `ravnica-wur`
+  27/9/18 → 29/10/19) — poprawione skryptem tabeli. Celowane `slow`
+  282/284 — **golden master**: `--dump` przed (worktree HEAD) / po: różnią
+  się WYŁĄCZNIE 2 partie `ravnica-wur|innistrad-wu` (pierwsza różnica
+  w turze 1 — inna ręka otwarcia po zmianie składu talii), 4 pozostałe
+  bit w bit; Time Wipe nie pojawia się w żadnym śladzie, a nowy kod bota
+  działa tylko przy efekcie powrotu (domyślne `leavingIds = []`) → dryf =
+  skład talii. Fixture zregenerowany `--write` świadomie (hash zbiorczy
+  `1af74ee7…`). Drugi bieg (src nieruchome, H16): **10977/10977**, build
+  83 moduły / 6216,7 kB, golden master 4/4, strażnik CR OK.
+  Benchmark pominięty świadomie: `ravnica-wur` poza BENCH_DECKS (alara …
+  forgotten-realms-br), a bot zmienił się tylko dla nowego efektu.

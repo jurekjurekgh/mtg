@@ -18,6 +18,7 @@
 1x Demolish
 1x Veiled Ascension
 1x Secure the Scene
-5x Plains
+1x Time Wipe
+6x Plains
 2x Island
 2x Mountain

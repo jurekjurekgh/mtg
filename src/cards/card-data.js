@@ -16299,6 +16299,27 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     },
     artId: 694, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
   }),
+
+  // Batch 77 / E4 — Time Wipe (TDC #308) {2}{W}{W}{U} Sorcery.
+  // „Return a creature you control to its owner's hand, then destroy all
+  // creatures." — bez celu: wybór przy rozstrzyganiu (ruling 2019-05-03),
+  // bez okna priorytetu przed zniszczeniem; bez własnych stworów — samo
+  // zniszczenie (ruling 2019-05-03). Regeneracja działa (Oracle jej nie
+  // zabrania; CR 701.8a + 701.19a).
+  defineCard({
+    id: 'time-wipe', name: 'Time Wipe', set: 'TDC',
+    types: ['Sorcery'], colors: ['W', 'U'], manaCost: 5,
+    oracleText: "Return a creature you control to its owner's hand, then destroy all creatures.",
+    imageUri: 'https://cards.scryfall.io/large/front/e/b/eb4b75e6-3080-412b-bf40-b6029ea8bbfe.jpg?1783907017',
+    spell: {
+      timing: 'sorcery',
+      effects: [
+        { type: 'return_creature_you_control_to_owners_hand' },
+        { type: 'destroy_all', filter: { types: ['Creature'] } },
+      ],
+    },
+    artId: 695, plan: 'Ravnica', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

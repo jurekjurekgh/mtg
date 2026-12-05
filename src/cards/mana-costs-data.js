@@ -745,4 +745,5 @@ export const MANA_COSTS = {
   "retrofitted-transmogrant": "{B}",
   "harvesttide-sentry": "{1}{G}",
   "aim-for-the-head": "{2}{B}",
+  "time-wipe": "{2}{W}{W}{U}",
 };

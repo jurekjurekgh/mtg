@@ -5591,6 +5591,46 @@ function markTemporaryExile(state, exileId, sourceObject) {
     // Blokująca decyzja — rozstrzyganie czaru czeka (state.pendingSpell).
     return true;
   }
+  if (effect.type === 'return_creature_you_control_to_owners_hand') {
+    // Batch 77/E4 (Time Wipe: „Return a creature you control to its owner's
+    // hand, then destroy all creatures."). Bez celu — wybór przy
+    // rozstrzyganiu (ruling 2019-05-03: „You chose which creature to return
+    // to its owner's hand while Time Wipe is resolving. No player may take
+    // any actions between the time you choose the creature to return and the
+    // time other creatures are destroyed."). Decyzja to wspólny
+    // `pendingSacrifice` z `moveTo: 'hand'` (kandydaci = stwory kontrolera
+    // źródła, walidacja i widok bez zmian — L41); czar czeka (pendingSpell)
+    // i kontynuuje `destroy_all` w TEJ SAMEJ komendzie co wybór — żadnego
+    // okna priorytetu pomiędzy (CR 608.2c: instrukcje po kolei).
+    // Ruling 2019-05-03: „If you control no creatures, you simply destroy all
+    // creatures." Jeden kandydat = brak wyboru (Znalezisko A) — bez decyzji.
+    const controllerId = sourceObject.controllerId;
+    const candidates = state.zones.battlefield.filter((objectId) => {
+      const object = state.objects.get(objectId);
+      return object?.kind === 'creature' && object.zone === 'battlefield' && object.controllerId === controllerId;
+    });
+    if (candidates.length === 0) return;
+    if (candidates.length === 1) {
+      applyEffect(state, { type: 'bounce_permanent' }, sourceObject, [candidates[0]], context);
+      return;
+    }
+    state.pendingSacrifice = {
+      playerId: controllerId,
+      candidateIds: [...candidates],
+      candidateTypes: ['Creature'],
+      sourceId: sourceObject?.id ?? null,
+      cardId: sourceObject?.cardId ?? null,
+      moveTo: 'hand',
+      restorePriorityTo: state.turn.priorityPlayerId,
+    };
+    state.turn.priorityPlayerId = controllerId;
+    state.events.push(event('sacrifice_choice_required', {
+      playerId: controllerId, candidates: [...candidates],
+      sourceId: sourceObject?.id ?? null, cardId: sourceObject?.cardId ?? null,
+      moveTo: 'hand',
+    }));
+    return true;
+  }
   if (effect.type === 'graveyard_creatures_to_library_top_choice') {
     // Forever Young: „Put any number of target creature cards from your
     // graveyard on top of your library." Sekwencyjna, blokująca decyzja

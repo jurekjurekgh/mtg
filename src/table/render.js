@@ -1563,6 +1563,8 @@ function describeEffect(e, ctx = {}) {
       return `zniszcz wszystkie ${types}${mv}`;
     },
     destroy_artifact_gain_life_mana_value: () => 'zniszcz artefakt; zyskujesz życie równe jego kosztowi many',
+    // Batch 77/E4 (Time Wipe): wybór przy rozstrzyganiu, bez celu.
+    return_creature_you_control_to_owners_hand: () => 'wybrany twój stwór wraca na rękę właściciela',
     set_base_pt_until_end_of_turn: () => `bazowe P/T ${e.power}/${e.toughness} do końca tury`,
     discard_cards: () => `odrzuć ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')}`,
     discard_each_opponent: () => 'każdy przeciwnik odrzuca kartę',
@@ -3325,6 +3327,10 @@ function abilityXDescription(session, object, command) {
  */
 export function choiceGroupTitle(request, session, view, { manaHtml = false } = {}) {
   const options = request?.options ?? [];
+  if (options[0]?.type === 'resolve_sacrifice_choice' && view?.pendingSacrifice?.moveTo === 'hand') {
+    const source = view.pendingSacrifice.cardId ? `${session.nameOf(view.pendingSacrifice.cardId)} — ` : '';
+    return `${source}wybierz stwora, który wraca na rękę (reszta zostanie zniszczona)`;
+  }
   if (options[0]?.type === 'resolve_sacrifice_choice' && view?.pendingSacrifice?.moveTo === 'exile') {
     const source = view.pendingSacrifice.cardId ? `${session.nameOf(view.pendingSacrifice.cardId)} — ` : '';
     return `${source}champion: wybierz wygnanie albo rezygnację`;
@@ -4385,6 +4391,9 @@ function commandLabelBase(cmd, session, view) {
     case 'resolve_sacrifice_choice': {
       // Grave Exchange: cel poświęca stwora własnego wyboru.
       // Batch 53 (Glorifier of Suffering): opcjonalna ofiara — `skip`.
+      // Batch 77/E4 (Time Wipe): ta sama komenda, ale wybrany stwór WRACA
+      // na rękę właściciela — etykieta nie może mówić „Poświęć".
+      if (view.pendingSacrifice?.moveTo === 'hand') return `Wróć na rękę: ${nameOfObjectId(cmd.targetId)}`;
       if (view.pendingSacrifice?.moveTo === 'exile') {
         if (cmd.skip) return 'Champion: nie wyganiaj';
         if (cmd.targetId !== view.pendingSacrifice.alternativeSourceId) return `Champion — wygnaj: ${nameOfObjectId(cmd.targetId)}`;

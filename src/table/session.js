@@ -522,6 +522,7 @@ function defaultBotFactory(seed, ctx) {
     destroy_permanent: 'zniszczenie permanentu',
     discard_cards: 'odrzucenie kart',
     exile_cards_from_hand: 'wygnanie kart z ręki',
+    return_creature_you_control_to_owners_hand: 'powrót własnego stwora na rękę właściciela',
     draw_then_discard: 'dobranie karty i odrzucenie',
     endure_x: 'endure X (liczniki +1/+1 albo token)',
     gain_life_target: 'zdobycie życia przez cel',
@@ -1334,6 +1335,9 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
       // bez cardId zachowują dotychczasowy opis. Champion to wygnanie, nie ofiara.
       case 'sacrifice_choice_required': return `${srcName(e)}${e.champion
         ? `${whoN(e.playerId)} wybiera wygnanie innego permanenta albo rezygnację (champion)`
+        // Batch 77/E4 (Time Wipe): wybór stwora wracającego na rękę.
+        : e.moveTo === 'hand'
+        ? `${whoN(e.playerId)} wskazuje własnego stwora, który wraca na rękę właściciela`
         : e.sacrificeUnless
         ? `${whoN(e.playerId)} wskazuje permanent do poświęcenia albo poświęca źródło`
         : `${whoN(e.playerId)} wskazuje stwora do poświęcenia`}`;
