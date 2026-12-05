@@ -34,6 +34,12 @@ bez merge (decyzja właściciela).
       przegląd diffu per plik; generyczność (ADR 0002), FoW (ADR 0003/0017),
       determinizm (ADR 0005), kontrakty zdarzeń (analizator i tak działa
       w `npm test`), zgodność z CR cytowana ze źródeł (ADR 0030).
+      Postęp: src/engine + src/protocol (discard/division/payment/
+      target-choice) + src/cards + aggro-bot + początek random-bot +
+      session.js przeczytane; DO LEKTURY: src/table (render/multi-target/
+      choice-request/mana-wizard/main), reszta random-bot.js, pełny diff
+      heuristic-bot.js, trace-options.js, mana-offer-guards.js,
+      protocol/types.js.
 - [ ] **E2 — audyt danych kart Batch 77** (5 plików src/cards, 10 snapshotów,
       10 talii): definicje vs Oracle 1:1 (snapshot Scryfall w repo),
       `limitations`/`notes` (ADR 0022), `plan` (proweniencja, ADR 0029),
@@ -44,9 +50,16 @@ bez merge (decyzja właściciela).
 - [ ] **E4 — weryfikacja wniosków z treści PR #196**: które twierdzenia
       potwierdzam własnym pomiarem, których nie da się potwierdzić — zapis
       w raporcie.
-- [ ] **E5 — F4b** (oś z handoffu): antypowany ETB pomija nogę z fałszywym
-      warunkiem (np. delirium) — zlokalizować kod, sprawdzić czy katalog ma
-      kartę z takim warunkiem, dodać pin/strażnik albo odnotować brak nośnika.
+- [x] **E5 — F4b** (oś z handoffu): **ZMIANA ROZPOZNANIA — luka realna, ale
+      na warunku TRIGGERA, nie nogi efektu.** `effectConditionHolds` zna
+      delirium i `subtypeCardInYourGraveyard` (weryfikacja lekturą ~10179);
+      noga efektu ETB z innym warunkiem nie występuje w katalogu. Prawdziwa
+      luka: `etbEnterBonusValue` liczył nogę `search_library_to_battlefield`
+      (+10) triggera Scouting Hawka bez warunku `opponentControlsMoreLands`
+      (pomiar: sub+10 w obu stanach). Fix u źródła + strażnik katalogowy
+      (`test/bot-scouting-hawk-keen-sight.test.js`), piny PMSSB-59 F-B
+      przeliczone (77.0991→68.0991, 12.2991→3.2991; waga cast ×0.9).
+      Commit 2f8153d; `npm test` 11030/11030, build 83 / 6257.5 kB.
 - [ ] **E6 — Żywy Tester** (build + `npm i` w tools/table-tester): partie
       z kartami Batch 77, trzy osie audytu; zgłoszenia → naprawy u root cause.
 - [ ] **E7 — polowanie CR** inną ścieżką (L11: repro headless przed naprawą;
