@@ -3733,6 +3733,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const cond = ability.trigger.condition ?? {};
       if (cond.wasKicked && !kicked) continue;
       if (cond.wasOffspring && !offspring) continue;
+      // E5 (audyt PR #195, Scouting Hawk/Keen Sight CLB): warunek triggera
+      // „if an opponent controls more lands than you” liczony z widoku —
+      // lustro silnika (triggers.js, CR 603.4), odczyt ten sam co silnik
+      // (landsControlledInView, L41; land-creature = land, CR 301.5c).
+      // Bez bramki noga ETB (searchToBattlefieldBase = +10) wchodziła także,
+      // gdy trigger NIE wyzwoli się (pomiar: sub+10 w obu stanach). Strażnik
+      // katalogowy: test/bot-scouting-hawk-keen-sight.test.js (test 2).
+      if (cond.opponentControlsMoreLands) {
+        const myLands = landsControlledInView(view, view.playerId);
+        if (!(view.players ?? []).some((p) => p.id !== view.playerId
+          && landsControlledInView(view, p.id) > myLands)) continue;
+      }
       if (cond.delirium || cond.descendedThisTurn || cond.controlsCreatureWithCounter) continue; // zbyt sytuacyjne — bez zmian
       if (ability.trigger.modes?.length) {
         total += P.modalEtbValueWeight * modalEnterBonusValue(view, def, ability.trigger.modes, reservedMana);
@@ -3835,6 +3847,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const ev = ability.trigger?.event;
       if (ev !== 'attacks' && ev !== 'attacks_alone') continue;
       if (ability.trigger?.payMana != null || (ability.trigger?.payColors?.length ?? 0) > 0) continue;
+      // E7 (audyt PR #195, Delta Bloodflies TDM): warunek triggera ataku
+      // „if you control a creature with a counter on it" liczony z widoku —
+      // lustro silnika (triggers.js:191, CR 603.4 — dosłowny cytat w
+      // docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md). Pomiar PRZED
+      // (repro headless L11): rzut Bloodflies 68.1009 w OBU stanach
+      // (z licznikiem na polu i bez) — noga lose_life (+4) bez bramki.
+      // Warunki zależne od PRZYSZŁEGO kontekstu ataku (attackedWithGreater-
+      // Power, saddled, anotherOpponentExists) i od stanu śmierci (dies:
+      // notBlocking, noMinusCountersWhenDied) zostają przy likelihood-0.5
+      // — świadomy wybór, inwentarz: test/bot-atak-warunek-licznik.test.js.
+      const attackCond = ability.trigger.condition ?? {};
+      if (attackCond.controlsCreatureWithCounter
+        && !myCreatures(view).some((o) => Object.values(o.counters ?? {}).some((n) => n > 0))) continue;
       const req = ability.trigger.requiresTarget ?? null;
       const effs = unwrapConditionals(view, Array.isArray(ability.effect) ? ability.effect : [ability.effect]);
       for (const e of effs) {
