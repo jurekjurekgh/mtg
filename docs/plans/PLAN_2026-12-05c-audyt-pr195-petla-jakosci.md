@@ -30,16 +30,18 @@ bez merge (decyzja właściciela).
 ## Etapy
 
 - [x] **E0 — plan + PR** (ten commit, ADR 0020 A).
-- [ ] **E1 — audyt engine/protocol/controllers/table** (src/, 29 plików):
+- [x] **E1 — audyt engine/protocol/controllers/table** (src/, 29 plików):
       przegląd diffu per plik; generyczność (ADR 0002), FoW (ADR 0003/0017),
       determinizm (ADR 0005), kontrakty zdarzeń (analizator i tak działa
       w `npm test`), zgodność z CR cytowana ze źródeł (ADR 0030).
-      Postęp: src/engine + src/protocol (discard/division/payment/
-      target-choice) + src/cards + aggro-bot + początek random-bot +
-      session.js przeczytane; DO LEKTURY: src/table (render/multi-target/
-      choice-request/mana-wizard/main), reszta random-bot.js, pełny diff
-      heuristic-bot.js, trace-options.js, mana-offer-guards.js,
-      protocol/types.js.
+      Zamknięte 2026-12-05: lektura diffów ab8fa2d..d6614ec — src/engine (13),
+      src/protocol (discard/division/payment/target-choice/types.js),
+      src/cards (3), controllers (aggro-bot, random-bot w całości,
+      heuristic-bot: nagłówki 57 hunks + kluczowe funkcje w miejscu,
+      w tym dwa największe hunki +302/+78), src/table (session/render/
+      multi-target/choice-request/mana-wizard/main — w całości),
+      trace-options.js (nowy), mana-offer-guards.js. Wszystkie twierdzenia
+      §3–§4 raportu potwierdzone lekturą; korekta §7.2 → §7.4 (E5).
 - [ ] **E2 — audyt danych kart Batch 77** (5 plików src/cards, 10 snapshotów,
       10 talii): definicje vs Oracle 1:1 (snapshot Scryfall w repo),
       `limitations`/`notes` (ADR 0022), `plan` (proweniencja, ADR 0029),
