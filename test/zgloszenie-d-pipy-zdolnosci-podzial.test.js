@@ -84,7 +84,7 @@ test('D/3: realny generator — Simian Simulacrum w Dominaria (WRG), nie w (UB)'
   assert.ok(nonland(dominariaWrg) >= MIN_NONLAND, `dominaria-wrg ma ${nonland(dominariaWrg)} kart nielandowych`);
 });
 
-test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zendikar RG', () => {
+test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zendikar BRG', () => {
   const scion = registry.get('scion-summoner');
   assert.ok(scion, 'Scion Summoner jest kartą wspieraną w rejestrze');
   assert.deepEqual(scion.colors, [], 'Devoid zachowuje bezkolorowość karty (CR 702.114a)');
@@ -95,12 +95,16 @@ test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zend
 
   const files = buildDecks(registry);
   const zendikarWu = files.get('zendikar-wu');
-  const zendikarRg = files.get('zendikar-rg');
-  assert.ok(zendikarWu && zendikarRg, 'Zendikar pozostaje podzielony na WU i RG');
+  // Batch 77 E1 (2026-12-05): drugi czarny druk planu (Bone Splinters BFZ, obok
+  // Kozilek's Translator) dopisał B do sufiksu strony — generator przemianował
+  // `zendikar-rg` na `zendikar-brg` (ADR 0024; migracja jak Dominaria, F-22).
+  const zendikarRg = files.get('zendikar-brg');
+  assert.ok(zendikarWu && zendikarRg, 'Zendikar pozostaje podzielony na WU i BRG');
+  assert.equal(files.get('zendikar-rg'), undefined, 'stara nazwa strony nie wraca');
   assert.match(zendikarRg, /1x Scion Summoner/, 'Scion Summoner trafia do strony zielonej');
   assert.doesNotMatch(zendikarWu, /Scion Summoner/, 'Scion Summoner nie trafia do WU');
-  assert.match(fs.readFileSync('decks/zendikar-rg.txt', 'utf8'), /1x Scion Summoner/,
-    'wygenerowana talia RG została zapisana z poprawnym przydziałem');
+  assert.match(fs.readFileSync('decks/zendikar-brg.txt', 'utf8'), /1x Scion Summoner/,
+    'wygenerowana talia BRG została zapisana z poprawnym przydziałem');
   assert.doesNotMatch(fs.readFileSync('decks/zendikar-wu.txt', 'utf8'), /Scion Summoner/,
     'wygenerowana talia WU nie zawiera karty');
 
@@ -111,8 +115,9 @@ test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zend
   assert.ok(wuIds.length >= MIN_NONLAND && rgIds.length >= MIN_NONLAND,
     `obie strony zachowują minimum ${MIN_NONLAND} kart nielądowych`);
   // Batch 75: plan Zendikar +2 (Battle Hurda → WU, Kozilek's Translator → RG) → 32.
-  assert.equal(wuIds.length + rgIds.length, 32, 'żadna z 32 kart planu nie znika');
-  assert.equal(new Set([...wuIds, ...rgIds]).size, 32, 'każda karta planu pozostaje singletonem');
+  // Batch 77 E1: +1 (Bone Splinters BFZ → BRG) → 33.
+  assert.equal(wuIds.length + rgIds.length, 33, 'żadna z 33 kart planu nie znika');
+  assert.equal(new Set([...wuIds, ...rgIds]).size, 33, 'każda karta planu pozostaje singletonem');
 });
 
 /**

@@ -736,4 +736,8 @@ export const MANA_COSTS = {
   "lightning-spear": "{1}{R}",
   "malevolent-noble": "{1}{B}",
   "mister-gutsy": "{2}",
+  // Batch 77 (kolekcja 686–696), E1: 690/691/692
+  "oscorp-research-team": "{3}{U}",
+  "bone-splinters-bfz": "{B}",
+  "skeletal-kathari": "{4}{B}",
 };

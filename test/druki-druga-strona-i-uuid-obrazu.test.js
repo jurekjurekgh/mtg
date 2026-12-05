@@ -204,9 +204,9 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // (plan docs/plans/PLAN_2026-12-05-batch77-kart.md); każdy etap kartowy
 // E1–E6 usuwa swoje id, E7 sprawdza, że lista wróciła do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
-  'aim-for-the-head', 'bone-splinters-bfz', 'dawnhand-eulogist', 'drowner-of-truth',
-  'harvesttide-sentry', 'ogre-geargrabber', 'oscorp-research-team',
-  'retrofitted-transmogrant', 'skeletal-kathari', 'time-wipe',
+  'aim-for-the-head', 'dawnhand-eulogist', 'drowner-of-truth',
+  'harvesttide-sentry', 'ogre-geargrabber', 'retrofitted-transmogrant',
+  'time-wipe',
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
   // definicyjną, lista wraca do zera.

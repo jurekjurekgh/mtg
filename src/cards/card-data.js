@@ -16172,6 +16172,52 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     suspend: { cost: 1, colors: ['R'], timeCounters: 4 },
     artId: 678, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
   }),
+
+  // ---- Batch 77 (kolekcja 686–696, właściciel 2026-12-05). Dane Oracle,
+  // druki i rulingi: docs/cards/scryfall-<id>.json; roadmapa batcha:
+  // docs/plans/PLAN_2026-12-05-batch77-kart.md. E1 — karty na istniejących
+  // mechanikach.
+  defineCard({
+    id: 'oscorp-research-team', name: 'Oscorp Research Team', set: 'SPM',
+    types: ['Creature'], subtypes: ['Human', 'Scientist'], colors: ['U'],
+    power: 1, toughness: 5, manaCost: 4,
+    oracleText: '{6}{U}: Draw two cards.',
+    imageUri: 'https://cards.scryfall.io/large/front/a/8/a800ffb4-0c48-41eb-b221-cf1d855131d9.jpg?1783905350',
+    abilities: [
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 7, colors: ['U'] }, effect: { type: 'draw_cards', amount: 2 } }),
+    ],
+    artId: 692, plan: 'Marvel', support: { status: 'supported', limitations: [] },
+  }),
+  // Drugi druk Bone Splinters (BFZ #105, plan Zendikar) — osobny wpis jak
+  // `curate-stx`/`negate-m15`; deskryptor identyczny z drukiem ALA
+  // (`bone-splinters`, art 136, plan Alara) — jedna reguła silnika.
+  defineCard({
+    id: 'bone-splinters-bfz', name: 'Bone Splinters', set: 'BFZ',
+    types: ['Sorcery'], colors: ['B'], manaCost: 1,
+    oracleText: 'As an additional cost to cast this spell, sacrifice a creature.\nDestroy target creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/7/4/74780faa-1c64-4d73-8d09-53b47ba02d7a.jpg?1783938203',
+    spell: {
+      timing: 'sorcery',
+      targets: [{ type: 'creature' }],
+      additionalCost: { sacrificeCreature: true },
+      effects: [{ type: 'destroy_permanent' }],
+    },
+    artId: 691, plan: 'Zendikar', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'skeletal-kathari', name: 'Skeletal Kathari', set: 'ALA',
+    types: ['Creature'], subtypes: ['Bird', 'Skeleton'], colors: ['B'],
+    power: 3, toughness: 2, manaCost: 5, keywords: ['flying'],
+    oracleText: 'Flying\n{B}, Sacrifice a creature: Regenerate this creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/a/3/a3e7e593-e5b0-4348-b8e5-20173d41aa39.jpg?1783942563',
+    abilities: [
+      // „Sacrifice a creature" bez „another" — źródło jest legalną ofiarą
+      // (ruling 2008-10-01: wolno, ale wtedy nie zregeneruje; efekt
+      // `regenerate` nie znajdzie obiektu na polu — effects.js).
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 1, colors: ['B'], sacrificeCreature: true }, effect: { type: 'regenerate' } }),
+    ],
+    artId: 690, plan: 'Alara', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

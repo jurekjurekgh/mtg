@@ -153,7 +153,8 @@ test('DESK-D: kotwice liczności (L13) — język deskryptorów rośnie z batcha
   // (`player` z `prefer: 'opponent'`) → 278.
   // Batch 75: +3 — Lightning Spear (`any_target` dla strzału {2}{R}),
   // Coordinated Maneuver (2 tryby: `creature_or_planeswalker` + `enchantment`) → 281.
-  assert.equal(instances.length, 286, 'liczba deskryptorów celu w katalogu');
+  // Batch 77 E1: +1 — Bone Splinters BFZ (`{type:'creature'}`, drugi druk) → 287.
+  assert.equal(instances.length, 287, 'liczba deskryptorów celu w katalogu');
   assert.equal(spellTypes.size, 36, 'typy celów czarów/zdolności aktywowanych');
   assert.equal(triggerTypes.size, 30, 'typy celów triggerów');
   assert.equal(keys.size, 24, 'klucze deskryptorów (bez podrabianego `qualifier`)');

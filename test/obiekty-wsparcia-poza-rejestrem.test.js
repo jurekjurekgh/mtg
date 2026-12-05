@@ -150,14 +150,11 @@ const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 77 (2026-12-05, E0): 10 snapshotów druków przed definicjami (plan
   // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
   'aim-for-the-head',
-  'bone-splinters-bfz',
   'dawnhand-eulogist',
   'drowner-of-truth',
   'harvesttide-sentry',
   'ogre-geargrabber',
-  'oscorp-research-team',
   'retrofitted-transmogrant',
-  'skeletal-kathari',
   'time-wipe',
 
   // Batch 74 / Etap 3: definicje 656–665 weszły do katalogu — lista PUSTA

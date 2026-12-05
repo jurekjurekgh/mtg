@@ -165,7 +165,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
 - [x] Ten plan; commit + push; aktualizacja body PR #195.
 - Kryterium: `npm test` zielony z dopisaną listą w toku; zero zmian `src/`.
 
-### E1 — Karty na istniejących mechanikach: Oscorp Research Team, Bone Splinters (BFZ), Skeletal Kathari `[ ]`
+### E1 — Karty na istniejących mechanikach: Oscorp Research Team, Bone Splinters (BFZ), Skeletal Kathari `[x]`
 - Definicje, koszty, CSV 692/691/690, generator.
 - Testy (`test/real-cards-batch77-e1.test.js`): Oscorp — oferta tylko przy
   7 manie z {U}, dobór 2 po rozstrzygnięciu, brak oferty przy 6; Bone
@@ -176,6 +176,27 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   obrażenia + usunięcie z walki (701.19a), ofiara SIEBIE legalna i nie
   regeneruje (ruling), tarcza wygasa w cleanup.
 - Kryterium: 3 karty `supported`, `limitations: []`, w taliach z generatora.
+- [x] Definicje + `MANA_COSTS` + CSV 692/691/690 + generator.
+- [x] **Migracja talii (H12, ADR 0024):** drugi czarny druk planu Zendikar
+  (obok Kozilek's Translator) dopisał B do sufiksu strony — generator
+  przemianował `zendikar-rg` → `zendikar-brg` (26 kart: 17 + 9 lądów).
+  Martwa nazwa usunięta z `real-cards-batch25/26` (listy talii),
+  `zgloszenie-d-pipy-zdolnosci-podzial` (strona BRG, licznik planu 32→33,
+  pin „stara nazwa nie wraca") i README (tabela talii, liczba kart 682).
+  Komentarze historyczne (`heuristic-bot.js`, zgłoszenie Roiling Regrowth)
+  zostają — opisują stan z daty zgłoszenia. Druk ALA w talii Alara dostał
+  dopisek `(ALA)` (duplikat nazwy w katalogu — konwencja Curate).
+- [x] Testy `test/real-cards-batch77-e1.test.js` (8): dane vs snapshot,
+  Oscorp (6 many / 7 bez {U} / 7 z {U}, stos, bez tapu), Bone Splinters BFZ
+  (deskryptor = ALA, brak oferty bez stwora, ofiara jako koszt mimo
+  zniknięcia celu), Kathari (scena dwustronna: Bone Splinters rywala vs
+  regeneracja z ofiarą — tap, zostaje na polu; kandydaci ofiary łącznie
+  z samym sobą; ofiara samego siebie → grób, brak tarczy; pip {B}).
+  **Mutacje 6/6 zabite** (Oscorp koszt 6, draw 1; Kathari `another`,
+  bez regeneracji, bez flying; BFZ bez kosztu ofiary).
+- [x] Naprawa po drodze (strażnik, nie silnik): komunikat licznika par
+  w `audyt-katalog-dane-vs-snapshoty` liczył różnicę od nieaktualnego 671
+  („-13 snapshotów") — oczekiwanie w jednej stałej.
 
 ### E2 — Małe rozszerzenia deskryptorów: Retrofitted Transmogrant, Dawnhand Eulogist, Harvesttide Sentry `[ ]`
 - Transmogrant: `return_to_battlefield_tapped` + `counters` (czytelnik
@@ -302,3 +323,8 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   uzupełnieniem list: 10929/10931 (2 × strażnik sierot — oczekiwane po
   dodaniu plików); po uzupełnieniu celowane 26/26 + 37/37 zielone; zmiany
   tylko w `docs/` i listach strażników (brak `src/`, więc bez builda).
+  Commit `2941a3f`.
+- **E1** — `npm test` 10936/10939: 3 czerwone to kotwice liczności
+  (słownik art 684→687 / nazwy 681→683 / artId 684→687, deskryptory celów
+  286→287) — zaktualizowane z komentarzem, celowane 15/15; drzewo `src/`
+  nieruchome od startu biegu (H16). Build 83 moduły / 6190,6 kB.

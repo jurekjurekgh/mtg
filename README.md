@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 679 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 682 kart
 obsługiwanych, 58 tokenów i 10 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -70,7 +70,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 ### Talie jednoplanowe
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
-| `alara` | Alara | WUBRG | 41 | 14 | 27 |
+| `alara` | Alara | WUBRG | 42 | 14 | 28 |
 | `dominaria-ub` | Dominaria (UB) | WUB | 36 | 12 | 24 |
 | `dominaria-wrg` | Dominaria (WRG) | WBRG | 36 | 12 | 24 |
 | `eldraine` | Eldraine | WUBRG | 29 | 10 | 19 |
@@ -96,14 +96,14 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `warhammer-wrg` | Warhammer Fantasy (WRG) | WRG | 35 | 12 | 23 |
 | `wiedzmin-bg` | Wiedźmin (BG) | BG | 33 | 11 | 22 |
 | `wiedzmin-wur` | Wiedźmin (WUR) | WUR | 29 | 10 | 19 |
-| `zendikar-rg` | Zendikar (RG) | RG | 24 | 8 | 16 |
+| `zendikar-brg` | Zendikar (BRG) | BRG | 26 | 9 | 17 |
 | `zendikar-wu` | Zendikar (WU) | WU | 24 | 8 | 16 |
 
 ### Worki (małe plany — przejściowe, ADR 0023)
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
 | `worek-basni` | Worek: Baśnie | WUBRG | 36 | 12 | 24 |
-| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 29 | 10 | 19 |
+| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 30 | 10 | 20 |
 | `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
 | `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
 
