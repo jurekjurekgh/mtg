@@ -339,7 +339,7 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
 - [x] Generator: Time Wipe → `ravnica-wur` (+1 Plains, 27→29). CR: +111.8
   w tabeli (`--zapisz`).
 
-### E5 — Ogre Geargrabber `[ ]`
+### E5 — Ogre Geargrabber `[x]`
 - Cel „Equipment an opponent controls" (istniejący typ celu albo generyczny
   filtr). Wariant przejęcia do końca tury dla niestworów BEZ untap/haste
   (flagi deskryptora; Awaken the Sleeper bez zmiany zachowania — pin).
@@ -353,6 +353,42 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   odpala; cleanup: kontrola wraca, trigger odczepia, sprzęt u właściciela
   nieprzypięty; Geargrabber zginął w walce → trigger i tak odczepia;
   utrata kontroli wcześniej (np. inny efekt) → odczep wtedy.
+- [x] **Cel `equipment_opponent_controls`** (triggers.js, lustro
+  `equipment_you_control`): Equipment (deskryptor albo podtyp) kontrolowany
+  przez przeciwnika kontrolera źródła, z hexproof/ochroną względem źródła.
+  Etykieta „ekwipunek przeciwnika".
+- [x] **`gain_control_until_end_of_turn` z `untapAndHaste: false`** — wariant
+  „gołej" kontroli: dowolny permanent, bez odkręcenia i haste, przypięcie
+  zostaje (301.5d), `removeFromCombat` (506.4), `control_changed
+  {untilEndOfTurn}`. Domyślny wariant (Awaken the Sleeper, Act of Treason)
+  bez zmian — pin w teście.
+- [x] **`attach_equipment_to_source`** pod 701.3b: niestwór/nie-Equipment,
+  stwór bez reconfigure albo ochrona hosta przed sprzętem → no-op (sprzęt się
+  nie rusza, kontrola zostaje — ruling 1); wcześniej helper rzucał wyjątek.
+- [x] **Opóźniony trigger `unattach_on_control_loss`** (efekt
+  `unattach_when_control_lost`, helper `unattachEquipment` → `object_detached
+  {via:'unattach'}`): odpala przy PIERWSZYM `control_changed`, w którym
+  „you" traci kontrolę nad tym obiektem (603.7b), niezależnie od źródła
+  (ruling 3); obiekt poza polem → wpis gaśnie (603.7c).
+- [x] **Cleanup (514.2/514.3a):** powrót czasowej kontroli emitował
+  `control_changed` tylko do `state.events`, a `processTriggers` skanuje
+  lokalne zdarzenia komendy — trigger nigdy by nie odpalił. Teraz zdarzenie
+  trafia też do lokalnych `events` → trigger na stos → priorytet → kolejny
+  cleanup (ruling 4).
+- [x] Klasyfikacja intencji: `gain_control_until_end_of_turn` dopisany do
+  `HOSTILE_TRIGGER_TARGET_EFFECTS` (strażnik M156; żaden klasyfikator nie
+  uznawał go za przyjazny — oferty czarów bez zmian). Kontrakt zdarzeń:
+  `delayed_trigger_armed.description` — wyjątek z uzasadnieniem (ścieżka
+  domyślna Plague Reavera bez opisu jest świadoma).
+- [x] Bot (`resolve_trigger_target`, per element): 30 + `equipValuation`
+  sprzętu na Geargrabberze + odebranie wrogiemu nosicielowi (ta sama wycena
+  dla wrogiego hosta) — bez porównywania wariantów.
+- [x] Testy `test/real-cards-batch77-e5.test.js` (12) — **mutacje 14/14
+  zabite** (filtr kontrolera/Equipment, bareControl, tempControl, 701.3b
+  ochrona, uzbrojenie wpisu, warunek utraty, odczepienie, cleanup →
+  lokalne zdarzenia, helper patch, oba człony bota, 2 etykiety).
+- [x] Generator: Ogre Geargrabber → `mirrodin-brg` (+1 Mountain). CR: +301.5d,
+  603.7c, 701.3d w tabeli (`--zapisz`, 597).
 
 ### E6 — MDFC: Drowner of Truth // Drowned Jungle `[ ]`
 - E6a infrastruktura MDFC (generyczna, bez nazw): pole frontu wskazujące
@@ -478,3 +514,16 @@ push, odhaczenie w tym pliku. Bez zmian src w trakcie bramy (H16).
   83 moduły / 6216,7 kB, golden master 4/4, strażnik CR OK.
   Benchmark pominięty świadomie: `ravnica-wur` poza BENCH_DECKS (alara …
   forgotten-realms-br), a bot zmienił się tylko dla nowego efektu.
+- **E5** — testy E5 12/12 (pierwszy bieg 4/11: auto-wybór jedynego celu —
+  test przepisany na `chooseTarget`, `addObject` bez `attachedTo` —
+  przypięcie realnym `attachEquipmentToCreature`), mutacje 12/14 → dopisany
+  test ochrony (701.3b) i wrogi artefakt nie-Equipment → **14/14**. Pierwszy
+  bieg `npm test` 10987/10989: (1) M156 — klasyfikacja intencji
+  `gain_control_until_end_of_turn` (wrogi), (2) m273 — kontrakt
+  `delayed_trigger_armed.description` (wyjątek z uzasadnieniem). Kotwice:
+  art-ids 693/693/689, katalog 756/690/690, `UZYTE` 198, deskryptory
+  290/37/31/24, README 688 kart + tabela talii. Drugi bieg (src
+  nieruchome): **10989/10989**, build 83 moduły / 6226,9 kB, `slow`
+  **284/284**, golden master BEZ dryfu (hash `1af74ee7…` — `mirrodin-brg`
+  poza parami), strażnik CR OK (597). Benchmark pominięty świadomie:
+  `mirrodin-brg` poza BENCH_DECKS, bot zmienił się tylko dla nowego celu.

@@ -746,4 +746,5 @@ export const MANA_COSTS = {
   "harvesttide-sentry": "{1}{G}",
   "aim-for-the-head": "{2}{B}",
   "time-wipe": "{2}{W}{W}{U}",
+  "ogre-geargrabber": "{4}{R}{R}",
 };

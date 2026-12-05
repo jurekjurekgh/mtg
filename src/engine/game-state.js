@@ -6657,10 +6657,15 @@ export function execute(state, input) {
               tempControlUntilTurn: null, tempControlOwner: null,
             });
             state.objects.set(object.id, updated);
-            state.events.push(event('control_changed', {
+            // Batch 77/E5: zdarzenie idzie też do zdarzeń KOMENDY — skan
+            // triggerów (processTriggers) czyta tylko je, a „when you lose
+            // control" (Ogre Geargrabber) wyzwala się właśnie tu (CR 514.2/514.3a).
+            const reverted = event('control_changed', {
               objectId: object.id, cardId: object.cardId,
               controllerId: ownerId, fromControllerId: object.controllerId, toOwner: true,
-            }));
+            });
+            state.events.push(reverted);
+            events.push(reverted);
           }
           // M67: flagi tury (Homicidal Brute „didn't attack this turn",
           // Guildsworn Prowler „wasn't blocking") — czyszczone w cleanup

@@ -345,6 +345,24 @@ export function attachEquipmentToCreature(state, equipmentId, hostId) {
 }
 
 /**
+ * Batch 77/E5 (CR 701.3d): „To \"unattach\" an Equipment from a creature means
+ * to move it away from that creature so the Equipment is on the battlefield
+ * but is not equipping anything." Zwraca true, gdy coś się zmieniło.
+ */
+export function unattachEquipment(state, equipmentId) {
+  const equipment = state.objects.get(equipmentId);
+  if (!equipment || equipment.zone !== 'battlefield' || !equipment.equipment) return false;
+  const hostId = equipment.attachedTo ?? null;
+  if (hostId == null) return false;
+  const updated = patchAttachmentObject(state, equipment, { attachedTo: null });
+  state.events.push(event('object_detached', {
+    objectId: equipmentId, fromHostId: hostId, cardId: updated.cardId,
+    controllerId: updated.controllerId, becameKind: updated.kind, via: 'unattach',
+  }));
+  return true;
+}
+
+/**
  * Polityka „co z załącznikiem, który stracił gospodarza" (utrata obiektu
  * z pola bitwy albo gospodarz przestał być stworem).
  */

@@ -112,7 +112,6 @@ const OSIEROCONE_SNAPSHOTY = Object.freeze([
   // Batch 77 (2026-12-05, E0): 10 snapshotów druków przed definicjami (plan
   // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
   'drowner-of-truth',
-  'ogre-geargrabber',
   'undercity',
 ]);
 
@@ -253,8 +252,8 @@ test('pokrycie snapshotów katalogu jest jawne i dokładne', () => {
   // Batch 75 (fala B1, 2026-11-27): +4 definicje (666/667/668/673) → 730.
   // Batch 75 (grupa B, 2026-11-27): +3 definicje (670/671/675) → 733.
   // Batch 75 (grupa C, 2026-11-27): +3 definicje i +token Junk (669/672/674) → 737.
-  // Batch 76: +10 → 747. Batch 77 E1: +3 (690/691/692) → 750; E2: +3 (686/693/696) → 753; E3: +1 (694) → 754; E4: +1 (695) → 755.
-  assert.equal(registry.all().length, 755, 'liczba definicji wymaga przeglądu po zmianie katalogu (Batch 77 E4: +1 karta)');
+  // Batch 76: +10 → 747. Batch 77 E1: +3 (690/691/692) → 750; E2: +3 (686/693/696) → 753; E3: +1 (694) → 754; E4: +1 (695) → 755; E5: +1 (689) → 756.
+  assert.equal(registry.all().length, 756, 'liczba definicji wymaga przeglądu po zmianie katalogu (Batch 77 E5: +1 karta)');
   // Batch 67: 582 + 10 snapshotów nowego batcha (definicje wchodzą falami, E1–E6).
   // Batch 68: +10 snapshotów (docs/cards/scryfall-*.json) → 602.
   // Batch 69: +10 snapshotów (412–425) → 612.
@@ -278,8 +277,8 @@ test('pokrycie snapshotów katalogu jest jawne i dokładne', () => {
   // Batch 75 (fala B1): +4 pary snapshot↔definicja → 665.
   // Batch 75 (grupa C): +3 pary (669/672/674) → 671 (672 snapshotów − 1
   // osierocony undercity). Token Junk bez osobnego pliku snapshotu.
-  // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 (686/693/696) → 687; E3: +1 (694) → 688; E4: +1 (695) → 689.
-  assert.equal(idsSnapshotow.length - osierocone.length, 689,
+  // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 (686/693/696) → 687; E3: +1 (694) → 688; E4: +1 (695) → 689; E5: +1 (689) → 690.
+  assert.equal(idsSnapshotow.length - osierocone.length, 690,
     'liczba dopasowanych snapshotów wymaga aktualizacji wraz z allowlistą');
 });
 
@@ -409,8 +408,8 @@ test('dane katalogu zgodne ze snapshotami Oracle (front face, coverage, keywords
 
   // Batch 71/B3: 621 + 10 par (625–634) → 631; Batch 72: +10 par → 641.
   // Batch 74 (Etap 3): +10 par (656–665) → 661. Batch 75 (fala B1): +4 pary → 665.
-  // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 → 687; E3: +1 → 688; E4: +1 → 689.
-  assert.equal(porownano, 689, `zmieniła się liczba dopasowanych snapshotów: ${porownano}`);
+  // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 → 687; E3: +1 → 688; E4: +1 → 689; E5: +1 → 690.
+  assert.equal(porownano, 690, `zmieniła się liczba dopasowanych snapshotów: ${porownano}`);
   // Batch 69: +token_heron_spirit (token bez pliku Scryfall) → 59.
   // Batch 71/B3: +1 token (Elf Warrior) → 60; Batch 72/B3: +1 Spirit token → 61.
   // Batch 74 (Etap 3): +3 tokeny Ról (bez plików Scryfall) → 65.
@@ -419,7 +418,7 @@ test('dane katalogu zgodne ze snapshotami Oracle (front face, coverage, keywords
   assert.equal(wielostronnych, 12, `zmieniła się liczba kart wielostronnych: ${wielostronnych}`);
   // Batch 77 E1: oczekiwanie w JEDNEJ stałej — komunikat liczył różnicę od
   // nieaktualnego 671 (dawał „-13 snapshotów" przy każdym rozjeździe).
-  const OCZEKIWANE_PARY = 689; // Batch 77 E4
+  const OCZEKIWANE_PARY = 690; // Batch 77 E5
   assert.equal(frontTypePorownano, OCZEKIWANE_PARY, `typy/podtypy nie porównano dla ${OCZEKIWANE_PARY - frontTypePorownano} snapshotów`);
   assert.equal(frontOraclePorownano, OCZEKIWANE_PARY, `Oracle frontu nie porównano dla ${OCZEKIWANE_PARY - frontOraclePorownano} snapshotów`);
   assert.equal(oracleTopNull, 10, `oracle_text null/brak: oczekiwano 9, jest ${oracleTopNull}`);

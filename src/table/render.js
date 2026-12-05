@@ -223,6 +223,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   creature_with_keyword: 'stwór z wybranym słowem kluczowym',
   creature_opponent_damaged_this_turn: 'stwór, któremu przeciwnik zadał obrażenia w tej turze',
   equipment_you_control: 'twój ekwipunek',
+  equipment_opponent_controls: 'ekwipunek przeciwnika',
   land_card_in_graveyard: 'karta-ląd w grobie',
   spell_with_single_target_on_stack: 'czar z jednym celem na stosie',
 });
@@ -1593,7 +1594,12 @@ function describeEffect(e, ctx = {}) {
     investigate: () => 'investigate (stwórz token Clue)',
     create_copy_token: () => 'stwórz token-kopię artefaktu (haste, exile na koniec tury)',
     create_offspring_token: () => 'stwórz kopię (Offspring) — 1/1 token-kopię tego stwora (wartości z druku)',
-    gain_control_until_end_of_turn: () => 'przejmij kontrolę do końca tury, odkręć i haste',
+    // Batch 77/E5: `untapAndHaste: false` (Ogre Geargrabber) — sama kontrola.
+    gain_control_until_end_of_turn: () => (e.untapAndHaste === false
+      ? 'przejmij kontrolę nad celem do końca tury'
+      : 'przejmij kontrolę do końca tury, odkręć i haste'),
+    unattach_when_control_lost: () => 'gdy stracisz nad nim kontrolę — odczep go',
+    unattach_equipment: () => 'odczep ekwipunek',
     destroy_equipment_attached: () => 'zniszcz cały wyposażony Equipment',
     prevent_combat_damage_except_enchanted: () => 'prewencja obrażeń bojowych (poza zaczarowanymi i enchantment-creatures)',
     return_source_from_graveyard_to_hand: () => 'wróć z grobu na rękę',

@@ -163,3 +163,41 @@ Zendikar) — konwencja repo dla drugich druków: osobne id z sufiksem setu
 - **400.7** „An object that moves from one zone to another becomes a new
   object with no memory of, or relation to, its previous existence…"
   (Transmogrant z grobu, Drowned Jungle po opuszczeniu pola = karta frontu).
+
+### E5 — Ogre Geargrabber (dosłownie, `cr-raw.txt` mirror jak wyżej)
+
+- **301.5c** „…An Equipment can't equip itself. An Equipment that equips an
+  illegal or nonexistent permanent becomes unattached from that permanent
+  but remains on the battlefield…"
+- **301.5d** „An Equipment's controller is separate from the equipped
+  creature's controller; the two need not be the same. Changing control of
+  the creature doesn't change control of the Equipment, and vice versa…"
+  (przejęty sprzęt zostaje przypięty do wrogiego stwora, dopóki nie zadziała
+  przypięcie do Geargrabbera).
+- **701.3b** „If an effect tries to attach an Aura, Equipment, or
+  Fortification to an object or player it can't be attached to, the Aura,
+  Equipment, or Fortification doesn't move. If an effect tries to attach …
+  to the object or player it's already attached to, the effect does
+  nothing…" (ruling 1: kontrola i tak przejęta; ochrona przed artefaktami
+  albo brak Geargrabbera na polu = sprzęt się nie rusza, bez wyjątku).
+- **701.3c** — przypięcie do innego obiektu daje nowy timestamp.
+- **701.3d** „To 'unattach' an Equipment from a creature means to move it
+  away from that creature so the Equipment is on the battlefield but is not
+  equipping anything…"
+- **603.7b** „A delayed triggered ability will trigger only once—the next
+  time its trigger event occurs—unless it has a stated duration…"
+  (ruling 3: PIERWSZA utrata kontroli, niezależnie od Geargrabbera).
+- **603.7c** „…if that object is no longer in the zone it's expected to be
+  in at the time the delayed triggered ability resolves, the ability won't
+  affect it…" (sprzęt poza polem → wpis gaśnie).
+- **514.2** „…all damage marked on permanents … is removed and all 'until end
+  of turn' and 'this turn' effects end…"
+- **514.3a** „…checks to see if any state-based actions would be performed
+  and/or any triggered abilities are waiting to be put onto the stack … then
+  the active player gets priority… Once the stack is empty and all players
+  pass in succession, another cleanup step begins." (ruling 4).
+- **506.4** — permanent zostaje usunięty z walki, gdy „its controller or
+  protector changes" (bareControl woła `removeFromCombat`, jak wariant z haste).
+- **508.2b** — triggery ataku idą na stos, zanim aktywny gracz dostanie
+  priorytet (ruling 2: „whenever equipped creature attacks" przejętego
+  sprzętu już nie odpali — atak został zadeklarowany wcześniej).

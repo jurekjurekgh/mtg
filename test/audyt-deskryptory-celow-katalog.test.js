@@ -156,10 +156,13 @@ test('DESK-D: kotwice liczności (L13) — język deskryptorów rośnie z batcha
   // Batch 77 E1: +1 — Bone Splinters BFZ (`{type:'creature'}`, drugi druk) → 287.
   // Batch 77 E3: +2 — Aim for the Head (tryb 1 `permanent_with_creature_type`,
   // tryb 2 `player` z `opponent`) → 289.
-  assert.equal(instances.length, 289, 'liczba deskryptorów celu w katalogu');
+  // Batch 77 E5: +1 — Ogre Geargrabber (trigger ataku `equipment_opponent_controls`) → 290.
+  assert.equal(instances.length, 290, 'liczba deskryptorów celu w katalogu');
   // Batch 77 E3: +`permanent_with_creature_type` („target Zombie", CR 205.3m) → 37.
   assert.equal(spellTypes.size, 37, 'typy celów czarów/zdolności aktywowanych');
-  assert.equal(triggerTypes.size, 30, 'typy celów triggerów');
+  // Batch 77 E5: +`equipment_opponent_controls` („target Equipment an opponent
+  // controls", lustro `equipment_you_control`) → 31.
+  assert.equal(triggerTypes.size, 31, 'typy celów triggerów');
   assert.equal(keys.size, 24, 'klucze deskryptorów (bez podrabianego `qualifier`)');
   assert.equal(keys.has('qualifier'), false, 'język celów nie ma klucza `qualifier`');
   assert.equal(keys.has('opponentControls'), true, '„an opponent controls" jest flagą deskryptora');

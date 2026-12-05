@@ -20553,6 +20553,21 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           return finish(score);
         }
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
+        // Batch 77/E5 (Ogre Geargrabber): czasowe przejęcie wrogiego
+        // Equipmentu + przypięcie do źródła. Kryterium per element (L41 — ta
+        // sama miara co decyzja equip, `equipValuation`): co sprzęt da
+        // źródłu-nosicielowi teraz + co odbiera obecnemu wrogiemu nosicielowi
+        // (do końca tury, a po utracie kontroli zostaje odczepiony — rywal
+        // musi zapłacić equip od nowa).
+        if (target?.equipment && target.controllerId !== view.playerId
+          && view.pendingTriggerTarget?.effectType === 'gain_control_until_end_of_turn') {
+          const host = objectOnBoard(view, view.pendingTriggerTarget.sourceId);
+          const gain = host ? equipValuation(view, target, host).value : 0;
+          const enemyHost = target.attachedTo ? objectOnBoard(view, target.attachedTo) : null;
+          const denial = enemyHost && enemyHost.controllerId !== view.playerId
+            ? equipValuation(view, target, enemyHost).value : 0;
+          return finish(30 + gain + denial);
+        }
         // F11: nowa baza może wzmacniać LUB osłabiać. Wartość opiera się na
         // rzeczywistej różnicy efektywnego P/T wyliczonej w ofercie (liczniki,
         // aury i efekty ciągłe nie znikają). Premia ataku dotyczy wyłącznie

@@ -504,6 +504,8 @@ function defaultBotFactory(seed, ctx) {
     // dowiązania poza silnikiem; tu: etykieta logu).
     animate_permanent_until_end_of_turn: 'animacja permanentu do końca tury',
     attach_equipment_to_source: 'przypięcie sprzętu do źródła',
+    unattach_when_control_lost: 'odczepienie sprzętu po utracie kontroli (opóźniony trigger)',
+    unattach_equipment: 'odczepienie sprzętu',
     become_basic_land_type: 'zmiana na wybrany podstawowy typ lądu',
     attack_as_though_no_defender_until_end_of_turn: 'atak mimo defendera do końca tury',
     becomes_subtype_until_end_of_turn: 'zmiana podtypu do końca tury',
@@ -1528,7 +1530,9 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         if (e.via === 'bestow') return `${nameOf(e.cardId)} zostaje załączony do ${hostName} (bestow)`;
         return `${nameOf(e.cardId)} zostaje załączony do ${hostName}`;
       }
-      case 'object_detached': return e.becameKind === 'creature'
+      // Batch 77/E5 (CR 701.3d): „unattach" efektem — nie z braku gospodarza.
+      case 'object_detached': if (e.via === 'unattach') return `${nameOf(e.cardId)} zostaje odczepiony i zostaje na polu bitwy`;
+        return e.becameKind === 'creature'
         ? `${nameOf(e.cardId)} odłącza się i znów jest stworem`
         : `${nameOf(e.cardId)} odłącza się i zostaje na polu bitwy`;
       case 'stats_modified': {

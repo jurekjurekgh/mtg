@@ -16320,6 +16320,31 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     },
     artId: 695, plan: 'Ravnica', support: { status: 'supported', limitations: [] },
   }),
+
+  // Batch 77 / E5 — Ogre Geargrabber (SOM #99) {4}{R}{R} 4/4 Ogre Warrior.
+  // Atak: czasowe przejęcie wrogiego Equipmentu (bez untap/haste), przypięcie
+  // do siebie (701.3b — gdy niemożliwe, kontrola zostaje: ruling 2011-01-01)
+  // i opóźniony trigger „gdy stracisz kontrolę — odczep" (603.7b; każda
+  // utrata kontroli, także cleanup 514.2/514.3a).
+  defineCard({
+    id: 'ogre-geargrabber', name: 'Ogre Geargrabber', set: 'SOM',
+    types: ['Creature'], subtypes: ['Ogre', 'Warrior'], colors: ['R'],
+    power: 4, toughness: 4, manaCost: 6,
+    oracleText: 'Whenever this creature attacks, gain control of target Equipment an opponent controls until end of turn. Attach it to this creature. When you lose control of that Equipment, unattach it.',
+    imageUri: 'https://cards.scryfall.io/large/front/f/0/f0f6e2c3-0e0d-47ff-9d92-afc86a8c8aac.jpg?1783941722',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'attacks', requiresTarget: { type: 'equipment_opponent_controls' } },
+        effect: [
+          { type: 'gain_control_until_end_of_turn', untapAndHaste: false },
+          { type: 'attach_equipment_to_source' },
+          { type: 'unattach_when_control_lost' },
+        ],
+      }),
+    ],
+    artId: 689, plan: 'Mirrodin', support: { status: 'supported', limitations: [] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

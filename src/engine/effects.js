@@ -2015,9 +2015,33 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     const targetId = targets[0];
     if (!targetId) return;
     const object = state.objects.get(targetId);
-    if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return;
+    // Batch 77/E5 (Ogre Geargrabber: „gain control of target Equipment an
+    // opponent controls until end of turn"): `untapAndHaste: false` to sama
+    // czasowa kontrola — bez „Untap it" i bez haste, dla dowolnego
+    // permanentu (cel zawęża deskryptor celu). Awaken the Sleeper (domyślnie
+    // `untapAndHaste` true) bez zmian: stwór, odkręcenie, haste.
+    const bareControl = effect.untapAndHaste === false;
+    if (!object || object.zone !== 'battlefield' || (!bareControl && object.kind !== 'creature')) return;
     const controllerId = sourceObject.controllerId;
     const ownerId = object.ownerId ?? object.controllerId;
+    if (bareControl) {
+      // CR 301.5d: zmiana kontroli Equipmentu nie zmienia stwora, do którego
+      // jest przypięty (i odwrotnie) — `attachedTo` zostaje.
+      const updated = Object.freeze({
+        ...object, controllerId,
+        tempControlUntilTurn: state.turn.number,
+        tempControlOwner: object.tempControlOwner ?? ownerId,
+      });
+      state.objects.set(targetId, updated);
+      if (object.controllerId !== controllerId) {
+        if (state.combat) removeFromCombat(state, targetId);
+        state.events.push(event('control_changed', {
+          objectId: targetId, cardId: updated.cardId,
+          controllerId, fromControllerId: object.controllerId, untilEndOfTurn: true,
+        }));
+      }
+      return;
+    }
     // M272 (błąd #18): „untap it" z Awaken the Sleeper też podlega
     // zastąpieniu przez licznik stun (CR 122.1d) i blokadzie odkręcania —
     // odkręcenie wykonuje wspólny helper, a nie ręczna mutacja pola.
@@ -3922,7 +3946,38 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     if (!host || host.zone !== 'battlefield' || host.kind !== 'creature') return;
     if (equipment.controllerId !== host.controllerId) return; // „you control"
     if (equipment.attachedTo === host.id) return; // już przypięty — brak zmian
+    // Batch 77/E5 (CR 701.3b: „If an effect tries to attach an Aura,
+    // Equipment, or Fortification to an object or player it can't be attached
+    // to, the Aura, Equipment, or Fortification doesn't move."; CR 301.5c:
+    // Equipment będący stworem bez reconfigure nie wyposaża; ochrona 702.16d).
+    // Ruling Ogre Geargrabber (2011-01-01): gdy przypięcie jest niemożliwe,
+    // przejęta kontrola zostaje — więc no-op, nie wyjątek.
+    if (!equipment.equipment || (equipment.kind === 'creature' && !equipment.reconfigure)) return;
+    if (isProtectedFromSource(state, host, equipment)) return;
     attachEquipmentToCreature(state, equipmentId, host.id);
+    return;
+  }
+  if (effect.type === 'unattach_when_control_lost') {
+    // Batch 77/E5 (Ogre Geargrabber: „When you lose control of that
+    // Equipment, unattach it.") — uzbrojenie opóźnionego triggera
+    // (CR 603.7). Wyzwala się RAZ (CR 603.7b), przy NAJBLIŻSZEJ utracie
+    // kontroli z dowolnego powodu (ruling 2011-01-01 — nie tylko koniec
+    // efektu Geargrabbera), niezależnie od tego, czy źródło jest na polu.
+    const equipmentId = targets[0];
+    const equipment = equipmentId ? state.objects.get(equipmentId) : null;
+    if (!equipment || equipment.zone !== 'battlefield') return;
+    if (equipment.controllerId !== sourceObject.controllerId) return; // „you" nie kontroluje — nie ma czego stracić
+    state.delayedTriggers.push({
+      type: 'unattach_on_control_loss', objectId: equipmentId,
+      playerId: sourceObject.controllerId,
+      sourceId: sourceObject.id ?? null, sourceCardId: sourceObject.cardId ?? null,
+    });
+    state.events.push(event('delayed_trigger_armed', {
+      kind: 'unattach_on_control_loss', objectId: equipmentId, cardId: equipment.cardId,
+      sourceId: sourceObject.id ?? null, sourceCardId: sourceObject.cardId ?? null,
+      playerId: sourceObject.controllerId,
+      description: 'opóźniony trigger: gdy jego kontroler straci nad nim kontrolę, ekwipunek zostanie odczepiony',
+    }));
     return;
   }
   if (effect.type === 'tap_permanent') {
