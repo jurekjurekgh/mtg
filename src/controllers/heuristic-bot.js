@@ -1,4 +1,4 @@
-import { targetCommandForSelection, targetSlotPool, targetSelectionFits, targetPrefixFits } from '../protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetSelectionFits, targetPrefixFits, targetSelectionVector, withAmongTarget } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
@@ -2547,7 +2547,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const slots = d?.slots ?? [];
     const start = targetCommandForSelection(seed, seed.targets);
     if (!start) return null;
-    const optionsOf = (j, chosen) => [...targetSlotPool(d, j, chosen), ...(d.optional?.[j] ? [null] : [])];
+    // „Up to N” jako zbiór (`packed`): pusta pozycja PIERWSZA — przy remisie
+    // mniej celów (porządek dawnej listy podzbiorów: k rosnąco).
+    const optionsOf = (j, chosen) => (d.packed && d.optional?.[j]
+      ? [null, ...targetSlotPool(d, j, chosen)]
+      : [...targetSlotPool(d, j, chosen), ...(d.optional?.[j] ? [null] : [])]);
     const withSlot = (chosen, j, id) => {
       const next = chosen.map((t, i) => (i === j ? id : t));
       for (let k = j + 1; k < next.length; k += 1) {
@@ -2558,7 +2562,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       }
       return next;
     };
-    let chosen = [...start.targets];
+    let chosen = targetSelectionVector(d, [...seed.targets]);
     for (let j = 0; j < slots.length; j += 1) {
       const ranked = optionsOf(j, chosen).map((id, index) => {
         const probe = targetCommandForSelection(seed, withSlot(chosen, j, id));
@@ -2571,7 +2575,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (targetCommandForSelection(seed, next)) { chosen = next; break; }
       }
     }
-    return targetCommandForSelection(seed, chosen) ?? start;
+    const built = targetCommandForSelection(seed, chosen) ?? start;
+    // „… on ONE OF THEM” (`amongTargets`): kryterium per wybrany cel (pole
+    // zmienione, cele te same), najwyższa wartość, remis — kolejność celów.
+    if (!d.amongTargets || built.targets.length < 2) return built;
+    let best = built;
+    let bestValue = -Infinity;
+    for (const id of built.targets) {
+      const probe = withAmongTarget(seed, built, id);
+      if (!probe) continue;
+      const v = constructionScore(view, probe);
+      if (record) record(probe, v);
+      if (v > bestValue) { best = probe; bestValue = v; }
+    }
+    return best;
   }
   /**
    * Koszt „discard N” (CR 601.2h) z kryterium per karta: każda karta puli
@@ -21894,7 +21911,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // i piny wycen parowały po indeksie sortowania. Sufiks trybu jest
       // jednoznaczny i nie dotyka czarów niemodalnych.
       const wariantTrybu = cmd.modeIndex != null ? `,m${cmd.modeIndex}` : '';
-      return `${cmd.type}(${cmd.objectId}${cmd.targets ? '->' + cmd.targets.join('+') : ''}${wariantX}${wariantTrybu})`;
+      // „… stun counter on ONE OF THEM”: cel stuna odróżnia elementy wyboru
+      // (te same cele, inne pole) — bez niego ślad scalał je w jedną etykietę.
+      const wariantStuna = cmd.stunTargetId != null ? `,stun:${cmd.stunTargetId}` : '';
+      return `${cmd.type}(${cmd.objectId}${cmd.targets ? '->' + cmd.targets.join('+') : ''}${wariantX}${wariantTrybu}${wariantStuna})`;
     }
     // M195/B: aktywacja zdolności bez ŹRÓDŁA i CELU była w śladzie nieczytelna
     // („activate_ability" × N) — nie dało się odróżnić buffu sojusznika od

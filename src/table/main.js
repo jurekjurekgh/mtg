@@ -2874,7 +2874,8 @@ function bootstrapTable() {
       // M131 (decyzja bez wyboru nie otwiera modala): każda pozycja ma
       // dokładnie jednego kandydata i żadna nie jest opcjonalna — komenda
       // z tym jednym wyborem idzie dalej bez kreatora celów.
-      const forced = targetStep.slots.every((ids, i) => ids.length === 1 && !targetStep.slotOptional[i])
+      const forced = Array.isArray(targetStep.slots)
+        && targetStep.slots.every((ids, i) => ids.length === 1 && !targetStep.slotOptional[i])
         ? commandForTargetChoiceSelection([cmd], targetStep.slots.map((ids) => ids[0])) : null;
       if (forced) { play(forced, { skipCrewWizard, skipTapArtifactsWizard }); return; }
       openTargetChoiceWizard(cmd, targetStep); return;

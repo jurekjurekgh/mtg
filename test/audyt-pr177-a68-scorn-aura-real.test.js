@@ -9,6 +9,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTargets } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone='hand',player='p1'){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -22,7 +23,8 @@ function setup({auraController='p2',feedback=false}={}){
  if(feedback){put(s,'feedback','feedback','hand',auraController);act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='feedback'&&c.targets?.includes(aura.id)));drain(s);assert.equal(find(s,'feedback').attachedTo,aura.id);}
  s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';put(s,'scorn','sea-gods-scorn');addMana(s,'p1',6,{colors:['U']});return {s,auraId:aura.id};
 }
-function cast(s,ids){const cmd=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='scorn'&&c.targets?.length===ids.length&&ids.every(id=>c.targets.includes(id)));assert.ok(cmd,JSON.stringify(view(s).legalCommands));act(s,{...cmd,targets:ids});drain(s);}
+// Ziarno „up to three” (decyzja właściciela 2026-12-04): komenda budowana z wyboru.
+function cast(s,ids){const cmd=withTargets(view(s).legalCommands,ids,c=>c.type==='cast_spell'&&c.objectId==='scorn');assert.ok(cmd,JSON.stringify(view(s).legalCommands));act(s,cmd);drain(s);}
 for(const order of ['host-first','aura-first'])test(`A68: Scorn zwraca host i Curiosity, ${order}`,()=>{
  const {s,auraId}=setup();cast(s,order==='host-first'?['host',auraId]:[auraId,'host']);assert.equal(find(s,'host').zone,'hand');assert.equal(find(s,'host').controllerId,'p2');assert.equal(find(s,'aura').zone,'hand');assert.equal(find(s,'aura').controllerId,'p2');
 });
@@ -47,7 +49,7 @@ test('A68: aura własna na cudzym hoście wraca do ręki właściciela',()=>{
 
 test('A68: Magic Damper w odpowiedzi chroni hosta, a legalna aura wraca',()=>{
  const {s,auraId}=setup();put(s,'damper','magic-damper','hand','p2');
- const cmd=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='scorn'&&c.targets?.length===2&&c.targets.includes('host')&&c.targets.includes(auraId));act(s,cmd);
+ const cmd=withTargets(view(s).legalCommands,['host',auraId],c=>c.type==='cast_spell'&&c.objectId==='scorn');act(s,cmd);
  act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));
  act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='damper'&&c.targets?.includes('host')));drain(s);
  assert.equal(find(s,'host').zone,'battlefield');assert.equal(find(s,'aura').zone,'hand');

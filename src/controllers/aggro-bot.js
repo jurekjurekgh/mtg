@@ -11,7 +11,7 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
-import { targetCommandForSelection, targetSlotPool, targetSelectionFits } from '../protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetPrefixFits, targetSelectionVector } from '../protocol/target-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 
 export function createAggroBot() {
@@ -40,6 +40,30 @@ export function createAggroBot() {
       .slice(0, d.count).map(({ id }) => id);
     return discardCommandForSelection(cmd, picked) ?? cmd;
   };
+  // Jeden wybór z kryterium per pozycja: najsilniejszy wróg z puli, który
+  // pasuje do już wybranych (`targetPrefixFits` — „target” jednego słowa,
+  // „another”, pula zależna); bez wroga — element ziarna, gdy pasuje,
+  // inaczej pusta pozycja „up to” albo pierwszy pasujący element puli.
+  const strongestPerSlot = (d, seedTargets, strength) => {
+    const seedVector = targetSelectionVector(d, [...seedTargets]);
+    const targets = [];
+    for (let i = 0; i < d.slots.length; i++) {
+      const fits = (id) => targetPrefixFits(d, [...targets, id]);
+      let best = null;
+      let bestPower = null;
+      for (const id of targetSlotPool(d, i, targets)) {
+        const power = strength(id);
+        if (power == null || (bestPower != null && power <= bestPower) || !fits(id)) continue;
+        best = id; bestPower = power;
+      }
+      if (best == null) {
+        best = fits(seedVector[i]) ? seedVector[i]
+          : d.optional?.[i] ? null : (targetSlotPool(d, i, targets).find(fits) ?? seedVector[i]);
+      }
+      targets.push(best);
+    }
+    return targets;
+  };
   // Cele z deskryptora (`targetChoice`) w KAŻDYM typie komendy (okna rzutu,
   // aktywacje): pozycja po pozycji najsilniejszy wróg z puli, który pasuje
   // do już wybranych; inaczej cel ziarna. Jedna komenda, legalność — silnik.
@@ -50,19 +74,8 @@ export function createAggroBot() {
       const target = view.zones.battlefield.find((o) => o.id === id);
       return target && target.controllerId !== view.playerId ? (target.power ?? 0) : null;
     };
-    const targets = [...cmd.targets];
-    for (let i = 0; i < targets.length; i++) {
-      let best = null;
-      let bestPower = null;
-      for (const id of targetSlotPool(d, i, targets)) {
-        const power = strength(id);
-        if (power == null || (bestPower != null && power <= bestPower)) continue;
-        const probe = targets.map((t, k) => (k === i ? id : t));
-        if (targetSelectionFits(d, probe) || i < targets.length - 1) { best = id; bestPower = power; }
-      }
-      if (best != null) targets[i] = best;
-    }
-    return targetCommandForSelection(cmd, targets) ?? targetCommandForSelection(cmd, cmd.targets) ?? cmd;
+    return targetCommandForSelection(cmd, strongestPerSlot(d, cmd.targets, strength))
+      ?? targetCommandForSelection(cmd, cmd.targets) ?? cmd;
   };
   return Object.freeze({
     chooseCommand(view) {
@@ -319,16 +332,7 @@ export function createAggroBot() {
       };
       const constructed = (cmd) => {
         if (!cmd.targetChoice) return cmd;
-        const targets = cmd.targetChoice.slots.map((pool, i) => {
-          let best = cmd.targets[i];
-          let bestPower = enemyPower(best);
-          for (const id of pool) {
-            const power = enemyPower(id);
-            if (power != null && (bestPower == null || power > bestPower)) { best = id; bestPower = power; }
-          }
-          return best;
-        });
-        return targetCommandForSelection(cmd, targets) ?? cmd;
+        return targetCommandForSelection(cmd, strongestPerSlot(cmd.targetChoice, cmd.targets, enemyPower)) ?? cmd;
       };
       const casts = filterBeyondAuto(view, byType(view, 'cast_spell')).map(constructed);
       if (casts.length) {

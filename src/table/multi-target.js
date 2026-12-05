@@ -1,5 +1,5 @@
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
-import { targetCommandForSelection, targetSlotPool } from '../protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, withAmongTarget } from '../protocol/target-choice.js';
 /**
  * M195/C + C1 (uwagi właściciela): WIELOCELOWOŚĆ JAKO LISTA WYBORU.
  *
@@ -105,6 +105,26 @@ export function multiTargetPlanOf(commands) {
       objectId: all[0].objectId, type: all[0].type, modeIndex: null };
   }
   const list = all.filter((cmd) => cmd && Array.isArray(cmd.targets));
+  // „Up to N target …” jednego słowa (`packed`): wór z puli, N wymiennych
+  // miejsc, opcjonalnie „one of them” (stun) z wybranych — jeden plan,
+  // komenda budowana z zaznaczenia (decyzja właściciela 2026-12-04).
+  if (all.length === 1 && list.length === 1 && list[0].targetChoice?.packed) {
+    const seed = list[0];
+    const d = seed.targetChoice;
+    const pool = [...d.slots[0]];
+    return {
+      targets: pool,
+      minTargets: d.slots.filter((_, i) => !d.optional?.[i]).length,
+      maxTargets: d.slots.length,
+      hasX: false, xOnly: false, xMin: null, xMax: null,
+      slots: null,
+      ...(d.amongTargets === 'stunTargetId' ? { stunKey: 'stunTargetId', stunIds: pool, stunLabel: 'Stun counter' } : {}),
+      slotOptional: null,
+      objectId: seed.objectId,
+      type: seed.type,
+      modeIndex: seed.modeIndex ?? null,
+    };
+  }
   // Jedno ziarno z deskryptorem kilku pozycji też jest planem (pule per
   // pozycja); jedno ziarno jednej pozycji obsługuje plan pojedynczego celu.
   const seededSlots = descriptorSlotsOf(list);
@@ -346,6 +366,10 @@ function stunDimensionOf(list) {
  * stuna (pusty wybór nie niesie licznika). Źródło: legalCommands silnika.
  */
 export function stunCandidatesFor(commands, targets) {
+  // Ziarno z polem „one of them” (`amongTargets`): kandydaci = wybrane cele.
+  if ((commands ?? []).some((cmd) => cmd?.targetChoice?.amongTargets === 'stunTargetId')) {
+    return (targets ?? []).filter((id) => id != null);
+  }
   const key = targetKey(targets);
   const out = [];
   for (const cmd of commands ?? []) {
@@ -393,10 +417,15 @@ export function commandForSelection(commands, {
   // Ziarno z deskryptorem celów: komenda BUDOWANA z wyboru (kolejność pozycji
   // jak w wyborze), legalność — silnik (decyzja właściciela 2026-12-04).
   for (const cmd of commands ?? []) {
-    if (!cmd?.targetChoice || !dimsMatch(cmd)) continue;
+    if (!cmd?.targetChoice) continue;
+    // Pole „one of them” ziarna jest wyborem, nie wymiarem do dopasowania.
+    const amongStun = cmd.targetChoice.amongTargets === 'stunTargetId';
+    if (!dimsMatch(amongStun ? { ...cmd, stunTargetId: stunTargetId ?? cmd.stunTargetId } : cmd)) continue;
     const assigned = targetCommandForSelection(cmd, targets) ? null : assignToSlots(cmd.targetChoice, targets);
     const built = targetCommandForSelection(cmd, targets) ?? (assigned && targetCommandForSelection(cmd, assigned));
-    if (built) return built;
+    if (!built) continue;
+    if (amongStun && stunTargetId !== undefined && built.targets.length > 0) return withAmongTarget(cmd, built, stunTargetId);
+    return built;
   }
   return (commands ?? []).find((cmd) => {
     if (!cmd || cmd.targetChoice || (!Array.isArray(cmd.targets) && !isPlainPermanentXCommand(cmd))) return false;
@@ -1323,6 +1352,11 @@ export function epicChoiceTargetPlanOf(commands) {
 export function targetChoicePlanOf(cmd) {
   const d = cmd?.targetChoice;
   if (!d || d.roleIndices || !Array.isArray(d.slots) || d.slots.length === 0) return null;
+  // „Up to N” jako zbiór: wór z puli (+ warstwa „one of them”), nie pozycje.
+  if (d.packed) {
+    const bag = multiTargetPlanOf([cmd]);
+    return bag ? { ...bag, targetChoiceMode: true, objectId: cmd.objectId ?? cmd.cardId ?? null } : null;
+  }
   const slots = d.slots.map((pool, i) => {
     const dep = d.dependent?.[i];
     return dep ? [...new Set(Object.values(dep.byPlayer ?? {}).flat())] : [...pool];

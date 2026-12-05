@@ -11,6 +11,7 @@ import { addMana } from '../src/engine/resources.js';
 import { applyEffect } from '../src/engine/effects.js';
 import { effectiveKeywords, effectivePower, effectiveToughness } from '../src/engine/permanents.js';
 import { effectiveAbilityManaCost } from '../src/engine/abilities.js';
+import { withTargets } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -271,8 +272,8 @@ test("B43/11: Sea God's Scorn — do trzech celów: stwory i/lub enchantmenty wr
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'scorn');
   assert.ok(casts.length > 0, 'oferty czaru modalnego z variableTargets');
-  const triple = casts.find((c) => (c.targets ?? []).length === 3
-    && c.targets.includes('their-creature') && c.targets.includes('their-ench') && c.targets.includes('my-creature'));
+  // Ziarno „up to three”: komenda budowana z wyboru (decyzja właściciela 2026-12-04).
+  const triple = withTargets(casts, ['their-creature', 'their-ench', 'my-creature']);
   assert.ok(triple, 'wariant z trzema celami (stwór + enchantment + własny stwór)');
   assert.ok(execute(state, triple).ok);
   assert.ok(resolveStack(state));

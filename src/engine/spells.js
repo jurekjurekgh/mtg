@@ -1892,7 +1892,10 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
 }
 
 /**
- * Iloczyn kartezjański list kandydatów (warianty celów czaru).
+ * Reguły wyboru celów, wspólne dla ziarna (`targetChoiceSeed` — pierwszy
+ * legalny wektor jako sprawdzenie istnienia) i deskryptora pul. Decyzja
+ * właściciela 2026-12-04: silnik NIE wylicza krotek (dawny
+ * `legalTargetCombos` usunięty, S6) — kontroler buduje jeden wybór.
  *
  * Reguła rozróżniania celów jest WIERNIE CR 601.2c i zależy od WYSTĄPIEŃ
  * słowa „target" (nie od liczby slotów):
@@ -1922,13 +1925,7 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
  * pustym slocie (`optional`) kolejne sloty grupy też są puste. Zbiór celów jest
  * zbiorem, więc [null, karta] i [karta, null] to ten sam wybór gracza — oferta
  * niesie jedną, kanoniczną postać (mniej wariantów w panelu, zero duplikatów).
- * Oferta jest KOMPLETNA (O-2, 2026-10-17): bez przycinania — wybory z grupy
- * „up to N” wyliczamy wszystkie; przy szerokim stole liczy się dłużej.
  */
-export function legalTargetCombos(state, playerId, targetSpec, sourceObject = null,
-  targetOrderPreference = null) {
-  return [...legalTargetVectors(state, playerId, targetSpec, sourceObject, targetOrderPreference)];
-}
 
 /**
  * Decyzja właściciela (2026-12-04, „Wszystkie te miejsca napraw”): oferta
@@ -3971,7 +3968,9 @@ export function legalXCostCasts(state, playerId, objectId, object, manaAvailable
  * wybrany dwa razy. PEŁNA i niezależna od (ograniczonej) oferty — wspólna dla
  * rzutu z ręki (`castModalSpell`) i okien „you may cast it" (audyt PR #93).
  */
-export function validateVariableTargets(state, playerId, mode, chosen, object, stunTargetId = undefined) {
+export function validateVariableTargets(state, playerId, mode, chosenRaw, object, stunTargetId = undefined) {
+  // „Up to N”: pusta pozycja (`null`) to brak celu, nie cel (CR 115.6).
+  const chosen = (chosenRaw ?? []).filter((id) => id != null);
   const allowed = mode.variableTargets.type
     ? new Set(legalTargetCandidates(state, playerId, { type: mode.variableTargets.type }, object))
     : null;
@@ -4025,40 +4024,31 @@ export function legalModeCasts(state, playerId, objectId, modeIndex, mode) {
       });
     const min = mode.variableTargets.min ?? 1;
     const max = Math.min(mode.variableTargets.max ?? creatures.length, creatures.length);
-    // O-2 (2026-10-17): kombinacje generujemy indeksami, w porządku leksykograficznym
-    // (ten sam, co dawna rekurencja). Bez `push(...tablica)` (przy ~10^5 kombinacji
-    // wywołanie przekraczało stos — „Maximum call stack size exceeded” przy 100 stworach)
-    // i bez kopiowania reszty tablicy na każdym poziomie rekurencji.
-    const combos = [];
-    for (let k = min; k <= max && k <= creatures.length; k += 1) {
-      if (k === 0) { combos.push([]); continue; }
-      const idx = Array.from({ length: k }, (_, i) => i);
-      for (;;) {
-        const combo = new Array(k);
-        for (let i = 0; i < k; i += 1) combo[i] = creatures[idx[i]];
-        combos.push(combo);
-        let p = k - 1;
-        while (p >= 0 && idx[p] === creatures.length - k + p) p -= 1;
-        if (p < 0) break;
-        idx[p] += 1;
-        for (let q = p + 1; q < k; q += 1) idx[q] = idx[q - 1] + 1;
-      }
+    if (creatures.length < min) return casts;
+    // Decyzja właściciela 2026-12-04 (zastępuje O-2 z 2026-10-17): bez
+    // wyliczania podzbiorów. Jedno ziarno: N pozycji z tą samą pulą, jedno
+    // słowo „target” (cele różne, CR 115.3), pozycje ponad `min` opcjonalne
+    // („up to”, CR 115.6), komenda niesie listę (`packed`). Tryb „… put a
+    // stun counter on ONE OF THEM” — pole `stunTargetId` wskazuje jeden
+    // z wybranych celów (`amongTargets`). Kontroler wybiera z kryteriów,
+    // execute waliduje tę jedną komendę (`validateVariableTargets`).
+    // M105/B4: wariant ZERO celów (min 0) pozostaje legalny i jest ziarnem.
+    const targets = creatures.slice(0, min);
+    if (max === 0) {
+      casts.push({ objectId, targets, modeIndex });
+      return casts;
     }
-    // O-2 (zlecenie właściciela, 2026-10-17): oferta jest KOMPLETNA — bez
-    // limitu celów (kombinacji jest tyle, ile wyliczenie daje; przy szerokim
-    // stole dłużej się liczy, ale nie ma błędu). Walidacja w `execute` zostaje.
-    for (const combo of combos) {
-      // M105/B4 (CR 601.2c): „up to N target creatures" pozwala wybrać ZERO
-      // celów. Wariant pusty istnieje także dla trybu z dodatkowym celem
-      // („Put a stun counter on ONE OF THEM") — bez tej gałęzi pętla po
-      // `combo` nie dawała żadnej oferty i cały tryb znikał przy pustym
-      // stole (albo nie dało się go rzucić „na pusto").
-      if (mode.stunAmongTargets && combo.length > 0) {
-        for (const stunId of combo) casts.push({ objectId, targets: combo, modeIndex, stunTargetId: stunId });
-      } else {
-        casts.push({ objectId, targets: combo, modeIndex });
-      }
-    }
+    const targetChoice = {
+      slots: Array.from({ length: max }, () => [...creatures]),
+      optional: Array.from({ length: max }, (_, i) => i >= min),
+      words: new Array(max).fill(0),
+      packed: true,
+      ...(mode.stunAmongTargets ? { amongTargets: 'stunTargetId' } : {}),
+    };
+    casts.push({
+      objectId, targets, modeIndex, targetChoice,
+      ...(mode.stunAmongTargets && targets.length > 0 ? { stunTargetId: targets[0] } : {}),
+    });
     return casts;
   }
   const spec = mode.targets ?? [];

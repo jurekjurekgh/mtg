@@ -9705,10 +9705,12 @@ export function playerView(state, playerId) {
     // Ninjutsu niesie dodatkowo attackerId (atakujący do zwrotu do ręki);
     // zdolności celowane/{X} niosą targets i xValue.
     //
-    for (const { objectId, abilityIndex, attackerId, targets, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
+    for (const { objectId, abilityIndex, attackerId, targets, targetChoice, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
       const extra = { objectId, abilityIndex };
       if (attackerId !== undefined) extra.attackerId = attackerId;
       if (targets !== undefined) extra.targets = targets;
+      // Ziarno celów kilku pozycji (decyzja właściciela 2026-12-04).
+      if (targetChoice !== undefined) extra.targetChoice = targetChoice;
       if (xValue !== undefined) extra.xValue = xValue;
       // Crew/Saddle (CR 702.122a/702.171a): wybór stworów do tapnięcia jedzie
       // w komendzie — bez tego oferowana komenda byłaby odrzucana.

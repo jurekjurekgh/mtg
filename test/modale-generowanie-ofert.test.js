@@ -7,10 +7,10 @@
 // (d) skip modalnego triggera tylko przy pustej puli (L48 — brak deadlocka).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
+import { addObject, createGameState, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
-import { legalTargetCandidates, legalTargetCombos } from '../src/engine/spells.js';
+import { legalTargetCandidates, targetChoiceSeed } from '../src/engine/spells.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
@@ -78,13 +78,15 @@ test('E3/spelle: oferty trybów == rejestr (bez celu zawsze; z celem wg kandydat
         continue;
       }
       // Każdy wymagany slot musi mieć własny legalny cel — suma pul ukrywała
-      // pusty drugi slot w „one or both”. Kombinacje uwzględniają targetWord.
-      const combos = legalTargetCombos(state, 'p1', specs, state.objects.get('karta'));
-      assert.equal(indeksy.has(i), combos.length > 0,
-        `${def.id}/tryb ${i}: dostępny ⟺ istnieje legalna kombinacja`);
+      // pusty drugi slot w „one or both”. Istnienie legalnego wyboru (z
+      // targetWord) sprawdza ziarno; ofertę (ziarno trybu) — execute (L48).
+      const seed = targetChoiceSeed(state, 'p1', specs, state.objects.get('karta'));
+      assert.equal(indeksy.has(i), seed != null,
+        `${def.id}/tryb ${i}: dostępny ⟺ istnieje legalny wybór celów`);
       for (const oferta of oferty.filter((o) => o.modeIndex === i)) {
-        assert.ok(combos.some(c => JSON.stringify(c) === JSON.stringify(oferta.targets)),
-          `${def.id}/tryb ${i}: oferta poza legalTargetCombos (L48)`);
+        const { targetChoice, ...concrete } = oferta;
+        const r = execute(structuredClone(state), concrete);
+        assert.ok(r.ok, `${def.id}/tryb ${i}: ziarno oferty wykonalne (L48): ${r.events?.[0]?.reason ?? ''}`);
       }
     }
   }

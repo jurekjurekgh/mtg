@@ -19,6 +19,7 @@ import { clearStatModifiers } from '../src/engine/permanents.js';
 import { applyEffect } from '../src/engine/effects.js';
 import { attackCandidateIds } from '../src/engine/combat.js';
 import { effectiveSpellManaCost } from '../src/engine/spells.js';
+import { seedChoices, withTargets } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -220,13 +221,14 @@ test('C1: Wrap in Flames — warianty 0..3 cele, obrażenia + cant_block na KAŻ
   const view = playerView(state, 'p1');
   const casts = view.legalCommands.filter((c) => c.type === 'cast_spell' && c.objectId === 'wrap');
   assert.ok(casts.length > 0, 'są oferty rzutu (warianty variableTargets)');
-  const sizes = new Set(casts.map((c) => (c.targets ?? []).length));
+  // Ziarno „up to three” (decyzja właściciela 2026-12-04): rozmiary wyborów
+  // z deskryptora (wyrocznia testu na małej puli), nie z listy podzbiorów.
+  const sizes = new Set(seedChoices(casts).map((c) => (c.targets ?? []).length));
   assert.ok(sizes.has(0) && sizes.has(1) && sizes.has(2) && sizes.has(3),
     `warianty 0..3 cele: ${[...sizes].join(',')} (kandydatów 3 -> komplet podzbiorów)`);
 
   // Wybór dwóch wrogów — obrażenia 1 + cant_block na KAŻDYM; własny nietknięty.
-  const chosen = casts.find((c) => (c.targets ?? []).length === 2
-    && c.targets.includes('e1') && c.targets.includes('e2'));
+  const chosen = withTargets(casts, ['e1', 'e2']);
   assert.ok(chosen, 'wariant para wrogów');
   assert.ok(execute(state, chosen).ok);
   execute(state, { type: 'pass_priority', playerId: 'p1' });

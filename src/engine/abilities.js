@@ -7,7 +7,7 @@ import { moveObjectDirectly } from './objects.js';
 import { addCounter, removeCounter } from './counters.js';
 import { changeLife, payEnergyCounters } from './players.js';
 import { applyEffect, queueSearchChoice, shouldAutoDiscard, discardCardsForced, cardMatchesQualifier } from './effects.js';
-import { validateTargets, hasHexproofAgainst, legalTargetCandidates, legalTargetCombos } from './spells.js';
+import { validateTargets, hasHexproofAgainst, legalTargetCandidates, targetSeedFields } from './spells.js';
 import { attachEquipmentToCreature } from './attachments.js';
 import { shuffle } from './shuffle.js';
 import { addRegenerationShield } from './state-based.js';
@@ -1350,8 +1350,17 @@ export function legalActivatedAbilities(state, playerId) {
         out.push({ objectId: id, abilityIndex: index, ability });
         continue;
       }
-      for (const targets of legalTargetCombos(state, playerId, targetSpec, object)) {
-        out.push({ objectId: id, abilityIndex: index, ability, targets });
+      // Decyzja właściciela 2026-12-04: bez krotek celów. Jeden cel — element
+      // puli (jak zdolności z pola bitwy); kilka pozycji — jedno ziarno
+      // z deskryptorem (`targetSeedFields`), kontroler buduje jeden wybór.
+      if (targetSpec.length === 1) {
+        for (const targetId of legalTargetCandidates(state, playerId, targetSpec[0], object)) {
+          out.push({ objectId: id, abilityIndex: index, ability, targets: [targetId] });
+        }
+        continue;
+      }
+      for (const seed of targetSeedFields(state, playerId, targetSpec, object)) {
+        out.push({ objectId: id, abilityIndex: index, ability, ...seed });
       }
     }
   }

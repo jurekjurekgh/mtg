@@ -2,7 +2,7 @@
 // niosą ziarno + deskryptor celów (`targetChoice`), nie listę krotek. Test,
 // który chce zagrać konkretne cele, BUDUJE jedną komendę z ziarna (ta sama
 // ścieżka co kontrolery i stół), a legalność sprawdza execute.
-import { targetCommandForSelection, targetSlotPool } from '../../src/protocol/target-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetSelectionVector, withAmongTarget, targetCommandCount, targetCommandAt } from '../../src/protocol/target-choice.js';
 
 const sameTargets = (a, b) => Array.isArray(a) && a.length === b.length && a.every((id, i) => id === b[i]);
 
@@ -23,7 +23,7 @@ export function withTargets(commands, targets, match = () => true) {
 
 /** Czy `id` jest kandydatem pozycji `slot` (pula deskryptora albo cel komendy). */
 export function canTarget(cmd, id, slot = 0) {
-  if (cmd?.targetChoice) return targetSlotPool(cmd.targetChoice, slot, cmd.targets ?? []).includes(id);
+  if (cmd?.targetChoice) return targetSlotPool(cmd.targetChoice, slot, targetSelectionVector(cmd.targetChoice, cmd.targets ?? [])).includes(id);
   return cmd?.targets?.[slot] === id;
 }
 
@@ -35,9 +35,10 @@ export function withTarget(commands, id, match = () => true, slot = null) {
     if (!cmd || !match(cmd)) continue;
     if (cmd.targetChoice) {
       const slots = slot == null ? cmd.targetChoice.slots.map((_, i) => i) : [slot];
+      const seedVector = targetSelectionVector(cmd.targetChoice, cmd.targets ?? []);
       for (const j of slots) {
-        if (!targetSlotPool(cmd.targetChoice, j, cmd.targets ?? []).includes(id)) continue;
-        const targets = (cmd.targets ?? []).map((t, i) => (i === j ? id : t));
+        if (!targetSlotPool(cmd.targetChoice, j, seedVector).includes(id)) continue;
+        const targets = seedVector.map((t, i) => (i === j ? id : t));
         const built = targetCommandForSelection(cmd, targets);
         if (built) return built;
         // Kolizja z innym celem ziarna (CR 115.3) albo pozycja zależna od
@@ -65,6 +66,22 @@ export function withTarget(commands, id, match = () => true, slot = null) {
 /** Konkretne komendy dla każdego kandydata pozycji `slot` (pozostałe
  * pozycje z ziarna) — testowe rozwinięcie JEDNEGO wymiaru, np. żeby porównać
  * etykiety wariantów. Komenda konkretna przechodzi bez zmian. */
+/** Komenda z celami `targets` i polem „one of them” (`amongTargets`, np.
+ * stun) na `amongId` — zbudowana z ziarna albo dopasowana na liście. */
+export function withTargetsAmong(commands, targets, amongId, match = () => true) {
+  for (const cmd of commands ?? []) {
+    if (!cmd || !match(cmd)) continue;
+    if (cmd.targetChoice) {
+      const built = targetCommandForSelection(cmd, targets);
+      const among = built && withAmongTarget(cmd, built, amongId);
+      if (among) return among;
+    } else if (sameTargets(cmd.targets, targets) && cmd.stunTargetId === amongId) {
+      return cmd;
+    }
+  }
+  return null;
+}
+
 export function slotVariants(commands, slot = 0) {
   const out = [];
   for (const cmd of commands ?? []) {
@@ -91,4 +108,14 @@ export function offeredTargetIds(commands) {
     });
   }
   return ids;
+}
+
+/** Wyrocznia testu (MAŁE pule): ziarna rozwinięte do wszystkich wyborów
+ * deskryptora (pozycje wirtualnej listy), komendy konkretne bez zmian.
+ * Tylko do sprawdzania „każdy dopuszczony wybór wykonuje się” — silnik
+ * i kontrolery nigdy nie wyliczają tej listy. */
+export function seedChoices(commands) {
+  return (commands ?? []).flatMap((cmd) => (cmd?.targetChoice
+    ? Array.from({ length: targetCommandCount(cmd) }, (_, i) => targetCommandAt(cmd, i)).filter(Boolean)
+    : [cmd]));
 }

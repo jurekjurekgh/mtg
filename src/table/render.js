@@ -817,7 +817,13 @@ function buildChoiceRequestEntries(commands, view) {
     // Dar (CR 702.174a) to osobna kontrolka tego samego kreatora (G/1), więc
     // nie rozbija grupy — `commandForSlots` dobiera ziarno po darze.
     const roleAnnouncement = ({targets, modeIndex, targetChoice, gifted, giftRecipientId, ...rest}) => JSON.stringify(rest);
-    const key = baseKey && command.targetChoice ? `${baseKey}:${roleAnnouncement(command)}` : baseKey;
+    const announced = baseKey ? `${baseKey}:${roleAnnouncement(command)}` : null;
+    let key = baseKey && command.targetChoice ? announced : baseKey;
+    // Tryby jednego rzutu (ziarno trybu celowanego + komenda trybu bez
+    // celów) to TO SAMO ogłoszenie — jeden wpis z wyborem trybu (M/1).
+    if (baseKey && !command.targetChoice && groups.has(announced)) key = announced;
+    else if (baseKey && command.targetChoice && !groups.has(announced)
+      && groups.get(baseKey)?.commands.every((c) => !c.targetChoice && roleAnnouncement(c) === roleAnnouncement(command))) key = baseKey;
     if (!key) {
       entries.push({ command });
       continue;

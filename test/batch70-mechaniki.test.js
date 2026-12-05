@@ -13,7 +13,7 @@
 //       targets.” Deklaracja kosztu dodatkowego poprzedza wybór celów (601.2b).
 //   (b) pozycja celu z `anotherTarget: true` — fraza „another target”
 //       (CR 115.4) wyklucza obiekt wskazany na innej pozycji tego samego
-//       czaru; bramka działa w OFERCIE (`legalTargetCombos`) i w WALIDACJI
+//       czaru; bramka działa w OFERCIE (deskryptor ziarna, `another`) i w WALIDACJI
 //       (`validateTargets`), żeby oferta była tym samym zbiorem, który
 //       przepuści execute (L48).
 import test from 'node:test';

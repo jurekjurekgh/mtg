@@ -26,7 +26,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createAggroBot } from '../src/controllers/aggro-bot.js';
 import { resolveUntilDecision } from './helpers/deferred-trigger.js';
-import { withTargets, canTarget } from './helpers/target-offer.js';
+import { withTargets, canTarget, withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -193,7 +193,7 @@ test('F/4: Discover → Aerith Rescue Mission — tryb celowany („Schody”) o
   const free = offersOf(state, 'resolve_discover_choice').filter((c) => c.castFree);
   const modes = new Set(free.map((c) => c.modeIndex));
   assert.ok(modes.has(0) && modes.has(1), 'oba tryby w ofercie');
-  const stairs = free.find((c) => c.modeIndex === 1 && (c.targets ?? []).includes('foe'));
+  const stairs = withTarget(free, 'foe', (c) => c.modeIndex === 1);
   assert.ok(stairs, 'tryb celowany z celem');
   assert.ok(execute(state, stairs).ok);
   resolveAll(state);

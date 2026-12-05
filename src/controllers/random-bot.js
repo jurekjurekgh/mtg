@@ -1,4 +1,4 @@
-import { targetCommandCount, targetCommandAt, targetCommandForSelection, targetSlotPool, targetPrefixFits } from '../protocol/target-choice.js';
+import { targetCommandCount, targetCommandAt, targetCommandForSelection, targetSlotPool, targetPrefixFits, targetSelectionVector } from '../protocol/target-choice.js';
 import { divisionCommandCount, divisionCommandAt } from '../protocol/division-choice.js';
 import { discardCommandForSelection } from '../protocol/discard-choice.js';
 import { createRng } from '../engine/rng.js';
@@ -68,7 +68,7 @@ export function createRandomBot({ seed, allowConcede = true }) {
           // spośród elementów pasujących do już wybranych; bez pasującego —
           // cel ziarna. Bez wyliczania krotek.
           const d = cmd.targetChoice;
-          const targets = [...cmd.targets];
+          const targets = targetSelectionVector(d, [...cmd.targets]);
           for (let i = 0; i < targets.length; i++) {
             const fitting = [...targetSlotPool(d, i, targets), ...(d.optional?.[i] ? [null] : [])]
               .filter((id) => targetPrefixFits(d, [...targets.slice(0, i), id]));

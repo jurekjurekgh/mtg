@@ -20,6 +20,8 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTargets, withTarget } from './helpers/target-offer.js';
+import { targetCommandCount, targetCommandAt } from '../src/protocol/target-choice.js';
 
 const REGISTRY = createCardRegistry();
 const VARIABLE_TARGETS = 'wrap-in-flames'; // MV 4, „deals 1 damage to each of up to three target creatures”
@@ -82,17 +84,18 @@ test('A93/F: Halo Forager — tryb z celami zmiennymi: liczbę celów wybiera gr
   const offers = graveCasts(state);
   assert.ok(offers.length > 0,
     'Oracle pozwala rzucić dowolnego instanta/sorcery o MV = X — „up to three” nie wyłącza karty');
-  const counts = new Set(offers.map((c) => (c.targets ?? []).length));
+  // Ziarno „up to three” (decyzja właściciela 2026-12-04): liczbę celów
+  // gracz wybiera przy budowie komendy z deskryptora, nie z listy podzbiorów.
+  const counts = new Set([1, 2, 3].filter((n) => withTargets(offers, ['mine', 'foe1', 'foe2'].slice(0, n))));
   assert.ok(counts.has(1) && counts.has(2) && counts.has(3),
-    `oferta obejmuje 1, 2 i 3 cele (dziś: [${[...counts].sort().join(', ')}])`);
+    `wybór 1, 2 i 3 celów budowalny (dziś: [${[...counts].sort().join(', ')}])`);
   assert.ok(offers.every((c) => c.modeIndex === 0), 'warianty niosą wybrany tryb');
   assert.ok(offers.every((c) => c.xValue === 4), 'każdy wariant płaci {X} = MV karty (4)');
 });
 
 test('A93/F: Halo Forager — rzut z dwoma celami: mana {X}, obrażenia i zakaz blokowania', () => {
   const state = graveState(VARIABLE_TARGETS);
-  const cast = graveCasts(state).find((c) => (c.targets ?? []).length === 2
-    && c.targets.includes('foe1') && c.targets.includes('foe2'));
+  const cast = withTargets(graveCasts(state), ['foe1', 'foe2']);
   assert.ok(cast, 'wariant z dwoma wrogimi stworami');
   const manaBefore = state.players.find((p) => p.id === 'p1').mana;
   const r = execute(state, cast);
@@ -109,10 +112,13 @@ test('A93/F: Halo Forager — rzut z dwoma celami: mana {X}, obrażenia i zakaz 
 test('A93/F: L48 — każda oferta okna grobu wykonuje się bez odrzucenia', () => {
   const template = graveState(VARIABLE_TARGETS);
   const offers = graveCasts(template);
-  assert.ok(offers.length > 4, 'wariantów jest kilka');
-  for (const offer of offers) {
+  // Wyrocznia testu (małe pule): każdy wybór dopuszczony przez deskryptor
+  // ziarna — pozycja wirtualnej listy — wykonuje się bez odrzucenia.
+  const choices = offers.flatMap((offer) => Array.from({ length: targetCommandCount(offer) }, (_, i) => targetCommandAt(offer, i)));
+  assert.ok(choices.length > 4, 'wyborów jest kilka');
+  for (const offer of choices) {
     const state = graveState(VARIABLE_TARGETS);
-    const same = graveCasts(state).find((c) => (c.targets ?? []).join('|') === (offer.targets ?? []).join('|'));
+    const same = withTargets(graveCasts(state), offer.targets ?? []);
     assert.ok(same, `wariant [${(offer.targets ?? []).join(' ')}] jest w ofercie`);
     const r = execute(state, same);
     assert.ok(r.ok, `wariant [${(offer.targets ?? []).join(' ')}] wykonany (${r.events[0]?.reason ?? ''})`);
@@ -149,7 +155,7 @@ test('A93/F → F/4: Discover — tryb z celami zmiennymi oferowany i rzucalny',
   };
   const free = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'resolve_discover_choice' && c.castFree === true);
-  const withFoe = free.find((c) => (c.targets ?? []).includes('foe1'));
+  const withFoe = withTarget(free, 'foe1');
   assert.ok(withFoe, 'oferta z celem w trybie „up to N"');
   assert.ok(execute(state, withFoe).ok, 'rzut przyjęty');
   const stacked = state.objects.get(state.zones.stack[0]);

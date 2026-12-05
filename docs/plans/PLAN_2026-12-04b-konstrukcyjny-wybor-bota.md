@@ -229,8 +229,32 @@ Silnik (oferta lub wybór w imieniu gracza):
     `options` == nowe `options` ∪ `elements` w każdym wpisie (sprawdzone
     skryptem na zrzutach `--dump` starego i nowego kodu) — fixture
     zregenerowany świadomie (zmiana wyłącznie kształtu śladu).
-  - [ ] S5b `legalModeCasts` `variableTargets` („up to N”) i `stunAmongTargets`.
-  - [ ] Aktywacje (`abilities.js`).
+  - [x] S5b `legalModeCasts` `variableTargets` („up to N”) i `stunAmongTargets`:
+    jedno ziarno — N = min(max, pula) miejsc z tą samą pulą, jedno słowo
+    „target”, miejsca ponad `min` opcjonalne, `packed` (komenda niesie
+    listę bez `null`), `amongTargets: 'stunTargetId'` (pole wskazuje jeden
+    z wybranych celów; bez celów pola nie ma). Walidacja wykonania bez
+    zmian (`validateVariableTargets`, `null` = brak celu). Protokół:
+    `targetSelectionVector`, `withAmongTarget`; waga losowania i pozycja
+    wirtualnej listy liczone arytmetycznie (symbol Newtona + system
+    kombinatoryczny) w DOKŁADNIE dawnej kolejności podzbiorów — rozkład
+    bota losowego bez zmian. Heurystyka: miejsca po kolei (puste miejsce
+    pierwsze — przy remisie mniej celów, jak dawny porządek k rosnąco),
+    potem stun: kryterium per wybrany cel; etykieta śladu ma `,stun:`.
+    Aggro: wspólne `strongestPerSlot` z `targetPrefixFits` (zaległość
+    S4.2). Stół: wór z puli + warstwa stuna z wybranych celów
+    (`multiTargetPlanOf`, `stunCandidatesFor`, `commandForSelection`);
+    tryb celowany (ziarno) i tryb bez celów jednego rzutu są jednym wpisem
+    panelu (dziura z S5a dla modali mieszanych). Strażnik
+    `test/s5b-up-to-n-ziarno.test.js`: Wrap in Flames przy 30 stworach →
+    1 oferta (było 4526), Aerith „Schody” przy 6 → 1 (było 97).
+  - [x] Aktywacje (`abilities.js`): generyczne zdolności aktywowane z ręki
+    — jeden cel to element puli (jak zdolności z pola bitwy), kilka pozycji
+    to jedno ziarno `targetSeedFields`; `playerView` przenosi `targetChoice`.
+    Boty i stół obsługują ziarno generycznie (każdy typ komendy).
+  - [x] S6 (część celów): `legalTargetCombos` usunięty — nie miał już
+    żadnego użytkownika w `src`; test generowania ofert modali sprawdza
+    istnienie wyboru ziarnem (`targetChoiceSeed`), a ofertę — `execute`.
 - S8 — okna darmowego rzutu: podziały, cele, warianty kosztu i walidacja
   przez listę ofert (`handFreeCastOfferMatches`) → walidacja jednego wariantu.
 - S9 — koszty: `convokePaymentVariants` (≤64, czyli też ucinanie),

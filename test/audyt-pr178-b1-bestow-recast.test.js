@@ -11,6 +11,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
 import { isNoncreatureSpellOnStack } from '../src/engine/spells.js';
+import { withTargets } from './helpers/target-offer.js';
 
 const reg = createCardRegistry();
 function put(s, id, card, zone = 'hand', player = 'p1') {
@@ -52,7 +53,7 @@ function castBestow(s) {
 }
 function bounceDryad(s) {
   const d = castBestow(s);
-  act(s, view(s).legalCommands.find(c => c.objectId === 'scorn' && c.targets?.length === 1 && c.targets[0] === d.id));
+  act(s, withTargets(view(s).legalCommands, [d.id], c => c.objectId === 'scorn'));
   drain(s);
   const hand = find(s, 'dryad', 'hand');
   assert.ok(hand, 'Dryada wraca do ręki');

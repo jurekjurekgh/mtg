@@ -37,6 +37,7 @@ import { addMana } from '../src/engine/resources.js';
 import { buildActionEntries, choiceGroupTitle, choiceRequestGroupKey, commandLabel, labelChoiceOptions } from '../src/table/render.js';
 import { renderMultiTargetWizard } from '../src/table/choice-request.js';
 import { castModePlanOf, castWindowPlanOf, multiTargetPlanOf, commandForCastWindowSelection, commandForSelection } from '../src/table/multi-target.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const SESSION = {
@@ -104,7 +105,11 @@ test('M/1: rzut modalnego czaru to JEDEN wpis panelu (scena ze zgłoszenia)', ()
   const warianty = wpis.request.options;
   const tryby = new Set(warianty.map((c) => c.modeIndex));
   assert.deepEqual([...tryby].sort(), [0, 1], 'modal niesie oba tryby czaru');
-  assert.ok(warianty.length > 2, 'modal niesie też warianty celów trybu 0–3 stwory');
+  // Decyzja właściciela 2026-12-04: tryb 0 („up to three”) to jedno ziarno
+  // z pulą stworów — cele wybiera krok 2, nie lista podzbiorów w modalu.
+  const seed = warianty.find((c) => c.modeIndex === 0);
+  // „Up to three” przy dwóch stworach na stole: dwa miejsca, oba opcjonalne.
+  assert.deepEqual(seed?.targetChoice?.optional, [true, true], 'tryb 0 niesie deskryptor „up to” (min(3, pula))');
 });
 
 test('M/2: tytuł wpisu to czynność + karta + koszt („Rzuć: <karta> (koszt …)”)', () => {
@@ -305,8 +310,8 @@ test('M/4: silnik nadal oferuje OBA tryby i oba są wykonalne (scalanie to preze
   // Tryb 0 („Zyskiwanie czasu"): tapnięcie celu.
   const { state: s2, spellId: spell2, moj: moj2 } = robbersBoard();
   const v2 = playerView(s2, 'p1');
-  const tap = v2.legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === spell2
-    && c.modeIndex === 0 && (c.targets ?? []).includes(moj2));
+  const tap = withTarget(v2.legalCommands, moj2, (c) => c.type === 'cast_spell' && c.objectId === spell2
+    && c.modeIndex === 0);
   assert.ok(tap, 'oferta trybu 0 z celem');
   assert.ok(execute(s2, tap).ok, 'rzut trybu 0 wykonalny');
   resolveStack(s2);
