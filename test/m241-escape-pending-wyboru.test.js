@@ -65,17 +65,18 @@ test('M241/1: cast_escape NIE mnoży opcji (jedna na kombinację celów), bez es
 test('M241/2: bez celu czarniejszy self-mill był domyślny — teraz gracz MUSI wskazać cel (J2/L)', () => {
   const state = game({ escapeCard: 'sweet-oblivion', withCreature: false });
   const casts = playerView(state, 'p1').legalCommands.filter((c) => c.type === 'cast_escape');
-  assert.ok(casts.length >= 2, 'obaj gracze legalnymi celami mill');
+  // Ziarno celów (decyzja właściciela 2026-12-04): obaj gracze w puli.
+  assert.ok(casts.length >= 1, 'oferta rzutu escape');
   const selfFirst = casts[0];
-  assert.ok(casts.some((c) => c.targets?.[0] === 'p1') && casts.some((c) => c.targets?.[0] === 'p2'),
+  assert.ok(Boolean(withTarget(casts, 'p1', (c) => true, 0)) && Boolean(withTarget(casts, 'p2', (c) => true, 0)),
     `dostępne oba cele do wyboru, nie „pierwsza z brzegu”: ${JSON.stringify(casts.map((c) => c.targets))}`);
   assert.ok(selfFirst.escapeExileIds === undefined || selfFirst.escapeExileIds.length === 0, 'bez pre-baked zakresu wygnania');
 });
 
 test('M241/3: cast_escape stawia pendingEscapeExile, inne komendy odrzucane, resolve zamyka rzut na stos', () => {
   const state = game({ escapeCard: 'sleep-of-the-dead' });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_escape' && c.targets?.[0] === 'victim');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'victim', (c) => c.type === 'cast_escape', 0);
   assert.ok(cast, 'deklaracja z celem');
   const r1 = execute(state, cast);
   assert.ok(r1.ok, JSON.stringify(r1.events));
@@ -98,7 +99,7 @@ test('M241/3: cast_escape stawia pendingEscapeExile, inne komendy odrzucane, res
 
 test('M241/4: walidacja kosztu wygnania Escape', () => {
   const state = game({ escapeCard: 'sleep-of-the-dead' });
-  execute(state, playerView(state, 'p1').legalCommands.find((c) => c.type === 'cast_escape' && c.targets?.[0] === 'victim'));
+  execute(state, withTarget(playerView(state, 'p1').legalCommands, 'victim', (c) => c.type === 'cast_escape', 0));
   const tries = [
     { exileIds: ['g0', 'g1'], note: 'za mało' },
     { exileIds: ['g0', 'g0', 'g1'], note: 'duplikat' },
@@ -132,8 +133,8 @@ test('M241/6: dwie różne karty Escape → DWIE grupy (każda nazwana kartą)',
 
 test('M241/7: widok niesie pendingEscapeExile z kandydatami (do wizarda multiselect)', () => {
   const state = game({ escapeCard: 'sleep-of-the-dead' });
-  execute(state, playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_escape' && c.targets?.[0] === 'victim'));
+  execute(state, withTarget(playerView(state, 'p1').legalCommands
+    , 'victim', (c) => c.type === 'cast_escape', 0));
   const view = playerView(state, 'p1');
   assert.ok(view.pendingEscapeExile, 'widok decydenta niesie pending Escape');
   assert.equal(view.pendingEscapeExile.sourceCardId, 'sleep-of-the-dead', 'nazwa źródła w widoku');
@@ -172,6 +173,7 @@ test('M241/8: log/„Rozgrywka” opisują koszt Escape z nazwą czaru', () => {
 // M241 — wizard „wygnij N kart z własnego grobu” (multiselect + Zatwierdź).
 // =============================================================================
 import { renderEscapeExileWizard } from '../src/table/choice-request.js';
+import { withTarget } from './helpers/target-offer.js';
 
 class MiniEl {
   constructor(tag) {

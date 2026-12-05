@@ -9,6 +9,9 @@ import { assertNoCombinationRows } from '../src/table/no-combination-rows.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createGameState, playerView, addObject } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 /**
  * M257 r5 (uwagi z testów, runda 5) — trzy znaleziska właściciela:
@@ -166,7 +169,8 @@ function blockScores(state) {
   const entry = bot.trace().at(-1);
   const opts = entry.options ?? [];
   const pass = opts.find((o) => o.cmd.startsWith('pass'))?.score ?? 0;
-  const block = opts.find((o) => o.cmd.startsWith('block[') && o.cmd.includes('blk'))?.score ?? null;
+  const block = opts.find((o) => o.cmd.startsWith('block[') && o.cmd.includes('blk'))?.score
+    ?? variantOption(bot, view, [], 'block[atk1<blk]')?.score ?? null;
   return { pass, block, choice: bot.lastChoice ?? null, view, bot };
 }
 

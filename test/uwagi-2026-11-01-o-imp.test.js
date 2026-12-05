@@ -7,6 +7,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -206,10 +207,10 @@ test('O/13: zapowiedziany śmiertelny Shock usuwa jedynego blokera; nie kupuj la
   const s = scena({ step: 'beginning_of_combat', mana: 1, hand: ['enter-the-enigma'], foe: [['e', 2, 4, { damage: 2 }]] });
   put(s, 'shock', 'shock', 'p1', 'hand');
   addMana(s, 'p1', 1, { colors: ['R'] });
-  const cast = playerView(s, 'p1').legalCommands.find(c => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('e'));
+  const cast = withTarget(playerView(s, 'p1').legalCommands, 'e', (c) => c.type === 'cast_spell' && c.objectId === 'shock');
   assert.ok(cast); assert.ok(execute(s, cast).ok);
   const view = playerView(s, 'p1');
-  assert.ok(view.zones.stack.some(o => o.targets?.includes('e')));
+  assert.ok(Boolean(withTarget(view.zones.stack, 'e', (o) => true)));
   const bot = createHeuristicBot({ seed: 5 });
   const cmd = bot.chooseCommand({ ...view, legalCommands: view.legalCommands.filter(c => c.type === 'activate_ability' || c.type === 'pass_priority') });
   assert.equal(cmd.type, 'pass_priority');

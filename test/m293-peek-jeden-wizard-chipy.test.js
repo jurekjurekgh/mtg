@@ -155,13 +155,16 @@ test('M293/4: klucz sondy niesie klik DOMYKAJĄCY, nie „ostatni w kroku" (scry
     assert.equal(buttonWith(host, 'Na spód biblioteki').dataset.optionKey, undefined,
       'krok pośredni bez klucza');
     buttonWith(host, 'Na spód biblioteki').click();
-    // Ostatnia karta wysłana na spód → nic nie zostaje na wierzchu → sorter nie
-    // pyta → to kliknięcie zamyka wizard i zna całą komendę.
+    // „Zostaw na wierzchu” przy ostatniej karcie: 1 na spodzie, 1 na wierzchu
+    // → ani sorter wierzchu, ani kolejność spodu nie pytają → domyka wizard.
     const good = buttonWith(host, 'Zostaw na wierzchu');
     assert.ok(good.dataset.optionKey, 'klucz na kliknięciu domykającym');
     assert.match(good.dataset.optionKey, /bottomIds/, 'klucz opisuje realną komendę (spód)');
-    assert.equal(seen.length, 2,
-      'każda opcja kroku domykającego niesie SWÓJ klucz (to dwie różne, ale pełne komendy)');
+    // A8 (PR #195, CR 701.22a Scry: spód „in any order”): druga karta na spód
+    // daje DWIE karty na spodzie → jeszcze krok kolejności spodu → bez klucza.
+    assert.equal(buttonWith(host, 'Na spód biblioteki').dataset.optionKey, undefined,
+      'dwie karty na spodzie: jeszcze krok kolejności spodu');
+    assert.equal(seen.length, 1, 'klucz ma tylko opcja, która naprawdę domyka wizard');
   });
 });
 

@@ -1,3 +1,5 @@
+import { discardChoiceSeed } from '../protocol/discard-choice.js';
+import { divisionChoiceAt } from '../protocol/division-choice.js';
 import { battleProtectorId } from './battles.js';
 import { chooseDestructionReplacement } from './destruction.js';
 import { blockingRequirementCount, combatDamageByToughness, effectiveSubtypes, hasCreatureType, hasFlashPermission, isUntapStepLocked, untapChoiceCandidates } from './permanents.js';
@@ -7,7 +9,7 @@ import { command, event } from '../protocol/types.js';
 import { initialTurn, jumpToStep, nextTurnStep } from './turn.js';
 import { createRng } from './rng.js';
 import { assertStateInvariants } from './invariants.js';
-import { initializeResources, beginTurn, castAuraSpell, castPermanent, convokePaymentVariants, improvisePaymentVariants, legalAuraCasts, playLand, producibleMana, tapLandForMana, canPayColoredCost, canPayColoredCostForOffer, spendMana, spellManaPurpose, turnFaceUpManaPurpose, legalAuraCastsForObject, treasureManaAvailable, canPayMadnessCost, grantManaOnLand } from './resources.js';
+import { initializeResources, beginTurn, castAuraSpell, castPermanent, convokePaymentSeed, improvisePaymentSeed, legalAuraCasts, playLand, producibleMana, tapLandForMana, canPayColoredCost, canPayColoredCostForOffer, spendMana, spellManaPurpose, turnFaceUpManaPurpose, legalAuraCastsForObject, treasureManaAvailable, canPayMadnessCost, grantManaOnLand } from './resources.js';
 import { MANA_COSTS } from '../cards/mana-costs-data.js';
 import { RIOT_MODES, riotCountOf, queueRiotEntry, applyRiotOnEntry } from './riot.js';
 import { parseManaCost, coloredPipsOf, matchColorRequirements } from './mana-cost.js';
@@ -27,7 +29,7 @@ function hasColorForCardId(state, playerId, cardId, phyrexianPay = 0, purpose = 
   return canPayColoredCost(state, playerId, requirements, null, purpose);
 }
 import { attackerBlockPowerRestriction, blockerBlockOnlyKeywordRestriction, blockCandidatePool, blockRequirementCountOf, blockSlotsFor, mustBlockHostCounts, cantBeBlockedFromEquipment, declareAttackers, declareBlockers, attackerSeedDeclarations, blockerSeedAssignments, combatDeclarationView, mandatoryAttackerIds, mandatoryBlockerIds, minimalMandatoryBlocks, rememberClosedCombat, resolveCombatDamage, buildDamageAssignmentView, buildDefaultDamageAssignments, validateDamageAssignment, validateBlockerDamageAssignment, staticAttackPreventionOf } from './combat.js';
-import { optionalSpellEffectChoices, castSpell, castCleave, legalSpellCasts, legalCleaveCasts, plotCard, suspendCard, warpCard, resolveTopOfStack, resolveRiotEntry, finishPendingSpell, resumeSuspendedSpell, castEscape, resolveEscapeExile, legalEscapeCasts, declareDelveCast, resolveDelveExile, delveExileLimit, affordableDelveCounts, castFlashback, legalFlashbackCasts, castAdventure, legalAdventureCasts, castAdventureCreature, legalAdventureCreatureCasts, effectiveSpellManaCost, legalTargetCandidates, validateTargets, castMadnessSpell, legalModeCasts, legalXCostCasts, legalFireballCasts, validateVariableTargets, validateFireballTargets, legalTargetCombos, validateDamageDivision, dividedDamageDivisions } from './spells.js';
+import { targetChoiceSeed, dividedDamageChoice, optionalSpellEffectChoices, castSpell, castCleave, legalSpellCasts, legalCleaveCasts, plotCard, suspendCard, warpCard, resolveTopOfStack, resolveRiotEntry, finishPendingSpell, resumeSuspendedSpell, castEscape, resolveEscapeExile, legalEscapeCasts, declareDelveCast, resolveDelveExile, delveExileLimit, affordableDelveCounts, castFlashback, legalFlashbackCasts, castAdventure, legalAdventureCasts, castAdventureCreature, legalAdventureCreatureCasts, effectiveSpellManaCost, legalTargetCandidates, validateTargets, castMadnessSpell, legalModeCasts, legalXCostCasts, legalFireballCasts, validateVariableTargets, validateFireballTargets, validateDamageDivision } from './spells.js';
 import { legalActivatedAbilities, legalManaAbilities, manualManaOfferUnits, activateAbility, performActivation } from './abilities.js';
 import { attachmentRestrictions, deathZoneFor, wardAmountOf, clearMarkedDamage, clearStatModifiers, creatureCantBlock, effectiveAbilities, effectiveKeywords, effectivePower, effectiveToughness, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, grantedStatBonus, hasTemporaryCantBlock, staticAbilityIsActive, markDamage, modifyStats, transformedCharacteristics, turnFaceUp, untapObject, activatableAbilities, entersTappedNow } from './permanents.js';
 import { addCounter, removeCounter, hasCounter } from './counters.js';
@@ -571,7 +573,7 @@ export function createGameState({ seed, players }) {
 export const ADD_OBJECT_FIELDS = Object.freeze([
   'id', 'instanceId', 'cardId', 'controllerId', 'zone', 'kind', 'power', 'toughness',
   'manaCost', 'spell', 'abilities', 'morph', 'plot', 'plotted', 'entersWithCounters',
-  'entersWithCountersIf', 'keywords', 'subtypes', 'transformTo', 'frontFaceId', 'types', 'entersTapped',
+  'entersWithCountersIf', 'keywords', 'subtypes', 'transformTo', 'frontFaceId', 'modalFaces', 'types', 'entersTapped',
   'entersTappedCondition', 'bestow', 'aura', 'equipment', 'backup', 'colors',
   'phyrexianManaCost', 'enchantPlayer', 'untapChoice', 'saga', 'station', 'ownerId', 'devour', 'endure', 'toxic', 'ward', 'echo', 'echoColors', 'chooseColor',
   'exploit', 'treasureAltCost', 'cardName', 'name', 'bloodthirst', 'renown', 'additionalCost',
@@ -641,12 +643,12 @@ function assertAddObjectContract(config) {
 
 export function addObject(state, config) {
   assertAddObjectContract(config);
-  const { id, instanceId, cardId, controllerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId = null, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, echo = null, echoColors = null, chooseColor = null, exploit = null, treasureAltCost = null, cardName = null, name = null, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, plottedAtTurn = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, delve = false, convoke = false, improvise = false, xCost = null, untapChoice = false, cantBlockPrinted = false } = config;
+  const { id, instanceId, cardId, controllerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId = null, modalFaces = null, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, echo = null, echoColors = null, chooseColor = null, exploit = null, treasureAltCost = null, cardName = null, name = null, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, plottedAtTurn = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, delve = false, convoke = false, improvise = false, xCost = null, untapChoice = false, cantBlockPrinted = false } = config;
   assertZone(zone);
   if (!state.players.some((p) => p.id === controllerId) || state.objects.has(id)) {
     throw new Error('Nieprawidłowy kontroler albo zajęte id obiektu');
   }
-  const object = createGameObject({ id, instanceId, cardId, controllerId, ownerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors, phyrexianManaCost, enchantPlayer, untapChoice, saga, station, devour, endure, toxic, ward, echo, echoColors, chooseColor, exploit, treasureAltCost, cardName, name, bloodthirst, renown, additionalCost, kicker, offspring, gift, costReduction, adventure, buyback, protectionFromColors, plottedAtTurn, enterAsCopy, suspend, suspended, timeCounters, suspendReady, warp, warpReady, warpedAtTurn, surge, manifestReady, manifestTurnUpCost, rebound, reboundCast, reboundReady, subtypesBeforeOverride, lostKeywordsUntilEOT, madness, madnessReady, delve, convoke, improvise, xCost, cantBlockPrinted });
+  const object = createGameObject({ id, instanceId, cardId, controllerId, ownerId, zone, protectorId, kind, power, toughness, manaCost, spell, abilities, morph, plot, plotted, entersWithCounters, entersWithCountersIf, keywords, subtypes, transformTo, frontFaceId, modalFaces, types, entersTapped, entersTappedCondition, bestow, aura, equipment, backup, colors, phyrexianManaCost, enchantPlayer, untapChoice, saga, station, devour, endure, toxic, ward, echo, echoColors, chooseColor, exploit, treasureAltCost, cardName, name, bloodthirst, renown, additionalCost, kicker, offspring, gift, costReduction, adventure, buyback, protectionFromColors, plottedAtTurn, enterAsCopy, suspend, suspended, timeCounters, suspendReady, warp, warpReady, warpedAtTurn, surge, manifestReady, manifestTurnUpCost, rebound, reboundCast, reboundReady, subtypesBeforeOverride, lostKeywordsUntilEOT, madness, madnessReady, delve, convoke, improvise, xCost, cantBlockPrinted });
   const placed = zone === 'battlefield'
     // Batch 46 (Bone Shredder): permanent z echem wchodzi z nieopłaconym echem
     // — pierwszy WŁASNY upkeep po wejściu zapyta o zapłatę (CR 702.30).
@@ -1054,39 +1056,26 @@ function freeCastAdditionalCostVariants(state, playerId, obj) {
   }
   // Etap F/4b (Cathartic Reunion: „As an additional cost to cast this spell,
   // discard two cards"): koszt płaci się także przy rzucie bez kosztu many
-  // (CR 601.2h). Wybór kart należy do gracza, więc oferta niesie KOMPLET
-  // odrzucanych kart (`discardCardIds`) — każda kombinacja N kart z ręki
-  // rzucającego poza samym czarem (czar jest już na stosie, CR 601.2a).
-  // Atomowo w komendzie, bo decyzja rzutu (Epic/Discover/…) jest zamykana
-  // tym samym poleceniem — osobna decyzja odrzucenia nie miałaby gdzie
-  // „wisieć" przed zamknięciem okna. Za mało kart = kosztu nie da się
+  // (CR 601.2h). Wybór kart należy do gracza, a komenda okna niesie KOMPLET
+  // odrzucanych kart (`discardCardIds`), bo decyzja rzutu jest zamykana tym
+  // samym poleceniem. Decyzja właściciela (2026-12-04, „Wszystkie te miejsca
+  // napraw”): BEZ kombinacji N kart z ręki — jedno wykonywalne ziarno plus
+  // deskryptor puli (`discardChoice`); kontroler wybiera karty kryterium per
+  // karta, a bramka waliduje wyłącznie wysłaną listę
+  // (`validateDiscardCostChoice`). Pula: ręka rzucającego poza samym czarem
+  // (czar jest już na stosie, CR 601.2a). Za mało kart = kosztu nie da się
   // zapłacić = brak oferty (CR 601.2h, 118.3).
   if (Number.isInteger(additional.discardCards) && additional.discardCards > 0) {
     const handIds = state.zones.hand.filter((id) => id !== obj.id
       && state.objects.get(id)?.controllerId === playerId);
-    return handCombinations(handIds, additional.discardCards)
-      .map((discardCardIds) => ({ discardCardIds }));
+    const seed = discardChoiceSeed(handIds, additional.discardCards);
+    return seed ? [seed] : [];
   }
   // KARTY SPOZA KATALOGU: inny rodzaj kosztu dodatkowego (np. „exile a card
   // from your graveyard", „pay N life", „tap an untapped creature") trzeba
   // tu dopisać jako wariant zapłaty, a w `payFreeCastAdditionalCost` jego
   // rozliczenie — do tego czasu brak oferty zamiast pominięcia kosztu.
   return [];
-}
-
-/** Wszystkie kombinacje `size` elementów listy (kolejność jak w ręce). */
-function handCombinations(ids, size) {
-  const out = [];
-  const walk = (start, picked) => {
-    if (picked.length === size) { out.push(picked.slice()); return; }
-    for (let i = start; i <= ids.length - (size - picked.length); i += 1) {
-      picked.push(ids[i]);
-      walk(i + 1, picked);
-      picked.pop();
-    }
-  };
-  if (size <= ids.length) walk(0, []);
-  return out;
 }
 
 /**
@@ -1309,9 +1298,9 @@ function freeSpellCastOffers(state, playerId, obj) {
 function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost = false, aura = false, free = false, divided = false } = {}) {
   const spell = obj.spell ?? {};
   // Czar z podziałem obrażeń przy rzucie (Fiery Justice) w oknach, których
-  // bramka wykonania rozlicza `damageDivision` (`divided: true`): oferta per
-  // zestaw celów `spell.targets` × podział z TEGO SAMEGO generatora co rzut
-  // z ręki (`dividedDamageDivisions`; L41/L48). Okna bez obsługi podziału
+  // bramka wykonania rozlicza `damageDivision` (`divided: true`): jedno ziarno
+  // celów `spell.targets` + deskryptor podziału z TEGO SAMEGO źródła co rzut
+  // z ręki (`dividedDamageChoice`; L41/L48). Okna bez obsługi podziału
   // (madness — `castMadnessSpell`) zostają z `divided: false` i milczą:
   // oferta nie może obiecywać komendy, której walidacja nie przyjmie.
   if (spell.divided && !divided) return [];
@@ -1331,20 +1320,24 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
   const costVariants = freeCastAdditionalCostVariants(state, playerId, obj);
   if (costVariants.length === 0) return [];
   const withCosts = (offers) => offers.flatMap((offer) => costVariants.map((cost) => ({ ...offer, ...cost })));
-  // Podział obrażeń przy rzucie (CR 601.2d): pełna przestrzeń ofert — ten sam
-  // generator co ścieżka z ręki (`dividedDamageDivisions`: pula przycięta do
-  // DIVIDED_POOL_CAP, podzbiory celów × kompozycje sumy), a `targets` niosą
+  // Decyzja właściciela (2026-12-04, „Wszystkie te miejsca napraw”): okna
+  // rzutu nie wyliczają krotek celów ani podziałów. Oferta = jedno ziarno
+  // (pierwszy legalny wybór) + deskryptory (`targetChoice`, `divisionChoice`);
+  // kontroler buduje jeden wybór, bramka waliduje tylko wysłaną komendę
+  // (`castSpellWithoutManaCost` / `castSpell`).
+  const targetSeedOf = (spec) => (spec.length === 0
+    ? { targets: [] }
+    : targetChoiceSeed(state, playerId, spec, obj));
+  const seedFields = (seed) => ({ targets: seed.targets, ...(seed.targetChoice ? { targetChoice: seed.targetChoice } : {}) });
+  // Podział obrażeń przy rzucie (CR 601.2d): ziarno podziału z tego samego
+  // deskryptora co ścieżka z ręki (`dividedDamageChoice`), a `targets` niosą
   // wymagane wystąpienia słowa „target" (Fiery Justice: „target opponent").
   if (spell.divided) {
-    const spec = spell.targets ?? [];
-    const combos = spec.length === 0 ? [[]] : legalTargetCombos(state, playerId, spec, obj);
-    const offers = [];
-    for (const combo of combos) {
-      for (const damageDivision of dividedDamageDivisions(state, playerId, obj)) {
-        offers.push({ cardId: obj.id, targets: combo, damageDivision });
-      }
-    }
-    return withCosts(offers);
+    const seed = targetSeedOf(spell.targets ?? []);
+    const divisionChoice = dividedDamageChoice(state, playerId, obj);
+    const damageDivision = divisionChoice ? divisionChoiceAt(divisionChoice, 0) : null;
+    if (!seed || !damageDivision) return [];
+    return withCosts([{ cardId: obj.id, ...seedFields(seed), damageDivision, divisionChoice }]);
   }
   // Koszt X / Fireball (CR 107.3a): X wybiera gracz, więc oferta niesie
   // `xValue`. Tylko dla ścieżek, które płacą koszt many (okno zdolności) —
@@ -1354,28 +1347,26 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
   if (free && spell.fireball) {
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), []);
     return withCosts(legalFireballCasts(state, playerId, obj.id, obj, budget, { withoutManaCost: true })
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: 0 })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: 0 })));
   }
   if (free && spell.xCost && !spell.modes) {
-    const xSpec = spell.targets ?? [];
-    if (xSpec.length === 0) return withCosts([{ cardId: obj.id, targets: [], xValue: 0 }]);
-    // Wspólny enumerator celów (`spells.js`) — jedna reguła dla wszystkich
+    // Ziarno celów (`targetChoiceSeed`) — jedna reguła dla wszystkich
     // ścieżek: pozycje opcjonalne, wspólne wystąpienia słowa „target" i
-    // zależności pozycji (L48: oferta = walidacja).
-    return withCosts(legalTargetCombos(state, playerId, xSpec, obj)
-      .map((combo) => ({ cardId: obj.id, targets: combo, xValue: 0 })));
+    // zależności pozycji; legalność wysłanego wyboru sprawdza bramka.
+    const seed = targetSeedOf(spell.targets ?? []);
+    return seed ? withCosts([{ cardId: obj.id, ...seedFields(seed), xValue: 0 }]) : [];
   }
   if (spell.xCost) {
     if (!xCost) return [];
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), coloredPipsOf(obj.cardId));
     return withCosts(legalXCostCasts(state, playerId, obj.id, obj, budget)
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: cast.xValue })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: cast.xValue })));
   }
   if (spell.fireball) {
     if (!xCost) return [];
     const budget = producibleMana(state, playerId, null, spellManaPurpose(obj), coloredPipsOf(obj.cardId));
     return withCosts(legalFireballCasts(state, playerId, obj.id, obj, budget)
-      .map((cast) => ({ cardId: obj.id, targets: cast.targets, xValue: cast.xValue })));
+      .map((cast) => ({ cardId: obj.id, targets: cast.targets, ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}), xValue: cast.xValue })));
   }
   if (spell.modes) {
     // Audyt PR #93: oferty trybów liczy ten sam generator co rzut z ręki
@@ -1389,6 +1380,7 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
       for (const cast of legalModeCasts(state, playerId, obj.id, modeIndex, mode)) {
         offers.push({
           cardId: obj.id, targets: cast.targets, modeIndex,
+          ...(cast.targetChoice ? { targetChoice: cast.targetChoice } : {}),
           // Tryb „up to N … put a stun counter on ONE OF THEM” niesie dodatkowy
           // wybór — bez przeniesienia go do komendy wykonanie odrzuci ofertę.
           ...(cast.stunTargetId != null ? { stunTargetId: cast.stunTargetId } : {}),
@@ -1397,10 +1389,8 @@ function epicCastOffers(state, playerId, obj, { variableTargets = false, xCost =
     }
     return withCosts(offers);
   }
-  const spec = spell.targets ?? [];
-  if (spec.length === 0) return withCosts([{ cardId: obj.id, targets: [] }]);
-  return withCosts(legalTargetCombos(state, playerId, spec, obj)
-    .map((combo) => ({ cardId: obj.id, targets: combo })));
+  const seed = targetSeedOf(spell.targets ?? []);
+  return seed ? withCosts([{ cardId: obj.id, ...seedFields(seed) }]) : [];
 }
 
 /**
@@ -1456,19 +1446,23 @@ function handFreeCastOfferMatches(offer, cmd) {
   if ((offer.sacrificeTargetId ?? null) !== (cmd.sacrificeTargetId ?? null)) return false;
   if (Boolean(offer.payAltCost) !== Boolean(cmd.payAltCost)) return false;
   if ((offer.xValue ?? null) !== (cmd.xValue ?? null)) return false;
-  // CR 601.2d: podział obrażeń jest częścią wariantu rzutu (Fiery Justice) —
-  // komenda bez podziału (albo z innym) nie odpowiada ofercie.
+  // CR 601.2d: podział obrażeń jest częścią rzutu (Fiery Justice). Oferta z
+  // deskryptorem (`divisionChoice`) przyjmuje dowolny podział — waliduje go
+  // `castSpell` (`validateDamageDivision`); komenda bez podziału nie pasuje.
   const oa = offer.damageDivision ?? null;
   const ca = cmd.damageDivision ?? null;
   if ((oa === null) !== (ca === null)) return false;
-  if (oa !== null && (oa.length !== ca.length
+  if (oa !== null && !offer.divisionChoice && (oa.length !== ca.length
     || oa.some((entry, index) => entry.id !== ca[index]?.id || entry.amount !== ca[index]?.amount))) return false;
-  // Etap F/4b: komplet kart odrzucanych jako koszt dodatkowy (kolejność bez znaczenia).
-  const da = [...(offer.discardCardIds ?? [])].sort();
-  const db = [...(cmd.discardCardIds ?? [])].sort();
-  if (da.length !== db.length || da.some((id, index) => id !== db[index])) return false;
+  // Etap F/4b: karty odrzucane jako koszt dodatkowy NIE są częścią
+  // dopasowania — oferta niesie ziarno i pulę (`discardChoice`), a wybraną
+  // listę z komendy waliduje płatność (`castSpell` / `validateDiscardCostChoice`).
+  if (Boolean(offer.discardChoice) !== Array.isArray(cmd.discardCardIds)) return false;
   const a = offer.targets ?? [];
   const b = cmd.targets ?? [];
+  // Oferta z deskryptorem celów: wybrane cele waliduje `castSpell`
+  // (CR 601.2c), tu wystarczy zgodna liczba pozycji.
+  if (offer.targetChoice) return Array.isArray(cmd.targets) && a.length === b.length;
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
@@ -1767,7 +1761,7 @@ function discardChooserId(pending) {
  * walidacja to JEDEN filtr.
  *
  * `allowTargets` — Discover nie enumeruje celów, więc czar celowany jest poza
- * jego zakresem; Vaan wystawia warianty rzutu per zestaw celów (`epicCastOffers`)
+ * jego zakresem; Vaan wystawia ziarna rzutu z deskryptorem celów (`epicCastOffers`)
  * i tam cele są dozwolone.
  *
  * `allowModes` — czar z „Choose one” (tryby). Audyt PR #93: wykluczenie trybów
@@ -2921,11 +2915,15 @@ export function execute(state, input) {
     }
     // Karta na spodzie biblioteki to ten sam obiekt w tej samej strefie —
     // zmienia się wyłącznie kolejność (CR 701.22a nie jest zmianą strefy).
+    // CR 701.22a (dosłownie, CR 2026-08-07): „put any number of them on the
+    // bottom of your library IN ANY ORDER and the rest on top of your library
+    // in any order”. Kolejność spodu wybiera gracz: `bottomIds` od karty
+    // najbliżej reszty biblioteki do samego spodu (ostatnia = najniżej).
+    // A8 (PR #195): dawniej silnik narzucał kolejność podglądu.
     const bottomSet = new Set(bottomIds);
     const topSet = new Set(topOrder);
     const withoutLooked = state.zones.library.filter((id) => !bottomSet.has(id) && !topSet.has(id));
-    const bottomsInLookOrder = scry.objectIds.filter((id) => bottomIds.includes(id));
-    state.zones.library = [...topOrder, ...withoutLooked, ...bottomsInLookOrder];
+    state.zones.library = [...topOrder, ...withoutLooked, ...bottomIds];
     if (scry.restorePriorityTo && state.players.some((p) => p.id === scry.restorePriorityTo)) {
       state.turn.priorityPlayerId = scry.restorePriorityTo;
     }
@@ -3859,7 +3857,11 @@ export function execute(state, input) {
     if (card.spell?.xCost || card.spell?.fireball) {
       // Etap F/4: X = 0 i dopłaty Fireballa — wspólna ścieżka rzutu bez
       // kosztu many (castSpell rozlicza X jako płacony).
-      const handXCast = castSpellWithoutManaCost(state, cmd.playerId, offer.objectId, offer);
+      const handXCast = castSpellWithoutManaCost(state, cmd.playerId, offer.objectId, {
+        ...offer, ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
+        ...(offer.targetChoice ? { targets: cmd.targets } : {}),
+        ...(offer.divisionChoice ? { damageDivision: cmd.damageDivision } : {}),
+      });
       if (handXCast.reason) return reject(`illegal_hand_free_cast:${handXCast.reason}`);
       return finish({ declined: false, objectId: offer.objectId, cardId: offer.cardId });
     }
@@ -3868,13 +3870,13 @@ export function execute(state, input) {
       // (CR 601.2b pomijany; ruling: „The spell is cast during the resolution
       // of the triggered ability, so timing restrictions are ignored"), a
       // koszt many wynosi 0 (CR 118.9a — „without paying its mana cost").
-      castSpell(state, cmd.playerId, offer.objectId, offer.targets ?? [],
+      castSpell(state, cmd.playerId, offer.objectId, (offer.targetChoice ? cmd.targets : offer.targets) ?? [],
         offer.sacrificeTargetId ?? null, offer.modeIndex ?? null, offer.stunTargetId ?? null, {
           abilityWindowCast: true,
           handFreeCast: true,
-          ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+          ...(offer.damageDivision ? { damageDivision: offer.divisionChoice ? cmd.damageDivision : offer.damageDivision } : {}),
           ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+          ...(offer.discardChoice ? { discardCardIds: cmd.discardCardIds } : {}),
         });
     } catch (error) {
       return reject(`illegal_hand_free_cast:${error.message}`);
@@ -5665,6 +5667,7 @@ export function execute(state, input) {
         discardCardsForced(state, {
           playerId: pending.playerId, cardIds: [...handIds], purpose: pending.purpose,
           sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
           restorePriorityTo: pending.restorePriorityTo,
         });
         state.events.push(event('discard_choice_resolved', {
@@ -5709,6 +5712,7 @@ export function execute(state, input) {
     discardCardsForced(state, {
       playerId: pending.playerId, cardIds, purpose: pending.purpose,
       sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
       restorePriorityTo: pending.restorePriorityTo,
     });
     const remaining = pending.count - cardIds.length;
@@ -5721,6 +5725,7 @@ export function execute(state, input) {
       discardCardsForced(state, {
         playerId: pending.playerId, cardIds: [...stillInHand], purpose: pending.purpose,
         sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
+        destination: pending.destination ?? 'graveyard',
         restorePriorityTo: pending.restorePriorityTo,
       });
     }
@@ -5734,6 +5739,7 @@ export function execute(state, input) {
       const required = event('discard_choice_required', {
         playerId: pending.playerId, count: remaining, cardIds: [...stillInHand],
         purpose: pending.purpose, sourceCardId: pending.sourceCardId,
+        ...(pending.destination === 'exile' ? { destination: 'exile' } : {}),
       });
       state.events.push(required);
       resolvedEvents.push(required);
@@ -5850,6 +5856,28 @@ export function execute(state, input) {
         state.turn.priorityPlayerId = pending.restorePriorityTo;
       }
       return accepted(state, cmd, { ok: true, events: state.events.slice(before) });
+    }
+    // Batch 77/E4 (Time Wipe): wybór stwora, który WRACA na rękę właściciela
+    // (CR 108.3) — to nie poświęcenie ani śmierć. Ruch przez wspólny
+    // `bounce_permanent` (właściciel, nie kontroler); wstrzymany czar
+    // kontynuuje w tej samej komendzie (`destroy_all` bez okna priorytetu —
+    // ruling 2019-05-03).
+    if (pending.moveTo === 'hand') {
+      const source = state.objects.get(pending.sourceId);
+      applyEffect(state, { type: 'bounce_permanent' },
+        source ?? { id: pending.sourceId, controllerId: pending.playerId, cardId: pending.cardId },
+        [target.id]);
+      state.pendingSacrifice = null;
+      if (pending.restorePriorityTo && state.players.some((p) => p.id === pending.restorePriorityTo)) {
+        state.turn.priorityPlayerId = pending.restorePriorityTo;
+      }
+      const returnedEvents = state.events.slice(before);
+      if (state.pendingSpell) {
+        const spellPending = state.pendingSpell;
+        state.pendingSpell = null;
+        returnedEvents.push(...resumeSuspendedSpell(state, spellPending));
+      }
+      return accepted(state, cmd, { ok: true, events: returnedEvents });
     }
     // M269 (błąd #5): wybór ofiary nie zmienia tego, że poświęcenie jest
     // śmiercią (CR 700.4 + 701.21a) — ta sama wspólna strefa docelowa.
@@ -6629,10 +6657,15 @@ export function execute(state, input) {
               tempControlUntilTurn: null, tempControlOwner: null,
             });
             state.objects.set(object.id, updated);
-            state.events.push(event('control_changed', {
+            // Batch 77/E5: zdarzenie idzie też do zdarzeń KOMENDY — skan
+            // triggerów (processTriggers) czyta tylko je, a „when you lose
+            // control" (Ogre Geargrabber) wyzwala się właśnie tu (CR 514.2/514.3a).
+            const reverted = event('control_changed', {
               objectId: object.id, cardId: object.cardId,
               controllerId: ownerId, fromControllerId: object.controllerId, toOwner: true,
-            }));
+            });
+            state.events.push(reverted);
+            events.push(reverted);
           }
           // M67: flagi tury (Homicidal Brute „didn't attack this turn",
           // Guildsworn Prowler „wasn't blocking") — czyszczone w cleanup
@@ -6715,7 +6748,7 @@ export function execute(state, input) {
 
   if (cmd.type === 'play_land') {
     try {
-      const e = playLand(state, cmd.playerId, cmd.objectId);
+      const e = playLand(state, cmd.playerId, cmd.objectId, { face: cmd.face === 'back' ? 'back' : 'front' });
       // Batch 46 (Manor Gate): „As this land enters, choose a color other
       // than green." Wybór jest częścią wejścia (CR 614.12 — efekt
       // zastępczy), więc kolejkujemy blokującą decyzję od razu po zagraniu.
@@ -7379,6 +7412,14 @@ export function playerView(state, playerId) {
           // Kolory karty (publiczne) i fyryksyjskie symbole w koszcie —
           // bot planuje płatność „maną albo życiem" z widoku, nie z registry.
           colors: [...(object.colors ?? [])], phyrexianManaCost: object.phyrexianManaCost ?? 0,
+          // Batch 77/E6 (CR 712.4): obie twarze karty dwustronnej są jawne dla
+          // gracza, który może ją oglądać — UI pokazuje tył i nazywa zagranie
+          // „jako ląd", bot wycenia ląd z cech TYŁU (nie frontu-stwora).
+          ...(object.modalFaces?.back ? { modalBack: {
+            cardId: object.modalFaces.back.cardId, kind: object.modalFaces.back.kind,
+            types: [...(object.modalFaces.back.types ?? [])],
+            entersTapped: Boolean(object.modalFaces.back.entersTapped),
+          } } : {}),
         };
       }
       if (zone === 'battlefield') {
@@ -7451,6 +7492,13 @@ export function playerView(state, playerId) {
         // kartę zna (ADR 0017).
         if (!hiddenFromViewer && object.transformTo?.cardId) {
           entry.transformToCardId = object.transformTo.cardId;
+        }
+        // Batch 77/E6 (CR 712.4): karta modalna — druga twarz jest jawna tak
+        // samo (UI pokazuje obie strony; transform nie dotyczy MDFC, pole
+        // służy wyłącznie podglądowi drugiej strony).
+        if (!hiddenFromViewer && !entry.transformToCardId && object.modalFaces) {
+          const other = object.cardId === object.modalFaces.back?.cardId ? object.modalFaces.front : object.modalFaces.back;
+          if (other?.cardId) entry.transformToCardId = other.cardId;
         }
         // M209 (audyt M207, Guildscorn Ward): KOLORY permanentu to informacja
         // publiczna wydrukowana na karcie (CR 105.2) — bez niej bot nie mial
@@ -8364,33 +8412,13 @@ export function playerView(state, playerId) {
       legalCommands.push(command('resolve_mulligan_bottom_choice', playerId, { cardIds: combo }));
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeScry) {
-    // Oczekująca decyzja scry (CR 701.22a): warianty = podzbiór kart na SPÓD ×
-    // permutacja reszty na WIERZCHU („...and the rest on top of your library in
-    // any order\") — M148: gracz wybiera kolejność kart, które zostają na górze,
-    // nie tylko spód/top. Przy większych przeglądach (N>4) kolejność zostaje
-    // pierwotna (ograniczenie enumeracji), jak w surveil.
-    const permutations = (arr) => {
-      if (arr.length <= 1) return [arr];
-      const out = [];
-      for (let i = 0; i < arr.length; i += 1) {
-        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
-        for (const perm of permutations(rest)) out.push([arr[i], ...perm]);
-      }
-      return out;
-    };
-    const variants = [[]];
-    for (const objectId of state.pendingScry.objectIds) {
-      variants.push(...variants.slice().map((chosen) => [...chosen, objectId]));
-    }
-    for (const bottomIds of variants) {
-      const rest = state.pendingScry.objectIds.filter((id) => !bottomIds.includes(id));
-      const orders = rest.length <= 4 ? permutations(rest) : [rest];
-      for (const order of orders) {
-        const data = bottomIds.length > 0 ? { bottomIds } : {};
-        if (order.length > 0) data.topOrder = order;
-        legalCommands.push(command('resolve_scry', playerId, data));
-      }
-    }
+    // CR 701.22a: podział spód/wierzch i obie kolejności buduje kontroler
+    // lub kreator z pendingScry.cards. To ZIARNO (keep w kolejności podglądu),
+    // nie komplet rozwiązań: decyzja właściciela 2026-12-04 — żadnego
+    // wyliczania podzbiorów ani permutacji; `execute` waliduje jeden wybrany
+    // wariant (bottomIds/topOrder).
+    const ids = [...state.pendingScry.objectIds];
+    legalCommands.push(command('resolve_scry', playerId, ids.length > 0 ? { topOrder: ids } : {}));
   } else if (state.status === 'active' && !blockedByOthersDecision && activeSurveil) {
     // CR 701.25/404.3: podział i obie kolejności buduje kontroler/kreator
     // z pendingSurveil.cards. To ZIARNO, nie komplet legalnych rozwiązań;
@@ -8420,13 +8448,18 @@ export function playerView(state, playerId) {
     // od kolejności enumeracji — bot ją wycenia (`resolve_proliferate`
     // w scoreCommand), a ten komentarz tylko opisuje, co widzi gracz.
     const cands = state.pendingProliferate.candidateIds ?? [];
-    const subsets = (arr) => {
-      if (arr.length === 0) return [[]];
-      const [head, ...rest] = arr;
-      const without = subsets(rest);
-      return [...without, ...without.map((s) => [head, ...s])];
-    };
-    const variants = cands.length <= 6 ? subsets(cands) : [[...cands], ...cands.map((id) => [id]), []];
+    // 2026-12-04 (PR #195, decyzja właściciela: żadnego wyliczania wariantów):
+    // zawsze ZIARNA — pełny, singletony, pusty — także przy ≤6 kandydatach
+    // (dawniej komplet 2^N podzbiorów). Dowolny podzbiór buduje kontroler
+    // z `pendingProliferate.candidateIds`; `execute` waliduje wybrany.
+    const variants = [];
+    const seenVariant = new Set();
+    for (const ids of [[...cands], ...cands.map((id) => [id]), []]) {
+      const key = ids.join('|');
+      if (seenVariant.has(key)) continue;
+      seenVariant.add(key);
+      variants.push(ids);
+    }
     // „Pierwsza oferta" = ostatni unshift; chcemy, by pierwszą ofertą był
     // pełny wybór (wszystkie kandydaty — deterministyczna polityka botów).
     // subsets() generuje od najuboższych do najbogatszych (pełny ostatni) —
@@ -9246,10 +9279,11 @@ export function playerView(state, playerId) {
           legalCommands.push(command('resolve_grave_free_cast', playerId, {
             objectId: graveId, cardId: card.cardId, xValue,
             targets: offer.targets,
-            ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+            ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+            ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
             ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
             ...(offer.stunTargetId != null ? { stunTargetId: offer.stunTargetId } : {}),
           }));
@@ -9291,10 +9325,11 @@ export function playerView(state, playerId) {
           legalCommands.push(command('resolve_grave_free_cast', playerId, {
             objectId: pendingGfc.objectId, cardId: card.cardId, xValue,
             targets: offer.targets,
-            ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+            ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+            ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
             ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+            ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
             ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
             ...(offer.stunTargetId != null ? { stunTargetId: offer.stunTargetId } : {}),
           }));
@@ -9318,16 +9353,17 @@ export function playerView(state, playerId) {
         // Etap F/4: X czaru (zawsze 0 — CR 107.3b) i karty odrzucane jako
         // koszt dodatkowy (F/4b) — pola oferty jadą do komendy (L48).
         ...(offer.xValue != null ? { xValue: offer.xValue } : {}),
-        ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+        ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
         // CR 601.2d: podział obrażeń (Fiery Justice) — część wariantu rzutu;
         // bez niego `handFreeCastOfferMatches` nie dopasuje oferty.
-        ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+        ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+        ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
       }));
     }
   } else if (state.status === 'active' && !blockedByOthersDecision
     && state.pendingExileCast && state.pendingExileCast.playerId === playerId) {
     // Vaan, Street Thief (FIN): oferta = rezygnacja (→ Treasure) + rzut TERAZ
-    // per zestaw celów (epicCastOffers) dla prostej karty, na którą gracza
+    // z ziarnem celów (epicCastOffers) dla prostej karty, na którą gracza
     // stać. Zakres tożsamy z bramką resolve_exile_cast (L48: oferta = walidacja
     // — inaczej reject i crash bota). Land i karty spoza zakresu → sama
     // rezygnacja (zgodnie z „If you don't, create a Treasure token").
@@ -9361,14 +9397,15 @@ export function playerView(state, playerId) {
           // epicCastOffers) daje wariant per ofiara i wariant z dopłatą.
           ...(offer.sacrificeTargetId != null ? { sacrificeTargetId: offer.sacrificeTargetId } : {}),
           ...(offer.payAltCost === true ? { payAltCost: true } : {}),
-          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds } : {}),
+          ...(offer.discardCardIds ? { discardCardIds: offer.discardCardIds, discardChoice: offer.discardChoice } : {}),
           // Koszt X (CR 107.3a) i bestow (CR 702.103) — wybór gracza z oferty.
           ...(offer.xValue != null ? { xValue: offer.xValue } : {}),
           ...(offer.bestow === true ? { bestow: true } : {}),
           ...(offer.surgeCast === true ? { surgeCast: true } : {}),
           // CR 601.2d: podział obrażeń przy rzucie (Fiery Justice) — część
           // wariantu komendy, walidowana w `castSpell` (`damageDivision`).
-          ...(offer.damageDivision ? { damageDivision: offer.damageDivision } : {}),
+          ...(offer.damageDivision ? { damageDivision: offer.damageDivision, ...(offer.divisionChoice ? { divisionChoice: offer.divisionChoice } : {}) } : {}),
+          ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
         }));
       };
       if (exileCastObj.aura || exileCastObj.bestow) {
@@ -9415,8 +9452,8 @@ export function playerView(state, playerId) {
     legalCommands.push(command('resolve_madness_cast', playerId, { cast: false, ...madnessIds }));
     if (madnessObj && madnessObj.zone === 'exile' && madnessObj.madnessReady
       && canPayMadnessCost(state, playerId, madnessObj)) {
-      // M161/O1: instant/sorcery z madness — oferta per legalny zestaw celów
-      // (i per tryb modalny), jak przy suspend/epic (czar z celem bez
+      // M161/O1: instant/sorcery z madness — ziarno celów z deskryptorem
+      // (i oferta per tryb modalny), jak przy suspend/epic (czar z celem bez
       // chosenTargets fizzluje, CR 601.2c / 608.2b). Brak puli celów = tylko
       // rezygnacja.
       // KARTY SPOZA KATALOGU (Etap F/4, stan katalogu 2026-09-24: jedyny czar
@@ -9433,6 +9470,9 @@ export function playerView(state, playerId) {
             legalCommands.push(command('resolve_madness_cast', playerId, {
               cast: true, ...madnessIds, targets: offer.targets,
               ...(offer.modeIndex != null ? { modeIndex: offer.modeIndex } : {}),
+              // Ziarno celów: wybór buduje kontroler, `castMadnessSpell`
+              // waliduje wysłane cele (CR 601.2c).
+              ...(offer.targetChoice ? { targetChoice: offer.targetChoice } : {}),
             }));
           }
         }
@@ -9442,7 +9482,7 @@ export function playerView(state, playerId) {
     }
   } else if (state.status === 'active' && !blockedByOthersDecision && activeEpicExperiment) {
     // Epic Experiment: rzuć wygnany instant/sorcery MV<=X bez kosztu albo zakończ.
-    // Oferta per legalny zestaw celów (i per tryb) — czar z celem bez
+    // Ziarno celów z deskryptorem (oferta per tryb) — czar z celem bez
     // chosenTargets fizzluje CR 608.2b. Brak puli celów = pomijamy kartę.
     const pending = state.pendingEpicExperiment;
     legalCommands.push(command('resolve_epic_choice', playerId, { done: true }));
@@ -9546,7 +9586,7 @@ export function playerView(state, playerId) {
     for (const cast of legalSpellCasts(state, playerId, {
       ...ofertaUnitsUA,
       withReservedLife: (life) => manualManaOfferUnits(state, playerId, life),
-    }, {compactDivisions: true, compactTargets: true})) {
+    })) {
       legalCommands.push(command('cast_spell', playerId, cast));
     }
     for (const cast of legalCleaveCasts(state, playerId, ofertaUnitsUA)) {
@@ -9711,10 +9751,12 @@ export function playerView(state, playerId) {
     // Ninjutsu niesie dodatkowo attackerId (atakujący do zwrotu do ręki);
     // zdolności celowane/{X} niosą targets i xValue.
     //
-    for (const { objectId, abilityIndex, attackerId, targets, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
+    for (const { objectId, abilityIndex, attackerId, targets, targetChoice, xValue, crewCreatureIds, tapCreatureId, tapOtherCreatureId, sacrificeLandId, grantedFromEquipment, tapArtifactIds, tapPermanentCostId, sacrificeCreatureIds, sacrificeChoice, sacrificeCreatureId } of legalActivatedAbilities(state, playerId)) {
       const extra = { objectId, abilityIndex };
       if (attackerId !== undefined) extra.attackerId = attackerId;
       if (targets !== undefined) extra.targets = targets;
+      // Ziarno celów kilku pozycji (decyzja właściciela 2026-12-04).
+      if (targetChoice !== undefined) extra.targetChoice = targetChoice;
       if (xValue !== undefined) extra.xValue = xValue;
       // Crew/Saddle (CR 702.122a/702.171a): wybór stworów do tapnięcia jedzie
       // w komendzie — bez tego oferowana komenda byłaby odrzucana.
@@ -9727,6 +9769,8 @@ export function playerView(state, playerId) {
       // stwory kolorów G/W/U" (Angel's Herald) jadą w komendzie.
       if (tapPermanentCostId !== undefined) extra.tapPermanentCostId = tapPermanentCostId;
       if (sacrificeCreatureIds !== undefined) extra.sacrificeCreatureIds = sacrificeCreatureIds;
+      // Ziarno ofiar z pulami per kolor (decyzja właściciela 2026-12-04).
+      if (sacrificeChoice !== undefined) extra.sacrificeChoice = sacrificeChoice;
       if (sacrificeCreatureId !== undefined) extra.sacrificeCreatureId = sacrificeCreatureId;
       // M146 (Blazing Torch): zdolność NADANA nosicielowi przez przypięty
       // sprzęt — execute musi wiedzieć, że abilityIndex liczy się względem
@@ -9873,13 +9917,13 @@ export function playerView(state, playerId) {
         const lifePips = Math.min(phyrexianSymbols0, Math.floor((player.life ?? 0) / 2));
         // PMSSB-72 + audyt #168/A-12 (CR 702.51a): gracz może konwokować
         // także przy wystarczającej manie, żeby zachować ją na następny czar.
-        // Generator ogranicza liczbę wariantów do 64 (L19), UI je grupuje;
-        // wariant bez convoke nadal jest osobną ofertą, gdy mana wystarcza.
+        // Decyzja właściciela 2026-12-04: JEDNO ziarno z pulą stworów
+        // (`paymentChoice`) zamiast listy podzbiorów (dawniej do 64 — także
+        // ucinanie); wariant bez convoke nadal jest osobną ofertą.
         if (object.convoke && !(object.phyrexianManaCost ?? 0)) {
           const convokeReqs = [...coloredPipsOf(object.cardId, 0)];
-          for (const payments of convokePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object), convokeReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, convokePayments: payments }));
-          }
+          const seed = convokePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object), convokeReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, ...seed }));
         }
         // Batch 70 (Improvise, CR 702.126a): rzut może wytapnąć artefakty
         // zamiast płacić część generyczną — oferta NIEZALEŻNIE od tego, czy
@@ -9890,9 +9934,8 @@ export function playerView(state, playerId) {
         if (object.improvise
           && canPayColoredCostForOffer(state, playerId, coloredPipsOf(object.cardId, 0), ofertaUnitsUA.units, null, spellManaPurpose(object))) {
           const improviseReqs = [...coloredPipsOf(object.cardId, 0)];
-          for (const payments of improvisePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object), improviseReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, improvisePayments: payments }));
-          }
+          const seed = improvisePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object), improviseReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, ...seed }));
         }
         if (effectiveSpellManaCost(state, object) - lifePips > manaAvailableForOffer(object, coloredPipsOf(object.cardId, lifePips))) continue;
       }
@@ -9918,9 +9961,8 @@ export function playerView(state, playerId) {
         const kickerReqs = [...coloredPipsOf(object.cardId, 0), ...(object.kicker.colors ?? []).map((color) => [color])];
         // PMSSB-72 (Convoke + kicker): koszt całkowity z kickerem, warianty stworami (jak wyżej).
         if (object.convoke && !(object.phyrexianManaCost ?? 0)) {
-          for (const payments of convokePaymentVariants(state, playerId, object, effectiveSpellManaCost(state, object) + kickerCost, kickerReqs, spellManaPurpose(object))) {
-            legalCommands.push(command('cast_permanent', playerId, { objectId: id, kicked: true, convokePayments: payments }));
-          }
+          const seed = convokePaymentSeed(state, playerId, object, effectiveSpellManaCost(state, object) + kickerCost, kickerReqs, spellManaPurpose(object));
+          if (seed) legalCommands.push(command('cast_permanent', playerId, { objectId: id, kicked: true, ...seed }));
         }
         if (effectiveSpellManaCost(state, object) + kickerCost <= manaAvailableForOffer(object, kickerReqs)) {
           if (canPayColoredCostForOffer(state, playerId, kickerReqs, ofertaUnitsUA.units, null, spellManaPurpose(object))) {
@@ -9948,6 +9990,11 @@ export function playerView(state, playerId) {
     for (const id of state.zones.hand) {
       const object = state.objects.get(id);
       if (object?.controllerId === playerId && object.kind === 'land') legalCommands.push(command('play_land', playerId, { objectId: id }));
+      // Batch 77/E6 (CR 712.9, 305.2): karta modalna z tyłem-lądem — zagranie
+      // tyłem to ta sama akcja specjalna (land drop), z wyborem twarzy.
+      else if (object?.controllerId === playerId && object.modalFaces?.back?.kind === 'land') {
+        legalCommands.push(command('play_land', playerId, { objectId: id, face: 'back' }));
+      }
     }
     // M361/B3 (ZŁOTO; CR 701.18a/b): landy z exile w żywym oknie impulsu —
     // „you may play that card" (Gila Courser). DOPISANE po landach z ręki
@@ -9956,6 +10003,10 @@ export function playerView(state, playerId) {
       const object = state.objects.get(id);
       if (object?.controllerId === playerId && object.kind === 'land'
         && canPlayByImpulseFromExile(object, state)) legalCommands.push(command('play_land', playerId, { objectId: id }));
+      // Ruling MH3 2024-06-07: „play" (nie „cast") pozwala zagrać kartę
+      // modalną także tyłem-lądem.
+      else if (object?.controllerId === playerId && object.modalFaces?.back?.kind === 'land'
+        && canPlayByImpulseFromExile(object, state)) legalCommands.push(command('play_land', playerId, { objectId: id, face: 'back' }));
     }
   }
   if (state.status === 'active' && firstDecisionOwner == null && state.pendingMulligans.length === 0 && !state.pendingMulliganBottom && !state.pendingScry && !state.pendingSurveil
@@ -10626,6 +10677,9 @@ export function playerView(state, playerId) {
       purpose: state.pendingDiscardChoice.purpose,
       sourceCardId: state.pendingDiscardChoice.sourceCardId ?? null,
       allowDecline: Boolean(state.pendingDiscardChoice.allowDecline),
+      // Batch 77/E3: „exiles N cards from their hand" — ta sama decyzja, inna
+      // strefa docelowa; UI/bot czytają ją stąd (domyślnie grób = discard).
+      destination: state.pendingDiscardChoice.destination ?? 'graveyard',
     } : null,
     pendingDamageAssignment: buildDamageAssignmentView(state, playerId),
     // E6: pełna pula kandydatów na blokerów (niezależna od cap-a menu, CR 509.1a).

@@ -7,7 +7,7 @@ import { moveObjectDirectly } from './objects.js';
 import { addCounter, removeCounter } from './counters.js';
 import { changeLife, payEnergyCounters } from './players.js';
 import { applyEffect, queueSearchChoice, shouldAutoDiscard, discardCardsForced, cardMatchesQualifier } from './effects.js';
-import { validateTargets, hasHexproofAgainst, legalTargetCandidates, legalTargetCombos } from './spells.js';
+import { validateTargets, hasHexproofAgainst, legalTargetCandidates, targetSeedFields } from './spells.js';
 import { attachEquipmentToCreature } from './attachments.js';
 import { shuffle } from './shuffle.js';
 import { addRegenerationShield } from './state-based.js';
@@ -1007,29 +1007,28 @@ export function legalActivatedAbilities(state, playerId) {
         if (ability.cost?.tap && object.tapped) continue;
         if (ability.cost?.tap && tapBlockedBySummoningSickness(state, object, ability)) continue;
         if (!canPayColoredCost(state, playerId, colorRequirementsOf(ability.cost), colorExcludeId, manaPurposeForAbility(ability))) continue;
-        const combos = [];
-        for (const a of perColor[0] ?? []) {
-          for (const b of perColor[1] ?? []) {
-            for (const c of perColor[2] ?? []) {
-              if (a !== b && a !== c && b !== c) combos.push([a, b, c]);
-            }
+        // Decyzja właściciela 2026-12-04 (zastępuje M203/2 i „zgłoszenie F:
+        // bez odcinania kombinacji”): JEDNO ziarno zamiast listy trójek.
+        // Deskryptor ma kształt `targetChoice` (pozycja = kolor, jedno słowo
+        // — trzy RÓŻNE stwory), kontroler buduje wybór per pozycja, a
+        // walidacja aktywacji sprawdza tylko wysłaną listę. Ziarno = pierwsza
+        // legalna trójka przeglądu w głąb (sprawdzenie istnienia); źródło
+        // zdolności na końcu każdej puli — gracz rzadko chce oddawać
+        // permanent, którego zdolność aktywuje (dawna kara M203/2).
+        const pools = perColor.map((pool) => [...pool.filter((cid) => cid !== id), ...pool.filter((cid) => cid === id)]);
+        const pick = (slot, chosen) => {
+          if (slot === pools.length) return chosen;
+          for (const cid of pools[slot]) {
+            if (chosen.includes(cid)) continue;
+            const found = pick(slot + 1, [...chosen, cid]);
+            if (found) return found;
           }
-        }
-        // M203/2 (konwencja „prezentacja = enumeracja"): boty i gracz biorą
-        // PIERWSZĄ ofertę, więc kolejność jest treścią decyzji, nie szczegółem
-        // implementacji. Wcześniej pierwszą prezentowaną kombinację dawało
-        // odwrócenie listy przez `unshift` w playerView — czyli przypadek.
-        // Teraz: najpierw kombinacje NIEpoświęcające źródła zdolności (gracz
-        // rzadko chce oddawać permanent, którego zdolność aktywuje), a w
-        // ramach tego — wcześniejsze w kolejności pola bitwy (deterministyczne,
-        // ADR 0005).
-        const zoneRank = new Map(state.zones.battlefield.map((zid, index) => [zid, index]));
-        const comboPenalty = (combo) => (combo.includes(id) ? 1 : 0);
-        const comboRank = (combo) => combo.reduce((max, cid) => Math.max(max, zoneRank.get(cid) ?? 0), 0);
-        combos.sort((left, right) => (comboPenalty(left) - comboPenalty(right))
-          || (comboRank(left) - comboRank(right)));
-        for (const combo of combos) { // zgłoszenie F: bez odcinania kombinacji
-          out.push({ objectId: id, abilityIndex: index, ability, sacrificeCreatureIds: combo });
+          return null;
+        };
+        const seedIds = pick(0, []);
+        if (seedIds) {
+          out.push({ objectId: id, abilityIndex: index, ability, sacrificeCreatureIds: seedIds,
+            sacrificeChoice: { slots: pools, words: pools.map(() => 0), colors: [...colorsNeeded] } });
         }
         continue;
       }
@@ -1350,8 +1349,17 @@ export function legalActivatedAbilities(state, playerId) {
         out.push({ objectId: id, abilityIndex: index, ability });
         continue;
       }
-      for (const targets of legalTargetCombos(state, playerId, targetSpec, object)) {
-        out.push({ objectId: id, abilityIndex: index, ability, targets });
+      // Decyzja właściciela 2026-12-04: bez krotek celów. Jeden cel — element
+      // puli (jak zdolności z pola bitwy); kilka pozycji — jedno ziarno
+      // z deskryptorem (`targetSeedFields`), kontroler buduje jeden wybór.
+      if (targetSpec.length === 1) {
+        for (const targetId of legalTargetCandidates(state, playerId, targetSpec[0], object)) {
+          out.push({ objectId: id, abilityIndex: index, ability, targets: [targetId] });
+        }
+        continue;
+      }
+      for (const seed of targetSeedFields(state, playerId, targetSpec, object)) {
+        out.push({ objectId: id, abilityIndex: index, ability, ...seed });
       }
     }
   }

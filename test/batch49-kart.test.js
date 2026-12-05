@@ -15,6 +15,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { effectivePower, effectiveToughness } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -109,8 +110,8 @@ test('B49/A2: Shock — pełna ścieżka: 2 obrażenia zabijają stwora 2/2', ()
   put(state, 'wrog', 'razorfoot-griffin', 'p2');
   put(state, 'spell', 'shock', 'p1', 'hand');
   lands(state, 1, 'basic-mountain');
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'spell' && (c.targets ?? []).includes('wrog'));
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'wrog', (c) => c.type === 'cast_spell' && c.objectId === 'spell');
   assert.ok(cast, 'oferta rzutu Shocka w stwora wroga');
   assert.ok(execute(state, cast).ok);
   resolveStack(state);

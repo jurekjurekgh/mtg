@@ -367,16 +367,16 @@ function doStartuTury(state, aktywny = 'p2') {
 }
 
 function wycenaOdkrecania(view, params) {
+  // 2026-12-04 (PR #195): bot buduje JEDEN wariant odkręcania kryterium per
+  // źródło, więc obie gałęzie wyceniamy wprost (`scoreOf`), nie ze śladu.
   const bot = createHeuristicBot({ seed: 1, params, registry });
   bot.chooseCommand(view);
   const opcje = bot.trace().at(-1).options;
-  const ocen = (pred) => {
-    const o = opcje.find(pred);
-    return o ? o.score : null;
-  };
+  const of = (keepTappedIds) => ({ type: 'resolve_untap_choice', playerId: view.playerId, keepTappedIds });
+  const kandydaci = view.pendingUntapChoice?.candidateIds ?? [];
   return {
-    zostaw: ocen((o) => o.cmd.startsWith('resolve_untap_choice') && !o.cmd.includes('untap-all')),
-    odtapuj: ocen((o) => o.cmd.startsWith('resolve_untap_choice') && o.cmd.includes('untap-all')),
+    zostaw: kandydaci.length ? bot.scoreOf(view, of([...kandydaci])) : null,
+    odtapuj: view.pendingUntapChoice ? bot.scoreOf(view, of([])) : null,
     opcje,
   };
 }

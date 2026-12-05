@@ -9634,3 +9634,52 @@ on-table coverage: Lightning Spear cast+equipped, Vaporkin, Gysahl Greens,
 Malevolent Noble cast + activated-with-sacrifice + lethal attack, Mister
 Gutsy cast+resolve+block+die with X=0 trigger (correctly empty), Junk label
 rendered in hand tooltip.
+
+## M469 — Batch 77: eleven owner positions 686–696, generic MDFC, PMSSB-94 manual loop (2026-12-05, PR #195)
+
+**Scope:** owner collection list (ADR 0029), eleven positions = ten playable
+cards plus the back face of one modal DFC (Drowner of Truth // Drowned
+Jungle, MH3 #253, `modal_dfc`). Plan with binding Plan column:
+`docs/plans/PLAN_2026-12-05-batch77-kart.md` (stages E0–E9, log in §4);
+sources and literal CR quotes: `docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md`.
+All front faces `supported` with `limitations: []` (ADR 0022); the back face
+688 is `status: 'back'` with the DFC limitation and is in no deck.
+
+**Engine (generic descriptors, ADR 0002):**
+- E1 — Oscorp Research Team, Bone Splinters (BFZ — same descriptor as the ALA
+  print), Skeletal Kathari (regeneration with a creature-sacrifice cost,
+  CR 701.19a; sacrificing itself is legal and does not regenerate).
+- E2 — `return_to_battlefield_tapped` with counters (Transmogrant); effect
+  condition `subtypeCardInYourGraveyard` read after the mill (CR 608.2c,
+  changeling 702.73a — also fixed Creakwood); timed blocker-power restriction
+  until end of turn (Harvesttide coven, CR 603.4/509.1b).
+- E3 — target `permanent_with_creature_type`; new "player exiles N cards from
+  their own hand of their choice" decision (Aim for the Head mode 2).
+- E4 — `return_creature_you_control_to_owners_hand` (no target, chosen on
+  resolution) followed by destroy-all (Time Wipe).
+- E5 — target "Equipment an opponent controls", control until end of turn
+  without untap/haste, attach to source (CR 301.5d), delayed "when you lose
+  control — unattach" trigger (CR 603.7b, cleanup 514.3a).
+- E6 — MDFC: `modalBackFace` → object `modalFaces`/`frontFaceId`,
+  `play_land {face:'back'}` from hand and impulse windows (CR 305.2), back
+  characteristics on the battlefield and reset to the front elsewhere
+  (CR 712.6a/712.6e), trigger `you_cast_this_spell` + condition
+  `colorlessManaSpent` (CR 601.2i, 603.4; `'C'` marker in `manaColorsSpent`).
+- E7 — decks only from `tools/generate-plan-decks.mjs`; consistency guard
+  `test/batch77-spojnosc-katalogu-i-talii.test.js`.
+
+**PMSSB-94 (E8)** — manual pro-player loop, 29 scenes with real lands and
+offers executed on clones (`tools/pmssb94-batch77-sonda.mjs`), BEFORE
+measurement committed before any valuation change. Six findings fixed with
+generic knobs (all default 1, 0 = BEFORE decision): `colorlessCastRewardLeadOn`,
+`regenSacrificeSwapCapOn`, `graveyardReturnLastingOn`,
+`lethalDrainOverridesLibraryFloorOn`, `subtypeGraveyardConditionOn`,
+`wipeSaveEtbWeight`, `attackStealEquipmentPumpOn`. Report
+`docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`; pins
+`test/audyt-pmssb94-batch77.test.js` 18/18 (RED on BEFORE 13/18). Golden
+master bit-identical; quick benchmark identical match for match with BEFORE
+(BENCH decks do not carry the batch). Tool fixes found on the way: live tester
+slot wizard (same target twice, CR 115.3) and costed mana source (Mana
+Cylix), `bot-tie-audit --json` truncated at 128 KB in a pipe.
+
+**Gates:** see the final entry of the plan log (§4, E9) and the PR body.

@@ -22,6 +22,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { commandLabel } from '../src/table/render.js';
+import { withTargetsAmong, seedChoices } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const MODAL_STUN = 'aerith-rescue-mission'; // tryb 1: variableTargets + stunAmongTargets
@@ -94,9 +95,13 @@ function tableSession(state) {
   };
 }
 
+// Ziarno „up to three” + stun „one of them” (decyzja właściciela
+// 2026-12-04): oferta to jedno ziarno; wyrocznia testu rozwija je do wyborów.
+const choicesOf = seedChoices;
+
 test('A94/K1: grób — tryb ze stunem: wariant z celami niesie wybór celu pod stun', () => {
   const state = graveState(MODAL_STUN);
-  const modeB = graveCasts(state).filter((c) => c.modeIndex === 1 && (c.targets ?? []).length > 0);
+  const modeB = choicesOf(graveCasts(state)).filter((c) => c.modeIndex === 1 && (c.targets ?? []).length > 0);
   assert.ok(modeB.length > 0, 'tryb „Schody” jest w ofercie (fix F: variableTargets w oknie grobu)');
   for (const offer of modeB) {
     assert.ok(offer.stunTargetId != null,
@@ -110,7 +115,7 @@ test('A94/K1: grób — tryb ze stunem: wariant z celami niesie wybór celu pod 
 
 test('A94/K1: grób — L48: KAŻDA oferta okna wykonuje się bez odrzucenia', () => {
   const template = graveState(MODAL_STUN);
-  const offers = graveCasts(template);
+  const offers = choicesOf(graveCasts(template));
   assert.ok(offers.length > 5, `wariantów jest kilka (jest ${offers.length})`);
   for (const offer of offers) {
     const state = graveState(MODAL_STUN);
@@ -124,9 +129,7 @@ test('A94/K1: grób — L48: KAŻDA oferta okna wykonuje się bez odrzucenia', (
 
 test('A94/K1: grób — rozstrzygnięcie: cele stępione, stun counter na WYBRANYM celu', () => {
   const state = graveState(MODAL_STUN);
-  const cast = graveCasts(state).find((c) => c.modeIndex === 1
-    && (c.targets ?? []).length === 2 && c.stunTargetId === 'foe1'
-    && c.targets.includes('foe1') && c.targets.includes('foe2'));
+  const cast = withTargetsAmong(graveCasts(state), ['foe1', 'foe2'], 'foe1', (c) => c.modeIndex === 1);
   assert.ok(cast, 'wariant z dwoma wrogimi stworami i stunem na foe1');
   const manaBefore = state.players.find((p) => p.id === 'p1').mana;
   const r = execute(state, cast);
@@ -168,9 +171,9 @@ test('A94/K2: etykieta cast_spell nazywa cel pod stun (warianty o różnych skut
   addSimpleCreature(state, 'foe1', 'p2');
   addSimpleCreature(state, 'foe2', 'p2');
   put(state, 'arm', MODAL_STUN, 'p1', 'hand');
-  const offers = playerView(state, 'p1').legalCommands
-    .filter((c) => c.type === 'cast_spell' && c.objectId === 'arm' && c.modeIndex === 1
-      && (c.targets ?? []).length === 2);
+  const offers = choicesOf(playerView(state, 'p1').legalCommands
+    .filter((c) => c.type === 'cast_spell' && c.objectId === 'arm' && c.modeIndex === 1))
+    .filter((c) => (c.targets ?? []).length === 2);
   assert.equal(offers.length, 2, 'dwa warianty tych samych celów — różnią się celem pod stun');
   assert.notEqual(offers[0].stunTargetId, offers[1].stunTargetId, 'każdy wariant wskazuje inny stun cel');
   const session = tableSession(state);
@@ -192,9 +195,9 @@ test('A94/K2: etykieta okna Vaana nazywa cel pod stun (ta sama klasa M91)', () =
     playerId: 'p1', objectId: 'stolen', cardId: MODAL_STUN, sourceId: 'vaan',
     restorePriorityTo: 'p1',
   };
-  const offers = playerView(state, 'p1').legalCommands
-    .filter((c) => c.type === 'resolve_exile_cast' && c.cast === true && c.modeIndex === 1
-      && (c.targets ?? []).length === 2);
+  const offers = choicesOf(playerView(state, 'p1').legalCommands
+    .filter((c) => c.type === 'resolve_exile_cast' && c.cast === true && c.modeIndex === 1))
+    .filter((c) => (c.targets ?? []).length === 2);
   assert.equal(offers.length, 2, 'dwa warianty tych samych celów — różnią się celem pod stun');
   const session = tableSession(state);
   const labels = offers.map((cmd) => plain(commandLabel(cmd, session, session.view())));
@@ -217,7 +220,7 @@ test('A94/K1: strażnik klasy — każdy modal ze stunAmongTargets: oferta z gro
       .filter(({ mode }) => mode.variableTargets && mode.stunAmongTargets)
       .map(({ index }) => index);
     for (const modeIndex of stunModeIndexes) {
-      const withTargets = offers.filter((c) => c.modeIndex === modeIndex && (c.targets ?? []).length > 0);
+      const withTargets = choicesOf(offers).filter((c) => c.modeIndex === modeIndex && (c.targets ?? []).length > 0);
       assert.ok(withTargets.length > 0, `${card.id}: tryb ${modeIndex} ma warianty z celami`);
       for (const offer of withTargets) {
         assert.ok(offer.targets.includes(offer.stunTargetId),

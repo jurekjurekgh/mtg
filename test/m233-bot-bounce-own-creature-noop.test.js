@@ -17,6 +17,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -46,7 +47,9 @@ function botTurn() {
 function scornScores(state) {
   const bot = createHeuristicBot({ seed: 233 });
   bot.chooseCommand(playerView(state, 'p2'), {});
-  const trace = bot.trace()[0];
+  // Ślad: oferty + wartości kryterium per element puli (`traceOptions`).
+  const entry = bot.trace()[0];
+  const trace = { ...entry, options: traceOptions(entry) };
   const pass = trace.options.find((o) => o.cmd === 'pass_priority')?.score ?? 0;
   // Wariant CZYSTO własny: zawiera 'mine', ale NIE 'foe' (warianty łączone
   // mine+foe premiuje część wroga — nie o nich ten test). Wariant z wrogiem:

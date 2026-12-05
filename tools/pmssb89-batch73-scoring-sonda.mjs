@@ -21,6 +21,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -49,7 +50,7 @@ function trace(state, { playerId = 'p1', params = undefined } = {}) {
   const bot = createHeuristicBot({ seed: 89, randomness: 0, lookahead: 0, registry: REGISTRY,
     ...(params ? { params } : {}) });
   const choice = bot.chooseCommand(playerView(state, playerId), {});
-  return { choice, options: bot.trace().at(-1)?.options ?? [] };
+  return { choice, options: traceOptions(bot.trace().at(-1)) ?? [] };
 }
 
 function optionScore(options, predicate) {

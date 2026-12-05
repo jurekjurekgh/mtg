@@ -21,6 +21,9 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { attachAuraToCreature } from '../src/engine/attachments.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 const REGISTRY = createCardRegistry();
 
@@ -57,8 +60,9 @@ function attackScores(state) {
   const bot = createHeuristicBot({ seed: 1 });
   bot.chooseCommand(view, {});
   const trace = bot.trace()[0];
-  const pass = trace.options.find((o) => o.cmd === 'pass_priority' || o.cmd === 'attack[]')?.score ?? 0;
-  const attackBig = trace.options.find((o) => o.cmd === 'attack[big]')?.score ?? null;
+  const pass = trace.options.find((o) => o.cmd === 'pass_priority')?.score
+    ?? variantOption(bot, view, trace.options, 'attack[]')?.score ?? 0;
+  const attackBig = variantOption(bot, view, trace.options, 'attack[big]')?.score ?? null;
   return { pass, attackBig };
 }
 

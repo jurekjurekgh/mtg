@@ -35,6 +35,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -100,7 +101,7 @@ test('S1: instant bez celu z madness — oferta, rzut za koszt, stos, madness:tr
   assert.equal(e.manaSpent, 1, 'zapłacono koszt madness (1 many)');
 });
 
-test('S2: instant z celem — oferta per legalny cel, rozstrzygnięcie działa', () => {
+test('S2: instant z celem — pula legalnych celów, wybrany cel rozstrzyga się', () => {
   const state = game();
   const guy = putCard(state, 'guy', 'highland-game', 'p1', 'battlefield');
   const foe = putCard(state, 'foe', 'highland-game', 'p2', 'battlefield');
@@ -108,10 +109,11 @@ test('S2: instant z celem — oferta per legalny cel, rozstrzygnięcie działa',
   discard(state, 'bf');
   addMana(state, 'p1', 1, { colors: ['R'] });
   const casts = madnessCommands(state).filter((c) => c.cast);
-  assert.equal(casts.length, 2, 'oferta per legalny cel (dwa stwory na stole)');
-  const targetIds = casts.map((c) => c.targets[0]).sort();
-  assert.deepEqual(targetIds, [foe.id, guy.id].sort(), 'cele w ofertach to legalne stwory');
-  const chosen = casts.find((c) => c.targets[0] === guy.id);
+  // Decyzja właściciela 2026-12-04: jedno ziarno + pula celów zamiast
+  // oferty per cel; komendę z wybranym celem buduje się z ziarna.
+  assert.equal(casts.length, 1, 'jedno ziarno rzutu');
+  assert.deepEqual([...casts[0].targetChoice.slots[0]].sort(), [foe.id, guy.id].sort(), 'pula = legalne stwory');
+  const chosen = withTargets(casts, [guy.id]);
   const result = execute(state, chosen);
   assert.ok(result.ok, `rzut zaakceptowany, a był: ${result.events?.[0]?.reason}`);
   const stacked = onZone(state, 'brute-force', 'stack');

@@ -24,8 +24,9 @@
 1x Kuldotha Ringleader
 1x Spread the Sickness
 1x Merciless Repurposing
+1x Ogre Geargrabber
 1x Skyscythe Engulfer
 1x Gloomfang Mauler
 8x Swamp
-2x Mountain
+3x Mountain
 3x Forest

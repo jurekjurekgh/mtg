@@ -621,7 +621,9 @@ test('scry: do decyzji nie ma pass ani innych komend (tylko wybór wariantu)', (
   const view = playerView(state, 'p1');
   const types = new Set(view.legalCommands.map((c) => c.type));
   assert.deepEqual([...types].sort(), ['concede', 'resolve_scry'], 'blokada komend podczas scry jest dziurawa');
-  assert.equal(view.legalCommands.filter((c) => c.type === 'resolve_scry').length, 2, 'scry 1 = dwa warianty (wierzch/spód)');
+  // 2026-12-04 (PR #195): jedno ziarno — wariant (wierzch/spód) konstruuje
+  // kontroler, `execute` waliduje wybrany.
+  assert.equal(view.legalCommands.filter((c) => c.type === 'resolve_scry').length, 1, 'scry = jedno ziarno');
   const pass = execute(state, { type: 'pass_priority', playerId: 'p1' });
   assert.equal(pass.ok, false);
   assert.equal(pass.events[0].reason, 'scry_unresolved');

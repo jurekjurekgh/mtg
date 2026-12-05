@@ -6,7 +6,7 @@ import { installPressActivation } from './gestures.js';
 import { renderPickerCancel, renderPickerChipList, renderPickerRow, renderPickerSection } from './picker.js';
 import { OPTION_IGNORABLE_TYPES, polishPluralCount } from './render.js';
 import { commandOptionKey, faceDownLabel } from './session.js';
-import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor } from './multi-target.js';
+import { commandForCrewSelection, crewSelectionPower, commandForDiscardSelection, commandForEpicDiscardSelection, commandForSelection, commandForMulliganSelection, commandForMulliganBottomSelection, commandForXSelection, commandForSacrificeSelection, ALT_PAY_ROW_ID, commandForTargetIdsSelection, commandForSingleTargetSelection, commandForCastWindowSelection, commandForButtonsSelection, commandForTapXSelection, commandForChooseOneOrBoth, commandForChooseModes, stunCandidatesFor, commandForTargetChoiceSelection, commandForPaymentChoiceSelection, commandForSacrificeChoiceSelection } from './multi-target.js';
 
 function clearChoiceElement(element) {
   if (element) element.textContent = '';
@@ -379,7 +379,9 @@ function renderPeekWizard(host, spec) {
   });
   const orderPool = (v) => (spec.order ? spec.order.pool(v, list) : []);
   const orderAsked = (v) => Boolean(spec.order) && spec.order.ask(v, orderPool(v).length);
-  const graveOrderAsked = (v) => spec.orderGrave === true && v.off.length > 1;
+  // Kolejność kart odłożonych poza wierzch: cmentarz surveil (CR 404.3) albo
+  // spód biblioteki scry (CR 701.22a „on the bottom … in any order”).
+  const graveOrderAsked = (v) => Boolean(spec.offOrder) && v.off.length > 1;
   /**
    * Sortera nie pytamy, gdy nie wnosi nic (0 albo 1 karta — „in any order",
    * scry/surveil, CR 701.22/701.25): wtedy kolejność bierzemy z listy, tak jak robił to
@@ -551,16 +553,17 @@ function renderPeekWizard(host, spec) {
 
   // Karty surveil trafiają jednocześnie do cmentarza; CR 404.3 daje
   // właścicielowi wybór ich kolejności. Od spodu do wierzchu dokładania.
+  // Scry: spód biblioteki „in any order” (CR 701.22a) — ten sam krok.
   const stepGraveOrder = () => {
     const remaining = state.off.filter(id => !state.graveOrdered.includes(id));
     renderStep({
-      intro: 'Ułóż karty na cmentarzu — wybieraj od najniższej do najwyższej:',
+      intro: spec.offOrder.intro,
       chips: true,
       options: remaining.map(id => {
         const card = list.find(c => c.id === id);
         const pos = state.graveOrdered.length + 1;
         return {
-          label: `${pos}. na cmentarzu: ${card?.name ?? id}`,
+          label: spec.offOrder.itemLabel(pos, card?.name ?? id),
           key: pos === state.off.length ? keyFor(finalView(view({ graveOrdered: [...state.graveOrdered, id] }))) : null,
           onClick: () => {
             state.graveOrdered.push(id);
@@ -634,7 +637,13 @@ export function renderLookWizard(host, { kind, cards, onComplete, onCancel, prob
   return renderPeekWizard(host, {
     cards: list,
     flow: kind === 'index' ? 'order-only' : 'decide',
-    orderGrave: kind === 'surveil',
+    offOrder: kind === 'surveil' ? {
+      intro: 'Ułóż karty na cmentarzu — wybieraj od najniższej do najwyższej:',
+      itemLabel: (pos, name) => `${pos}. na cmentarzu: ${name}`,
+    } : kind === 'scry' ? {
+      intro: 'Ułóż karty na spodzie biblioteki — od najbliższej reszty biblioteki do samego spodu:',
+      itemLabel: (pos, name) => `${pos}. na spodzie: ${name}`,
+    } : null,
     decide: kind === 'index' ? null : {
       toBad: labels.toBad,
       toGood: labels.toGood,
@@ -664,7 +673,7 @@ export function renderLookWizard(host, { kind, cards, onComplete, onCancel, prob
       const topOrder = v.ordered.length > 0 ? [...v.ordered] : [...v.stay];
       if (kind === 'index') return { order: topOrder };
       if (kind === 'surveil') return { millIds: v.graveOrdered.length ? [...v.graveOrdered] : [...v.off], topOrder };
-      return { bottomIds: [...v.off], topOrder };
+      return { bottomIds: v.graveOrdered.length ? [...v.graveOrdered] : [...v.off], topOrder };
     },
     onOpenCard,
     onHoverCard,
@@ -1480,9 +1489,21 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     // silnika (multiTargetPlanOf), więc legalność rozstrzyga dalej silnik (L48).
     const niekompletne = (id, i) => id == null && !(plan.slotOptional?.[i]);
     if (slotChoice.some(niekompletne)) return null;
+    // Decyzja właściciela 2026-12-04: plan z deskryptora celów — komenda
+    // budowana z ziarna, nie szukana na liście krotek (silnik waliduje).
+    if (plan.targetChoiceMode) return commandForTargetChoiceSelection(commands, slotChoice);
+    if (plan.sacrificeChoiceMode) return commandForSacrificeChoiceSelection(commands, slotChoice);
     if (costKey && costChoice == null) return null;
     if (giftSelectionArgs() == null) return null;
+    // Ziarno z deskryptorem: komenda z wyboru pozycji na ziarnie o zgodnym
+    // koszcie/darze (pozostałe wymiary są osobnymi ziarnami).
+    for (const cmd of commands ?? []) {
+      if (!cmd?.targetChoice || !costMatches(cmd) || !giftMatches(cmd)) continue;
+      const built = commandForTargetChoiceSelection([cmd], slotChoice);
+      if (built) return built;
+    }
     return (commands ?? []).find((cmd) => Array.isArray(cmd.targets)
+      && !cmd.targetChoice
       && cmd.targets.length === slotChoice.length
       && costMatches(cmd)
       && giftMatches(cmd)
@@ -1520,6 +1541,8 @@ export function renderMultiTargetWizard(host, { view, session, plan, commands, s
     ? commandForTapXSelection(plan, [...chosen], xValue)
     : plan.crewMode
     ? commandForCrewSelection(plan, [...chosen])
+    : plan.paymentChoiceMode
+    ? commandForPaymentChoiceSelection(commands, [...chosen])
     : plan.epicChoiceDiscardMode
     ? commandForEpicDiscardSelection(commands, [...chosen], plan.count)
     : plan.discardMode

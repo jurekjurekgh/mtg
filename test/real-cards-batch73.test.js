@@ -27,6 +27,8 @@ import { attachAuraToCreature, attachEquipmentToCreature } from '../src/engine/a
 import { blockerSeedAssignments, blockCandidatePool, mandatoryBlockerIds, minimalMandatoryBlocks } from '../src/engine/combat.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 const definition = (id) => registry.get(id);
@@ -809,8 +811,8 @@ test('Bladewheel Chariot: bot liczy tap dwóch artefaktów jako koszt — tańsz
   const bot = createHeuristicBot({ seed: 1 });
   const pick = bot.chooseCommand(view, {});
   const trace = bot.trace()[0];
-  const scoreOf = (index) => trace.options.find((o) => o.cmd === `activate_ability(chariot#${index})`)?.score;
-  const pass = trace.options.find((o) => o.cmd === 'pass_priority')?.score ?? 0;
+  const scoreOf = (index) => traceOptions(trace).find((o) => o.cmd === `activate_ability(chariot#${index})`)?.score;
+  const pass = traceOptions(trace).find((o) => o.cmd === 'pass_priority')?.score ?? 0;
   assert.ok(Number.isFinite(scoreOf(0)), 'aktywacja „tap two other artifacts" jest w ofercie bota');
   assert.ok(Number.isFinite(scoreOf(1)), 'aktywacja Crew 1 jest w ofercie bota');
   assert.ok(scoreOf(0) > pass, `animacja za tap artefaktów powyżej passu (${scoreOf(0)} vs ${pass}) — anty-over-fix`);
@@ -848,8 +850,8 @@ function wardScena(state, { p2Extra = 0 } = {}) {
   put(state, 'leonin', 'leonin-lightbringer', 'p1');
   put(state, 'bolt', 'shock', 'p2', 'hand');
   addMana(state, 'p2', 1 + p2Extra, { colors: ['R'] });
-  const cast = commands(state, 'p2')
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'bolt' && (c.targets ?? []).includes('leonin'));
+  const cast = withTarget(commands(state, 'p2')
+    , 'leonin', (c) => c.type === 'cast_spell' && c.objectId === 'bolt');
   assert.ok(cast, 'Shock (any target) może celować w Leonina');
   assert.equal(execute(state, cast).ok, true, 'rzut przyjęty');
   assert.ok(eventTypes(state).includes('ability_triggered'), 'trigger ward wszedł na stos');
@@ -919,8 +921,8 @@ test('Leonin Lightbringer: WŁASNY czar nie odpala warda (CR 702.21a — „an o
   put(state, 'leonin', 'leonin-lightbringer', 'p1');
   put(state, 'bolt', 'shock', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['R'] });
-  const cast = commands(state, 'p1')
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'bolt' && (c.targets ?? []).includes('leonin'));
+  const cast = withTarget(commands(state, 'p1')
+    , 'leonin', (c) => c.type === 'cast_spell' && c.objectId === 'bolt');
   assert.ok(cast, 'własny Shock może celować we własnego Leonina');
   assert.equal(execute(state, cast).ok, true, 'rzut przyjęty');
   resolveStack(state);

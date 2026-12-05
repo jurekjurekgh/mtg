@@ -8,6 +8,7 @@ import {jumpToStep} from '../src/engine/turn.js';
 import {addMana,spendMana} from '../src/engine/resources.js';
 import {stateFingerprint} from '../src/engine/fingerprint.js';
 import {replayFromState,verifyReplay} from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,player){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -18,7 +19,7 @@ function scene(payer,{reserve=1,scionOwner=payer,tappedSource=false}={}){
  const opponent=payer==='p1'?'p2':'p1',s=createGameState({seed:17779,players:[{id:'p1'},{id:'p2'}]});let tokenId=null;
  if(scionOwner){turn(s,scionOwner);put(s,'summoner','scion-summoner','hand',scionOwner);addMana(s,scionOwner,3,{colors:['G']});act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='summoner'));pass(s);pass(s);pass(s);pass(s);tokenId=[...s.objects.values()].find(o=>o.cardId==='token_eldrazi_scion'&&o.zone==='battlefield')?.id;assert.ok(tokenId);}
  turn(s,opponent);put(s,'hellion','riftburst-hellion','hand',opponent);addMana(s,opponent,3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.objectId==='hellion'&&c.faceDown));pass(s);pass(s);
- const hidden=[...s.objects.values()].find(o=>o.cardId==='riftburst-hellion'&&o.zone==='battlefield');assert.ok(hidden?.faceDown);turn(s,payer);if(tappedSource){put(s,'druid','druid-of-the-cowl','battlefield',payer);s.objects.set('druid',Object.freeze({...s.objects.get('druid'),tapped:true}));}put(s,'shock','shock','hand',payer);addMana(s,payer,reserve+1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(hidden.id)));pass(s);pass(s);
+ const hidden=[...s.objects.values()].find(o=>o.cardId==='riftburst-hellion'&&o.zone==='battlefield');assert.ok(hidden?.faceDown);turn(s,payer);if(tappedSource){put(s,'druid','druid-of-the-cowl','battlefield',payer);s.objects.set('druid',Object.freeze({...s.objects.get('druid'),tapped:true}));}put(s,'shock','shock','hand',payer);addMana(s,payer,reserve+1,{colors:['R']});act(s,withTarget(view(s).legalCommands, hidden.id, (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  return {s,payer,opponent,tokenId,hiddenId:hidden.id};
 }
 for(const payer of ['p1','p2'])test(`A79: Shock przeciw Ward {2}, pula 1 + realny Scion, płacący ${payer}`,()=>{

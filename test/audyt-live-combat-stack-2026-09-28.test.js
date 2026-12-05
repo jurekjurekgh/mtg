@@ -6,6 +6,7 @@ import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { declareAttackers, declareBlockers } from '../src/engine/combat.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // F8: żywy przebieg 20260928, kroki 73–76 — Fleeting Distraction na stosie
 // i deklaracja ataku PRZED jej rozstrzygnięciem. CR pobrany 2026-09-28:
@@ -37,7 +38,7 @@ function setup(kind, ability = false) {
     run(s, playerView(s, player).legalCommands.find((c) => c.type === 'activate_ability' && c.objectId === 'source'));
   } else {
     put(s, 'spell', 'fleeting-distraction', player, 'hand'); addMana(s, player, 1, { colors: ['U'] });
-    run(s, playerView(s, player).legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'spell' && c.targets?.[0] === 'blocker'));
+    run(s, withTarget(playerView(s, player).legalCommands, 'blocker', (c) => c.type === 'cast_spell' && c.objectId === 'spell', 0));
   }
   assert.equal(s.zones.stack.length, 1);
   return { s, player };
@@ -84,6 +85,6 @@ test('LIVE/F8: odpowiedź po zadeklarowaniu ataku pozostaje legalna', () => {
   while (s.zones.stack.length) run(s, { type: 'pass_priority', playerId: s.turn.priorityPlayerId });
   run(s, declaration('attackers', 'p1'));
   put(s, 'response', 'fleeting-distraction', 'p1', 'hand'); addMana(s, 'p1', 1, { colors: ['U'] });
-  run(s, playerView(s, 'p1').legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'response' && c.targets?.[0] === 'blocker'));
+  run(s, withTarget(playerView(s, 'p1').legalCommands, 'blocker', (c) => c.type === 'cast_spell' && c.objectId === 'response', 0));
   assert.equal(s.zones.stack.length, 1);
 });

@@ -23,6 +23,7 @@ import { createGameState, addObject, playerView } from '../src/engine/game-state
 import { jumpToStep } from '../src/engine/turn.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -67,8 +68,10 @@ test('U8: wariant „cel = poświęcony stwór" nadal istnieje (jest legalny, CR
   const state = boneSplintersState();
   const casts = castCommands(state);
   assert.ok(casts.length > 0, 'czar musi być w ofercie');
-  const selfKill = casts.filter((c) => c.sacrificeTargetId != null
-    && (c.targets ?? []).includes(c.sacrificeTargetId));
+  // Ziarna celów (decyzja właściciela 2026-12-04): wariant budowany z ziarna
+  // wariantu poświęcenia — poświęcany stwór jest w puli celów.
+  const selfKill = casts.filter((c) => c.sacrificeTargetId != null)
+    .map((c) => withTarget([c], c.sacrificeTargetId)).filter(Boolean);
   assert.ok(selfKill.length > 0,
     'wariantu nie usuwamy — bywa świadomym zagraniem (fizzle na życzenie)');
 });
@@ -99,8 +102,8 @@ test('U8: etykieta ostrzega, że czar sam siebie unieważni', async () => {
   const { commandLabel } = await import('../src/table/render.js');
   const state = boneSplintersState();
   const casts = castCommands(state);
-  const selfKill = casts.find((c) => c.sacrificeTargetId != null
-    && (c.targets ?? []).includes(c.sacrificeTargetId));
+  const selfKill = casts.filter((c) => c.sacrificeTargetId != null)
+    .map((c) => withTarget([c], c.sacrificeTargetId)).find(Boolean);
   assert.ok(selfKill, 'wariant istnieje');
 
   const view = playerView(state, 'p1');
@@ -119,8 +122,7 @@ test('U8: zwykły wariant (cel wroga, poświęcenie własnego) nie dostaje ostrz
   const { commandLabel } = await import('../src/table/render.js');
   const state = boneSplintersState();
   const casts = castCommands(state);
-  const sensible = casts.find((c) => (c.targets ?? []).includes('theirs')
-    && c.sacrificeTargetId === 'mine-a');
+  const sensible = withTarget(casts, 'theirs', (c) => c.sacrificeTargetId === 'mine-a');
   assert.ok(sensible, 'sensowny wariant istnieje');
 
   const view = playerView(state, 'p1');

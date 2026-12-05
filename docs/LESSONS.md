@@ -1433,7 +1433,8 @@ nie edit `card-data.js`. Usuwanie karty jest pełne, gdy znika definicja, klucz
 ## L135 (2026-09-06) — Nowy KSZTAŁT komendy musi mieć obsługę u każdego konsumenta: silnik → kreator UI → sterownik testera
 
 **Reguła:** dodając nowy kształt oferty w silniku, przejrzyj WSZYSTKICH konsumentów:
-kreator (`commandFor*`), sterownik testera (rozpoznawanie intro), wycena bota.
+kreator (`commandFor*`), sterownik testera (rozpoznawanie intro), KAŻDY kontroler z
+`src/controllers/` (grep po typie komendy; PR #193 pominął aggro — bot B0 widział tylko ziarno).
 Deskryptor kształtu czytaj z KOMEND silnika, nie z karty (`slotOptional` w planie).
 Pusta pozycja OPCJONALNA = wariant `null` (wybór kompletny); pozycja OBOWIĄZKOWA bez
 zaznaczenia = wybór niekompletny (status „Brakuje" M200 wymienia tylko obowiązkowe).
@@ -1989,14 +1990,21 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L195)
 
-## L196 (2026-12-02) — helper kombinatoryczny: precyzja `Math.round` ułamkowego jest latentna, sprawdź zasięg przed użyciem
+## L196 (2026-12-02, korekta 2026-12-04) — liczby rankingu muszą być dokładne; zasięg błędu mierz po argumencie, który go wyzwala
 
-**Reguła:** `choose(n,k)` computed via `Math.round(iloczyn ułamkowy)` jest
-dokładne dokładnie do n ≤ 55 (dla k ≤ n); od n ≥ 56 pojawia się brak
-precyzji dziesiętnej (np. `choose(56,23)` daje 3167295784216201 zamiast
-3167295784216200). Dla kombinatorycznego helpera z pulą kandydatów
-sprawdzamy zasięg aktualnego katalogu (L41/L136) i, jeśli pula może
-przekroczyć 55, używamy `BigInt` (L48: precyzja, nie pośpiech).
-**Strażnik:** `src/protocol/division-choice.js` `choose()`; audyt PR #193
-§znalezienie latentne. W obecnym katalogu (pule ≤52) zasięgu nie ma —
-bez zmiany kodu, bez rozszerzeń z własnej inicjatywy.
+**Reguła:** C(n,k) liczone iloczynem ułamków + `Math.round` myli się w zakresie bezpiecznych liczb (C(56,23); od k=12) — licz całkowicie/BigInt, niebezpieczny wynik = RangeError. Zasięg mierz po k, nie po scenie testu; znaleziony błąd naprawiaj od razu.
+**Strażnik:** `test/division-choice-exact-count.test.js`.
+
+## L197 (2026-12-04) — callback kreatora czyta tylko własne parametry; test budowniczego nie klika
+
+**Reguła:** `onComplete` kreatora czyta tylko nazwy z własnego zasięgu — opcje `play()` przekazuj parametrem. Test budowniczego komendy nie dowodzi, że „Zatwierdź” działa; ścieżkę kliknięcia pilnuj osobno.
+**Strażnik:** `test/stol-kreatory-zatwierdz-zasieg.test.js` (RED na `c16d578`).
+
+→ narracja: `docs/LESSONS_PRZYPADKI.md` (L197)
+
+## L198 (2026-12-05) — narzędzie z wyjściem JSON nie woła `process.exit` zaraz po `console.log`
+
+**Reguła:** zapis do potoku jest asynchroniczny — `process.exit` po `console.log` ucina wyjście na granicy bufora. Pisz `process.stdout.write(…, resolve)`, czekaj, dopiero potem wychodź. Plik pomiaru, który nie parsuje się jako JSON, to błąd narzędzia, nie „szum”.
+**Strażnik:** `test/narzedzia-wyjscie-potok-straznik.test.js` (RED na `tools/run-tests.mjs` sprzed poprawki).
+
+→ narracja: `docs/LESSONS_PRZYPADKI.md` (L198)

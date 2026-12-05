@@ -12,6 +12,7 @@ import { processTriggers } from '../src/engine/triggers.js';
 import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
 import { attachEquipmentToCreature } from '../src/engine/attachments.js';
 import { addCounter } from '../src/engine/counters.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -279,8 +280,8 @@ test('Wretched Banquet: niszczy stwora z NAJMNIEJSZĄ mocą', () => {
   putBlank(state, 'mocny', 'p2', { power: 5, toughness: 5 });
   putCard(state, 'wb', 'wretched-banquet', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['B'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'wb' && (c.targets ?? [])[0] === 'slaby');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'slaby', (c) => c.type === 'cast_spell' && c.objectId === 'wb', 0);
   assert.ok(cast, 'oferta na najsłabszego');
   execute(state, cast);
   resolveStack(state);
@@ -294,8 +295,8 @@ test('Wretched Banquet: nie niszczy, gdy cel NIE ma najmniejszej mocy (fizzle)',
   putBlank(state, 'slabszy', 'p2', { power: 1, toughness: 1 });
   putCard(state, 'wb', 'wretched-banquet', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['B'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'wb' && (c.targets ?? [])[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'wb', 0);
   assert.ok(cast, 'cel 3/3 legalny (moc ≥ 1)');
   execute(state, cast);
   resolveStack(state);
@@ -308,8 +309,8 @@ test('Wretched Banquet: remis o najmniejszą moc też niszczy', () => {
   putBlank(state, 'rowny', 'p2', { power: 1, toughness: 2 });
   putCard(state, 'wb', 'wretched-banquet', 'p1', 'hand');
   addMana(state, 'p1', 1, { colors: ['B'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'wb' && (c.targets ?? [])[0] === 'cel');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'wb', 0);
   assert.ok(cast);
   execute(state, cast);
   resolveStack(state);
@@ -402,8 +403,8 @@ test('Molten Nursery: KOLOROWY czar nie odpala triggera', () => {
   putCard(state, 'ts', 'titans-strength', 'p1', 'hand');
   putBlank(state, 'cel', 'p1', { power: 2, toughness: 2 });
   addMana(state, 'p1', 1, { colors: ['R'] });
-  execute(state, playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ts' && (c.targets ?? [])[0] === 'cel'));
+  execute(state, withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'cast_spell' && c.objectId === 'ts', 0));
   resolveStack(state);
   const trigger = playerView(state, 'p1').legalCommands
     .find((c) => c.type === 'resolve_trigger_target');
@@ -447,8 +448,8 @@ test('Piercing Rays: forecast w upkeepie — tapuje odkręconego stwora', () => 
   putCard(state, 'pr', 'piercing-rays', 'p1', 'hand');
   putBlank(state, 'cel', 'p2', { power: 3, toughness: 3 });
   addMana(state, 'p1', 3, { colors: ['W'] });
-  const act = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'pr' && c.abilityIndex === 0 && (c.targets ?? [])[0] === 'cel');
+  const act = withTarget(playerView(state, 'p1').legalCommands
+    , 'cel', (c) => c.type === 'activate_ability' && c.objectId === 'pr' && c.abilityIndex === 0, 0);
   assert.ok(act, 'forecast w upkeepie w ofercie');
   execute(state, act);
   resolveStack(state);

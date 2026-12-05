@@ -34,6 +34,8 @@ import { addMana } from '../src/engine/resources.js';
 import { hasFreeCastStamp, impulseWindowOf } from '../src/engine/impulse-window.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -78,7 +80,7 @@ function oferta(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 4012, params });
   const cmd = bot.chooseCommand(playerView(state, 'p1'), {});
   const opcje = new Map();
-  for (const o of bot.trace().at(-1)?.options ?? []) opcje.set(o.cmd, o.score);
+  for (const o of traceOptions(bot.trace().at(-1)) ?? []) opcje.set(o.cmd, o.score);
   return { cmd, opcje };
 }
 
@@ -419,8 +421,8 @@ function opusRzutZWygnania(free) {
 test('D1 (pin O1, PR #149): darmowy impuls nie rezerwuje kosztu karty — wycena = silnik', () => {
   // Silnik: darmowy rzut nie wydaje many na czar (1 licznik), płatny wydaje 5 (2).
   const darmowy = opusRzutZWygnania(true);
-  const offer = playerView(darmowy, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ex' && c.targets?.[0] === 'b');
+  const offer = withTarget(playerView(darmowy, 'p1').legalCommands
+    , 'b', (c) => c.type === 'cast_spell' && c.objectId === 'ex', 0);
   assert.ok(offer, 'karta z exile ma ofertę rzutu (stempel okna impulsu)');
   assert.ok(execute(darmowy, { type: 'cast_spell', playerId: 'p1', objectId: 'ex', targets: ['b'] }).ok);
   assert.ok(rozstrzygnij(darmowy), 'stos pusty');

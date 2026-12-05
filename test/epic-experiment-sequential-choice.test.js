@@ -12,6 +12,8 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { choiceRequest } from '../src/protocol/types.js';
 import { renderMultiTargetWizard } from '../src/table/choice-request.js';
 import * as choicePlans from '../src/table/multi-target.js';
+import { targetCommandForSelection } from '../src/protocol/target-choice.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const MAIN = readFileSync(new URL('../src/table/main.js', import.meta.url), 'utf8');
@@ -200,15 +202,15 @@ test('Epic Experiment offers one row per legal card, then a legal target picker 
 
     const confirm = host.byClass('multi-target-confirm')[0];
     assert.equal(confirm.disabled, true, 'target confirmation is disabled until a legal target is selected');
-    const legalTargets = [...new Set(perCard.map((cmd) => cmd.targets[0]))];
+    // Decyzja właściciela 2026-12-04: jedno ziarno + pula celów (bez oferty per cel).
+    const legalTargets = targetPlan.targets;
     toggleChoice(host, legalTargets.indexOf('target-opponent'));
     assert.equal(confirm.disabled, false, 'a target from legalCommands enables confirmation');
     confirm.click();
 
     const chosen = submitted.at(-1);
-    const expected = commands.find((cmd) => cmd.type === 'resolve_epic_choice'
-      && cmd.cardId === 'shock-exiled' && cmd.targets?.[0] === 'target-opponent');
-    assert.strictEqual(chosen, expected, 'confirmation returns the exact legal engine command');
+    const expected = targetCommandForSelection(perCard[0], ['target-opponent']);
+    assert.deepEqual(chosen, expected, 'confirmation returns the command built from the engine seed');
     assert.ok(execute(state, chosen).ok, 'the selected legal target is accepted by the engine');
     const stackedShock = state.zones.stack.map((id) => state.objects.get(id))
       .find((object) => object?.cardId === 'shock');
@@ -228,6 +230,7 @@ test('Epic Experiment still requires an explicit target step when only one targe
   const targetOptions = commands.filter((cmd) => cmd.cardId === 'brute-exiled' && !cmd.done);
   assert.equal(targetOptions.length, 1);
   assert.equal(choicePlans.epicChoiceTargetPlanOf(targetOptions).targets.length, 1);
+  const builtSole = targetCommandForSelection(targetOptions[0], ['target-own']);
 
   const host = new MiniEl('div');
   const previews = { cards: [], objects: [] };
@@ -247,7 +250,7 @@ test('Epic Experiment still requires an explicit target step when only one targe
     toggleChoice(host, 0);
     assert.equal(confirm.disabled, false);
     confirm.click();
-    assert.strictEqual(submitted[0], targetOptions[0]);
+    assert.deepEqual(submitted[0], builtSole);
     assert.ok(execute(state, submitted[0]).ok);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
@@ -326,8 +329,9 @@ test('Epic Experiment chooses a spell mode before its target', () => {
     toggleChoice(host, 0);
     host.byClass('multi-target-confirm')[0].click();
 
-    const expected = commands.find((cmd) => cmd.modeIndex === 0 && cmd.targets?.[0] === 'target-own');
-    assert.strictEqual(submitted[0], expected, 'the final confirmation returns the exact legal mode-and-target command');
+    const expected = withTarget(commands, 'target-own', (cmd) => cmd.modeIndex === 0, 0);
+    // Built from the mode's target seed (owner decision 2026-12-04): same command, new object.
+    assert.deepEqual(submitted[0], expected, 'the final confirmation returns the exact legal mode-and-target command');
     assert.ok(execute(state, submitted[0]).ok, 'the chosen legal mode and target are accepted by the engine');
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
@@ -344,7 +348,10 @@ test('Epic Experiment does not enumerate additional discard-cost combinations ei
     hand,
   });
   const offers = commands.filter((cmd) => !cmd.done);
-  assert.equal(offers.length, 3, 'engine legally offers all three ways to discard two of three cards');
+  // Decyzja właściciela 2026-12-04: silnik nie wylicza C(3,2) kombinacji —
+  // jedno ziarno z pulą kart (`discardChoice`), wybór buduje kontroler.
+  assert.equal(offers.length, 1, 'one seed instead of every way to discard two of three cards');
+  assert.deepEqual(offers[0].discardChoice, { candidateIds: ['h1', 'h2', 'h3'], count: 2 });
 
   const host = new MiniEl('div');
   const previews = { cards: [], objects: [] };
@@ -376,8 +383,9 @@ test('Epic Experiment does not enumerate additional discard-cost combinations ei
     assert.equal(confirm.disabled, false, 'two cards from a legal engine offer enable confirmation');
     confirm.click();
     const chosen = submitted[0];
-    const expected = offers.find((cmd) => cmd.discardCardIds.includes('h1') && cmd.discardCardIds.includes('h3'));
-    assert.strictEqual(chosen, expected, 'cost confirmation returns the exact legal engine command');
+    const { discardChoice: _pool, ...template } = offers[0];
+    assert.deepEqual(chosen, { ...template, discardCardIds: ['h1', 'h3'] },
+      'cost confirmation builds one command from the seed and the selected cards');
     const result = execute(state, chosen);
     assert.ok(result.ok, 'the selected legal additional cost is accepted by the engine');
     assert.deepEqual(result.events.filter((event) => event.type === 'card_discarded').map((event) => event.fromId), ['h1', 'h3']);

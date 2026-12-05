@@ -276,6 +276,14 @@ test('grzechotka audytu: remisy rozstrzygalne nie rosną ponad stan przejrzany',
   // Pozostałe 4 pary IDENTYCZNE (ravnica-wur|innistrad-wu blok 1, tarkir-bg|
   // warhammer-ub atak 1 = stara klasa polityki, reszta 0). Suma akcyjnych
   // 8 → 3 wyłącznie od składu talii; projekcja działa (test zielony poniżej).
-  assert.ok(atak.akcyjne + blok.akcyjne >= 3,
-    `remisy akcyjne w walce zniknęły (${atak.akcyjne}/${blok.akcyjne}) — sprawdź, czy projekcja nie przestała działać`);
+  // 2026-12-04 (decyzja właściciela, PR #195): bot buduje JEDNĄ deklarację
+  // ataku i JEDNĄ deklarację bloku kryterium per stwór — warianty walki nie
+  // konkurują już ze sobą w ślad, więc remisy MIĘDZY wariantami ataku/bloku
+  // są strukturalnie niemożliwe (zmierzone: 0/0 na tych samych parach), a
+  // podłoga liczby takich remisów przestała cokolwiek mierzyć. Grzechotka
+  // nie może być jednak ślepa: audyt musi WIDZIEĆ decyzje walki (rozstrzygnięte
+  // albo remisowe z passem), a sufity rozróżnialnych wyżej obowiązują dalej.
+  const decyzjeWalki = (r) => (r.suma ?? 0);
+  assert.ok(decyzjeWalki(atak) > 0 && decyzjeWalki(blok) > 0,
+    `audyt nie widzi decyzji walki (atak ${decyzjeWalki(atak)}, blok ${decyzjeWalki(blok)}) — sprawdź klasyfikację rodzaju`);
 });

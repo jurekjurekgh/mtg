@@ -91,7 +91,9 @@ export const EVENT_TYPES = Object.freeze(['game_created', 'object_moved', 'card_
     // M147 (rebound, Ojutai's Breath): na początku następnego upkeepu czar
     // rzucony z ręki z deskryptorem `rebound` otwiera jednorazową decyzję
     // rzutu bez kosztu z exile (rebound_ready_required) albo rezygnację.
-    'rebound_ready_required', 'rebound_declined']);
+    'rebound_ready_required', 'rebound_declined',
+    // Batch 77 / E2 (Harvesttide Sentry): próg mocy blokera „this turn".
+    'block_power_restriction_granted']);
 
 /**
  * Tworzy zamrożoną komendę. Nieznany typ albo brak playerId to błąd programisty —

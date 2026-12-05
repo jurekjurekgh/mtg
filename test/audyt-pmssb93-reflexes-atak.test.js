@@ -8,7 +8,7 @@ function combat(s,block){const d=decide(s);assert.deepEqual(d.cmd.attackerIds,['
 test('atak stawia rywala przed wymuszonym blokiem: bez bloku lethal, z blokiem first strike zabija Gianta',()=>{
  const a=scene();combat(a,false);assert.equal(a.status,'finished');assert.equal(a.winnerId,'p1');const b=scene();combat(b,true);assert.equal(b.status,'active');assert.ok(b.zones.battlefield.includes('piker'));assert.ok(!b.zones.battlefield.includes('giant'));assert.equal(b.objects.get('piker').tapped,false);
 });
-test('×0 odtwarza starą decyzję: nie atakuje nawet przy wymuszonym bloku',()=>{const s=scene(),d=decide(s,{params:{forcedBlockTrickBonus:0}});assert.deepEqual(d.cmd.attackerIds,[]);assert.equal(d.entry.options.find(x=>x.cmd==='attack[piker]').score,-10);});
+test('×0 odtwarza starą decyzję: nie atakuje nawet przy wymuszonym bloku',()=>{const s=scene(),d=decide(s,{params:{forcedBlockTrickBonus:0}});assert.deepEqual(d.cmd.attackerIds,[]);assert.equal(d.variant('attack[piker]').score,-10);});
 test('granice: brak skutecznego płatnego triku lub wymuszenia, dodatkowy bloker, zakryta ręka i otwarta mana przeciwnika',()=>{
  for(const args of [{foeLife:3},{lands:1},{reflex:false},{secondBlocker:true},{foeHand:true},{foeMana:true}]){const s=scene(args),a=decide(s),z=decide(s,{params:{forcedBlockTrickBonus:0}});assert.deepEqual(a.entry.options,z.entry.options,JSON.stringify(args));}
 });

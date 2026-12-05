@@ -6,6 +6,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 // PMSSB-18 (metoda M429) — Proliferate (CR 701.34a — „another counter of
 // each kind already there"; dawniej 701.27a) jako rider czaru. 3 karty:
@@ -80,7 +81,7 @@ function decide(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 99, params: { ...params, counterCastManaWeight: 0 } });
   const choice = bot.chooseCommand(view, {});
   const last = bot.trace().at(-1) ?? {};
-  return { choice, options: last.options ?? [] };
+  return { choice, options: traceOptions(last) ?? [] };
 }
 
 function optionScore(options, cmd) {
@@ -193,7 +194,7 @@ test('PMSSB-18/resolve: wybór wygrywającego podzbioru; własna 10 = NEVER', ()
   const view = playerView(state, 'p2');
   const bot = createHeuristicBot({ seed: 5 });
   const choice = bot.chooseCommand(view, {});
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   // Ślad nie niesie targetIds — po wynikach: 1000 = wygrana (tick wroga),
   // NEVER = podzbiór z własną 9→10 (remis 104.4b nie jest wygraną).
   assert.equal(choice.type, 'resolve_proliferate');
@@ -201,6 +202,9 @@ test('PMSSB-18/resolve: wybór wygrywającego podzbioru; własna 10 = NEVER', ()
     `bot wybiera wygrywający podzbiór [p1]: ${JSON.stringify(choice)}`);
   assert.ok(options.some((o) => o.cmd === 'resolve_proliferate' && o.score === 1000),
     'podzbiór z tickiem wygranej = 1000 (CR 104.3d)');
-  assert.ok(options.some((o) => o.cmd === 'resolve_proliferate' && o.score <= -1e9),
+  // 2026-12-04 (PR #195): bot buduje JEDEN podzbiór kryterium per kandydat,
+  // więc wariant z własną dziesiątą trucizną nie trafia do śladu — wycena
+  // wprost przez `scoreOf`.
+  assert.ok(bot.scoreOf(view, { type: 'resolve_proliferate', playerId: 'p2', targetIds: ['p1', 'p2'] }) <= -1e9,
     'podzbiór z własną 10 = NEVER');
 });

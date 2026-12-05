@@ -7,6 +7,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {describeGameEvent} from '../src/table/session.js';
+import {withTargets} from './helpers/target-offer.js';
 const reg=createCardRegistry();
 const helpers={nameOf:id=>reg.get(id)?.name??id,nameOfObject:id=>id,isPlayer:id=>id==='p1'||id==='p2'};
 function put(s,id,card,zone,player='p1'){
@@ -19,7 +20,7 @@ function game(spell){const s=createGameState({seed:17757,players:[{id:'p1'},{id:
  put(s,'spell',spell,'hand');put(s,'weak','highland-game','battlefield','p2');put(s,'strong','woolly-loxodon','battlefield','p2');put(s,'dead','leafcrown-dryad','graveyard');addMana(s,'p1',8,{colors:['B']});return s;}
 function findInstance(s,id){return [...s.objects.values()].find(o=>o.instanceId===`i-${id}`);}
 for(const spell of ['lilianas-triumph','grave-exchange'])test(`A57: ${spell} przekazuje źródło i decydenta do zdarzenia oraz logu`,()=>{
- const s=game(spell);const cmd=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='spell'&&(spell!=='grave-exchange'||(c.targets?.includes('dead')&&c.targets?.includes('p2'))));act(s,cmd);until(s,()=>s.pendingSacrifice!=null);
+ const s=game(spell);const m=c=>c.type==='cast_spell'&&c.objectId==='spell';const cmd=spell==='grave-exchange'?withTargets(view(s).legalCommands,['dead','p2'],m):view(s).legalCommands.find(m);act(s,cmd);until(s,()=>s.pendingSacrifice!=null);
  const ev=s.events.findLast(e=>e.type==='sacrifice_choice_required');assert.equal(ev.playerId,'p2');assert.equal(ev.cardId,spell);assert.ok(ev.sourceId);assert.equal(s.pendingSacrifice.sourceId,ev.sourceId);assert.equal(s.pendingSacrifice.cardId,ev.cardId);
  assert.equal(playerView(s,'p2').pendingSacrifice.cardId,spell);assert.equal(playerView(s,'p1').pendingSacrifice,null);
  const text=describeGameEvent(ev,helpers,{p1:'Atakujący',p2:'Obrońca'},{drugaOsoba:false});assert.match(text,new RegExp(reg.get(spell).name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));

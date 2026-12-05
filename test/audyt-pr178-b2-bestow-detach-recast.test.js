@@ -10,6 +10,7 @@ import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const reg = createCardRegistry();
 function put(s, id, card, zone = 'hand', player = 'p1') {
@@ -48,7 +49,7 @@ function scene() {
   return s;
 }
 function castBestow(s) {
-  act(s, view(s).legalCommands.find(c => c.objectId === 'dryad' && c.bestow && c.targets?.[0] === 'host'));
+  act(s, withTarget(view(s).legalCommands, 'host', (c) => c.objectId === 'dryad' && c.bestow, 0));
   drain(s);
   const d = find(s, 'dryad', 'battlefield');
   assert.equal(d.kind, 'aura');
@@ -61,7 +62,7 @@ function detachByKillingHost(s) {
   const d = castBestow(s);
   // Leafcrown Dryad daje gospodarzowi +2/+2, więc pojedynczy Shock nie wystarcza.
   for (const id of ['shock', 'shock2']) {
-    act(s, view(s).legalCommands.find(c => c.type === 'cast_spell' && c.objectId === id && c.targets?.[0] === 'host'));
+    act(s, withTarget(view(s).legalCommands, 'host', (c) => c.type === 'cast_spell' && c.objectId === id, 0));
     drain(s);
   }
   assert.ok(!find(s, 'host', 'battlefield'), 'gospodarz ginie od dwóch Shocków');
@@ -99,7 +100,7 @@ test('B2: odłączenie bestow przywraca wydrukowany deskryptor, a ponowny zwykł
   assert.equal(stack.kind, 'creature');
   assert.notEqual(stack.spell?.aura, true);
   act(s, { type: 'pass_priority', playerId: 'p1' });
-  assert.ok(!negateOffers(s).some(c => c.targets?.includes(stack.id)), 'Negate nie oferuje zwykłego czaru stwora');
+  assert.ok(!Boolean(withTarget(negateOffers(s), stack.id, (c) => true)), 'Negate nie oferuje zwykłego czaru stwora');
   const before = stateFingerprint(s);
   const rejected = execute(s, { type: 'cast_spell', playerId: 'p2', objectId: 'neg', targets: [stack.id] });
   assert.equal(rejected.ok, false);
@@ -116,12 +117,12 @@ test('B2: po odłączeniu i odbiciu można ponownie rzucić Dryadę za bestow', 
   // Drugi gospodarz pozwala sprawdzić ponowny bestow po pełnej pętli.
   put(s, 'host2', 'highland-game', 'battlefield', 'p2');
   const hand = bounceDryad(s);
-  act(s, view(s).legalCommands.find(c => c.objectId === hand.id && c.bestow && c.targets?.[0] === 'host2'));
+  act(s, withTarget(view(s).legalCommands, 'host2', (c) => c.objectId === hand.id && c.bestow, 0));
   const stack = find(s, 'dryad', 'stack');
   assert.equal(stack.kind, 'aura');
   assert.equal(stack.spell?.aura, true);
   act(s, { type: 'pass_priority', playerId: 'p1' });
-  assert.ok(negateOffers(s).some(c => c.targets?.includes(stack.id)), 'bestow nadal jest nie-stworowym czarem aury');
+  assert.ok(Boolean(withTarget(negateOffers(s), stack.id, (c) => true)), 'bestow nadal jest nie-stworowym czarem aury');
   act(s, { type: 'cast_spell', playerId: 'p2', objectId: 'neg', targets: [stack.id] });
   drain(s);
   assert.ok(find(s, 'dryad', 'graveyard'));

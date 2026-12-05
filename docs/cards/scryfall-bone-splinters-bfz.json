@@ -1,0 +1,43 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Bone+Splinters&set=bfz",
+  "print": "bfz",
+  "name": "Bone Splinters",
+  "mana_cost": "{B}",
+  "cmc": 1,
+  "type_line": "Sorcery",
+  "oracle_text": "As an additional cost to cast this spell, sacrifice a creature.\nDestroy target creature.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "B"
+  ],
+  "color_identity": [
+    "B"
+  ],
+  "keywords": [],
+  "set": "bfz",
+  "set_name": "Battle for Zendikar",
+  "collector_number": "105",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/7/4/74780faa-1c64-4d73-8d09-53b47ba02d7a.jpg?1783938203",
+    "normal": "https://cards.scryfall.io/normal/front/7/4/74780faa-1c64-4d73-8d09-53b47ba02d7a.jpg?1783938203"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2022-09-09",
+      "comment": "You must sacrifice exactly one creature to cast this spell; you can’t cast it without sacrificing a creature, and you can’t sacrifice additional creatures."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2022-09-09",
+      "comment": "Once you begin to cast Bone Splinters, no player may take actions until you’re done. Notably, opponents can’t try to remove the creature you wish to sacrifice."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/bfz/105/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

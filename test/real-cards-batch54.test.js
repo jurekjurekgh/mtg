@@ -9,6 +9,8 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { effectivePower, effectiveKeywords } from '../src/engine/permanents.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
+import { withTarget } from './helpers/target-offer.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const registry = createCardRegistry();
 function game(players = ['p1', 'p2']) {
@@ -97,7 +99,7 @@ test('B54: Rotting Legion — rzut i ponowne wejście tapped, bez triggera', () 
 for (const kicked of [false, true]) test(`B54: Vampire's Bite — pump +3/+0, lifelink tylko za kicker (${kicked})`, () => {
   const s = game(); put(s, 'bite', 'vampires-bite'); put(s, 'tgt', 'rotting-legion', 'p2', 'battlefield');
   addMana(s, 'p1', 4, { colors: ['B', 'B'] });
-  const offered = commands(s).find(c => c.type === 'cast_spell' && c.objectId === 'bite' && c.targets?.[0] === 'tgt' && Boolean(c.kicked) === kicked);
+  const offered = withTarget(commands(s), 'tgt', (c) => c.type === 'cast_spell' && c.objectId === 'bite' && Boolean(c.kicked) === kicked, 0);
   run(s, offered);
   assert.equal(s.players[0].mana, kicked ? 0 : 3);
   assert.equal(find(s, 'vampires-bite', 'stack').wasKicked, kicked);
@@ -157,7 +159,7 @@ test("B54: Vampire's Bite — stracony cel nie dostaje efektów; lifelink leczy 
   for (const removed of [false, true]) {
     const s = game(); put(s, 'bite', 'vampires-bite'); put(s, 'tgt', 'rotting-legion', 'p2', 'battlefield');
     addMana(s, 'p1', 4, { colors: ['B', 'B'] });
-    run(s, commands(s).find(c => c.objectId === 'bite' && c.kicked && c.targets?.[0] === 'tgt'));
+    run(s, withTarget(commands(s), 'tgt', (c) => c.objectId === 'bite' && c.kicked, 0));
     if (removed) moveObjectDirectly(s, 'tgt', 'graveyard', 'dead');
     resolve(s);
     if (removed) {
@@ -186,7 +188,7 @@ test('B54: opis PL i wycena bota rozróżniają efekt opłaconego kickera', asyn
     return bot.trace()[0].score;
   };
   for (const kicked of [false, true]) {
-    const cmd = view.legalCommands.find(c => c.objectId === 'bite' && c.targets?.[0] === 'tgt' && Boolean(c.kicked) === kicked);
+    const cmd = withTarget(view.legalCommands, 'tgt', (c) => c.objectId === 'bite' && Boolean(c.kicked) === kicked, 0);
     assert.ok(cmd);
     if (kicked) assert.notEqual(score(view, cmd), score(withoutRider, cmd), 'kicker włącza wycenę lifelinku');
     else assert.equal(score(view, cmd), score(withoutRider, cmd), 'bez kickera bot nie wycenia nieistniejącego lifelinku');
@@ -204,7 +206,8 @@ test('B54: UI — osobne, nazwane grupy Bite; wybór celu zachowuje opłacony ki
   addMana(s, 'p1', 4, { colors: ['B'] });
   const view = playerView(s, 'p1');
   const casts = view.legalCommands.filter(c => c.type === 'cast_spell' && c.objectId === 'bite');
-  assert.equal(casts.length, 4);
+  // Decyzja właściciela 2026-12-04: ziarno celów na sposób płatności.
+  assert.equal(casts.length, 2);
   const groups = new Map();
   for (const cmd of casts) {
     const key = choiceRequestGroupKey(cmd);
@@ -214,7 +217,8 @@ test('B54: UI — osobne, nazwane grupy Bite; wybór celu zachowuje opłacony ki
   assert.equal(groups.size, 2, 'dwa sposoby płatności, nie jeden zgubiony wymiar kreatora');
   const session = { nameOf: id => registry.get(id).name };
   for (const options of groups.values()) {
-    assert.equal(options.length, 2);
+    assert.equal(options.length, 1);
+    assert.deepEqual([...options[0].targetChoice.slots[0]].sort(), ['foe', 'own'], 'oba cele w puli ziarna');
     const kicked = Boolean(options[0].kicked);
     assert.ok(options.every(c => Boolean(c.kicked) === kicked));
     const title = choiceGroupTitle({ type: 'command', options }, session, view);
@@ -222,7 +226,8 @@ test('B54: UI — osobne, nazwane grupy Bite; wybór celu zachowuje opłacony ki
     const plan = singleTargetPlanOf(options);
     assert.ok(plan);
     const picked = commandForSingleTargetSelection(options, { targetId: 'own', field: plan.field });
-    assert.ok(options.includes(picked)); assert.equal(Boolean(picked.kicked), kicked);
+    assert.ok(picked && !picked.targetChoice); assert.deepEqual(picked.targets, ['own']);
+    assert.equal(Boolean(picked.kicked), kicked);
   }
 });
 
@@ -324,7 +329,7 @@ test('B54: regresja bota — tap policzonego już lądu nie odblokowuje droższe
   put(s, 'spell', 'rotting-legion');
   addMana(s, 'p1', 3, { colors: ['B'] }); // razem z lądem 4, nigdy 5
   const bot = createHeuristicBot({ seed: 54, registry }); bot.chooseCommand(playerView(s, 'p1'));
-  const option = bot.trace().at(-1).options.find(o => o.cmd === 'activate_ability(settlement#0)');
+  const option = traceOptions(bot.trace().at(-1)).find(o => o.cmd === 'activate_ability(settlement#0)');
   assert.ok(option); assert.ok(option.score < 0, JSON.stringify(option));
 });
 test('B54: regresja bota — damage_each_opponent na aktywacji wycenia dobicie, nie samą bazę', async () => {
@@ -334,7 +339,7 @@ test('B54: regresja bota — damage_each_opponent na aktywacji wycenia dobicie, 
     const s = game(); put(s, 'welder', 'welder-automaton', 'p1', 'battlefield');
     addMana(s, 'p1', 4, { colors: ['R'] }); s.players[1].life = remaining;
     const bot = createHeuristicBot({ seed: 54, registry }); bot.chooseCommand(playerView(s, 'p1'));
-    const option = bot.trace().at(-1).options.find(o => o.cmd === 'activate_ability(welder#0)');
+    const option = traceOptions(bot.trace().at(-1)).find(o => o.cmd === 'activate_ability(welder#0)');
     assert.ok(option); scores.push(option.score);
   }
   assert.ok(scores[1] > scores[0], `dobicie > chip, nie ${scores}`);
@@ -438,7 +443,7 @@ test('B54: Kheru — druk i wycena ofiary: nie oddaje zdrowego dużego stwora za
   const s = game(); put(s, 'kheru', def.id, 'p1', 'battlefield');
   put(s, 'victim', 'rotting-legion', 'p1', 'battlefield'); addMana(s, 'p1', 2, { colors: ['G'] });
   const bot = createHeuristicBot({ seed: 54, registry }); bot.chooseCommand(playerView(s, 'p1'));
-  const option = bot.trace().at(-1).options.find(o => o.cmd.startsWith('activate_ability(kheru#0'));
+  const option = traceOptions(bot.trace().at(-1)).find(o => o.cmd.startsWith('activate_ability(kheru#0'));
   assert.ok(option); assert.ok(option.score < 0, JSON.stringify(option));
 });
 test('B54: Kheru — dwie aktywacje tego samego źródła mają niezależne LKI kosztu', () => {
@@ -539,7 +544,7 @@ for (const [colors, destination] of [[[], 'hand'], [['U'], 'hand'], [['R'], 'lib
     const target = put(s, 'target', 'basic-forest', 'p2', 'battlefield');
     replaceObject(s, target, { colors, controllerId: 'p1' });
     addMana(s, 'p1', 3, { colors: ['U'] });
-    run(s, commands(s).find(c => c.type === 'cast_spell' && c.objectId === 'spell' && c.targets?.[0] === 'target'));
+    run(s, withTarget(commands(s), 'target', (c) => c.type === 'cast_spell' && c.objectId === 'spell', 0));
     resolve(s);
     assert.equal(s.objects.has('target'), false);
     const moved = find(s, 'basic-forest', destination);
@@ -556,7 +561,7 @@ test('B54 Consign: kolor zmieniony w odpowiedzi i zakryty permanent (efektywne k
     const s = game(); put(s, 'spell', 'consign-to-dream');
     put(s, 'target', 'rotting-legion', 'p2', 'battlefield');
     addMana(s, 'p1', 3, { colors: ['U'] });
-    run(s, commands(s).find(c => c.type === 'cast_spell' && c.targets?.[0] === 'target'));
+    run(s, withTarget(commands(s), 'target', (c) => c.type === 'cast_spell', 0));
     replaceObject(s, s.objects.get('target'), { colors: ['G'], faceDown });
     resolve(s); assert.ok(find(s, 'rotting-legion', faceDown ? 'hand' : 'library'));
   }
@@ -564,7 +569,7 @@ test('B54 Consign: kolor zmieniony w odpowiedzi i zakryty permanent (efektywne k
 test('B54 Consign: cel opuścił pole bitwy → fizzle, nie przenieś ponownie', () => {
   const s = game(); put(s, 'spell', 'consign-to-dream'); put(s, 'target', 'basic-forest', 'p2', 'battlefield');
   addMana(s, 'p1', 3, { colors: ['U'] });
-  run(s, commands(s).find(c => c.type === 'cast_spell' && c.targets?.[0] === 'target'));
+  run(s, withTarget(commands(s), 'target', (c) => c.type === 'cast_spell', 0));
   moveObjectDirectly(s, 'target', 'graveyard', 'gone'); resolve(s);
   assert.equal(s.objects.get('gone').zone, 'graveyard'); assert.ok(find(s, 'consign-to-dream', 'graveyard'));
 });
@@ -592,7 +597,7 @@ test('B54 B3: pipy kosztów, negatywne cele Consign i ochrona', async () => {
     const s = game(); put(s, 'card', 'consign-to-dream');
     const target = put(s, 'target', 'rotting-legion', 'p2', Object.keys(protection).length ? 'battlefield' : 'hand');
     replaceObject(s, target, protection); addMana(s, 'p1', 3, { colors: ['U'] });
-    assert.equal(commands(s).some(c => c.type === 'cast_spell' && c.targets?.[0] === 'target'), false);
+    assert.equal(Boolean(withTarget(commands(s), 'target', (c) => c.type === 'cast_spell', 0)), false);
     assert.equal(execute(s, { type: 'cast_spell', playerId: 'p1', objectId: 'card', targets: ['target'] }).ok, false);
     assert.equal(s.players[0].mana, 3);
     assert.equal(execute(s, { type: 'cast_spell', playerId: 'p1', objectId: 'card', targets: ['p2'] }).ok, false);
@@ -606,7 +611,7 @@ test('B54 Consign: bot wycenia usunięcie wroga, odrzuca własny cel', async () 
   const bot = createHeuristicBot({ seed: 54, registry });
   const chosen = bot.chooseCommand(playerView(s, 'p1'));
   assert.equal(chosen.type, 'cast_spell'); assert.deepEqual(chosen.targets, ['enemy']);
-  const options = bot.trace().at(-1).options;
+  const options = traceOptions(bot.trace().at(-1));
   assert.ok(options.some(o => o.cmd.includes('own') && o.score < 0), JSON.stringify(options));
 });
 
@@ -624,7 +629,7 @@ function bordersBoard() {
   addMana(s, 'p1', 4, { colors: ['R','G'] }); return s;
 }
 function bordersToSearch(s, target = 'p2') {
-  run(s, commands(s).find(c => c.type === 'cast_spell' && c.objectId === 'borders' && c.targets?.[0] === target));
+  run(s, withTarget(commands(s), target, (c) => c.type === 'cast_spell' && c.objectId === 'borders', 0));
   for (let i = 0; !s.pendingSearchChoice && s.zones.stack.length && i < 10; i++) {
     run(s, commands(s).find(c => c.type === 'pass_priority'));
   }
@@ -717,12 +722,12 @@ test('B54 Borders: PW znika przed resolution → brak całego search; stwór/lan
   const s = bordersBoard(); await pwFixture(s, 5);
   put(s, 'creature', 'rotting-legion', 'p2', 'battlefield');
   const casts = commands(s).filter(c => c.type === 'cast_spell' && c.objectId === 'borders');
-  assert.ok(casts.some(c => c.targets?.[0] === 'p1')); assert.ok(casts.some(c => c.targets?.[0] === 'p2'));
+  assert.ok(Boolean(withTarget(casts, 'p1', (c) => true, 0))); assert.ok(Boolean(withTarget(casts, 'p2', (c) => true, 0)));
   for (const target of ['forest','creature','search-plains']) {
-    assert.equal(casts.some(c => c.targets?.[0] === target), false);
+    assert.equal(Boolean(withTarget(casts, target, (c) => true, 0)), false);
     assert.equal(execute(s, { type: 'cast_spell', playerId: 'p1', objectId: 'borders', targets: [target] }).ok, false);
   }
-  run(s, casts.find(c => c.targets?.[0] === 'walker'));
+  run(s, withTarget(casts, 'walker', (c) => true, 0));
   moveObjectDirectly(s, 'walker', 'graveyard', 'gone-walker'); resolve(s);
   assert.equal(s.pendingSearchChoice, null); assert.equal(s.objects.get('search-plains').zone, 'library');
   assert.equal(life(s, 'p2'), 20); assert.equal(s.events.some(e => e.type === 'library_searched' && e.shuffled), false);
@@ -730,7 +735,7 @@ test('B54 Borders: PW znika przed resolution → brak całego search; stwór/lan
 test('B54 Borders: PW otrzymuje ochronę od czerwonego w odpowiedzi → brak search', async () => {
   const { replaceObject } = await import('../src/engine/permanents.js');
   const s = bordersBoard(); await pwFixture(s, 5);
-  run(s, commands(s).find(c => c.type === 'cast_spell' && c.targets?.[0] === 'walker'));
+  run(s, withTarget(commands(s), 'walker', (c) => c.type === 'cast_spell', 0));
   replaceObject(s, s.objects.get('walker'), { protectionFromColors: ['R'] }); resolve(s);
   assert.equal(s.pendingSearchChoice, null); assert.equal(s.objects.get('search-plains').zone, 'library');
   assert.equal(s.objects.get('walker').counters.loyalty, 5);
@@ -759,7 +764,7 @@ test('B54 Borders: PL domain i bot rozpoznaje obrażenia (bez czytania bibliotek
   const bot = createHeuristicBot({ seed: 54, registry });
   const chosen = bot.chooseCommand(playerView(s, 'p1'));
   assert.equal(chosen.type, 'cast_spell'); assert.equal(chosen.targets?.[0], 'p2');
-  assert.ok(bot.trace().at(-1).options.some(o => o.cmd.includes('p2') && o.score >= 1000));
+  assert.ok(traceOptions(bot.trace().at(-1)).some(o => o.cmd.includes('p2') && o.score >= 1000));
 });
 
 test('B54 PW: prewencja, lifelink i infect; hybryda creature/PW ma oba skutki obrażeń', async () => {
@@ -782,8 +787,8 @@ test('B54 PW: damage any_target zachowuje zwykłe cele i dopuszcza planeswalkera
   const s = game(); await pwFixture(s, 3); put(s, 'shock', 'shock');
   addMana(s, 'p1', 1, { colors: ['R'] });
   const offers = commands(s).filter(c => c.type === 'cast_spell' && c.objectId === 'shock');
-  assert.ok(offers.some(c => c.targets?.[0] === 'p2'));
-  run(s, offers.find(c => c.targets?.[0] === 'walker')); resolve(s);
+  assert.ok(Boolean(withTarget(offers, 'p2', (c) => true, 0)));
+  run(s, withTarget(offers, 'walker', (c) => true, 0)); resolve(s);
   assert.equal(s.objects.get('walker').counters.loyalty, 1);
 });
 test('B54 Borders: wycena search preferuje nowy typ; widok przeciwnika nie ujawnia kandydatów', async () => {

@@ -21,6 +21,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { commandLabel } from '../src/table/render.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTarget, offeredTargetIds } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 const MODAL_SORCERY = 'aerith-rescue-mission';   // MV 4, sorcery, 2 tryby (Winda / Schody)
@@ -203,8 +204,10 @@ test('A93/A: tryb z celami ZMIENNYMI („up to N target …") też wchodzi do of
   assert.ok(offers.length > 0,
     'tryb z `variableTargets` jest oferowany — z ręki jest (legalModeCasts), '
     + 'więc okno „you may cast it” nie może go gubić (L74: jedna implementacja)');
-  const withTargets = offers.find((c) => c.targets.length > 0);
-  assert.ok(withTargets, 'wariant z co najmniej jednym celem');
+  // Ziarno „up to three” (decyzja właściciela 2026-12-04): komenda z celem
+  // budowana z puli deskryptora; stun domyślnie na pierwszym wybranym celu.
+  const withTargets = withTarget(offers, [...offeredTargetIds(offers)][0]);
+  assert.ok(withTargets?.targets.length > 0, 'wariant z co najmniej jednym celem');
   assert.ok(withTargets.stunTargetId, 'wariant niesie dodatkowy wybór (stun) — wykonanie go wymaga');
   const r = execute(state, withTargets);
   assert.ok(r.ok, `komenda z celem zmiennym przyjęta (${r.events[0]?.reason ?? ''})`);

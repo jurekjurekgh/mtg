@@ -20,6 +20,7 @@ import { createGameState, playerView, addObject } from '../src/engine/game-state
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { commandLabel } from '../src/table/render.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -61,8 +62,7 @@ function sessionStub() {
 
 function offerFor(state, targetId) {
   const view = playerView(state, 'p1');
-  const cmd = view.legalCommands.find((c) => c.type === 'cast_spell'
-    && c.objectId === 'wb' && (c.targets ?? []).includes(targetId));
+  const cmd = withTarget(view.legalCommands, targetId, (c) => c.type === 'cast_spell' && c.objectId === 'wb');
   assert.ok(cmd, `oferta cast_spell Wretched Banquet → ${targetId} powinna istnieć (cel legalny)`);
   return { cmd, view };
 }

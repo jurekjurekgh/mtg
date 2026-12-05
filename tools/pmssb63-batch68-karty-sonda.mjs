@@ -6,13 +6,14 @@ import { playerView } from '../src/engine/game-state.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { botTurn, putCard, putSynthCreature, putSynthNoncreature } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 /** Najlepsza wartość rzutu danej karty (cast_spell/cast_permanent) z trace — do pomiaru. */
 export function bestCardScore(state, objectId, params = undefined) {
   const bot = createHeuristicBot({ seed: 68, params });
   const choice = bot.chooseCommand(playerView(state, 'p2'), {});
   const entry = bot.trace().at(-1);
-  const scores = (entry?.options ?? []).filter((o) => o?.cmd?.startsWith(`cast_spell(${objectId}`)
+  const scores = (traceOptions(entry) ?? []).filter((o) => o?.cmd?.startsWith(`cast_spell(${objectId}`)
     || o?.cmd?.startsWith(`cast_permanent(${objectId}`)).map((o) => o.score);
   return { choice, best: scores.length ? Math.max(...scores) : null };
 }

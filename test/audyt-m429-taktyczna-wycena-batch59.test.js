@@ -23,6 +23,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions, scoresOf } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -60,13 +61,11 @@ function lands(state, n, controllerId = 'p1', cardId = 'basic-plains') {
 /** Decyzja bota + mapa wyników wariantów (po etykiecie komendy). */
 function decide(state, { playerId = 'p1', params } = {}) {
   const bot = createHeuristicBot({ seed: 429, params });
-  const cmd = bot.chooseCommand(playerView(state, playerId), {});
+  const view = playerView(state, playerId);
+  const cmd = bot.chooseCommand(view, {});
   const entry = bot.trace().at(-1);
-  const scores = {};
-  for (const o of entry?.options ?? []) {
-    if (!o) continue;
-    scores[o.cmd] = o.score;
-  }
+  // Warianty spoza śladu (bot buduje jeden wybór) wyceniane wprost z ziarna.
+  const scores = scoresOf(entry, bot, view);
   return { cmd, entry, scores };
 }
 

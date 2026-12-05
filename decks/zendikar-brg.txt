@@ -1,6 +1,7 @@
-# Zendikar (RG)
+# Zendikar (BRG)
 
 1x Fertile Thicket
+1x Bone Splinters (BFZ)
 1x Healer of the Glade
 1x Might of the Masses
 1x Grazing Gladehart
@@ -16,6 +17,6 @@
 1x Kozilek's Predator
 1x Boulder Salvo
 1x Kozilek's Translator
-1x Swamp
+2x Swamp
 3x Mountain
 4x Forest

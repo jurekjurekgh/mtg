@@ -14,6 +14,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { addCounter } from '../src/engine/counters.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -66,7 +67,7 @@ function scoreOf(state, substr) {
   // Fragment bez nawiasu domykającego (np. „cast_spell(reu") = includes jak
   // przed sufiksem; pełna etykieta z „)" porównuje też kształt z `,m<N>`.
   const bezNawiasu = substr.endsWith(')') ? substr.slice(0, -1) : null;
-  return entry.options.find((o) => o.cmd === substr
+  return traceOptions(entry).find((o) => o.cmd === substr
     || (bezNawiasu != null && o.cmd.startsWith(bezNawiasu + ',m'))
     || (bezNawiasu == null && o.cmd.includes(substr)))?.score;
 }

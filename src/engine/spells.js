@@ -10,7 +10,7 @@ import { producibleMana, spendMana, canPayColoredCost, canPayColoredCostForOffer
 import { canPlayByImpulseFromExile, isImpulseWindowLive, isFreeImpulseCast, plottedTurnReached, warpTurnReached } from './impulse-window.js';
 import { moveObjectDirectly } from './objects.js';
 import { riotCountOf, queueRiotEntry, validRiotChoices, applyRiotOnEntry } from './riot.js';
-import { hasCreatureType, matchesSubtypeQualifier, isPlaneswalker, deathZoneFor, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, transformedCharacteristics, grantAbilitiesUntilEndOfTurn, kindFromTypes } from './permanents.js';
+import { hasCreatureType, isPermanentWithCreatureType, matchesSubtypeQualifier, isPlaneswalker, deathZoneFor, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, transformedCharacteristics, grantAbilitiesUntilEndOfTurn, kindFromTypes } from './permanents.js';
 import { applyEffect, applyEnterCounters, dealNonCombatDamage, maybeAddFaceDownFlyingCounter, grantGift, shouldAutoDiscard, discardCardsForced } from './effects.js';
 import { resolveTriggerEntry } from './triggers.js';
 import { attachAuraToCreature, isLegalAuraHost, attachEquipmentToCreature } from './attachments.js';
@@ -422,6 +422,12 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
       if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') throw new Error(`Nielegalny cel: ${targetId}`);
       const hasSubtype = (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
       if (!hasSubtype) throw new Error(`Nielegalny cel: ${targetId}`);
+      return object;
+    }
+    // Batch 77/E3 (Aim for the Head — „target Zombie"): permanent z typem
+    // stwora (stwór albo Kindred, CR 205.3m), changeling się liczy.
+    if (spec?.type === 'permanent_with_creature_type') {
+      if (!isPermanentWithCreatureType(object, spec.subtypes, state)) throw new Error(`Nielegalny cel: ${targetId}`);
       return object;
     }
     // Cel „creature card from your graveyard" (Grave Exchange) — stwór-karta
@@ -1533,6 +1539,12 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return (spec.subtypes ?? []).some((sub) => hasCreatureType(object, sub, state));
       });
+    // Batch 77/E3: „target Zombie" — ten sam predykat co walidacja.
+    case 'permanent_with_creature_type':
+      return state.zones.battlefield.filter((objectId) => {
+        const object = state.objects.get(objectId);
+        return isPermanentWithCreatureType(object, spec.subtypes, state) && !hasHexproofAgainst(state, object, playerId);
+      });
     case 'artifact_token': return state.zones.battlefield.filter((objectId) => {
       const object = state.objects.get(objectId);
       return object?.zone === 'battlefield' && object.isToken
@@ -1892,7 +1904,10 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
 }
 
 /**
- * Iloczyn kartezjański list kandydatów (warianty celów czaru).
+ * Reguły wyboru celów, wspólne dla ziarna (`targetChoiceSeed` — pierwszy
+ * legalny wektor jako sprawdzenie istnienia) i deskryptora pul. Decyzja
+ * właściciela 2026-12-04: silnik NIE wylicza krotek (dawny enumerator
+ * krotek celów usunięty, S6) — kontroler buduje jeden wybór.
  *
  * Reguła rozróżniania celów jest WIERNIE CR 601.2c i zależy od WYSTĄPIEŃ
  * słowa „target" (nie od liczby slotów):
@@ -1922,10 +1937,59 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
  * pustym slocie (`optional`) kolejne sloty grupy też są puste. Zbiór celów jest
  * zbiorem, więc [null, karta] i [karta, null] to ten sam wybór gracza — oferta
  * niesie jedną, kanoniczną postać (mniej wariantów w panelu, zero duplikatów).
- * Oferta jest KOMPLETNA (O-2, 2026-10-17): bez przycinania — wybory z grupy
- * „up to N” wyliczamy wszystkie; przy szerokim stole liczy się dłużej.
  */
-export function legalTargetCombos(state, playerId, targetSpec, sourceObject = null,
+
+/**
+ * Decyzja właściciela (2026-12-04, „Wszystkie te miejsca napraw”): oferta
+ * NIE wylicza krotek celów. Ziarno = pierwszy legalny wektor (sprawdzenie
+ * istnienia — generator zatrzymany na pierwszym znalezionym, ta sama reguła
+ * co walidacja: CR 115.3 różne cele w obrębie jednego wystąpienia słowa
+ * „target”, CR 115.4 „another target”, CR 115.6 pozycje „up to”) oraz
+ * deskryptor pul (`src/protocol/target-choice.js`). Kontroler buduje jeden
+ * wybór, execute waliduje tylko jego. Null = brak legalnego wyboru (czar
+ * nierzucalny w tej chwili, CR 601.2c).
+ */
+export function targetChoiceSeed(state, playerId, targetSpec, sourceObject = null,
+  targetOrderPreference = null) {
+  const first = legalTargetVectors(state, playerId, targetSpec, sourceObject, targetOrderPreference).next();
+  if (first.done) return null;
+  const words = targetSpec.map((spec, index) => spec?.targetWord ?? index);
+  const optional = targetSpec.map((spec) => Boolean(spec?.optional));
+  const another = targetSpec.map((spec) => Boolean(spec?.anotherTarget));
+  const dependent = {};
+  const slots = targetSpec.map((spec, index) => {
+    if (spec?.graveyardOfSlot == null) {
+      return [...legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference)];
+    }
+    const byPlayer = {};
+    for (const player of state.players) {
+      const prefix = [];
+      prefix[spec.graveyardOfSlot] = player.id;
+      byPlayer[player.id] = [...legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference, prefix)];
+    }
+    dependent[index] = { ofSlot: spec.graveyardOfSlot, byPlayer };
+    return [];
+  });
+  const targetChoice = {
+    slots,
+    ...(words.some((word, index) => word !== index) ? { words } : {}),
+    ...(optional.some(Boolean) ? { optional } : {}),
+    ...(another.some(Boolean) ? { another } : {}),
+    ...(Object.keys(dependent).length ? { dependent } : {}),
+  };
+  return { targets: first.value, targetChoice };
+}
+
+/** Ziarno celów jako pola oferty: [] (brak legalnego wyboru) albo jedna
+ * pozycja `{ targets, targetChoice }` — zamiast listy krotek w ofertach. */
+export function targetSeedFields(state, playerId, targetSpec, sourceObject = null, targetOrderPreference = null) {
+  if (!targetSpec?.length) return [{ targets: [] }];
+  const seed = targetChoiceSeed(state, playerId, targetSpec, sourceObject, targetOrderPreference);
+  return seed ? [{ targets: seed.targets, targetChoice: seed.targetChoice }] : [];
+}
+
+/** Leniwy przegląd legalnych wektorów (kolejność kanoniczna, opis niżej). */
+function* legalTargetVectors(state, playerId, targetSpec, sourceObject = null,
   targetOrderPreference = null) {
   const tags = targetSpec.map((spec, index) => spec?.targetWord ?? index);
   // Pule pozycji BEZ zależności liczymy raz (jak dawny `cartesian`); pozycja
@@ -1939,8 +2003,8 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
       ?? legalTargetCandidates(state, playerId, spec, sourceObject, targetOrderPreference, prefix);
     return spec?.optional ? [...pool, null] : pool;
   };
-  const walk = (index, prefix) => {
-    if (index >= targetSpec.length) return [prefix];
+  const walk = function* (index, prefix) {
+    if (index >= targetSpec.length) { yield prefix; return; }
     const tag = tags[index];
     let groupEnd = index;
     while (groupEnd + 1 < targetSpec.length && tags[groupEnd + 1] === tag) groupEnd += 1;
@@ -1963,9 +2027,8 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
     const poolOfIndex = zbiorowa
       ? new Map(optionsOf(index, prefix).map((id, i) => [id, i]))
       : null;
-    const variants = [];
-    const step = (position, current, closed, minIndex) => {
-      if (position > groupEnd) { variants.push(current); return; }
+    const step = function* (position, current, closed, minIndex) {
+      if (position > groupEnd) { yield current; return; }
       const spec = targetSpec[position];
       const open = position === index || !closed;
       const raw = open ? optionsOf(position, prefix) : (spec?.optional ? [null] : []);
@@ -1982,20 +2045,15 @@ export function legalTargetCombos(state, playerId, targetSpec, sourceObject = nu
         // przepuści walidacja (L48).
         if (candidate != null && spec?.anotherTarget
           && [...prefix, ...current].some((chosen) => chosen != null && chosen === candidate)) continue;
-        step(position + 1, [...current, candidate], candidate == null,
+        yield* step(position + 1, [...current, candidate], candidate == null,
           candidate == null || !poolOfIndex
             ? minIndex
             : (poolOfIndex.get(candidate) ?? -1) + 1);
       }
     };
-    step(index, [], false, 0);
-    const out = [];
-    for (const variant of variants) {
-      for (const tail of walk(groupEnd + 1, [...prefix, ...variant])) out.push(tail);
-    }
-    return out;
+    for (const variant of step(index, [], false, 0)) yield* walk(groupEnd + 1, [...prefix, ...variant]);
   };
-  return walk(0, []);
+  yield* walk(0, []);
 }
 
 /**
@@ -2647,38 +2705,6 @@ export function dividedDamageChoice(state, playerId, object) {
   return {candidateIds: pool, total: divided.total,
     minTargets: Math.max(1, divided.minTargets ?? 1),
     maxTargets: Math.min(divided.maxTargets ?? divided.total, divided.total, pool.length)};
-}
-
-/** Pełna enumeracja pozostaje diagnostycznym oracle, NIE ścieżką widoku. */
-export function dividedDamageDivisions(state, playerId, object) {
-  const divided = object.spell?.divided;
-  if (!divided) return [];
-  const pool = dividedDamageChoice(state, playerId, object).candidateIds;
-  const total = divided.total;
-  const min = Math.max(1, divided.minTargets ?? 1);
-  const max = Math.min(divided.maxTargets ?? total, total, pool.length);
-  const out = [];
-  // Indeksy rosnące eliminują duplikaty permutacji CELÓW; kompozycje
-  // dodatnich liczb nadal obejmują obie orientacje wszystkich podziałów.
-  const choose = (start, left, selected) => {
-    if (left === 0) {
-      const assign = (i, remaining, entries) => {
-        if (i === selected.length - 1) {
-          out.push([...entries, { id: selected[i], amount: remaining }]);
-          return;
-        }
-        const remainingSlots = selected.length - i - 1;
-        for (let amount = 1; amount <= remaining - remainingSlots; amount += 1) {
-          assign(i + 1, remaining - amount, [...entries, { id: selected[i], amount }]);
-        }
-      };
-      assign(0, total, []);
-      return;
-    }
-    for (let i = start; i <= pool.length - left; i += 1) choose(i + 1, left - 1, [...selected, pool[i]]);
-  };
-  for (let count = min; count <= max; count += 1) choose(0, count, []);
-  return out;
 }
 
 /**
@@ -3416,7 +3442,7 @@ export function countDiscardableFor(state, playerId, castObjectId) {
     && state.objects.get(handId)?.controllerId === playerId).length;
 }
 
-export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { compactDivisions = false, compactTargets = false } = {}) {
+export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null) {
   const player = state.players.find((entry) => entry.id === playerId);
   const casts = [];
   if (!player) return casts;
@@ -3534,8 +3560,8 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
       const kickedSpec = targetsForCast(object, { kicked: true });
       const kickedBaseCasts = kickedSpec.length === targetSpec.length
         ? [cast]
-        : legalTargetCombos(state, playerId, kickedSpec, object, targetOrderPreference)
-          .map((combo) => ({ ...cast, targets: combo }));
+        : targetSeedFields(state, playerId, kickedSpec, object, targetOrderPreference)
+          .map((seed) => ({ ...cast, ...seed }));
       if (kickedBaseCasts.length === 0) return;
       const kickerCost = object.kicker.cost ?? 0;
       const kickerPips = (object.kicker.colors ?? []).map((color) => [color]);
@@ -3634,9 +3660,8 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
       // M203/2: przy konwencji „prezentacja = enumeracja" (playerView doklada
       // przez `push`) tryby wchodza wprost w kolejnosci z Oracle — mode 0
       // pierwszy (domyslna sugestia; Fortify: Ofensywa przed Obroną).
-      const compactModeTargets = compactTargets && object.spell.modes.every(independentModalTargets);
       for (let modeIndex = 0; modeIndex < object.spell.modes.length; modeIndex += 1) {
-        for (const cast of legalModeCasts(state, playerId, id, modeIndex, object.spell.modes[modeIndex], {compactTargets: compactModeTargets})) {
+        for (const cast of legalModeCasts(state, playerId, id, modeIndex, object.spell.modes[modeIndex])) {
           casts.push(cast);
         }
       }
@@ -3703,11 +3728,13 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
     if (discardCost > 0 && countDiscardableFor(state, playerId, id) < discardCost) continue;
     // Q3c: widok niesie jedno wykonywalne ziarno i pełną pulę, nie
     // kombinacje podziałów. Niezależne cele/koszty nadal osobnymi ofertami.
-    const divisionChoice = compactDivisions && object.spell.divided
+    // Decyzja właściciela 2026-12-04: jedyną ścieżką jest ziarno — pełnej
+    // enumeracji podziałów nie ma w src/ (oracle: test/helpers/division-oracle.js).
+    const divisionChoice = object.spell.divided
       ? dividedDamageChoice(state, playerId, object) : null;
     const divisionsForOffer = () => divisionChoice
       ? [divisionChoiceAt(divisionChoice, 0)].filter(Boolean)
-      : dividedDamageDivisions(state, playerId, object);
+      : [];
     if (targetSpec.length === 0 && object.spell.divided) {
       for (const damageDivision of divisionsForOffer()) {
         for (const sacId of sacrificePool) {
@@ -3753,18 +3780,21 @@ export function legalSpellCasts(state, playerId, ofertaUnitsPodany = null, { com
     // podajemy adapter) — bez drugiego, rozjeżdżającego się klasyfikatora.
     const effectFriendly = triggerTargetEffectFriendly({ effect: object.spell.effects ?? [] });
     const targetOrderPreference = effectFriendly ? 'ownFirst' : 'opponentFirst';
-    // Niezależny cel (np. życia) zachowuje osobną ofertę. Podział jest
-    // pełną enumeracją diagnostyczną albo descriptor+seed w widoku.
+    // Niezależny cel (np. życia) to deskryptor celów; podział — ziarno +
+    // deskryptor podziału (jedyna ścieżka; brak pełnej enumeracji).
     const divisions = object.spell.divided ? divisionsForOffer() : [null];
-    for (const combo of legalTargetCombos(state, playerId, targetSpec, object, targetOrderPreference)) {
+    // Decyzja właściciela 2026-12-04: jedno ziarno celów + deskryptor
+    // (`targetChoice`) zamiast krotki per zestaw celów; wybór buduje
+    // kontroler, `castSpell` waliduje wysłane cele (CR 601.2c).
+    for (const { targets: combo, targetChoice } of targetSeedFields(state, playerId, targetSpec, object, targetOrderPreference)) {
       for (const damageDivision of divisions) {
         for (const sacId of sacrificePool) {
-          const cast = { objectId: id, targets: combo };
+          const cast = { objectId: id, targets: combo, ...(targetChoice ? { targetChoice } : {}) };
           if (damageDivision) {cast.damageDivision = damageDivision; if (divisionChoice) cast.divisionChoice = divisionChoice;}
           if (sacId !== null) cast.sacrificeTargetId = sacId;
           pushSpellCast(cast);
         }
-        if (payAltAvailable) pushSpellCast({ objectId: id, targets: combo, payAltCost: true, ...(damageDivision ? { damageDivision } : {}) });
+        if (payAltAvailable) pushSpellCast({ objectId: id, targets: combo, ...(targetChoice ? { targetChoice } : {}), payAltCost: true, ...(damageDivision ? { damageDivision, ...(divisionChoice ? { divisionChoice } : {}) } : {}) });
       }
     }
   }
@@ -3828,9 +3858,7 @@ export function legalCleaveCasts(state, playerId, ofertaUnitsPodany = null) {
     // Batch 45 (Assert Perfection): pozycja celu z `optional: true` („up to
     // one target") enumeruje też wariant BEZ celu (null) — czar rzucalny
     // nawet przy braku kandydatów na tej pozycji.
-    for (const combo of legalTargetCombos(state, playerId, targetSpec, object)) {
-      casts.push({ objectId: id, targets: combo });
-    }
+    casts.push(...targetSeedFields(state, playerId, targetSpec, object).map((seed) => ({ objectId: id, ...seed })));
   }
   return casts;
 }
@@ -3859,9 +3887,9 @@ export function legalXCostCasts(state, playerId, objectId, object, manaAvailable
   const targetSpec = object.spell.targets ?? [];
   // „up to one target" (pozycja opcjonalna) też przechodzi przez wspólny
   // enumerator — oferta = walidacja (L48), z zależnościami pozycji włącznie.
-  const pools = targetSpec.length > 0
-    ? legalTargetCombos(state, playerId, targetSpec, object)
-    : [[]];
+  const seeds = targetSpec.length > 0
+    ? targetSeedFields(state, playerId, targetSpec, object)
+    : [{ targets: [] }];
   const basePips = coloredPipsOf(object.cardId);
   const blackX = Boolean(object.spell.xCost.black);
   // X-black (Consume Spirit): budżet PER X z tymi samymi pipami co walidacja
@@ -3901,9 +3929,9 @@ export function legalXCostCasts(state, playerId, objectId, object, manaAvailable
     }
     return [...xs].sort((a, b) => a - b);
   };
-  for (const combo of pools) {
-    for (const X of seedXsFor(combo)) {
-      casts.push({ objectId, targets: combo, xValue: X });
+  for (const seed of seeds) {
+    for (const X of seedXsFor(seed.targets)) {
+      casts.push({ objectId, ...seed, xValue: X });
     }
   }
   return casts;
@@ -3922,7 +3950,9 @@ export function legalXCostCasts(state, playerId, objectId, object, manaAvailable
  * wybrany dwa razy. PEŁNA i niezależna od (ograniczonej) oferty — wspólna dla
  * rzutu z ręki (`castModalSpell`) i okien „you may cast it" (audyt PR #93).
  */
-export function validateVariableTargets(state, playerId, mode, chosen, object, stunTargetId = undefined) {
+export function validateVariableTargets(state, playerId, mode, chosenRaw, object, stunTargetId = undefined) {
+  // „Up to N”: pusta pozycja (`null`) to brak celu, nie cel (CR 115.6).
+  const chosen = (chosenRaw ?? []).filter((id) => id != null);
   const allowed = mode.variableTargets.type
     ? new Set(legalTargetCandidates(state, playerId, { type: mode.variableTargets.type }, object))
     : null;
@@ -3960,7 +3990,7 @@ function independentModalTargets(mode) {
     && spec.every(sp => !sp.optional && !sp.anotherTarget && sp.graveyardOfSlot == null);
 }
 
-export function legalModeCasts(state, playerId, objectId, modeIndex, mode, {compactTargets = false} = {}) {
+export function legalModeCasts(state, playerId, objectId, modeIndex, mode) {
   const casts = [];
   if (mode.variableTargets) {
     // Batch 43 (Sea God's Scorn): „up to three target creatures and/or
@@ -3976,40 +4006,31 @@ export function legalModeCasts(state, playerId, objectId, modeIndex, mode, {comp
       });
     const min = mode.variableTargets.min ?? 1;
     const max = Math.min(mode.variableTargets.max ?? creatures.length, creatures.length);
-    // O-2 (2026-10-17): kombinacje generujemy indeksami, w porządku leksykograficznym
-    // (ten sam, co dawna rekurencja). Bez `push(...tablica)` (przy ~10^5 kombinacji
-    // wywołanie przekraczało stos — „Maximum call stack size exceeded” przy 100 stworach)
-    // i bez kopiowania reszty tablicy na każdym poziomie rekurencji.
-    const combos = [];
-    for (let k = min; k <= max && k <= creatures.length; k += 1) {
-      if (k === 0) { combos.push([]); continue; }
-      const idx = Array.from({ length: k }, (_, i) => i);
-      for (;;) {
-        const combo = new Array(k);
-        for (let i = 0; i < k; i += 1) combo[i] = creatures[idx[i]];
-        combos.push(combo);
-        let p = k - 1;
-        while (p >= 0 && idx[p] === creatures.length - k + p) p -= 1;
-        if (p < 0) break;
-        idx[p] += 1;
-        for (let q = p + 1; q < k; q += 1) idx[q] = idx[q - 1] + 1;
-      }
+    if (creatures.length < min) return casts;
+    // Decyzja właściciela 2026-12-04 (zastępuje O-2 z 2026-10-17): bez
+    // wyliczania podzbiorów. Jedno ziarno: N pozycji z tą samą pulą, jedno
+    // słowo „target” (cele różne, CR 115.3), pozycje ponad `min` opcjonalne
+    // („up to”, CR 115.6), komenda niesie listę (`packed`). Tryb „… put a
+    // stun counter on ONE OF THEM” — pole `stunTargetId` wskazuje jeden
+    // z wybranych celów (`amongTargets`). Kontroler wybiera z kryteriów,
+    // execute waliduje tę jedną komendę (`validateVariableTargets`).
+    // M105/B4: wariant ZERO celów (min 0) pozostaje legalny i jest ziarnem.
+    const targets = creatures.slice(0, min);
+    if (max === 0) {
+      casts.push({ objectId, targets, modeIndex });
+      return casts;
     }
-    // O-2 (zlecenie właściciela, 2026-10-17): oferta jest KOMPLETNA — bez
-    // limitu celów (kombinacji jest tyle, ile wyliczenie daje; przy szerokim
-    // stole dłużej się liczy, ale nie ma błędu). Walidacja w `execute` zostaje.
-    for (const combo of combos) {
-      // M105/B4 (CR 601.2c): „up to N target creatures" pozwala wybrać ZERO
-      // celów. Wariant pusty istnieje także dla trybu z dodatkowym celem
-      // („Put a stun counter on ONE OF THEM") — bez tej gałęzi pętla po
-      // `combo` nie dawała żadnej oferty i cały tryb znikał przy pustym
-      // stole (albo nie dało się go rzucić „na pusto").
-      if (mode.stunAmongTargets && combo.length > 0) {
-        for (const stunId of combo) casts.push({ objectId, targets: combo, modeIndex, stunTargetId: stunId });
-      } else {
-        casts.push({ objectId, targets: combo, modeIndex });
-      }
-    }
+    const targetChoice = {
+      slots: Array.from({ length: max }, () => [...creatures]),
+      optional: Array.from({ length: max }, (_, i) => i >= min),
+      words: new Array(max).fill(0),
+      packed: true,
+      ...(mode.stunAmongTargets ? { amongTargets: 'stunTargetId' } : {}),
+    };
+    casts.push({
+      objectId, targets, modeIndex, targetChoice,
+      ...(mode.stunAmongTargets && targets.length > 0 ? { stunTargetId: targets[0] } : {}),
+    });
     return casts;
   }
   const spec = mode.targets ?? [];
@@ -4018,9 +4039,9 @@ export function legalModeCasts(state, playerId, objectId, modeIndex, mode, {comp
     return casts;
   }
   const source = state.objects.get(objectId);
-  // Jedynie istniejące role one-or-both. Zależności/grupy/opcjonalność NIE
-  // są iloczynem: pozostają przy pełnym, niezależnym enumeratorze poniżej.
-  if (compactTargets && independentModalTargets(mode)) {
+  // Role one-or-both (niezależne pozycje) niosą `roleIndices` dla planu
+  // gniazd stołu; pozostałe tryby — ziarno z deskryptorem (`targetSeedFields`).
+  if (independentModalTargets(mode)) {
     const targetChoice = {
       slots: spec.map(sp => [...legalTargetCandidates(state, playerId, sp, source)]),
       roleIndices: Number.isInteger(mode.oneOrBothSlot) ? [mode.oneOrBothSlot] : spec.map((_, i) => i),
@@ -4028,7 +4049,7 @@ export function legalModeCasts(state, playerId, objectId, modeIndex, mode, {comp
     const seed = targetCommandAt({objectId, targets: [], modeIndex, targetChoice}, 0);
     return seed ? [{...seed, targetChoice}] : [];
   }
-  for (const combo of legalTargetCombos(state, playerId, spec, source)) casts.push({ objectId, targets: combo, modeIndex });
+  for (const seed of targetSeedFields(state, playerId, spec, source)) casts.push({ objectId, ...seed, modeIndex });
   return casts;
 }
 
@@ -4345,9 +4366,7 @@ export function legalEscapeCasts(state, playerId) {
     // Batch 45 (Assert Perfection): pozycja celu z `optional: true` („up to
     // one target") enumeruje też wariant BEZ celu (null) — czar rzucalny
     // nawet przy braku kandydatów na tej pozycji.
-    for (const combo of legalTargetCombos(state, playerId, targetSpec, object)) {
-      casts.push({ objectId: id, targets: combo });
-    }
+    casts.push(...targetSeedFields(state, playerId, targetSpec, object).map((seed) => ({ objectId: id, ...seed })));
     // M241 (zgłoszenie J/K/L): komenda rzutu NIE niesie już podzbioru
     // wygnania (C(n,k) × cele rozwalało modal — „80+ opcji” — i WPIEKANY
     // cel tłukł self-mill Sweet Oblivion). Część „wygnij N kart” to
@@ -4504,7 +4523,7 @@ export function legalFlashbackCasts(state, playerId) {
     // Batch 45 (Assert Perfection): pozycja celu z `optional: true` („up to
     // one target") enumeruje też wariant BEZ celu (null) — czar rzucalny
     // nawet przy braku kandydatów na tej pozycji.
-    for (const combo of legalTargetCombos(state, playerId, targetSpec, object)) casts.push({ objectId: id, targets: combo });
+    casts.push(...targetSeedFields(state, playerId, targetSpec, object).map((seed) => ({ objectId: id, ...seed })));
   }
   return casts;
 }
@@ -4584,7 +4603,7 @@ export function legalAdventureCasts(state, playerId) {
     // Batch 45 (Assert Perfection): pozycja celu z `optional: true` („up to
     // one target") enumeruje też wariant BEZ celu (null) — czar rzucalny
     // nawet przy braku kandydatów na tej pozycji.
-    for (const combo of legalTargetCombos(state, playerId, targetSpec, object)) casts.push({ objectId: id, targets: combo });
+    casts.push(...targetSeedFields(state, playerId, targetSpec, object).map((seed) => ({ objectId: id, ...seed })));
   }
   return casts;
 }

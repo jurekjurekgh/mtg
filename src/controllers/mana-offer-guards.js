@@ -2,6 +2,7 @@ import { expandManaPool } from '../engine/resources.js';
 import { coloredPipsOf, matchColorRequirements } from '../engine/mana-cost.js';
 import { isActivatedManaAbility, manaAbilityHasManualCost } from '../engine/mana-sources.js';
 import { availablePurposeRestrictedUnits, purposeAllowsSpendOnly } from '../engine/mana-restrictions.js';
+import { paymentSourceIds, remainingAfterPayments } from '../protocol/payment-choice.js';
 
 /**
  * N (korekta właściciela): oferta rzutu w silniku obejmuje czary osiągalne
@@ -40,7 +41,8 @@ const isLandObject = (object) => object?.kind === 'land'
  * Aktywacje o koszcie ręcznym (Scion, tapCreature, życie, liczniki…) nie
  * wchodzą — to jest właśnie część many osiągalnej.
  */
-export function autoManaUnits(view) {
+export function autoManaUnits(view, { excludeIds = null } = {}) {
+  const excluded = new Set(excludeIds ?? []);
   const me = view?.players?.find((player) => player.id === view.playerId) ?? {};
   // F-2 (audyt PR #173): BEZ padu do `me.mana` — `mana` to suma obu pul,
   // więc dawny pad dokładał manę z `restrictedPool` jako jednostki bezbarwne
@@ -51,7 +53,7 @@ export function autoManaUnits(view) {
   const units = [...expandManaPool(me.manaPool ?? {})];
   for (const object of view?.zones?.battlefield ?? []) {
     if (!object || object.controllerId !== view.playerId || object.tapped || object.detained) continue;
-    if (!isLandObject(object)) continue;
+    if (!isLandObject(object) || excluded.has(object.id)) continue;
     const amount = object.manaSource?.amount ?? 1;
     const colors = object.manaSource?.colors ?? [];
     for (let i = 0; i < amount; i += 1) units.push([...colors]);
@@ -64,7 +66,7 @@ export function autoManaUnits(view) {
     if (seen.has(key)) continue;
     seen.add(key);
     const object = board.get(cmd.objectId);
-    if (!object || isLandObject(object)) continue;
+    if (!object || isLandObject(object) || excluded.has(object.id)) continue;
     const ability = object.activatableAbilities?.[cmd.abilityIndex] ?? object.abilities?.[cmd.abilityIndex];
     if (!ability || !isActivatedManaAbility(ability)) continue;
     const effects = Array.isArray(ability.effect) ? ability.effect : [ability.effect];
@@ -170,7 +172,15 @@ export function castCostOf(view, cmd) {
   }
   if (cmd.buyback) amount += object.spell?.buyback?.cost ?? 0;
   if ((cmd.phyrexianPayWithLife ?? 0) > 0) amount -= cmd.phyrexianPayWithLife;
-  if (Array.isArray(cmd.convokePayments)) amount -= cmd.convokePayments.length;
+  // Convoke/improvise (CR 702.51a/702.126a): tapnięcia pokrywają część
+  // kosztu — kwotę i pipy dopasowane do kolorów stworów (ta sama arytmetyka
+  // co walidacja silnika, `remainingAfterPayments`).
+  if (Array.isArray(cmd.convokePayments) || Array.isArray(cmd.improvisePayments)) {
+    const rest = remainingAfterPayments(amount, requirements, cmd);
+    if (!rest) return { amount: Infinity, requirements, artifact: false, enchantment: false };
+    amount = rest.amount;
+    requirements = rest.requirements;
+  }
   // F-2: cel wydania jak w `spellManaPurpose` — artefakt widzi manę
   // ograniczoną (restrictedPool + źródła spendOnly), reszta nie.
   const artifact = (object.types ?? []).includes('Artifact');
@@ -185,6 +195,9 @@ export function castCostOf(view, cmd) {
  */
 export function castBeyondAutoMana(view, cmd, units = autoManaUnits(view)) {
   if (!CAST_TYPES.has(cmd.type)) return false;
+  // Źródło tapnięte do convoke/improvise nie płaci już many (CR 702.51a).
+  const tapped = paymentSourceIds(cmd);
+  if (tapped.length > 0) units = autoManaUnits(view, { excludeIds: tapped });
   const cost = castCostOf(view, cmd);
   if (cost == null) return false;
   // Match the engine's declared payment purpose: artifact-only mana follows

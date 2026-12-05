@@ -76,10 +76,13 @@ const oferty = (commands) => commands.map((c) => JSON.stringify(c.targets));
 test('F-4: oferta nie niesie permutacji tego samego zbioru celów (CR 601.2c, L151)', () => {
   const { commands } = scena();
   const wektory = oferty(commands);
-  // Realne wybory: p1 (pusty grób), p2 solo, p2+1 karta (2), p2+2 karty (1).
-  assert.equal(commands.length, 5, `oczekiwano 5 wariantów, jest ${commands.length}: ${wektory.join(' ; ')}`);
-  const zbiorowo = new Set(commands.map((c) => [...c.targets.filter((t) => t != null)].sort().join('|')));
-  assert.equal(zbiorowo.size, commands.length, `dwa warianty to ten sam zbiór celów: ${wektory.join(' ; ')}`);
+  // Decyzja właściciela 2026-12-04: zamiast listy zbiorów — JEDNO ziarno z
+  // deskryptorem (gracz + do trzech kart z JEGO grobu), bez permutacji.
+  assert.equal(commands.length, 1, `jedno ziarno, jest ${commands.length}: ${wektory.join(' ; ')}`);
+  const d = commands[0].targetChoice;
+  assert.deepEqual(d.slots[0], ['p1', 'p2'], 'pozycja gracza');
+  assert.deepEqual(d.optional, [false, true, true, true], 'karty są „up to three”');
+  assert.deepEqual(d.dependent[1].byPlayer, { p1: [], p2: ['mj-a', 'mj-b'] }, 'pula kart zależy od wskazanego gracza');
 });
 
 test('F-4: kreator liczy realne cele, nie długość wektora z paddingiem', () => {
@@ -111,8 +114,8 @@ test('F-4 anty-over-fix: dobór spoza grobu wskazanego gracza nadal bez komendy'
 
 test('F-4: przy trzech kartach w grobie jest 4 wybory, nie 4+permutacje', () => {
   const { commands } = scena({ kartyP2: ['goblin-piker', 'sun-collared-raptor', 'hill-giant'] });
-  // 1 (sam gracz) + 3 (po jednej) + 3 (po dwie) + 1 (trzy) = 8 dla p2, + 1 dla p1.
-  assert.equal(commands.length, 9, `oczekiwano 9 wariantów, jest ${commands.length}:\n${oferty(commands).join('\n')}`);
+  // Dawniej 1+3+3+1 (p2) + 1 (p1) = 9 wariantów; teraz jedno ziarno.
+  assert.equal(commands.length, 1, `jedno ziarno, jest ${commands.length}:\n${oferty(commands).join('\n')}`);
   const plan = multiTargetPlanOf(commands);
   assert.equal(plan.maxTargets, 4, 'gracz + trzy karty');
 });

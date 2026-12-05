@@ -8,6 +8,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { attackCandidateIds } from '../src/engine/combat.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -129,8 +130,8 @@ test('B1: Cacophodon - Enrage: obrazenia odpalaja trigger, odkreca cel permanent
   state.objects.set('guy', Object.freeze({ ...state.objects.get('guy'), tapped: true }));
   putCard(state, 'ants', 'release-the-ants', 'p2', 'hand');
   addMana(state, 'p2', 2, { colors: ['R'] });
-  const cast = playerView(state, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ants' && c.targets?.[0] === 'caco');
+  const cast = withTarget(playerView(state, 'p2').legalCommands
+    , 'caco', (c) => c.type === 'cast_spell' && c.objectId === 'ants', 0);
   assert.ok(cast, 'oferta 1 obrazenia w Cacophodona');
   assert.ok(execute(state, cast).ok);
   for (let i = 0; i < 12; i += 1) {
@@ -188,8 +189,8 @@ test('B3: Mosquito Guard - Reinforce 1 z reki: discard jako koszt + licznik na c
   putCard(state, 'guy', 'highland-game', 'p1', 'battlefield');
   putCard(state, 'guard', 'mosquito-guard', 'p1', 'hand');
   addMana(state, 'p1', 2, { colors: ['W'] });
-  const activate = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'activate_ability' && c.objectId === 'guard' && c.targets?.[0] === 'guy');
+  const activate = withTarget(playerView(state, 'p1').legalCommands
+    , 'guy', (c) => c.type === 'activate_ability' && c.objectId === 'guard', 0);
   assert.ok(activate, 'oferta reinforce z celem (zdolnosc karty w rece)');
   assert.ok(execute(state, activate).ok);
   assert.ok(!state.objects.get('guard') || state.objects.get('guard')?.zone !== 'hand', 'karta odrzucona (koszt)');
@@ -209,8 +210,8 @@ test('B4: Enrage odpala TEZ gdy obrazenia zabija stwora (CR 603.10 looks-back)',
   state.objects.set('guy', Object.freeze({ ...state.objects.get('guy'), tapped: true }));
   putCard(state, 'ants', 'release-the-ants', 'p2', 'hand');
   addMana(state, 'p2', 2, { colors: ['R'] });
-  const cast = playerView(state, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'ants' && c.targets?.[0] === 'caco');
+  const cast = withTarget(playerView(state, 'p2').legalCommands
+    , 'caco', (c) => c.type === 'cast_spell' && c.objectId === 'ants', 0);
   assert.ok(cast, 'oferta dośmiertelnego obrażenia');
   assert.ok(execute(state, cast).ok);
   // M242/H: jedyny legalny kandydat ('guy') → Enrage wybiera cel AUTO-
@@ -274,8 +275,8 @@ test("C2: Sarkhan's Rage — 5 w cel; bez Smoka +2 w siebie, ze Smokiem nic", ()
   putCard(state, 'rage', 'sarkhans-rage', 'p2', 'hand');
   addMana(state, 'p2', 5, { colors: ['R'] });
   const lifeBefore = state.players.find((pl) => pl.id === 'p2').life;
-  const cast = playerView(state, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'rage' && c.targets?.[0] === 'p2');
+  const cast = withTarget(playerView(state, 'p2').legalCommands
+    , 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'rage', 0);
   assert.ok(cast, 'oferta 5 obrazen w siebie');
   assert.ok(execute(state, cast).ok);
   execute(state, { type: 'pass_priority', playerId: state.turn.priorityPlayerId });
@@ -290,8 +291,8 @@ test("C2: Sarkhan's Rage — 5 w cel; bez Smoka +2 w siebie, ze Smokiem nic", ()
   putCard(s2, 'rage', 'sarkhans-rage', 'p2', 'hand');
   addMana(s2, 'p2', 5, { colors: ['R'] });
   const life2 = s2.players.find((pl) => pl.id === 'p2').life;
-  execute(s2, playerView(s2, 'p2').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'rage' && c.targets?.[0] === 'p2'));
+  execute(s2, withTarget(playerView(s2, 'p2').legalCommands
+    , 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'rage', 0));
   execute(s2, { type: 'pass_priority', playerId: s2.turn.priorityPlayerId });
   execute(s2, { type: 'pass_priority', playerId: s2.turn.priorityPlayerId });
   assert.equal(s2.players.find((pl) => pl.id === 'p2').life, life2 - 5,
@@ -423,7 +424,7 @@ test("E1: {W},{T}: licznik +1/+1 na celu Soldierze", () => {
     .filter((c) => c.type === 'activate_ability' && c.objectId === 'tact');
   assert.ok(commands.length > 0, 'oferta aktywacji');
   assert.ok(commands.every((c) => c.targets?.[0] !== 'elk'), 'cel tylko Soldier (Elk odfiltrowany)');
-  const chosen = commands.find((c) => c.targets?.[0] === 'guard');
+  const chosen = withTarget(commands, 'guard', (c) => true, 0);
   assert.ok(chosen, 'cel = Mosquito Guard (Kithkin Soldier)');
   assert.ok(execute(state, chosen).ok);
   execute(state, { type: 'pass_priority', playerId: state.turn.priorityPlayerId });

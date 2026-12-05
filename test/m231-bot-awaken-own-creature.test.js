@@ -17,6 +17,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -47,8 +48,8 @@ function awakenScores(state) {
   const bot = createHeuristicBot({ seed: 231 });
   bot.chooseCommand(playerView(state, 'p2'), {});
   const trace = bot.trace()[0];
-  const pass = trace.options.find((o) => o.cmd === 'pass_priority')?.score ?? 0;
-  const byTarget = (tid) => trace.options
+  const pass = traceOptions(trace).find((o) => o.cmd === 'pass_priority')?.score ?? 0;
+  const byTarget = (tid) => traceOptions(trace)
     .filter((o) => o.cmd.startsWith('cast_spell(a') && o.cmd.includes(tid))
     .map((o) => o.score);
   return { pass, own: byTarget('mine'), foe: byTarget('foe') };

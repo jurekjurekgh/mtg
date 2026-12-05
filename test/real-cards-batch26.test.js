@@ -197,7 +197,7 @@ test('Lurking Green Dragon: flying + cantAttackUnlessDefenderHasFlying', () => {
 // --- Deck validation ---------------------------------------------------------
 
 test('Batch 26: karty w taliach singleton', () => {
-  const deckFiles = ['tarkir-bg', 'dominaria-wrg', 'warhammer-ub', 'innistrad-brg', 'wiedzmin-bg', 'wiedzmin-wur', 'alara', 'ravnica-bg', 'ravnica-wur', 'zendikar-rg', 'zendikar-wu', 'mirrodin-brg'];
+  const deckFiles = ['tarkir-bg', 'dominaria-wrg', 'warhammer-ub', 'innistrad-brg', 'wiedzmin-bg', 'wiedzmin-wur', 'alara', 'ravnica-bg', 'ravnica-wur', 'zendikar-brg', 'zendikar-wu', 'mirrodin-brg'];
   for (const name of deckFiles) {
     const path = `decks/${name}.txt`;
     // Audyt PR #185 (F-22, klasa L21): `if (!fs.existsSync(path)) continue;`

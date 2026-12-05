@@ -736,4 +736,16 @@ export const MANA_COSTS = {
   "lightning-spear": "{1}{R}",
   "malevolent-noble": "{1}{B}",
   "mister-gutsy": "{2}",
+  // Batch 77 (kolekcja 686–696), E1: 690/691/692
+  "oscorp-research-team": "{3}{U}",
+  "bone-splinters-bfz": "{B}",
+  "skeletal-kathari": "{4}{B}",
+  // E2: 686/693/696
+  "dawnhand-eulogist": "{3}{B}",
+  "retrofitted-transmogrant": "{B}",
+  "harvesttide-sentry": "{1}{G}",
+  "aim-for-the-head": "{2}{B}",
+  "time-wipe": "{2}{W}{W}{U}",
+  "ogre-geargrabber": "{4}{R}{R}",
+  "drowner-of-truth": "{5}{G/U}{G/U}",
 };

@@ -9,6 +9,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { effectivePower, effectiveKeywords } from '../src/engine/permanents.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 function game(players = ['p1', 'p2']) {
@@ -57,7 +58,7 @@ function membraneBoard() {
 async function priorCast(s, { countered = false, owner = 'p1' } = {}) {
   put(s, 'prior', 'vampires-bite', owner); addMana(s, owner, 1, { colors: ['B'] });
   s.turn.priorityPlayerId = owner;
-  run(s, commands(s, owner).find(c => c.type === 'cast_spell' && c.objectId === 'prior' && c.targets?.[0] === 'host'));
+  run(s, withTarget(commands(s, owner), 'host', (c) => c.type === 'cast_spell' && c.objectId === 'prior', 0));
   if (countered) {
     const { counterStackObject } = await import('../src/engine/effects.js');
     counterStackObject(s, s.zones.stack.at(-1));
@@ -120,7 +121,7 @@ test('B54 aura607: blokuje untap step obecnego kontrolera, nie efekt; odejście 
 test('B54 aura607: surge nie daje flash, lecz wcześniejszy cast na stosie działa po nadaniu flash', async () => {
   const { replaceObject } = await import('../src/engine/permanents.js');
   const s = membraneBoard(); put(s, 'prior', 'vampires-bite'); addMana(s, 'p1', 2, { colors: ['B','U'] });
-  run(s, commands(s).find(c => c.type === 'cast_spell' && c.objectId === 'prior' && c.targets?.[0] === 'host'));
+  run(s, withTarget(commands(s), 'host', (c) => c.type === 'cast_spell' && c.objectId === 'prior', 0));
   assert.equal(commands(s).some(c => c.objectId === 'membrane' && c.type === 'cast_permanent'), false);
   replaceObject(s, s.objects.get('membrane'), { keywords: ['flash'] });
   const offer = commands(s).find(c => c.objectId === 'membrane' && c.surgeCast);
@@ -220,7 +221,7 @@ for (const priorOwner of ['p1', 'p2']) test(`B54 aura607: okno Vaana — surge z
   assert.equal(offers.length > 0, priorOwner === 'p1');
   if (priorOwner !== 'p1') return;
   assert.ok(offers.every(c => c.surgeCast));
-  run(s, offers.find(c => c.targets?.[0] === 'host'));
+  run(s, withTarget(offers, 'host', (c) => true, 0));
   const stacked = find(s, 'containment-membrane', 'stack');
   assert.equal(stacked.surgeCast, true); assert.equal(stacked.manaCost, 3);
   assert.equal(stacked.controllerId, 'p1'); assert.equal(stacked.ownerId, 'p2');
@@ -254,7 +255,7 @@ test('B54 aura: obniżki alternatywnego kosztu w ofercie, płatności i wizardzi
     }
     const cost = Math.max(1, 3 - reducers); addMana(s, 'p1', cost, { colors: ['U'] });
     const view = playerView(s, 'p1');
-    const cmd = view.legalCommands.find(c => c.objectId === id && c.targets?.[0] === 'host' && (mode === 'surge' ? c.surgeCast : c.bestow));
+    const cmd = withTarget(view.legalCommands, 'host', (c) => c.objectId === id && (mode === 'surge' ? c.surgeCast : c.bestow), 0);
     assert.ok(cmd, 'opłacalny koszt po obniżce jest oferowany');
     const spellObject = mode === 'bestow' ? bestowedSpellCharacteristics(s.objects.get(id)) : s.objects.get(id);
     const alternativeCost = reduceAlternativeCost(s, spellObject, alt.cost, alt.colors);
@@ -275,7 +276,7 @@ for (const timing of ['before', 'after', 'leave', 'reactivate', 'stun']) test(`B
   put(s, 'host2', 'rotting-legion', 'p2', 'battlefield');
   put(s, 'lyre', 'entrancing-lyre', 'p1', 'battlefield');
   addMana(s, 'p1', 10);
-  const activate = target => run(s, commands(s).find(c => c.type === 'activate_ability' && c.objectId === 'lyre' && c.xValue === 5 && c.targets?.[0] === target));
+  const activate = target => run(s, withTarget(commands(s), target, (c) => c.type === 'activate_ability' && c.objectId === 'lyre' && c.xValue === 5, 0));
   activate('host');
   if (timing === 'after') resolve(s);
   if (timing === 'leave') moveObjectDirectly(s, 'lyre', 'graveyard', 'gone-lyre');

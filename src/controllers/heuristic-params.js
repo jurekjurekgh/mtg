@@ -740,6 +740,12 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // Wartość bezwzględna wyniku (minus), nie delta: musi przegrać z passem
   // niezależnie od premii pokrycia kolorów.
   'landEtbUpkeepUnplayablePenalty',
+  // Batch 77/E6 (MDFC, CR 712.9): zagranie karty modalnej TYŁEM-lądem zużywa
+  // kartę frontu (czar przepada). Dwa fakty stanu, każdy z osobna:
+  // w ręce jest zwykły ląd (land drop i tak będzie) albo front jest do
+  // rzucenia w następnej turze (ziemie + 1 ≥ MV frontu).
+  'modalLandOtherLandInHandPenalty',
+  'modalLandFrontSoonPenalty',
   'debuffPayoffMinInvestment',   // próg „ważnego" celu debuffu (TMC + aury + equipment)
   'debuffPayoffPerPoint',        // punkty za punkt P/T zabijającego debuffu
   'debuffPayoffCap',             // sufit wypłaty debuffu (efekt jednorazowy)
@@ -795,6 +801,14 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // o trwałym skutku (token/licznik) płacona tam jest darmowa i poza nią odroczona (wynik ≤ −koszt);
   // 0 = wyłączone (pomiar ×0 i porównanie z dawnym zachowaniem). Walka wyłączona z odroczenia.
   'lastingManaWindowOn',
+  // PMSSB-94 (Batch 77) — pokrętła ×0 (1 = mechanizm włączony, 0 = dawne zachowanie):
+  'colorlessCastRewardLeadOn',        // F1: źródło {C} przed rzutem z nagrodą „if {C} was spent"
+  'regenSacrificeSwapCapOn',          // F2: regeneracja kosztem ofiary = wymiana ciał (ofiara samej siebie nic nie ratuje)
+  'graveyardReturnLastingOn',         // F3: powrót z grobu „tapped" = trwały rozwój w oknie end step + wartość ciała
+  'lethalDrainOverridesLibraryFloorOn', // F4a: pewny letalny drenaż ETB zdejmuje podłogę biblioteki
+  'subtypeGraveyardConditionOn',      // F4b: warunek „karta podtypu w twoim grobie" czytany z widoku
+  'wipeSaveEtbWeight',                // F5: waga dodatniego ETB ocalonego stwora (powtórny rzut)
+  'attackStealEquipmentPumpOn',       // F6: trigger ataku przejmujący wrogi sprzęt podnosi staty atakującego
   // PMSSB-62 (batch 67, energia CR 122.1): wartość JEDNEGO licznika {E} —
   // wspólna dla kosztu (zdolność, opcjonalna opłata triggera) i zysku
   // (`get_energy`), żeby 3 liczniki nie remisowały z zerem (S11). Dawna stała
@@ -1440,6 +1454,14 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // ma tu znaczenia: ląd ginie natychmiast, więc żadna premia pokrycia nie
   // może tego przebić. Pokrętło ×0 przywraca stan sprzed K (delta −12).
   landEtbUpkeepUnplayablePenalty: 20,
+  // Batch 77/E6: 40 — zwykły ląd z ręki (90 + delta) wyprzedza tył MDFC
+  // z zapasem większym niż sufit delty (±25), więc front zostaje czarem;
+  // bez zwykłego lądu i z odległym frontem tył gra się jak zwykły ląd.
+  modalLandOtherLandInHandPenalty: 40,
+  // 40 — front rzucalny w następnej turze: zagranie tyłem spada do ~50,
+  // nadal ponad pass (0), więc przy pustej ręce lądów bot zagra ląd, ale
+  // każda inna sensowna akcja tej tury (rzut) wygrywa kolejność.
+  modalLandFrontSoonPenalty: 40,
   // L (zgłoszenie właściciela 2026-10-29, Ambulatory Edifice): opcjonalny
   // debuff „−X/−X do końca tury" na wrogu wart jest ZAPŁATY tylko wtedy, gdy
   // ZABIJA (SBA, CR 704.5f) i trafia w cel WAŻNY. Właściciel: „to musiałby być
@@ -1500,6 +1522,14 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // zdolności z `add_mana` (koszt policzony w `net`, PMSSB-32/A).
   abilityManaCostPenalty: 1,
   lastingManaWindowOn: 1,
+  // PMSSB-94 (Batch 77): pomiar PRZED/PO w tools/pmssb94-batch77-{przed,po}.json.
+  colorlessCastRewardLeadOn: 1,
+  regenSacrificeSwapCapOn: 1,
+  graveyardReturnLastingOn: 1,
+  lethalDrainOverridesLibraryFloorOn: 1,
+  subtypeGraveyardConditionOn: 1,
+  wipeSaveEtbWeight: 1,
+  attackStealEquipmentPumpOn: 1,
   // PMSSB-62: 1 licznik {E} = 3 pkt (dawna kara `-3 * ability.cost.energy`
   // z PMSSB-56, teraz wspólna dla wszystkich ścieżek płatności i zysku).
   energyCounterValue: 3,

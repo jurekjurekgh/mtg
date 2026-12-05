@@ -26,6 +26,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -65,7 +66,7 @@ function botTurn() {
 function ocena(state) {
   const bot = createHeuristicBot({ seed: 2026 });
   const choice = bot.chooseCommand(playerView(state, 'p2'), {});
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   const score = (predykat) => options.find(predykat)?.score;
   return {
     choice,

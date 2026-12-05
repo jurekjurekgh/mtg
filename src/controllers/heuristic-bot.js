@@ -1,5 +1,6 @@
-import { targetCommandChoices } from '../protocol/target-choice.js';
-import { divisionChoices } from '../protocol/division-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetSelectionFits, targetPrefixFits, targetSelectionVector, withAmongTarget } from '../protocol/target-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
+import { paymentsForSelection, paymentCommandForSelection, sacrificeCommandForSelection, sacrificePrefixFits } from '../protocol/payment-choice.js';
 import { cardMatchesQualifier } from '../engine/effects.js';
 import { countedEffectValue, countedEffectSign, isCountedEffectValue } from '../engine/effect-values.js';
 import { battleDefenseDelta, isBattle } from '../engine/battles.js';
@@ -7,7 +8,7 @@ import { optionalEffectVariants, counterIsHostile } from '../engine/effect-inten
 import { basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, CARD_TYPES, isDamagePrevented } from '../engine/permanents.js';
 import { createRng } from '../engine/rng.js';
 import { sourceHasProtectionQuality } from '../engine/attachments.js';
-import { getSourceForObject, manaSourceOfCardDefinition } from '../engine/mana-sources.js';
+import { getSourceForObject, manaSourceOfCardDefinition, isActivatedManaAbility } from '../engine/mana-sources.js';
 import { castsWithoutPayingMana } from '../engine/impulse-window.js';
 import { RIOT_MODES } from '../engine/riot.js';
 
@@ -262,8 +263,8 @@ function blockKillsAttacker(attacker, blockers) {
  * Zwraca { killed, dealsDamage, effectivePower, attackerDies } dla wybranego
  * podziału. Jedno źródło prawdy dla `blockKillsAttacker` i `blockExchangeOf` (L41).
  *
- * Dla dużych zestawów (>12 zabijalnych blokerów) wraca do zachłannego podziału,
- * żeby nie wykładniczyć — w grze tyle blokerów nie zdarza się realnie.
+ * Podział budowany kryterium per bloker (bez przeglądu masek — decyzja
+ * właściciela 2026-12-04).
  */
 function strikesFirst(b) {
   const bk = b.keywords ?? [];
@@ -274,7 +275,6 @@ function planAttackerDamage(attacker, list) {
   const kw = attacker?.keywords ?? [];
   const attackerPower = combatPower(attacker);
   const attackerToughness = (attacker?.toughness ?? 0) - (attacker?.damage ?? 0);
-  const attackerValue = (attacker?.power ?? 0) + (attacker?.toughness ?? 0);
   const attackerFirst = kw.includes('first_strike') || kw.includes('double_strike');
   const attackerDeathtouch = kw.includes('deathtouch');
   const attackerIndestructible = kw.includes('indestructible');
@@ -293,36 +293,46 @@ function planAttackerDamage(attacker, list) {
     return { killed: killedIds, dealsDamage, effectivePower, attackerDies };
   };
 
-  if (killable.length > 12) {
-    // Zachłanny fallback (rzadki, duży zestaw) — dotychczasowa kolejność.
-    let budget = attackerPower;
-    const ids = new Set();
-    for (const b of [...killable].sort((x, y) => effToughness(x) - effToughness(y))) {
-      if (budget >= need(b)) { budget -= need(b); ids.add(b.id); }
+  // Decyzja właściciela (2026-12-04): bez przeglądu masek zabitych — podział
+  // z kryteriów per bloker (CR 510.1c: suma lethal ≤ moc atakującego),
+  // niezależny od kolejności tablicy blokerów:
+  //  1. PRZEŻYCIE (tylko first strike, CR 702.7b): zabijani są ci, którzy
+  //     inaczej zadadzą obrażenia — od największego zagrożenia na punkt
+  //     potrzebnych obrażeń (remis: większe zagrożenie bezwzględne) — dopóki
+  //     pozostały cios blokerów nie spadnie poniżej wytrzymałości atakującego.
+  //     Gdy przeżycie jest nieosiągalne w budżecie, ten etap odpada;
+  //  2. WARTOŚĆ: resztę budżetu dostają najcenniejsze ciała na punkt.
+  const worth = (b) => (b.power ?? 0) + (b.toughness ?? 0);
+  const threat = (b) => ((b.keywords ?? []).includes('deathtouch') && combatPower(b) > 0
+    ? Math.max(combatPower(b), attackerToughness) : combatPower(b));
+  const byIndex = new Map(list.map((b, index) => [b.id, index]));
+  const stableTie = (x, y) => (need(x) - need(y)) || (worth(y) - worth(x))
+    || String(x.id).localeCompare(String(y.id)) || (byIndex.get(x.id) - byIndex.get(y.id));
+  const fill = (ids, budget, order) => {
+    for (const b of order) {
+      if (!ids.has(b.id) && budget >= need(b)) { budget -= need(b); ids.add(b.id); }
     }
-    return evaluate(ids);
-  }
-
-  let best = null;
-  for (let mask = 0; mask < (1 << killable.length); mask += 1) {
-    let budget = attackerPower;
-    let killedValue = 0;
-    const ids = new Set();
-    let feasible = true;
-    for (let i = 0; i < killable.length; i += 1) {
-      if (!(mask & (1 << i))) continue;
-      const b = killable[i];
-      budget -= need(b);
-      if (budget < 0) { feasible = false; break; }
-      ids.add(b.id);
-      killedValue += (b.power ?? 0) + (b.toughness ?? 0);
+    return budget;
+  };
+  const byWorth = [...killable].sort((x, y) => (worth(y) / need(y) - worth(x) / need(x)) || stableTie(x, y));
+  let budget = attackerPower;
+  const ids = new Set();
+  if (attackerFirst && !attackerIndestructible) {
+    const dangerous = killable.filter((b) => !strikesFirst(b) && threat(b) > 0)
+      .sort((x, y) => (threat(y) / need(y) - threat(x) / need(x)) || (threat(y) - threat(x)) || stableTie(x, y));
+    const survivalIds = new Set();
+    let survivalBudget = budget;
+    for (const b of dangerous) {
+      if (!evaluate(survivalIds).attackerDies) break;
+      if (survivalBudget >= need(b)) { survivalBudget -= need(b); survivalIds.add(b.id); }
     }
-    if (!feasible) continue;
-    const plan = evaluate(ids);
-    const utility = killedValue - (plan.attackerDies ? attackerValue : 0);
-    if (best === null || utility > best.utility) best = { ...plan, utility };
+    if (!evaluate(survivalIds).attackerDies) {
+      for (const id of survivalIds) ids.add(id);
+      budget = survivalBudget;
+    }
   }
-  return best;
+  fill(ids, budget, byWorth);
+  return evaluate(ids);
 }
 
 /**
@@ -384,22 +394,23 @@ export function blockersAbsorbedDamageOf(attackers, blockers) {
     const left = Math.max(0, (b.toughness ?? 0) - (b.damage ?? 0));
     return a.deathtouch ? Math.min(1, left) : left;
   };
-  // Relaksacja: każdemu blokerowi przypisujemy NAJWIĘKSZY możliwy wkład w
-  // dowolnego tramplera, bez limitów indywidualnych. Dla k blokerów na
-  // zwykłych atakujących bierzemy k najsłabszych dla trample; suma jest więc
-  // >= każdego wykonalnego przydziału (także przy deathtouch i ranach).
-  const contribution = list.map((b) => Math.max(...trample.map((a) => needs(a, b))))
-    .sort((a, b) => b - a);
-  const topContribution = [0];
-  for (const n of contribution) topContribution.push(topContribution.at(-1) + n);
-  let upperBound = 0;
-  for (let k = 0; k <= Math.min(list.length, normalPowers.length); k += 1) {
-    upperBound = Math.max(upperBound,
-      topNormal[k] + Math.min(tramplePower, topContribution[list.length - k]));
-  }
+  // Decyzja właściciela (2026-12-04): bez przeglądu przydziałów (DFS) i bez
+  // maksimum po podziałach. Górna granica per bloker: każdy bloker zatrzymuje
+  // najwyżej tyle, ile w pojedynkę zatrzymałby u najlepszego dla siebie
+  // atakującego; zwykły atakujący jest zatrzymany najwyżej raz, a całość
+  // nie przekracza mocy ataku.
+  const totalPower = atk.reduce((sum, a) => sum + a.power, 0);
+  const maxNormal = normalPowers[0] ?? 0;
+  const perBlocker = list.map((b) => Math.max(maxNormal,
+    ...trample.map((a) => Math.min(a.power, needs(a, b)))));
+  const upperBound = Math.min(totalPower,
+    perBlocker.reduce((sum, n) => sum + n, 0),
+    topNormal[normalPowers.length] + tramplePower);
 
-  // Jeden poprawny przydział daje DOLNĄ granicę. Gdy osiągnie relaksację,
-  // dokładność jest dowiedziona bez DFS — ważne dla dużych plansz.
+  // Jeden przydział z kryterium (bloker od największej wytrzymałości do
+  // atakującego, u którego zatrzyma najwięcej) daje DOLNĄ granicę. Gdy
+  // osiąga górną, wynik jest dokładny; inaczej zwracamy BEZPIECZNĄ górną
+  // granicę — bot może przeoczyć lethal, ale nie ogłosi fałszywego.
   const assigned = atk.map(() => 0);
   let greedy = 0;
   for (const b of [...list].sort((a, c) => (c.toughness ?? 0) - (a.toughness ?? 0))) {
@@ -413,39 +424,7 @@ export function blockersAbsorbedDamageOf(attackers, blockers) {
     }
     if (bestIndex >= 0) { assigned[bestIndex] += bestGain; greedy += bestGain; }
   }
-  if (greedy === upperBound) return greedy;
-
-  // Ograniczony koszt wyceny: wiele razy oceniana jest każda kombinacja
-  // atakujących. Przy przekroczeniu progu nie zwracać `greedy` (zaniża!),
-  // lecz `upperBound` (zawyża, więc nie generuje fałszywego lethal).
-  const STATE_LIMIT = 12000;
-  if (atk.length > 10 || list.length > 10) return upperBound;
-  const used = atk.map(() => 0);
-  const memo = new Map();
-  const overBudget = Symbol('block-allocation-budget');
-  function solve(blockerIndex) {
-    if (blockerIndex === list.length) return 0;
-    const key = `${blockerIndex}:${used.join(',')}`;
-    if (memo.has(key)) return memo.get(key);
-    if (memo.size >= STATE_LIMIT) throw overBudget;
-    const b = list[blockerIndex];
-    let best = solve(blockerIndex + 1); // może nie blokować
-    for (let i = 0; i < atk.length; i += 1) {
-      const a = atk[i];
-      const gain = a.trample ? Math.min(a.power - used[i], needs(a, b))
-        : (used[i] === 0 ? a.power : 0);
-      if (gain <= 0) continue;
-      used[i] += gain;
-      best = Math.max(best, gain + solve(blockerIndex + 1));
-      used[i] -= gain;
-    }
-    memo.set(key, best);
-    return best;
-  }
-  try { return solve(0); } catch (error) {
-    if (error !== overBudget) throw error;
-    return upperBound;
-  }
+  return greedy >= upperBound ? greedy : upperBound;
 }
 
 export function blockExchangeOf(attacker, blockers) {
@@ -1649,6 +1628,9 @@ function effectIsInertNow(view, effect, cmd) {
     case 'reveal_hand_choose_discard':
     case 'reveal_hand_choose_exile':
     case 'discard_cards':
+    // Batch 77/E3: „target opponent exiles N cards from their hand" —
+    // ta sama decyzja co discard, pusta ręka celu = fizzle tak samo.
+    case 'exile_cards_from_hand':
     case 'discard_each_opponent': {
       const handOf = (pid) => (view.zones.hand ?? [])
         .filter((o) => o.controllerId === pid && o.id !== cmd?.objectId).length;
@@ -2063,178 +2045,192 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * wybór główny, lookahead i polityki symulacji — losowość nie może przywrócić
    * usuniętego wariantu.
    */
+  // Sonda wyceny `declare_attackers`: czy oceniona deklaracja wygrywa grę
+  // teraz (lethal przez blokerów albo trucizną). Kryterium „all-in”.
+  let lastAttackWinsNow = false;
+  const combatStrength = (view, id) => {
+    const object = objectOnBoard(view, id);
+    return 2 * Math.max(0, combatPower(object)) + Math.max(0, object?.toughness ?? 0);
+  };
   /**
-   * Zgłoszenie G, etap 1: silnik wystawia deklaracje ataku jako ziarna, a bot
-   * dokłada własne prefiksowe kandydatury z deskryptora walki. Ranking jest
-   * prostą strategią kontrolera (siła bojowa), natomiast ostateczną kolejność
-   * deklaracji kanonizuje kolejność kandydatów z widoku. Pomijamy jedyny
-   * nielegalny kształt wynikający wprost z deskryptora: samotnego stwora
-   * z „can't attack alone”.
+   * Decyzja właściciela (2026-12-04, druga uwaga): deklaracja ataku jest
+   * DECYZJĄ per stwór, nie porównaniem podzbiorów.
+   *  1. Kryterium „all-in”: jeśli atak wszystkimi kandydatami wygrywa grę
+   *     teraz (ta sama sonda lethal co wycena), atakują wszyscy.
+   *  2. Inaczej stwory od najsilniejszego: każdy dołącza wtedy i tylko
+   *     wtedy, gdy jego wkład krańcowy do wyceny deklaracji (przy już
+   *     podjętych decyzjach) jest dodatni. To n+1 wycen, nie 2^n.
+   * Wymuszeni atakują zawsze; samotny „can't attack alone” odpada.
+   * Legalność z deskryptora (`combatDeclaration`); silnik waliduje wynik.
    */
-  function synthesizedAttackDeclarations(view, existing) {
-    const declaration = view?.combatDeclaration;
-    if (!declaration || declaration.role !== 'attackers') return [];
-    const candidateIds = [...(declaration.candidateIds ?? [])];
-    if (candidateIds.length === 0) return [];
-    const mandatoryIds = new Set(declaration.mandatoryIds ?? []);
-    const aloneIds = new Set(declaration.aloneIds ?? []);
-    const byId = new Map((view.zones?.battlefield ?? []).map((object) => [object.id, object]));
-    const strength = (id) => {
-      const object = byId.get(id);
-      return 2 * Math.max(0, combatPower(object)) + Math.max(0, object?.toughness ?? 0);
-    };
-    const optionalIds = candidateIds
-      .filter((id) => !mandatoryIds.has(id))
+  function attackPlanIds(view, candidateIds, mandatoryIds = [], aloneIds = []) {
+    const mandatory = new Set(mandatoryIds);
+    const alone = new Set(aloneIds);
+    const optional = candidateIds.filter((id) => !mandatory.has(id))
       .map((id, index) => ({ id, index }))
-      .sort((a, b) => strength(b.id) - strength(a.id) || a.index - b.index)
+      .sort((x, y) => combatStrength(view, y.id) - combatStrength(view, x.id) || x.index - y.index)
       .map(({ id }) => id);
-    const existingKeys = new Set(existing
-      .filter((cmd) => cmd.type === 'declare_attackers')
-      .map((cmd) => [...(cmd.attackerIds ?? [])].sort().join('\u0000')));
-    const synthesized = [];
-    for (let count = 1; count <= optionalIds.length; count += 1) {
-      const chosen = new Set([...mandatoryIds, ...optionalIds.slice(0, count)]);
-      const attackerIds = candidateIds.filter((id) => chosen.has(id));
-      if (attackerIds.length === 1 && aloneIds.has(attackerIds[0])) continue;
-      const key = [...attackerIds].sort().join('\u0000');
-      if (existingKeys.has(key)) continue;
-      existingKeys.add(key);
-      synthesized.push({ type: 'declare_attackers', playerId: view.playerId, attackerIds });
+    const canon = (set) => candidateIds.filter((id) => set.has(id));
+    const of = (set) => ({ type: 'declare_attackers', playerId: view.playerId, attackerIds: canon(set) });
+    const wasConstructing = constructing;
+    constructing = true;
+    try {
+      const all = new Set(candidateIds);
+      lastAttackWinsNow = false;
+      constructionScore(view, of(all));
+      let chosen;
+      if (lastAttackWinsNow && !(all.size === 1 && alone.has(candidateIds[0]))) {
+        chosen = all;
+      } else {
+        chosen = new Set(mandatory);
+        let base = constructionScore(view, of(chosen));
+        for (const id of optional) {
+          const next = new Set([...chosen, id]);
+          const score = constructionScore(view, of(next));
+          if (score > base) { chosen = next; base = score; }
+        }
+      }
+      const ids = canon(chosen);
+      if (ids.length === 1 && alone.has(ids[0]) && !mandatory.has(ids[0])) return [];
+      return ids;
+    } finally {
+      constructing = wasConstructing;
     }
-    return synthesized;
+  }
+  function constructAttackDeclaration(view) {
+    const declaration = view?.combatDeclaration;
+    if (!declaration || declaration.role !== 'attackers') return null;
+    const candidateIds = [...(declaration.candidateIds ?? [])];
+    return { type: 'declare_attackers', playerId: view.playerId,
+      attackerIds: candidateIds.length === 0 ? [] : attackPlanIds(view, candidateIds, declaration.mandatoryIds ?? [], declaration.aloneIds ?? []) };
   }
 
   /**
-   * Zgłoszenie G, etap 1: bot dokłada własne kandydatury bloków z deskryptora
-   * (pula par), nie z enumeracji silnika: prefiksowe gangi na jednego
-   * atakującego (żeby wybrać najmniejszy gang zabijający) oraz pokrycia
-   * wieloatakujące w kilku porządkach blokerów (permutacje przypisań).
-   * Synteza działa tylko bez wymogów bloku (`mandatoryIds`) — przy wymogach
-   * kandydatami są solverowe ziarna silnika. Kształty są legalne z budowy:
-   * bloker używany co najwyżej raz, menace dostaje 0 albo >=2 blokerów,
-   * a samotny „can't block alone” nie jest całą deklaracją.
+   * Blok jako decyzja per bloker (bez porównywania przypisań): blokerzy po
+   * kolei (od najmniej wartościowego — tańszy chump idzie pierwszy), każdy
+   * wybiera JEDNEGO atakującego z puli albo „nie blokuje” wg wkładu
+   * krańcowego do wyceny `declare_blockers` przy już podjętych decyzjach.
+   * Rola blokera u danego atakującego jest budowana kryterium, nie
+   * wyliczana: sam (albo dołącza do już blokujących) lub „grupa zabójcza”
+   * — on plus najtańsi wolni partnerzy, dopóki łączna moc nie zabija
+   * atakującego (menace: co najmniej dwóch, CR 702.111b). Samotny „can't
+   * block alone” odpada. Przy wymogach bloku (CR 509.1c) bot bierze
+   * świadka maksimum wymogów od silnika (jedno ziarno).
    */
-  function synthesizedBlockDeclarations(view, existing) {
+  function constructBlockDeclaration(view, seeds) {
     const declaration = view?.combatDeclaration;
-    if (!declaration || declaration.role !== 'blockers') return [];
-    if ((declaration.mandatoryIds ?? []).length > 0) return [];
+    if (!declaration || declaration.role !== 'blockers') return null;
+    if ((declaration.mandatoryIds ?? []).length > 0) return seeds[0] ?? null;
     const pool = declaration.pool ?? {};
     const attackerIds = [...(declaration.attackerIds ?? Object.keys(pool))];
-    if (attackerIds.length === 0) return [];
     const byId = new Map((view.zones?.battlefield ?? []).map((object) => [object.id, object]));
-    const keyOf = (assignments) => Object.keys(assignments ?? {}).sort()
-      .map((attackerId) => `${attackerId}:${[...(assignments[attackerId] ?? [])].sort().join(',')}`)
-      .join('|');
-    const existingKeys = new Set(existing
-      .filter((cmd) => cmd.type === 'declare_blockers')
-      .map((cmd) => keyOf(cmd.assignments)));
-    const synthesized = [];
-    const add = (assignments) => {
-      const cleaned = Object.fromEntries(Object.entries(assignments ?? {})
-        .filter(([, ids]) => Array.isArray(ids) && ids.length > 0)
-        .map(([attackerId, ids]) => [attackerId, [...ids]]));
-      const usedBlockers = [...new Set(Object.values(cleaned).flat())];
-      if (usedBlockers.length === 0) return;
-      if (usedBlockers.length === 1 && byId.get(usedBlockers[0])?.cantBlockAlone === true) return;
-      const key = keyOf(cleaned);
-      if (existingKeys.has(key)) return;
-      existingKeys.add(key);
-      synthesized.push({ type: 'declare_blockers', playerId: view.playerId, assignments: cleaned });
-    };
-    // Gangi prefiksowe: bot sam wybiera, ilu blokerów poświęcić na atakującego.
-    for (const attackerId of attackerIds) {
-      const blockers = [...(pool[attackerId] ?? [])];
-      for (let count = 2; count <= blockers.length; count += 1) {
-        add({ [attackerId]: blockers.slice(0, count) });
-      }
-    }
-    // Pokrycia: kolejność atakujących (deklarowana albo od największego
-    // zagrożenia) x kolejność blokerów (puli albo odwrotna) daje permutacje
-    // przypisań bez enumerowania iloczynu kartezjańskiego.
-    const strength = (id) => {
-      const object = byId.get(id);
-      return 2 * Math.max(0, combatPower(object)) + Math.max(0, object?.toughness ?? 0);
-    };
-    const allBlockers = [];
-    for (const attackerId of attackerIds) {
-      for (const blockerId of pool[attackerId] ?? []) {
-        if (!allBlockers.includes(blockerId)) allBlockers.push(blockerId);
-      }
-    }
-    const byThreat = [...attackerIds]
-      .map((id, index) => ({ id, index }))
-      .sort((a, b) => strength(b.id) - strength(a.id) || a.index - b.index)
+    const blockers = [];
+    for (const attackerId of attackerIds) for (const id of pool[attackerId] ?? []) if (!blockers.includes(id)) blockers.push(id);
+    const order = blockers.map((id, index) => ({ id, index }))
+      .sort((x, y) => combatStrength(view, x.id) - combatStrength(view, y.id) || x.index - y.index)
       .map(({ id }) => id);
-    const cover = (orderedAttackers, blockerOrder) => {
-      const rank = new Map(blockerOrder.map((id, index) => [id, index]));
-      const used = new Set();
-      const assignments = {};
-      for (const attackerId of orderedAttackers) {
-        const attacker = byId.get(attackerId);
-        const needed = (attacker?.keywords ?? []).includes('menace') ? 2 : 1;
-        const available = [...(pool[attackerId] ?? [])]
-          .filter((blockerId) => !used.has(blockerId))
-          .sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
-        if (available.length < needed) continue;
-        const chosen = available.slice(0, needed);
-        assignments[attackerId] = chosen;
-        for (const blockerId of chosen) used.add(blockerId);
+    const assignments = {};
+    const used = new Set();
+    const of = (asg) => ({ type: 'declare_blockers', playerId: view.playerId, assignments: Object.fromEntries(
+      attackerIds.filter((a) => (asg[a] ?? []).length > 0).map((a) => [a, [...asg[a]]])) });
+    const killGroup = (attackerId, blockerId) => {
+      const attacker = byId.get(attackerId);
+      const needed = (attacker?.keywords ?? []).includes('menace') ? 2 : 1;
+      const lethal = Math.max(1, (attacker?.toughness ?? 0) - (attacker?.damage ?? 0));
+      const group = [...(assignments[attackerId] ?? []), blockerId];
+      const power = () => group.reduce((sum, id) => sum + Math.max(0, combatPower(byId.get(id))), 0);
+      for (const id of order) {
+        if (group.length >= needed && power() >= lethal) break;
+        if (id !== blockerId && !used.has(id) && !group.includes(id) && (pool[attackerId] ?? []).includes(id)) group.push(id);
       }
-      add(assignments);
+      return group.length >= needed ? group : null;
     };
-    const reversed = [...allBlockers].reverse();
-    cover(attackerIds, allBlockers);
-    cover(attackerIds, reversed);
-    cover(byThreat, allBlockers);
-    cover(byThreat, reversed);
-    return synthesized;
+    const wasConstructing = constructing;
+    constructing = true;
+    try {
+      let base = constructionScore(view, of(assignments));
+      // Dwa przebiegi kryterium: najpierw POKRYCIE (każdy bloker może zająć
+      // tylko nieblokowanego atakującego — sam, a przy menace z najtańszym
+      // partnerem), potem pozostali blokerzy mogą DOŁĄCZYĆ do bloku albo
+      // dobrać „grupę zabójczą”. Zatrzymanie obrażeń ma pierwszeństwo przed
+      // gangiem, który zabrałby blokera następnemu atakującemu.
+      for (const pass of ['cover', 'gang']) {
+        for (const blockerId of order) {
+          if (used.has(blockerId)) continue;
+          let best = null;
+          for (const attackerId of attackerIds) {
+            if (!(pool[attackerId] ?? []).includes(blockerId)) continue;
+            const menace = (byId.get(attackerId)?.keywords ?? []).includes('menace');
+            const current = assignments[attackerId] ?? [];
+            if (pass === 'cover' && current.length > 0) continue;
+            const roles = [];
+            if (pass === 'gang' && current.length > 0) roles.push([...current, blockerId]);
+            if (pass === 'cover' && !menace) roles.push([blockerId]);
+            const gang = killGroup(attackerId, blockerId);
+            if (gang && (pass === 'gang' || menace) && !roles.some((r) => r.length === gang.length)) roles.push(gang);
+            for (const group of roles) {
+              const score = constructionScore(view, of({ ...assignments, [attackerId]: group }));
+              if (score > (best?.score ?? base)) best = { attackerId, group, score };
+            }
+          }
+          if (best) {
+            assignments[best.attackerId] = best.group;
+            for (const id of best.group) used.add(id);
+            base = best.score;
+          }
+        }
+      }
+    } finally {
+      constructing = wasConstructing;
+    }
+    if (used.size === 1 && byId.get([...used][0])?.cantBlockAlone === true) return of({});
+    return of(assignments);
   }
 
   /**
-   * Zgłoszenie G, etap 2: bot dokłada własne zestawy celów triggera
-   * wielocelowego z deskryptora `pendingTriggerTarget` (ziarna silnika to
-   * tylko zestaw zachłanny + singletony): prefiksy kandydatów uszeregowanych
-   * własną wyceną singletonu zgodną z intencją komendy (friendly = własne
-   * ciała rosnąco, wrogie efekty = cudze ciała rosnąco). Zestawy są legalne
-   * z budowy (podzbiór kandydatów o rozmiarze <= maxTargets), a silnik
-   * waliduje je przy execute jak każdą wybraną kombinację.
+   * Trigger wielocelowy (deskryptor `pendingTriggerTarget`): decyzja per
+   * kandydat z kryterium jego WŁASNEJ wyceny (`resolve_trigger_target` z tym
+   * jednym celem — ta sama funkcja co wycena komendy, więc ward, ochrona,
+   * strona efektu i trucizna liczą się tak jak przy wykonaniu). Kandydaci
+   * w kolejności tej wyceny; „up to N”: kandydat wchodzi, gdy wycena
+   * zestawu ściśle rośnie (do N); dokładnie N: N najlepszych. Bez
+   * porównywania zestawów — N+1 wycen elementów.
    */
-  function synthesizedTriggerTargetSets(view, existing) {
+  function constructTriggerTargetSet(view, seeds) {
     const targetProblem = view?.pendingTriggerTarget;
-    if (!targetProblem || (targetProblem.maxTargets ?? 1) <= 1) return [];
-    const seeds = existing.filter((cmd) => cmd.type === 'resolve_trigger_target' && Array.isArray(cmd.targetIds));
-    if (seeds.length === 0) return [];
+    if (!targetProblem || (targetProblem.maxTargets ?? 1) <= 1 || seeds.length === 0) return null;
     const template = seeds[0];
     const candidateIds = [...(targetProblem.candidateIds ?? [])];
-    if (candidateIds.length <= 1) return [];
-    const enemyId = (view.players ?? []).find((pl) => pl.id !== view.playerId)?.id ?? null;
-    const rankValue = (id) => {
-      const target = objectOnBoard(view, id);
-      if (!target) {
-        if (id === view.playerId) return template.friendly ? 25 : -40;
-        if (id === enemyId) return template.friendly ? -40 : 25;
-        return 0;
+    if (candidateIds.length <= 1) return null;
+    const withTargets = (targetIds) => ({ ...template, targetIds });
+    const wasConstructing = constructing;
+    constructing = true;
+    try {
+      const ranked = candidateIds
+        .map((id, index) => ({ id, index, value: constructionScore(view, withTargets([id])) }))
+        .sort((a, b) => b.value - a.value || a.index - b.index);
+      const max = Math.min(targetProblem.maxTargets, ranked.length);
+      let picked;
+      if (targetProblem.upTo) {
+        picked = [];
+        let current = constructionScore(view, withTargets([]));
+        for (const r of ranked) {
+          if (picked.length >= max) break;
+          const next = constructionScore(view, withTargets([...picked, r.id]));
+          if (next > current) {
+            picked.push(r.id);
+            current = next;
+          }
+        }
+      } else {
+        picked = ranked.slice(0, max).map((r) => r.id);
       }
-      const body = 2 * Math.max(0, target.power ?? 0) + Math.max(0, target.toughness ?? 0);
-      const mine = target.controllerId === view.playerId;
-      return template.friendly ? (mine ? body : -body) : (mine ? -body : body);
-    };
-    const ranked = candidateIds
-      .map((id, index) => ({ id, index, value: rankValue(id) }))
-      .sort((a, b) => b.value - a.value || a.index - b.index)
-      .map(({ id }) => id);
-    const keyOf = (ids) => [...ids].sort().join('|');
-    const existingKeys = new Set(seeds.map((cmd) => keyOf(cmd.targetIds)));
-    const synthesized = [];
-    const maxSize = Math.min(targetProblem.maxTargets, ranked.length);
-    for (let size = 2; size <= maxSize; size += 1) {
-      const ids = ranked.slice(0, size);
-      const key = keyOf(ids);
-      if (existingKeys.has(key)) continue;
-      existingKeys.add(key);
-      synthesized.push({ ...template, targetIds: ids });
+      if (picked.length === 0 && !targetProblem.upTo) return null;
+      const chosen = new Set(picked);
+      return withTargets(candidateIds.filter((id) => chosen.has(id)));
+    } finally {
+      constructing = wasConstructing;
     }
-    return synthesized;
   }
 
   /**
@@ -2249,6 +2245,45 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Zestawy są legalne z budowy (podzbiory kandydatów deskryptora we
    * właściwej liczbie), a silnik waliduje je przy execute.
    */
+  /**
+   * Surveil/scry: decyzja per karta z kryterium wkładu krańcowego (decyzja
+   * właściciela 2026-12-04: bez porównywania wariantów). Dla każdej karty
+   * osobno: czy jej odłożenie (grób/spód), przy pozostałych kartach
+   * zachowanych, podnosi wycenę `resolve_surveil`/`resolve_scry` względem
+   * „zachowaj wszystko”. To N+1 wycen elementów, nie przegląd podzbiorów.
+   * Kolejność zachowanych to sortowanie po wartości dobrania (nierówność
+   * przegrupowania: `libraryOrderValue` liczy tylko keep > 0; przy wadze 0
+   * zostaje kolejność źródłowa). Odłożone zostają w kolejności oglądania.
+   */
+  function constructLookSelection(view, type, cards, movedKey) {
+    const keep = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
+    const ids = cards.map(c => c.id);
+    // Nierówność przegrupowania: największe wartości na pozycje o
+    // największym współczynniku `waga·dyskonto^i` (działa też dla wag
+    // niestandardowych); przy wadze 0 kolejność źródłowa.
+    const sorted = (rest) => {
+      if (P.scryOrderWeight === 0) return rest;
+      const positions = rest.map((_, index) => ({ index, c: P.scryOrderWeight * (P.scryOrderDiscount ** index) }))
+        .sort((x, y) => y.c - x.c || x.index - y.index);
+      const ranked = rest.map((id, index) => ({ id, index, v: keep.get(id) }))
+        .sort((x, y) => y.v - x.v || x.index - y.index);
+      const out = [...rest];
+      positions.forEach((position, i) => { out[position.index] = ranked[i].id; });
+      return out;
+    };
+    const cmdOf = (moved) => ({ type, playerId: view.playerId, [movedKey]: ids.filter(id => moved.has(id)),
+      topOrder: sorted(ids.filter(id => !moved.has(id))) });
+    const wasConstructing = constructing;
+    constructing = true;
+    try {
+      const none = constructionScore(view, cmdOf(new Set()));
+      const moved = new Set(ids.filter(id => constructionScore(view, cmdOf(new Set([id]))) > none));
+      return cmdOf(moved);
+    } finally {
+      constructing = wasConstructing;
+    }
+  }
+
   function synthesizedPendingSelections(view, existing) {
     const synthesized = [];
     const ma = (type) => existing.some((cmd) => cmd.type === type);
@@ -2271,47 +2306,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           .slice(0, count)
           .map(({ id }) => id));
         const cardIds = ids.filter((id) => chosen.has(id));
-        if (!existing.some((cmd) => cmd.type === 'resolve_mulligan_bottom_choice'
-          && [...(cmd.cardIds ?? [])].sort().join('|') === [...cardIds].sort().join('|'))) {
-          synthesized.push({ type: 'resolve_mulligan_bottom_choice', playerId: view.playerId, cardIds });
-        }
+        synthesized.push({ type: 'resolve_mulligan_bottom_choice', playerId: view.playerId, cardIds });
       }
     }
-    const surveil = view?.pendingSurveil;
-    if (surveil?.playerId === view.playerId && Array.isArray(surveil.cards) && ma('resolve_surveil')) {
-      // Silnik nie materializuje partycji i permutacji. Bot rozważa lokalnie
-      // podzbiory (2^N), a najlepszą kolejność dla KAŻDEGO liczy sortowaniem,
-      // nie przez N! permutacji. Wycena grobu nie rozróżnia jego kolejności;
-      // zachowaj tam kolejność źródłową. Człowiek nadal układa oba zbiory.
-      const cards = surveil.cards;
-      const values = new Map(cards.map(c => [c.id, Math.max(0, cardKeepValue(view, c))]));
-      const ids = cards.map(c => c.id);
-      const seen = new Set(existing.filter(c => c.type === 'resolve_surveil')
-        .map(c => JSON.stringify([c.millIds ?? [], c.topOrder ?? ids.filter(id => !(c.millIds ?? []).includes(id))])));
-      const subsets = [[]];
-      for (const id of ids) {
-        const length = subsets.length;
-        for (let i = 0; i < length; i++) subsets.push([...subsets[i], id]);
-      }
-      for (const millIds of subsets) {
-        const rest = ids.filter(id => !millIds.includes(id));
-        // Rearrangement inequality: paruj największe wartości z największymi
-        // współczynnikami pozycji. Działa też dla niestandardowych wag/
-        // dyskonta; przy remisie kolejność pierwotna jest deterministyczna.
-        const positions = rest.map((_, index) => ({index, value: P.scryOrderWeight * (P.scryOrderDiscount ** index)}))
-          .sort((a, b) => b.value - a.value || a.index - b.index);
-        const ranked = rest.map((id, index) => ({id, index, value: values.get(id)}))
-          .sort((a, b) => b.value - a.value || a.index - b.index);
-        const best = [...rest];
-        positions.forEach((position, i) => { best[position.index] = ranked[i].id; });
-        // Oryginalny układ też jest kandydatem/kotwicą diagnostyczną (waga0).
-        for (const topOrder of [rest, best]) {
-          const key = JSON.stringify([millIds, topOrder]);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          synthesized.push({type: 'resolve_surveil', playerId: view.playerId, millIds, topOrder});
-        }
-      }
+    // Surveil (CR 701.25) i scry (CR 701.22a): silnik daje jedno ziarno, bot
+    // KONSTRUUJE wariant (decyzja właściciela 2026-12-04): bez 2^N podzbiorów
+    // i bez N! kolejności. Kolejność zachowanych = sortowanie (nierówność
+    // przegrupowania), podział budowany wspinaczką: przełącz jedną kartę
+    // wierzch↔stos odłożonych. Wycena grobu/spodu nie rozróżnia ich
+    // kolejności; zostaje źródłowa.
+    for (const [type, pendingKey, movedKey] of [['resolve_surveil', 'pendingSurveil', 'millIds'], ['resolve_scry', 'pendingScry', 'bottomIds']]) {
+      const pending = view?.[pendingKey];
+      if (!(pending?.playerId === view.playerId && Array.isArray(pending.cards) && ma(type) && !constructing)) continue;
+      synthesized.push(constructLookSelection(view, type, pending.cards, movedKey));
+    }
+    // Proliferate (CR 701.34): silnik daje ziarna (pełny/singletony/pusty),
+    // bot decyduje PER KANDYDAT z kryterium wyceny (`proliferateTargetValue`,
+    // ta sama miara co `resolve_proliferate`): kandydat wchodzi wtedy i tylko
+    // wtedy, gdy sam ma dodatni wkład (albo wygrywa), a własna trucizna nigdy
+    // nie dochodzi do progu — bez porównywania podzbiorów.
+    const prolif = view?.pendingProliferate;
+    if (prolif?.playerId === view.playerId && Array.isArray(prolif.candidateIds) && ma('resolve_proliferate') && !constructing) {
+      const allowed = prolif.candidateIds.filter((id) => {
+        if (id !== view.playerId) return true;
+        const me = (view.players ?? []).find((p) => p.id === id);
+        return (me?.poison ?? 0) + 1 < POISON_LOSS_LIMIT;
+      });
+      const values = new Map(allowed.map((id) => [id, proliferateTargetValue(view, id)]));
+      // Kryterium nadrzędne: kandydat wygrywający grę (np. dziesiąta trucizna
+      // wroga) — decyzja to sama wygrana; inaczej wkład dodatni per kandydat.
+      const winners = allowed.filter((id) => values.get(id).win);
+      const targetIds = winners.length > 0 ? winners : allowed.filter((id) => values.get(id).v > 0);
+      synthesized.push({ type: 'resolve_proliferate', playerId: view.playerId, ...(targetIds.length ? { targetIds } : {}) });
     }
     const escape = view?.pendingEscapeExile;
     if (escape && ma('resolve_escape_exile') && escape.exileCount > 0) {
@@ -2322,10 +2348,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         .sort((a, b) => a.cost - b.cost || a.index - b.index);
       if (ranked.length >= escape.exileCount) {
         const exileIds = ranked.slice(0, escape.exileCount).map(({ id }) => id);
-        if (!existing.some((cmd) => cmd.type === 'resolve_escape_exile'
-          && [...(cmd.exileIds ?? [])].sort().join('|') === [...exileIds].sort().join('|'))) {
-          synthesized.push({ type: 'resolve_escape_exile', playerId: view.playerId, exileIds });
-        }
+        synthesized.push({ type: 'resolve_escape_exile', playerId: view.playerId, exileIds });
       }
     }
     const delve = view?.pendingDelveExile;
@@ -2347,91 +2370,393 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     const untap = view?.pendingUntapChoice;
     if (untap && ma('resolve_untap_choice')) {
-      const wartosci = untap.lockedByCandidate ?? {};
-      const value = (sourceId) => (wartosci[sourceId] ?? []).reduce((sum, lockedId) => {
-        const byt = objectOnBoard(view, lockedId);
-        if (!byt) return sum;
-        const worth = (byt.power ?? 0) + (byt.toughness ?? 0);
-        return sum + (byt.controllerId === view.playerId
-          ? -P.untapChoiceOwnLockPenalty - worth
-          : P.untapChoiceLockValue + 2 * worth);
-      }, 0);
-      const ranked = [...(untap.candidateIds ?? [])]
-        .map((id, index) => ({ id, index, value: value(id) }))
-        .sort((a, b) => b.value - a.value || a.index - b.index)
-        .map(({ id }) => id);
-      const seenUntap = new Set(existing
-        .filter((cmd) => cmd.type === 'resolve_untap_choice')
-        .map((cmd) => [...(cmd.keepTappedIds ?? [])].sort().join('|')));
-      for (let size = 1; size <= ranked.length; size += 1) {
-        const keepTappedIds = ranked.slice(0, size);
-        const key = [...keepTappedIds].sort().join('|');
-        if (seenUntap.has(key)) continue;
-        seenUntap.add(key);
-        synthesized.push({ type: 'resolve_untap_choice', playerId: view.playerId, keepTappedIds });
-      }
+      // Decyzja per źródło (bez prefiksów do porównania): źródło zostaje
+      // tapnięte wtedy i tylko wtedy, gdy jego WŁASNY wkład w wycenę
+      // `resolve_untap_choice` (blokada minus koszt nieodkręcenia) jest
+      // dodatni względem „odkręć wszystko”.
+      const of = (keepTappedIds) => ({ type: 'resolve_untap_choice', playerId: view.playerId, keepTappedIds });
+      const none = constructionScore(view, of([]));
+      const keepTappedIds = (untap.candidateIds ?? []).filter((id) => constructionScore(view, of([id])) > none);
+      synthesized.push(of(keepTappedIds));
     }
     return synthesized;
   }
 
   /**
-   * Zgłoszenie G, etap 3b: silnik niesie ziarna X (min / progi / max),
-   * a bot dokłada własne warianty pośrednie dla każdej grupy rzutu
-   * (ten sam czar, te same cele): każdy całkowity X między najmniejszym
-   * a największym ziarnem, z kosztem skorygowanym o deltę X (pole `cost`
-   * ofert jest liniowe w X). Legalność z budowy pilnuje bramka rzutu
-   * przy wykonaniu wyboru przez bota (bot zwraca tylko warianty z tego
-   * samego przedziału, który silnik uznał za opłacalny).
+   * Wartość X (CR 107.3, 601.2b) jako wybór JEDNEGO elementu z puli (decyzja
+   * właściciela 2026-12-04: wybór jednej wartości X to wybór elementu, nie
+   * kombinacji). Silnik niesie ziarna X (min / progi / max) dla każdej grupy
+   * rzutu (ten sam czar, te same cele, ten sam tryb). Bot buduje JEDNĄ
+   * komendę na grupę: X z przedziału ziaren o najwyższej wycenie (remis —
+   * mniejszy X, oszczędza manę), z kosztem skorygowanym o deltę X (pole
+   * `cost` ofert jest liniowe w X). Ziarna grupy znikają z kandydatów, więc
+   * warianty X nie konkurują ze sobą w ogólnej puli. Legalność wysłanej
+   * komendy sprawdza bramka rzutu przy wykonaniu.
    */
-  function synthesizedXCastVariants(view, existing) {
+  function constructXCastChoices(view, candidates) {
+    const groupKey = (cmd) => [cmd.type, cmd.objectId, [...(cmd.targets ?? [])].sort().join('|'), cmd.modeIndex ?? ''].join('#');
+    const isXCast = (cmd) => Number.isInteger(cmd?.xValue) && (cmd.type === 'cast_spell' || cmd.type === 'cast_permanent');
     const groups = new Map();
-    for (const cmd of existing) {
-      if (!Number.isInteger(cmd?.xValue)) continue;
-      if (cmd.type !== 'cast_spell' && cmd.type !== 'cast_permanent') continue;
-      const key = [cmd.type, cmd.objectId, [...(cmd.targets ?? [])].sort().join('|'), cmd.modeIndex ?? ''].join('#');
-      const group = groups.get(key) ?? { template: cmd, min: cmd.xValue, max: cmd.xValue, seen: new Set() };
+    for (const cmd of candidates) {
+      if (!isXCast(cmd)) continue;
+      const key = groupKey(cmd);
+      const group = groups.get(key) ?? { template: cmd, min: cmd.xValue, max: cmd.xValue, seeds: new Map() };
       group.min = Math.min(group.min, cmd.xValue);
       group.max = Math.max(group.max, cmd.xValue);
-      group.seen.add(cmd.xValue);
+      if (!group.seeds.has(cmd.xValue)) group.seeds.set(cmd.xValue, cmd);
       if (cmd.xValue >= group.template.xValue) group.template = cmd;
       groups.set(key, group);
     }
-    const synthesized = [];
-    for (const group of groups.values()) {
-      for (let X = group.min; X <= group.max; X += 1) {
-        if (group.seen.has(X)) continue;
+    const chosen = new Map();
+    for (const [key, group] of groups) {
+      if (group.min === group.max) continue;
+      const variantFor = (X) => {
+        const seed = group.seeds.get(X);
+        if (seed) return seed;
         const variant = { ...group.template, xValue: X };
         if (Number.isFinite(group.template.cost) && Number.isInteger(group.template.xValue)) {
           variant.cost = group.template.cost + (X - group.template.xValue);
         }
-        synthesized.push(variant);
+        return variant;
+      };
+      let best = null;
+      const wasConstructing = constructing;
+      constructing = true;
+      try {
+        for (let X = group.min; X <= group.max; X += 1) {
+          const cmd = variantFor(X);
+          const score = constructionScore(view, cmd);
+          if (best === null || score > best.score) best = { cmd, score };
+        }
+      } finally {
+        constructing = wasConstructing;
       }
+      chosen.set(key, best.cmd);
     }
-    return synthesized;
+    if (chosen.size === 0) return candidates;
+    const placed = new Set();
+    const out = [];
+    for (const cmd of candidates) {
+      if (!isXCast(cmd) || !chosen.has(groupKey(cmd))) { out.push(cmd); continue; }
+      const key = groupKey(cmd);
+      if (placed.has(key)) continue;
+      placed.add(key);
+      out.push(chosen.get(key));
+    }
+    return out;
   }
 
+  // Decyzja właściciela (2026-12-04, dwie uwagi): NIGDZIE nie wyliczamy ani
+  // nie porównujemy wariantów (krotek celów, podzbiorów, permutacji,
+  // podziałów). Ziarno z deskryptorem (`divisionChoice`, `targetChoice`) bot
+  // zamienia na JEDEN wybór zbudowany z kryteriów per element (wartość celu,
+  // porcja zabójcza); legalność sprawdza silnik wyłącznie dla wysłanej
+  // komendy.
+  let constructing = false;
+  const candidatesCache = new WeakMap();
+  function constructionScore(view, cmd) {
+    const saved = lastUnvaluedType;
+    const score = scoreCommand(view, cmd);
+    lastUnvaluedType = saved;
+    return Number.isFinite(score) ? score : -Infinity;
+  }
+  /**
+   * Podział obrażeń (CR 601.2d) z kryteriów per cel, bez listy podziałów:
+   *  1. dobicie przeciwnika, gdy cała pula na twarz jest zabójcza;
+   *  2. zabójstwa wrogich stworów/planeswalkerów: porcja = najmniejsza dawka
+   *     zabójcza, kolejność = wartość zabójstwa na punkt (zachłannie);
+   *  3. reszta w twarz przeciwnika, jeśli jest kandydatem, inaczej do
+   *     pierwszego wybranego celu (bez porcji „na pół” bez efektu);
+   *  4. brak zabójstw i twarzy: cała pula w najlepszy pojedynczy cel;
+   *  5. dopełnienie do minimalnej liczby celów: po 1 punkcie z nadwyżek dla
+   *     kolejnych celów z rankingu (najpierw wrogie, własne na końcu).
+   */
+  function constructDivisionCommand(view, seed) {
+    const { divisionChoice: d, ...template } = seed;
+    const ids = d.candidateIds ?? [];
+    const total = d.total;
+    const min = Math.max(1, d.minTargets ?? 1);
+    const max = Math.min(d.maxTargets ?? total, total, ids.length);
+    if (ids.length < min || total < min || max < 1) return { ...template, damageDivision: seed.damageDivision };
+    const order = new Map(ids.map((id, index) => [id, index]));
+    const make = (alloc) => ({ ...template, damageDivision: [...alloc]
+      .sort((a, b) => order.get(a[0]) - order.get(b[0])).map(([id, amount]) => ({ id, amount })) });
+    const foe = enemy(view);
+    const faceId = foe && ids.includes(foe.id) ? foe.id : null;
+    const isMine = (id) => id === view.playerId || objectOnBoard(view, id)?.controllerId === view.playerId;
+    const portionValue = (id, amount) => damageTargetValue(view, id, amount);
+    const alloc = new Map();
+    const faceLethal = faceId != null
+      && total >= Math.max(1, (foe.life ?? 20) + sameResolutionLifeGain(view, freeCastVariantEffects(handCard(view, seed.objectId) ?? zoneCard(view, seed.objectId), seed), seed, faceId));
+    if (faceLethal) {
+      alloc.set(faceId, total);
+    } else {
+      const kills = ids.filter((id) => id !== faceId && !isMine(id) && objectOnBoard(view, id))
+        .map((id) => {
+          let need = 0;
+          for (let a = 1; a <= total; a += 1) if (damageIsLethal(view, id, a)) { need = a; break; }
+          return need > 0 ? { id, need, worth: portionValue(id, need) } : null;
+        })
+        .filter((k) => k && k.worth > 0)
+        .sort((x, y) => (y.worth / y.need - x.worth / x.need) || (y.worth - x.worth) || (order.get(x.id) - order.get(y.id)));
+      let left = total;
+      for (const k of kills) {
+        if (k.need > left || alloc.size >= max) continue;
+        alloc.set(k.id, k.need);
+        left -= k.need;
+      }
+      if (left > 0) {
+        if (faceId != null && (alloc.size < max || alloc.has(faceId))) alloc.set(faceId, (alloc.get(faceId) ?? 0) + left);
+        else if (alloc.size > 0) { const first = [...alloc.keys()][0]; alloc.set(first, alloc.get(first) + left); }
+        else {
+          const best = ids.map((id) => ({ id, v: isMine(id) ? -Infinity : portionValue(id, total) }))
+            .sort((x, y) => y.v - x.v || order.get(x.id) - order.get(y.id))[0];
+          alloc.set(best.id, total);
+        }
+      }
+    }
+    if (alloc.size < min) {
+      const rank = ids.filter((id) => !alloc.has(id))
+        .map((id) => ({ id, v: (isMine(id) ? -1e6 : 0) + (id === faceId ? 1 : portionValue(id, 1)) }))
+        .sort((x, y) => y.v - x.v || order.get(x.id) - order.get(y.id));
+      for (const { id } of rank) {
+        if (alloc.size >= min) break;
+        // Punkt z największej porcji (nadwyżka twarzy/overkill idzie pierwsza).
+        const donor = [...alloc].filter(([, amount]) => amount > 1)
+          .sort((x, y) => (Number(y[0] === faceId) - Number(x[0] === faceId)) || (y[1] - x[1]))[0];
+        if (!donor) break;
+        alloc.set(donor[0], donor[1] - 1);
+        alloc.set(id, 1);
+      }
+    }
+    return make(alloc);
+  }
+  /**
+   * Cele z deskryptora (`targetChoice`): pozycje po kolei, każda dostaje
+   * najlepszy element swojej puli (wycena komendy z tą jedną pozycją
+   * zmienioną przy już wybranych poprzednich; `null` dla pozycji „up to”,
+   * pula zależna czytana po wyborze gracza). Pozycje dalsze, które po zmianie
+   * przestają pasować (inny grób, powtórzony cel), wracają do pierwszego
+   * pasującego elementu swojej puli. Konflikt kształtu rozstrzyga następny
+   * element z rankingu tej pozycji; legalność — silnik, dla jednej komendy.
+   */
+  function constructTargetChoiceCommand(view, seed) {
+    const d = seed.targetChoice;
+    // Wartości kryterium per element (jedna pozycja zmieniona) trafiają do
+    // śladu decyzji (`elements`) — audyt widzi, czemu wybrano ten element;
+    // to NIE są konkurujące oferty, tylko wycena elementów jednej pozycji.
+    const record = elementScores && view === elementScoresView
+      ? (cmd, v) => { const key = summarize(cmd, view); if (!elementScores.has(key)) elementScores.set(key, v); }
+      : null;
+    const slots = d?.slots ?? [];
+    const start = targetCommandForSelection(seed, seed.targets);
+    if (!start) return null;
+    // „Up to N” jako zbiór (`packed`): pusta pozycja PIERWSZA — przy remisie
+    // mniej celów (porządek dawnej listy podzbiorów: k rosnąco).
+    const optionsOf = (j, chosen) => (d.packed && d.optional?.[j]
+      ? [null, ...targetSlotPool(d, j, chosen)]
+      : [...targetSlotPool(d, j, chosen), ...(d.optional?.[j] ? [null] : [])]);
+    const withSlot = (chosen, j, id) => {
+      const next = chosen.map((t, i) => (i === j ? id : t));
+      for (let k = j + 1; k < next.length; k += 1) {
+        if (targetSelectionFits(d, next)) break;
+        const prefixOk = (cand) => targetPrefixFits(d, [...next.slice(0, k), cand]);
+        if (prefixOk(next[k])) continue;
+        next[k] = optionsOf(k, next).find(prefixOk) ?? next[k];
+      }
+      return next;
+    };
+    let chosen = targetSelectionVector(d, [...seed.targets]);
+    for (let j = 0; j < slots.length; j += 1) {
+      const ranked = optionsOf(j, chosen).map((id, index) => {
+        const probe = targetCommandForSelection(seed, withSlot(chosen, j, id));
+        const v = probe ? constructionScore(view, probe) : -Infinity;
+        if (probe && record) record(probe, v);
+        return { id, index, v };
+      }).sort((x, y) => y.v - x.v || x.index - y.index);
+      for (const { id } of ranked) {
+        const next = withSlot(chosen, j, id);
+        if (targetCommandForSelection(seed, next)) { chosen = next; break; }
+      }
+    }
+    const built = targetCommandForSelection(seed, chosen) ?? start;
+    // „… on ONE OF THEM” (`amongTargets`): kryterium per wybrany cel (pole
+    // zmienione, cele te same), najwyższa wartość, remis — kolejność celów.
+    if (!d.amongTargets || built.targets.length < 2) return built;
+    let best = built;
+    let bestValue = -Infinity;
+    for (const id of built.targets) {
+      const probe = withAmongTarget(seed, built, id);
+      if (!probe) continue;
+      const v = constructionScore(view, probe);
+      if (record) record(probe, v);
+      if (v > bestValue) { best = probe; bestValue = v; }
+    }
+    return best;
+  }
+  /**
+   * Koszt „discard N” (CR 601.2h) z kryterium per karta: każda karta puli
+   * dostaje własną preferencję odrzucenia (`discardCostPreference` — ta sama
+   * miara, którą wycena odejmuje za koszt), bierzemy N najwyższych, przy
+   * remisie kolejność ręki. Bez porównywania zestawów kart.
+   */
+  function constructDiscardChoiceCommand(view, seed) {
+    const d = seed.discardChoice;
+    const hand = view.zones?.hand ?? [];
+    const picked = d.candidateIds
+      .map((id, index) => ({ id, index, v: discardCostPreference(view, hand.find((o) => o.id === id)) }))
+      .sort((a, b) => (b.v - a.v) || (a.index - b.index))
+      .slice(0, d.count).map(({ id }) => id);
+    return discardCommandForSelection(seed, picked) ?? discardCommandForSelection(seed, seed.discardCardIds);
+  }
+  /**
+   * Convoke/improvise (CR 702.51a/702.126a) z deskryptora (`paymentChoice`):
+   * kryterium per źródło to ten sam bilans co wycena rzutu (zaoszczędzona
+   * mana − kara za tapnięcie ciała); źródło many (ląd, aktywacja many
+   * w ofercie) nic nie oszczędza — i tak zapłaciłoby tę manę. Malejąco po
+   * bilansie (przy remisie kolejność puli) bierzemy tyle źródeł, ile brakuje
+   * many automatu (min. 1), dalej już tylko o dodatnim bilansie; każde tylko
+   * gdy zbiór dalej pasuje do kosztu (`paymentsForSelection`).
+   * Na końcu JEDNO sprawdzenie: czy reszta kosztu mieści się w manie
+   * automatu; inaczej ziarno (legalna płatność silnika).
+   */
+  function constructPaymentCommand(view, seed) {
+    const d = seed.paymentChoice;
+    const { paymentChoice, ...seedCommand } = seed;
+    const manaSources = new Set([
+      ...(view.zones?.battlefield ?? []).filter((o) => o.kind === 'land' || (o.types ?? []).includes('Land')).map((o) => o.id),
+      ...(view.legalCommands ?? []).filter((c) => {
+        if (c.type !== 'activate_ability' || (c.targets ?? []).length) return false;
+        const ability = zoneCard(view, c.objectId)?.activatableAbilities?.[c.abilityIndex]
+          ?? zoneCard(view, c.objectId)?.abilities?.[c.abilityIndex];
+        return ability != null && isActivatedManaAbility(ability);
+      }).map((c) => c.objectId),
+    ]);
+    const penalty = d.field === 'improvisePayments' ? P.improviseTapPenalty : P.convokeTapPenalty;
+    const value = (id) => {
+      const card = zoneCard(view, id);
+      const body = Math.max(1, (card?.power ?? 0) + (card?.toughness ?? 0));
+      return (manaSources.has(id) ? 0 : P.creatureManaCostWeight) - penalty * body / 4;
+    };
+    const ranked = d.candidates.map((c, index) => ({ id: c.id, index, v: value(c.id) }))
+      .sort((a, b) => (b.v - a.v) || (a.index - b.index));
+    if (elementScores && elementScoresView === view) {
+      for (const e of ranked) elementScores[`${seed.type}:${seed.objectId}:${d.field}:${e.id}`] = e.v;
+    }
+    // Ile tapnięć wymusza brak many automatu (co najmniej jedno — to wariant
+    // z tapnięciem; porównanie z rzutem bez tapnięć to osobna akcja).
+    const shortfall = Math.max(1, d.total - autoManaJednostki(view, { excludeIds: d.candidates.map((c) => c.id) }).length);
+    const picked = [];
+    for (const { id, v } of ranked) {
+      if (picked.length >= shortfall && v <= 0) break;
+      if (paymentsForSelection(d, [...picked, id])) picked.push(id);
+    }
+    const built = paymentCommandForSelection(seed, picked);
+    return built && !castNieopłacalnyAuto(view, built) ? built : seedCommand;
+  }
+  /**
+   * Ofiary „po jednym stworze każdego koloru” (`sacrificeChoice`): pozycja po
+   * pozycji stwór o NAJMNIEJSZEJ stracie (`sacrificePermanentLoss` — ta sama
+   * miara co wycena kosztu), pasujący do już wybranych (różne stwory).
+   */
+  function constructSacrificeChoiceCommand(view, seed) {
+    const d = seed.sacrificeChoice;
+    const picked = [];
+    for (let i = 0; i < d.slots.length; i += 1) {
+      let best = null;
+      let bestLoss = Infinity;
+      for (const id of targetSlotPool(d, i, picked)) {
+        if (!sacrificePrefixFits(d, [...picked, id])) continue;
+        const victim = objectOnBoard(view, id);
+        const loss = victim ? sacrificePermanentLoss(view, victim) : Infinity;
+        if (elementScores && elementScoresView === view) elementScores[`${seed.type}:${seed.objectId}:sacrifice${i}:${id}`] = -loss;
+        if (loss < bestLoss) { best = id; bestLoss = loss; }
+      }
+      if (best == null) return null;
+      picked.push(best);
+    }
+    return sacrificeCommandForSelection(seed, picked);
+  }
+  /** Ziarno → jedna zbudowana komenda; w zagnieżdżonej wycenie samo ziarno. */
+  function concreteFromSeed(view, cmd) {
+    if (!cmd.targetChoice && !cmd.divisionChoice && !cmd.discardChoice && !cmd.paymentChoice && !cmd.sacrificeChoice) return cmd;
+    if (constructing) {
+      const { targetChoice, divisionChoice, discardChoice, paymentChoice, sacrificeChoice, ...concrete } = cmd;
+      return concrete;
+    }
+    constructing = true;
+    try {
+      // Ofiary kosztu (Angel's Herald) — wymiar niezależny od reszty.
+      const offered = cmd.sacrificeChoice
+        ? (constructSacrificeChoiceCommand(view, cmd) ?? (({ sacrificeChoice, ...rest }) => rest)(cmd)) : cmd;
+      // Płatność tapnięciem (convoke/improvise) — wymiar niezależny od reszty.
+      const tapped = offered.paymentChoice ? constructPaymentCommand(view, offered) : offered;
+      // Wymiary niezależne: najpierw karty kosztu (nie zależą od celów),
+      // potem cele/podział na komendzie z już wybranym kosztem.
+      const paid = tapped.discardChoice ? (constructDiscardChoiceCommand(view, tapped) ?? tapped) : tapped;
+      // Cele przed podziałem (CR 601.2c przed 601.2d): podział buduje się na
+      // komendzie z już wybranymi celami (Fiery Justice: „target opponent”).
+      const aimed = paid.targetChoice ? (constructTargetChoiceCommand(view, paid) ?? paid) : paid;
+      if (aimed.divisionChoice) return constructDivisionCommand(view, aimed);
+      return aimed;
+    } finally {
+      constructing = false;
+    }
+  }
+
+  // Ślad wyceny elementów pul (konstrukcja celów) dla bieżącej decyzji.
+  let elementScores = null;
+  let elementScoresView = null;
   function botCommandCandidates(view) {
+    const legalKey = view?.legalCommands;
+    const cached = legalKey && !constructing ? candidatesCache.get(legalKey) : null;
+    if (cached && cached.view === view) return [...cached.candidates];
+    const result = botCommandCandidatesUncached(view);
+    if (legalKey && !constructing) candidatesCache.set(legalKey, { view, candidates: result });
+    return [...result];
+  }
+
+  function botCommandCandidatesUncached(view) {
     const legal = view?.legalCommands ?? [];
     // N: jednostki automatu liczymy raz per decyzja (filtr castów poniżej).
     const unitsAuto = castFiltersApplicable(view) ? autoManaJednostki(view) : null;
-    const candidates = legal.filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
+    // S9: ziarno płatności tapnięciem (convoke/improvise) budujemy PRZED
+    // filtrem automatu — płatność znaleziona pierwsza bywa gorsza od
+    // zbudowanej (tapnie stwora-źródło many), a filtr oceniałby ją zamiast
+    // wyboru, który bot faktycznie wyśle.
+    const candidates = legal.map((cmd) => (cmd.paymentChoice ? concreteFromSeed(view, cmd) : cmd))
+      .filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
-    // Ziarno nie ogranicza rozpatrywanych podziałów. Kombinacje są
-    // lokalną przestrzenią kontrolera, nie kosztownym kontraktem engine/UI.
-    const expanded = candidates.flatMap(cmd => {
-      if (cmd.targetChoice) return [...targetCommandChoices(cmd)];
-      const {divisionChoice, ...template} = cmd;
-      return divisionChoice
-        ? [...divisionChoices(divisionChoice)].map(damageDivision => ({...template, damageDivision}))
-        : [cmd];
-    });
+    // Ziarno → jeden konstrukcyjnie zbudowany wybór (bez listy wariantów).
+    const expanded = candidates.map(cmd => concreteFromSeed(view, cmd));
     candidates.length = 0;
     for (const cmd of expanded) candidates.push(cmd);
-    candidates.push(...synthesizedAttackDeclarations(view, candidates));
-    candidates.push(...synthesizedBlockDeclarations(view, candidates));
-    candidates.push(...synthesizedTriggerTargetSets(view, candidates));
-    candidates.push(...synthesizedPendingSelections(view, candidates));
-    candidates.push(...synthesizedXCastVariants(view, candidates));
+    // Decyzja właściciela (2026-12-04, druga uwaga): w wyborach z
+    // deskryptorem bot NIE porównuje ziaren silnika z własnym wariantem —
+    // ziarna danego typu zastępuje JEDEN wariant zbudowany z kryteriów.
+    // (Delve zostaje wyborem liczby kart, jak X — jedna wartość, nie kombinacja.)
+    const replaceSeeds = (cmd, isSeed = (c) => c.type === cmd.type) => {
+      if (!cmd) return;
+      // Wariant zbudowany zajmuje miejsce PIERWSZEGO ziarna (kolejność ofert
+      // jest deterministycznym rozstrzygnięciem remisów, ADR 0005).
+      const at = candidates.findIndex(isSeed);
+      for (let i = candidates.length - 1; i >= 0; i -= 1) if (isSeed(candidates[i])) candidates.splice(i, 1);
+      candidates.splice(at < 0 ? candidates.length : at, 0, cmd);
+    };
+    const seedsOf = (type) => candidates.filter((cmd) => cmd.type === type);
+    if (!constructing) {
+      if (seedsOf('declare_attackers').length > 0) replaceSeeds(constructAttackDeclaration(view));
+      if (seedsOf('declare_blockers').length > 0) replaceSeeds(constructBlockDeclaration(view, seedsOf('declare_blockers')));
+      const isTargetSet = (cmd) => cmd.type === 'resolve_trigger_target' && Array.isArray(cmd.targetIds);
+      replaceSeeds(constructTriggerTargetSet(view, candidates.filter(isTargetSet)), isTargetSet);
+      for (const cmd of synthesizedPendingSelections(view, candidates)) {
+        if (cmd.type === 'resolve_delve_exile') candidates.push(cmd); else replaceSeeds(cmd);
+      }
+    }
+    if (!constructing) {
+      const withX = constructXCastChoices(view, candidates);
+      candidates.splice(0, candidates.length, ...withX);
+    }
     // Aktywny protokół zawsze wystawia bezpieczne wyjście (pass/decline/done,
     // a co najmniej concede). Gdyby ten inwariant kiedyś pękł, jawny błąd jest
     // bezpieczniejszy niż ciche złamanie twardego zakazu właściciela.
@@ -3363,6 +3688,37 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + (o.power ?? 0) * P.creaturePowerWeight + (o.toughness ?? 0) * P.creatureToughnessWeight));
   };
 
+  /**
+   * PMSSB-94/F4a (Batch 77, Dawnhand Eulogist przy cienkiej bibliotece):
+   * czy lista efektów JEDNEJ zdolności na pewno zabiera przeciwnikowi całe
+   * życie — suma `lose_life` „each opponent" (brak `scope` = każdy
+   * przeciwnik, jak w silniku), których warunek zachodzi TERAZ (warunek
+   * nieznany = nie liczymy). Mielenie własnej biblioteki przed drenażem nie
+   * przegrywa (CR 704.5b dotyczy dobrania z pustej biblioteki), więc
+   * dopuszczamy wyłącznie mill; dobranie z pustej biblioteki to inny wynik SBA.
+   * Pokrętło `lethalDrainOverridesLibraryFloorOn` (0 = dawne zachowanie).
+   */
+  const etbAbilityLethalDrain = (view, effs) => {
+    if (!(P.lethalDrainOverridesLibraryFloorOn > 0)) return false;
+    const foe = enemy(view);
+    if (!foe) return false;
+    let drain = 0;
+    for (const e of effs ?? []) {
+      if (e?.type === 'draw_cards' || e?.type === 'draw_then_discard') return false;
+      if (e?.type !== 'lose_life' || (e.scope ?? 'each_opponent') !== 'each_opponent') continue;
+      if (e.condition != null && effectConditionHolds(view, e) !== true) continue;
+      if (Number.isInteger(e.amount)) drain += e.amount;
+    }
+    return drain > 0 && drain >= (foe.life ?? 20);
+  };
+  /** PMSSB-94/F4a: rzut stwora, którego ETB na pewno kończy grę (patrz wyżej). */
+  const castWinsByEtbDrain = (view, cmd) => {
+    if (cmd?.type !== 'cast_permanent') return false;
+    const def = cardDef(handCard(view, cmd.objectId)?.cardId);
+    return (def?.abilities ?? []).some((a) => a?.type === 'triggered'
+      && a.trigger?.event === 'enter_battlefield' && a.trigger?.condition == null
+      && etbAbilityLethalDrain(view, Array.isArray(a.effect) ? a.effect : [a.effect]));
+  };
   const etbEnterBonusValue = (view, def, { kicked = false, offspring = false, reservedMana = 0, miller = 'mine' } = {}) => {
     if (!def) return 0;
     let total = 0;
@@ -3396,7 +3752,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // gdy efekt to przewyzsza — stad podloga 0 na sumie zdolnosci.
       // Jednostka: wspolna drabina selfLifeLossPenalty (L48), bez nowej skali.
       let sub = 0;
+      // PMSSB-94/F4a: pewny letalny drenaż tej samej zdolności kończy grę przy
+      // rozstrzyganiu (SBA, CR 704.5a) — mill wcześniej w tej zdolności
+      // nie dojdzie do żadnego dobrania (CR 704.5b), więc nie jest kosztem.
+      const etbLethalDrain = etbAbilityLethalDrain(view, effs);
       for (const e of effs) {
+        if (effectConditionHolds(view, e) === false) continue;
+        if (etbLethalDrain && (e?.type === 'mill_cards' || e?.type === 'mill_from_bottom')) continue;
         // J (zgłoszenie właściciela 2026-11-23, Moldgraf Millipede): ETB
         // `mill_cards` był wyceniany jak mill WROGA (tabela +20+3n = +29),
         // więc auto-mill własnej biblioteki był PREMIĄ przy dowolnym stanie
@@ -5327,7 +5689,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // talii — podłoga nie wetuje (ta sama konwencja co libraryLossPenalty).
     if (myLib > 0) {
       const n = commandSelfDrain(view, cmd);
-      if (n > 0 && myLib - n < P.libraryDrainFloor) return true;
+      // PMSSB-94/F4a: podłoga chroni przed przegraną dobraniem w PRZYSZŁOŚCI;
+      // drenaż kończący grę przy rozstrzyganiu tej samej zdolności tej
+      // przyszłości nie ma (sonda DAW-03: rywal 2 życia, biblioteka 2 —
+      // dawniej weto −∞ na rzucie, który wygrywa).
+      if (n > 0 && myLib - n < P.libraryDrainFloor && !castWinsByEtbDrain(view, cmd)) return true;
     }
     if (symmetricDrainRace(view, cmd)) return true;
     if (springbloomFizzle(view, cmd)) return true;
@@ -6067,6 +6433,23 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Sorcery-speed wyłączone (w end step przeciwnika nie da się ich użyć).
    */
   const LASTING_MANA_EFFECTS = new Set(['create_token', 'add_counter']);
+  /**
+   * PMSSB-94/F3 (Batch 77, Retrofitted Transmogrant; rodzina Reassembling
+   * Skeleton): zdolność Z GROBU, której cała treść to „wróć na pole tapped"
+   * (opcjonalnie z licznikami). Pomiar PRZED (sonda TRN-01/02): wycena =
+   * baza − koszt many, BEZ wartości ciała — Transmogrant −2 zarówno w mojej
+   * main 1, jak i w end stepie przeciwnika (bot nigdy go nie wracał),
+   * Skeleton 0 = remis z passem w każdym oknie. Pro-player: stwór wchodzi
+   * TAPPED, więc w mojej turze nie zaatakuje ani nie zablokuje w turze
+   * rywala — okno end step przeciwnika (CR 513.1; lądy odtapowują się w moim
+   * untap, CR 502.3) daje to samo ciało bez oddawania many na moją turę.
+   * Pokrętło `graveyardReturnLastingOn` (0 = dawne zachowanie).
+   */
+  const graveyardSelfReturnOnly = (ability) => {
+    if (!(P.graveyardReturnLastingOn > 0) || ability?.fromGraveyard !== true) return false;
+    const effs = Array.isArray(ability?.effect) ? ability.effect : (ability?.effect ? [ability.effect] : []);
+    return effs.length > 0 && effs.every((e) => e?.type === 'return_to_battlefield_tapped');
+  };
   const COMBAT_STEPS = new Set(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
   // Z (zgłoszenie właściciela 2026-10-26, Cenn's Tactician): koszt TAPNIĘCIA nie
   // wyklucza odroczenia — wręcz przeciwnie, to DRUGI powód, żeby poczekać.
@@ -6087,6 +6470,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   const isLastingManaAbility = (ability, manaCost) => {
     if (!(manaCost > 0) || ability?.timing === 'sorcery') return false;
     const effs = Array.isArray(ability?.effect) ? ability.effect : (ability?.effect ? [ability.effect] : []);
+    // PMSSB-94/F3: powrót SAMEGO SIEBIE z grobu „tapped" (Reassembling
+    // Skeleton, Retrofitted Transmogrant) to trwały rozwój planszy za manę —
+    // ta sama zasada okna end step co token/licznik (PMSSB-66).
+    if (graveyardSelfReturnOnly(ability)) return true;
     if (!(effs.length > 0 && effs.every((e) => LASTING_MANA_EFFECTS.has(e?.type)))) return false;
     // Z (uwaga Z): licznik WROGI (−1/−1, stun) na zdolności Z TAPEM to
     // USUNIĘCIE, nie „rozwój planszy” — jego wartość zależy od momentu
@@ -7888,6 +8275,78 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return { cmd: activation, score: best + 10 };
   };
 
+  /**
+   * PMSSB-94/F1 (Batch 77, Drowner of Truth): nagroda RZUTU zależna od RODZAJU
+   * wydanej many — trigger „when you cast this spell, if {C} was spent to cast
+   * it" (CR 601.2i/603.4; deskryptor `you_cast_this_spell` +
+   * `condition.colorlessManaSpent`). Silnik liczy warunek z `manaColorsSpent`
+   * (triggers.js), a auto-płatność NIGDY nie odpala sama źródła o koszcie
+   * ręcznym (poświęcenie Eldrazi Spawn — korekta właściciela „N").
+   *
+   * Pomiar PRZED (sonda DRW-03): 7 lądów (Forest/Island) + Spawn — bot rzucał
+   * Drownera auto-tapem lądów (72,91), Spawn zostawał, a trigger tracił dwa
+   * Spawny; aktywacja Spawna PRZED rzutem miała −10 (M128: „nic nie
+   * odblokowuje", bo rzut i tak był w ofercie). Pro-player: poświęć 0/1 na {C}
+   * i rzuć — netto +1 Spawn i wolny ląd.
+   *
+   * Ten sam kształt co `treasureRefundLead` (akcja-przed, wartość z wyceny
+   * TEGO rzutu, L41). Bramki (anty-over-fix M429):
+   *  - warunek {C} NIE jest już zapewniony: w puli ani w nietapniętych lądach
+   *    nie ma jednostki bezbarwnej (pula = wydawana pierwsza; ląd {C} może
+   *    zapłacić sam),
+   *  - aktywacja produkuje {C}, nie ma celów, a po niej rzut nadal jest
+   *    opłacalny (`canCastWithUnits` na jednostkach PO aktywacji),
+   *  - nagroda (tokeny triggera — ta sama `tokenBodyValue`) > strata ciała
+   *    źródła (`bodyWorth`, gdy koszt poświęca stwora) — inne nagrody nie są
+   *    zgadywane,
+   *  - rzut ma dodatnią wycenę (bot i tak chce go teraz zagrać).
+   * Pokrętło `colorlessCastRewardLeadOn` (0 = dawne zachowanie).
+   */
+  const colorlessCastRewardTokens = (cardId) => (cardDef(cardId)?.abilities ?? [])
+    .filter((a) => a?.type === 'triggered' && a.trigger?.event === 'you_cast_this_spell'
+      && a.trigger?.condition?.colorlessManaSpent === true)
+    .flatMap((a) => (Array.isArray(a.effect) ? a.effect : [a.effect]));
+  const colorlessCastRewardLead = (view) => {
+    if (!(P.colorlessCastRewardLeadOn > 0)) return null;
+    const isColorlessUnit = (unit) => (unit ?? []).length === 0;
+    const units = manaUnitsOfView(view);
+    if (units.some(isColorlessUnit)) return null;
+    const candidates = botCommandCandidates(view);
+    const casts = candidates.filter((cmd) => UNLOCK_CAST_TYPES.has(cmd.type)
+      && colorlessCastRewardTokens(handCard(view, cmd.objectId)?.cardId).length > 0);
+    if (casts.length === 0) return null;
+    const saved = lastUnvaluedType;
+    try {
+      for (const cast of casts) {
+        const card = handCard(view, cast.objectId);
+        const effects = colorlessCastRewardTokens(card?.cardId);
+        if (!effects.every((e) => e?.type === 'create_token')) continue;
+        const reward = effects.reduce((sum, e) => sum + tokenBodyValue(view, e), 0);
+        const castValue = scoreCommand(view, cast);
+        if (!(Number.isFinite(castValue) && castValue > 0)) continue;
+        for (const cmd of candidates) {
+          if (cmd.type !== 'activate_ability') continue;
+          const source = objectOnBoard(view, cmd.objectId);
+          const ability = (source?.activatableAbilities ?? [])[cmd.abilityIndex ?? 0];
+          if (!ability || (ability.targets ?? []).length > 0) continue;
+          const legs = Array.isArray(ability.effect) ? ability.effect : [ability.effect];
+          if (legs.length !== 1 || legs[0]?.type !== 'add_mana' || (legs[0].colors ?? []).length > 0) continue;
+          const purpose = { castingSpell: true, artifactSpell: (card?.types ?? []).includes('Artifact'),
+            enchantmentSpell: (card?.types ?? []).includes('Enchantment') };
+          const after = unitsAfterManaAbility(view, legs[0], ability.cost, purpose, source);
+          if (!after || !canCastWithUnits(after, card)) continue;
+          const sourceIsCreature = source.kind === 'creature' || (source.types ?? []).includes('Creature');
+          const loss = ability.cost?.sacrificeSelf && sourceIsCreature ? bodyWorth(source) : 0;
+          if (!(reward > loss)) continue;
+          return { cmd, score: castValue + 10 };
+        }
+      }
+    } finally {
+      lastUnvaluedType = saved;
+    }
+    return null;
+  };
+
   const myBoardPower = (view) => myCreatures(view).reduce((sum, o) => sum + combatPower(o), 0);
   /**
    * PMSSB-26: wartość landu przy decyzji „zostawić czy oddać" — DRABINA
@@ -8161,64 +8620,49 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   };
 
   /**
-   * Czy istnieje legalny przydział RÓŻNYCH blokerów, po którym bot przeżywa
-   * oba zegary: życie i poison. DFS wybiera też gang-block; jest potrzebny dla
-   * menace i dla redukcji trample. Najpierw próbuje bloki o największej
-   * absorpcji, więc typowy stan kończy się przed pełnym przeglądem podzbiorów.
+   * Czy bot przeżywa projekcję kontrataku (życie i poison) przy obronie
+   * zbudowanej kryterium, bez przeglądu przydziałów (decyzja właściciela
+   * 2026-12-04). Atakujący od największego zagrożenia (obrażenia w twarz);
+   * każdy dostaje z wolnych blokerów najmniej elastycznych (mogących
+   * zablokować najmniej atakujących), z menace — dwóch; przy trample
+   * blokerzy dochodzą od największej wytrzymałości, dopóki zmniejszają
+   * nadmiar. Bez trample wystarczy jeden legalny bloker (CR 509.1h).
    */
   const survivesProjectedCrackback = (view, attackers, blockers) => {
     const lifeHeadroom = myLife(view);
     const poisonHeadroom = POISON_LOSS_LIMIT - myPoison(view);
-    const memo = new Set();
-    const walk = (index, usedMask, lifeDamage, poisonDamage) => {
-      if (lifeDamage >= lifeHeadroom || poisonDamage >= poisonHeadroom) return false;
-      if (index >= attackers.length) return true;
-      const key = `${index}|${usedMask}|${lifeDamage}|${poisonDamage}`;
-      if (memo.has(key)) return false;
-      memo.add(key);
-      const attacker = attackers[index];
-      const eligible = [];
-      for (let i = 0; i < blockers.length; i += 1) {
-        if ((usedMask & (1n << BigInt(i))) !== 0n) continue;
-        if (canIndividuallyBlockCrackback(view, attacker, blockers[i])) eligible.push(i);
-      }
+    const flexibility = new Map(blockers.map((b) => [b.id,
+      attackers.filter((a) => canIndividuallyBlockCrackback(view, a, b)).length]));
+    const left = (b) => Math.max(0, (b.toughness ?? 0) - (b.damage ?? 0));
+    const used = new Set();
+    let life = 0;
+    let poison = 0;
+    const ordered = attackers.map((a, index) => ({ a, index }))
+      .sort((x, y) => crackbackFaceDamage(y.a, []) - crackbackFaceDamage(x.a, []) || x.index - y.index)
+      .map(({ a }) => a);
+    for (const attacker of ordered) {
+      const trample = hasKeyword(attacker, 'trample');
+      const eligible = blockers.filter((b) => !used.has(b.id) && canIndividuallyBlockCrackback(view, attacker, b))
+        .sort((x, y) => (trample ? left(y) - left(x) : 0)
+          || flexibility.get(x.id) - flexibility.get(y.id) || left(x) - left(y));
       const minBlockers = hasKeyword(attacker, 'menace') ? 2 : 1;
-      const groups = [];
-      const pick = (at, mask, ids) => {
-        if (ids.length >= minBlockers) {
-          groups.push({ mask, ids: [...ids] });
-          // Bez trample dodatkowy bloker nie zmniejsza już obrażeń gracza;
-          // zachowujemy go dla kolejnego atakującego. Przy trample gang może
-          // pochłonąć dalszy nadmiar, więc enumeracja idzie dalej.
-          if (!hasKeyword(attacker, 'trample')) return;
+      const group = [];
+      if (eligible.length >= minBlockers) {
+        group.push(...eligible.slice(0, minBlockers));
+        if (trample) {
+          for (const b of eligible.slice(minBlockers)) {
+            if (crackbackFaceDamage(attacker, group) === 0) break;
+            group.push(b);
+          }
         }
-        for (let pos = at; pos < eligible.length; pos += 1) {
-          const idx = eligible[pos];
-          ids.push(idx);
-          pick(pos + 1, mask | (1n << BigInt(idx)), ids);
-          ids.pop();
-        }
-      };
-      pick(0, 0n, []);
-      groups.sort((a, b) => {
-        const absorbedA = crackbackFaceDamage(attacker, [])
-          - crackbackFaceDamage(attacker, a.ids.map((i) => blockers[i]));
-        const absorbedB = crackbackFaceDamage(attacker, [])
-          - crackbackFaceDamage(attacker, b.ids.map((i) => blockers[i]));
-        return absorbedB - absorbedA;
-      });
-      for (const group of groups) {
-        const damage = crackbackFaceDamage(attacker, group.ids.map((i) => blockers[i]));
-        const nextLife = lifeDamage + (hasKeyword(attacker, 'infect') ? 0 : damage);
-        const nextPoison = poisonDamage + (hasKeyword(attacker, 'infect') ? damage : 0);
-        if (walk(index + 1, usedMask | group.mask, nextLife, nextPoison)) return true;
       }
-      const unblocked = crackbackFaceDamage(attacker, []);
-      return walk(index + 1, usedMask,
-        lifeDamage + (hasKeyword(attacker, 'infect') ? 0 : unblocked),
-        poisonDamage + (hasKeyword(attacker, 'infect') ? unblocked : 0));
-    };
-    return walk(0, 0n, 0, 0);
+      for (const b of group) used.add(b.id);
+      const damage = crackbackFaceDamage(attacker, group);
+      poison += hasKeyword(attacker, 'infect') ? damage : 0;
+      life += hasKeyword(attacker, 'infect') ? 0 : damage;
+      if (life >= lifeHeadroom || poison >= poisonHeadroom) return false;
+    }
+    return true;
   };
 
   /** Lista stworów, które realnie mogą zaatakować w następnej turze wroga. */
@@ -9153,13 +9597,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return true;
   };
 
-  function landAnaliza(view, objectId) {
+  function landAnaliza(view, objectId, face = 'front') {
     const ja = view.playerId;
     // M361/B3: land drop także z exile (okno impulsu, CR 701.18a) — wycena
     // czyta kartę z obu stref (bez tego land z exile miał płaską deltę).
     const karta = (view.zones.hand ?? []).find((o) => o?.id === objectId)
       ?? (view.zones.exile ?? []).find((o) => o?.id === objectId);
-    const def = cardDef(karta?.cardId);
+    // Batch 77/E6 (CR 712.9): karta modalna zagrywana TYŁEM — ląd ma cechy
+    // tyłu (kolory produkcji, entersTapped), nie frontu-stwora.
+    const landCardId = face === 'back' ? (karta?.modalBack?.cardId ?? null) : karta?.cardId;
+    const def = cardDef(landCardId);
     const pola = (view.zones.battlefield ?? [])
       .filter((o) => o?.controllerId === ja && o.kind === 'land');
     const dostepne = new Map();
@@ -9179,7 +9626,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         for (const k of jednostka) potrzeby.set(k, (potrzeby.get(k) ?? 0) + 1);
       }
     }
-    const zrodlo = manaSourceOfCardDefinition(karta?.cardId, def, null);
+    const zrodlo = manaSourceOfCardDefinition(landCardId, def, null);
     const kolory = zrodlo?.colors ?? [];
     let pokrywa = 0;
     for (const k of kolory) pokrywa += potrzeby.get(k) ?? 0;
@@ -9301,8 +9748,47 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * pare o najwyzszej wartosci netto. Nieniszczalne nie wchodza; pusty filtr → 0.
    */
   const MASS_EVASION_KEYWORDS = ['flying', 'reach', 'deathtouch', 'lifelink', 'first_strike', 'double_strike'];
+  /**
+   * Batch 77/E4 (Time Wipe — „Return a creature you control to its owner's
+   * hand, then destroy all creatures"): wartość OCALENIA własnego stwora.
+   * Kryterium per element, to samo dla decyzji przy rozstrzyganiu
+   * (`resolve_sacrifice_choice` z `moveTo: 'hand'`) i dla antycypacji przy
+   * rzucie (L41): pełna strata permanentu (`sacrificePermanentLoss`) — tyle
+   * nie stracimy. Token na ręce przestaje istnieć (CR 111.8, 704.5d), więc
+   * jego „ocalenie" jest warte 0; przejęty cudzy stwór wraca na rękę
+   * WŁAŚCICIELA (CR 108.3) — dla nas też 0.
+   */
+  function savedFromWipeValue(view, object) {
+    if (!object || object.isToken) return 0;
+    if ((object.ownerId ?? object.controllerId) !== view.playerId) return 0;
+    // PMSSB-94/F5: karta wraca na RĘKĘ, więc ponowny rzut znów odpali jej
+    // ETB — dodatni payoff ETB (ta sama miara co przy rzucie,
+    // `etbEnterBonusValue`, L41) jest częścią wartości ocalenia. Ponowny rzut
+    // jest dobrowolny, więc ujemny ETB nie obniża ocalenia (max 0). Pomiar
+    // PRZED (sonda TWP-04): Inspiring Bard 3/3 (ETB) i Hill Giant 3/3 —
+    // remis 49/49, wybór z kolejności pola. Waga `wipeSaveEtbWeight` (0 =
+    // dawne zachowanie).
+    const etb = P.wipeSaveEtbWeight > 0
+      ? Math.max(0, etbEnterBonusValue(view, cardDef(object.cardId))) : 0;
+    return sacrificePermanentLoss(view, object) + P.wipeSaveEtbWeight * etb;
+  }
+  /** Id stwora, którego bot ocali (najwyższa wartość ocalenia; remis =
+   *  kolejność pola) — tylko gdy czar ma efekt powrotu własnego stwora. */
+  function wipeSavedOwnCreatureId(view, effects) {
+    if (!(effects ?? []).some((e) => e?.type === 'return_creature_you_control_to_owners_hand')) return null;
+    let best = null;
+    for (const object of myCreatures(view)) {
+      const value = savedFromWipeValue(view, object);
+      if (best == null || value > best.value) best = { id: object.id, value };
+    }
+    // Nic wartego ocalenia (np. same tokeny) — nikt nie jest „wyjęty" z trafionych.
+    return best && best.value > 0 ? best.id : null;
+  }
   function massDestroyAffected(view, effects) {
     const seen = new Set();
+    // Batch 77/E4: stwór wracający na rękę PRZED zniszczeniem nie jest trafiony.
+    const savedId = wipeSavedOwnCreatureId(view, effects);
+    if (savedId != null) seen.add(savedId);
     const hit = [];
     for (const effect of effects) {
       if (effect?.type !== 'destroy_all') continue;
@@ -9347,13 +9833,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
   function massDestroyValue(view, effects) {
     const hit = massDestroyAffected(view, effects);
-    return { count: hit.length, value: sweepHitsValue(view, hit) };
+    // Batch 77/E4: ocalony stwór nie ginie, ale też NIE zostaje na polu jako
+    // bloker (wraca na rękę) — schodzi ze stołu w modelu zagrożenia.
+    const savedId = wipeSavedOwnCreatureId(view, effects);
+    return { count: hit.length, value: sweepHitsValue(view, hit, savedId != null ? [savedId] : []) };
   }
   /** PMSSB-74 (L41): wspólna miara zamiatania — wartość trafionych stworów (wrogie +, moje − z mnożnikiem
    *  odbudowy) plus składnik zagrożenia życia. Używana przez zniszczenie masowe (PMSSB-63) i przez obrażenia
    *  „każdemu stworowi równe mocy poświęconego” (Bloodfire Infusion). Bez zmiany liczb dla zniszczenia masowego. */
-  function sweepHitsValue(view, hit) {
+  function sweepHitsValue(view, hit, leavingIds = []) {
     const hitIds = new Set(hit.map((o) => o.id));
+    const goneIds = new Set([...hitIds, ...leavingIds]);
     const handCreatures = (view.zones.hand ?? []).filter((o) => o.kind === 'creature').length;
     const rebuild = 1 - Math.min(handCreatures, 3) * P.massDestroyRebuildDiscount;
     let value = 0;
@@ -9365,8 +9855,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Zagrozenie zycia: zabrany nieblokowany atak wroga / moje zycie (capped 1).
     const foeAll = enemyCreatures(view);
     const myAll = myCreatures(view);
-    const foeLeft = foeAll.filter((o) => !hitIds.has(o.id));
-    const myLeft = myAll.filter((o) => !hitIds.has(o.id));
+    const foeLeft = foeAll.filter((o) => !goneIds.has(o.id));
+    const myLeft = myAll.filter((o) => !goneIds.has(o.id));
     const removed = unblockedAttackPower(foeAll, myAll) - unblockedAttackPower(foeLeft, myLeft);
     const life = Math.max(1, myLife(view));
     if (removed > 0) value += Math.min(1, removed / life) * P.massDestroyThreatWeight;
@@ -9461,10 +9951,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Zwraca `null`, gdy ląd nie ma takiego triggera; inaczej `{ amount,
    * affordable }`.
    */
-  function landEtbPayOrSacrifice(view, objectId) {
+  function landEtbPayOrSacrifice(view, objectId, face = 'front') {
     const karta = (view.zones?.hand ?? []).find((o) => o?.id === objectId);
     if (!karta) return null;
-    const def = cardDef(karta.cardId);
+    const def = cardDef(face === 'back' ? karta.modalBack?.cardId : karta.cardId);
     const trig = (def?.abilities ?? []).find((ab) => ab?.type === 'triggered'
       && (ab.trigger?.payMana ?? 0) > 0 && ab.trigger?.sacrificeIfUnpaid);
     if (!trig) return null;
@@ -9476,8 +9966,29 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return { amount, affordable: automatic >= amount };
   }
 
-  function landPlayDelta(view, objectId) {
-    const a = landAnaliza(view, objectId);
+  /**
+   * Batch 77/E6 (MDFC, CR 712.9): koszt zagrania karty modalnej TYŁEM-lądem —
+   * front (czar) przepada. Dwa niezależne fakty stanu, każdy z własną wagą
+   * (bez porównywania wariantów): (1) w ręce jest ZWYKŁY ląd — land drop tej
+   * tury i tak się odbędzie, więc tył marnuje kartę; (2) front jest do
+   * rzucenia w następnej turze (ziemie na polu + 1 ≥ MV frontu). Zwykły ląd
+   * i rzut frontem: 0.
+   */
+  function modalLandSpellLoss(view, cmd) {
+    if (cmd?.face !== 'back') return 0;
+    const karta = (view.zones?.hand ?? []).find((o) => o?.id === cmd.objectId)
+      ?? (view.zones?.exile ?? []).find((o) => o?.id === cmd.objectId);
+    if (!karta) return 0;
+    let loss = 0;
+    const innyLad = (view.zones?.hand ?? []).some((o) => o && o.id !== karta.id && o.kind === 'land');
+    if (innyLad) loss += P.modalLandOtherLandInHandPenalty;
+    const ziemie = (view.zones?.battlefield ?? []).filter((o) => o?.controllerId === view.playerId && o.kind === 'land').length;
+    if (ziemie + 1 >= (karta.manaCost ?? 0)) loss += P.modalLandFrontSoonPenalty;
+    return loss;
+  }
+
+  function landPlayDelta(view, objectId, face = 'front') {
+    const a = landAnaliza(view, objectId, face);
     let delta = 0;
     // Pokrycie zapotrzebowania: satysfakcja ROSNĄCA, ale nasycana poniżej sufitu
     // delty. Wcześniejsza postać (10 + min(6, n−1) DLA KAŻDEGO koloru, potem
@@ -9587,6 +10098,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // ponad bazę; dotyczy wyłącznie wyników self-rip (5 wołań, wszystkie
     // w kierunku „trzymaj mocniej"; kontrola klątw czyta obecność typu).
     ['discard_cards', 53],
+    ['exile_cards_from_hand', 53],
     ['discard_each_opponent', 53],
     ['reveal_hand_choose_discard', 53],
     ['reveal_hand_choose_exile', 53],
@@ -9667,6 +10179,25 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   const effectConditionHolds = (view, effect) => {
     const cond = effect?.condition;
     if (!cond || typeof cond !== 'object') return null;
+    // PMSSB-94/F4b (Batch 77, Dawnhand Eulogist): „if there is an Elf card in
+    // your graveyard" — lustro silnikowego `hasCreatureTypeCardInGraveyard`
+    // (karta = nie token, CR 108.2b; changeling = każdy typ stworów, CR
+    // 702.73a), czytane z jawnego grobu w widoku. Pomiar PRZED: wycena
+    // Dawnhand 55,80 z Elfem, bez Elfa i z samym Hill Giantem w grobie —
+    // drenaż liczony bez względu na warunek. Brak karty teraz = false:
+    // mill może ją dorzucić, ale treść biblioteki jest zakryta (CR 401.2),
+    // więc premii nie zgadujemy (anty-over-fix M429).
+    if (cond.subtypeCardInYourGraveyard && P.subtypeGraveyardConditionOn > 0) {
+      const subtype = cond.subtypeCardInYourGraveyard;
+      // Widok grobu (M274) niesie cardId/controllerId — linia typów i
+      // keywordy z definicji karty (tokeny w grobie przestają istnieć, CR 704.5d).
+      return (view.zones.graveyard ?? []).some((o) => {
+        if (o?.controllerId !== view.playerId) return false;
+        const printed = cardDef(o.cardId);
+        if (!printed || printed.support?.status === 'token') return false;
+        return (printed.subtypes ?? []).includes(subtype) || (printed.keywords ?? []).includes('changeling');
+      });
+    }
     if (cond.delirium === true) {
       // L41: ten sam zbiór typów co silnik (`CARD_TYPES`) i ten sam liść
       // liczenia — czytany z widoku, bo decydent nie ma stanu gry.
@@ -9796,7 +10327,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const n = Number.isInteger(effect.amount) ? effect.amount
       : Number.isInteger(effect.declineAmount) ? effect.declineAmount : 1;
     switch (effect.type) {
+      // Batch 77/E3: wygnanie z ręki = odrzucenie bez wartości grobu dla
+      // celu (madness/flashback/delirium) — dla nas co najmniej tyle samo;
+      // ta sama miara (L41), bez osobnej premii (brak pomiaru — PMSSB-94).
       case 'discard_cards':
+      case 'exile_cards_from_hand':
         return 4 * Math.min(n, handCount);
       case 'reveal_hand_choose_discard':
         return (P.drawCardValue + 2) * Math.min(n, handCount);
@@ -10055,7 +10590,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     let score = 70;
     for (const effect of effects ?? []) {
       const type = effect?.type;
-      if (['damage', 'discard_cards', 'destroy_permanent', 'exile_permanent', 'mill_cards'].includes(type)) score += 15;
+      if (['damage', 'discard_cards', 'exile_cards_from_hand', 'destroy_permanent', 'exile_permanent', 'mill_cards'].includes(type)) score += 15;
       // FJ/L41: podział obrażeń wyceniany netto (życie tego samego gracza),
       // ta sama miara co cast_spell i freeCastVariantScore.
       if (type === 'damage_divided_among_targets') score += dividedDamageValue(view, effect, cmd, effects);
@@ -10567,6 +11102,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + P.removalTmcWeight * attachedRemovalManaValue(view, victim);
   }
 
+  /** Czy oferta pozwala wskazać `id` na pozycji `slot` (ziarno: pula
+   * deskryptora; komenda konkretna: jej cel). */
+  function offersTarget(cmd, slot, id) {
+    return cmd?.targetChoice
+      ? targetSlotPool(cmd.targetChoice, slot, cmd.targets ?? []).includes(id)
+      : cmd?.targets?.[slot] === id;
+  }
+
   function biteVictimSelectionBonus(view, cmd, sourceTargetIndex, targetIndex, victim) {
     if (!victim) return 0;
     const sourceId = cmd.targets?.[sourceTargetIndex];
@@ -10575,11 +11118,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (candidate.type !== cmd.type || candidate.objectId !== cmd.objectId
         || Boolean(candidate.kicked) !== Boolean(cmd.kicked)
         || (candidate.modeIndex ?? null) !== (cmd.modeIndex ?? null)
-        || candidate.targets?.[sourceTargetIndex] !== sourceId) continue;
-      const targetId = candidate.targets?.[targetIndex];
-      const target = targetId == null ? null : objectOnBoard(view, targetId);
-      if (!target || target.controllerId === view.playerId) continue;
-      options.set(target.id, biteVictimSelectionValue(view, target));
+        || !offersTarget(candidate, sourceTargetIndex, sourceId)) continue;
+      // Ziarno: ofiary = pula pozycji (bez krotek); komenda konkretna — jej cel.
+      const victims = candidate.targetChoice
+        ? targetSlotPool(candidate.targetChoice, targetIndex, candidate.targets)
+        : [candidate.targets?.[targetIndex]];
+      for (const targetId of victims) {
+        const target = targetId == null ? null : objectOnBoard(view, targetId);
+        if (!target || target.controllerId === view.playerId) continue;
+        options.set(target.id, biteVictimSelectionValue(view, target));
+      }
     }
     if (options.size < 2) return 0;
     let baseline = Infinity;
@@ -13189,8 +13737,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       turn: { ...view.turn, step: 'declare_attackers', stepIndex: KROK_DECLARATION },
       legalCommands: [
         ...(view.legalCommands ?? []).filter((c) => c.type !== 'resolve_trigger_target'),
-        ...ofertaAtakow(view, legal),
+        // Jedno ziarno deklaracji (jak w silniku); plan buduje `attackPlanIds`.
+        { type: 'declare_attackers', playerId: view.playerId, attackerIds: [] },
       ],
+      combatDeclaration: { role: 'attackers', candidateIds: [...legal], mandatoryIds: [], aloneIds: [] },
     };
   }
 
@@ -13208,12 +13758,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       .map((o) => o.id);
     if (!legal.includes(objectId)) return false;
     const krokDoZapytania = widokDlaWycenyAtaku(view, legal) ?? view;
-    const subsets = podzbioryAtakujacych(legal).filter((set) => set.includes(objectId));
+    // Decyzja właściciela (2026-12-04): bez przeglądu podzbiorów — stwór
+    // „zamierza atakować”, gdy należy do planu zbudowanego kryteriami
+    // (`attackPlanIds`, ta sama polityka co w kroku deklaracji).
     attackIntentEval = true;
     try {
-      return subsets.some((attackerIds) => scoreCommand(krokDoZapytania, {
-        type: 'declare_attackers', playerId: view.playerId, attackerIds,
-      }) > 0);
+      return attackPlanIds(krokDoZapytania, legal).includes(objectId);
     } finally {
       attackIntentEval = false;
     }
@@ -13250,72 +13800,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (!widok) return attackIntendsCreature(view, objectId);
     attackIntentEval = true;
     try {
-      // Zgłoszenie W (log właściciela, tura 17): dotąd porównywaliśmy MAKSIMA
-      // dwóch RÓŻNYCH rodzin podzbiorów — „najlepszy z tym stworem" vs
-      // „najlepszy bez niego". To nie jest pytanie „czy ten stwór jest
-      // w planie ataku", tylko „czy istnieje JAKIŚ opłacalny plan z nim"
-      // (prawda dla niemal każdego stwora). Pomiar na stole z logu
-      // (Druid 1/1+liczniki, Anioł 3/3, Ettercap 2/5): wszystkie trzy warianty
-      // bramy = 3 pkt i wybór padał na pierwszego z enumeracji — dokładnie
-      // „buffuje kreaturę, która potem nie atakuje".
-      //
-      // Poprawnie: pytamy o JEDEN plan — ten, który polityka ataku NAPRAWDĘ
-      // wybierze (argmax po wszystkich podzbiorach). Stwór jest „w planie"
-      // wtedy i tylko wtedy, gdy należy do tego zwycięskiego zbioru. Remis
-      // wartości rozstrzygamy deterministycznie (większy zbiór, potem porządek
-      // `legal`), żeby odpowiedź nie zależała od kolejności enumeracji.
-      const oferta = ofertaAtakow(widok, legal);
-      let najlepszy = null;
-      for (const cmd of oferta) {
-        const wart = scoreCommand(widok, cmd);
-        if (!Number.isFinite(wart) || wart <= 0) continue;
-        const zbior = cmd.attackerIds ?? [];
-        if (najlepszy == null || wart > najlepszy.wart
-          || (wart === najlepszy.wart && zbior.length > najlepszy.zbior.length)) {
-          najlepszy = { wart, zbior };
-        }
-      }
-      return Boolean(najlepszy) && najlepszy.zbior.includes(objectId);
+      // Zgłoszenie W (log właściciela, tura 17): pytamy o JEDEN plan — ten,
+      // który polityka ataku NAPRAWDĘ wykona. Od decyzji właściciela
+      // 2026-12-04 plan nie jest argmaksem po podzbiorach, tylko deklaracją
+      // zbudowaną kryteriami per stwór (`attackPlanIds`).
+      return attackPlanIds(widok, legal).includes(objectId);
     } finally {
       attackIntentEval = false;
     }
   }
 
-  /**
-   * A (2026-10-21e): wszystkie podzbiory stworów zdolnych do ataku. Do 32
-   * podzbiorów liczymy wprost (głębokość do 5 stworów); powyżej tego —
-   * heurystyka: sam, wszyscy, i wszyscy oprócz jednego. Ta sama lista napędza
-   * sondę `declare_attackers` i podszywanie `legalCommands` w widniku
-   * zbudowanym dla pytania o zamiar ataku.
-   */
   const KROK_DECLARATION = TURN_STEPS.findIndex((e) => e.step === 'declare_attackers');
-
-  function podzbioryAtakujacych(legal) {
-    if (2 ** legal.length <= 32) {
-      const all = [];
-      for (let mask = 1; mask < 2 ** legal.length; mask += 1) {
-        all.push(legal.filter((_, index) => (mask & (2 ** index)) !== 0));
-      }
-      return all;
-    }
-    return [legal.slice(),
-      ...legal.map((skip) => legal.filter((id) => id !== skip))];
-  }
-
-  /**
-   * A (2026-10-21e): pełna oferta `declare_attackers` dla sondy zamiaru ataku —
-   * ŁĄCZNIE Z PUSTYM PODZBIOREM (atakowanie niczym). Bez `[]` wychodziłoby
-   * „nie atakujemy wcale", a `scoreCommand` policzyłoby warianty względem
-   * fałszywej bazy: mierzone `attack[warden]`=5 przy pełnej ofercie vs.
-   * `attack[shrieker,warden]`=7 przy ofercie bez `[]` — bot „zamierzał" atakować
-   * obu, choć sam w deklaracji wybiera Wardena. Ta sama polityka musi dostać
-   * tę samą pulę wariantów, którą widzi przy `declare_attackers`.
-   */
-  function ofertaAtakow(view, legal) {
-    return [[], ...podzbioryAtakujacych(legal)].map((attackerIds) => ({
-      type: 'declare_attackers', playerId: view.playerId, attackerIds,
-    }));
-  }
 
   /**
    * A (uwaga właściciela 2026-09-23c, Somberwald Spider): czy bot REALNIE
@@ -13480,16 +13975,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // ±14/25 zamknęłaby karę w sobie).
         // C (Gladehart): land marnuje landfall triggera gdy w ręce jest
         // rzucalny nosiciel — kara odwraca kolejność na stwór→ląd.
-        const analiza = landAnaliza(view, cmd.objectId);
+        const face = cmd.face === 'back' ? 'back' : 'front';
+        const analiza = landAnaliza(view, cmd.objectId, face);
         // K: ląd z ETB „zapłać {N} albo poświęć", na którego {N} bota NIE STAĆ,
         // to stracony land drop i stracona karta — zagranie musi przegrać
         // z passem, więc kara jest POZA klamrą delty (L41: ten sam czytnik co
         // w `landPlayDelta`).
-        const upkeep = landEtbPayOrSacrifice(view, cmd.objectId);
+        const upkeep = landEtbPayOrSacrifice(view, cmd.objectId, face);
         if (upkeep && !upkeep.affordable) return finish(-P.landEtbUpkeepUnplayablePenalty);
         const futile = futileFriendlyCounterEtbPenalty(view, analiza.def, { entersTapped: analiza.entersTapped });
         const wastesLandfall = landDropWastesLandfallPenalty(view);
-        return finish(90 + landPlayDelta(view, cmd.objectId) - futile - wastesLandfall);
+        return finish(90 + landPlayDelta(view, cmd.objectId, face) - futile - wastesLandfall
+          - modalLandSpellLoss(view, cmd));
       }
       case 'tap_for_mana': {
         // Własne kroki początkowe/końcowe: mana wyparuje na końcu kroku,
@@ -14656,7 +15153,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (allEffectsInertNow(view, effects, cmd)) return finish(-70);
         // PMSSB-63: czysty masowy czar (same destroy_all) startuje od kosztu karty,
         // nie od premii spellBase — jego wartosc to netto stolu (massDestroyValue).
-        const pureMassSpell = effects.length > 0 && effects.every((e) => e?.type === 'destroy_all');
+        // Batch 77/E4 (Time Wipe): powrót własnego stwora przed zniszczeniem jest
+        // częścią rachunku masowego (ocalony nie wchodzi do trafionych), więc
+        // czar nadal liczy się od kosztu karty, a nie od premii spellBase.
+        const pureMassSpell = effects.length > 0 && effects.every((e) => e?.type === 'destroy_all'
+          || e?.type === 'return_creature_you_control_to_owners_hand')
+          && effects.some((e) => e?.type === 'destroy_all');
         // PMSSB-63/S (Secure the Scene): WYMIANA CIAŁ — wygnanie celu + token dla
         // kontrolera celu. Wartość = karta wroga i jej ciało minus ciało tokena
         // (ta sama jednostka co Austere), a koszt MOJEJ karty i many liczymy tą
@@ -14791,7 +15293,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               && (cardDef(o.cardId)?.abilities ?? [null]).length === 0))) {
           const cheaperKill = (view.legalCommands ?? []).some(other => {
             if (other.type !== 'cast_spell' || other.objectId === cmd.objectId
-              || other.targets?.length !== 1 || other.targets[0] !== target.id) return false;
+              || other.targets?.length !== 1 || !offersTarget(other, 0, target.id)) return false;
             const otherCard = (view.zones.hand ?? []).find(o => o.id === other.objectId);
             const otherDef = cardDef(otherCard?.cardId);
             const otherEffects = otherDef?.spell?.effects ?? [];
@@ -14924,7 +15426,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               'destroy_permanent', 'destroy_if_least_power', 'exile_permanent',
               'exile_target_creature', 'bounce_permanent', 'return_to_hand',
               'damage', 'fireball_resolve', 'draw_cards', 'create_token',
-              'gain_control_until_end_of_turn', 'counter_spell', 'discard_cards',
+              'gain_control_until_end_of_turn', 'counter_spell', 'discard_cards', 'exile_cards_from_hand',
               'pump', 'apply_to_each_target', 'reanimate_under_your_control',
               // PMSSB-5 (F-H3): 6 podtypów, które bot wycenia wysoko gdzie
               // indziej (REMOVAL 75–90, HOSTILE_PLAYER 45), a bramka je
@@ -15714,7 +16216,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // (divest/mindstab = czysta baza 50). Model z foeRipValue (L41:
           // cast/ability/ETB/rider liczą wspólnie). Cel własny = 0 tutaj
           // (selfHarmPenalty liczy koszt-self — bez podwójnego liczenia).
-          if (effect.type === 'discard_cards' || effect.type === 'discard_each_opponent'
+          if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand' || effect.type === 'discard_each_opponent'
             || effect.type === 'reveal_hand_choose_discard' || effect.type === 'reveal_hand_choose_exile') {
             const playerTarget = (cmd.targets ?? []).find((id) => typeof id === 'string'
               && (id === view.playerId || id === enemy(view)?.id)) ?? null;
@@ -16933,7 +17435,43 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             score -= 12;
           }
         }
-        if (isRegenerateAbility) score += regenerationValue(view, target ?? source, { ability: true });
+        // PMSSB-94/F3: wartość wracającego CIAŁA (z licznikami +1/+1 z
+        // deskryptora) — ta sama drabina 2·moc + wytrzymałość, którą liczona
+        // jest strata stwora (`sacrificePermanentLoss`, L41). Okno decyduje
+        // reguła odroczenia PMSSB-66 niżej (end step przeciwnika).
+        if (graveyardSelfReturnOnly(ability)) {
+          const returningDef = cardDef(abilityObject?.cardId);
+          if ((returningDef?.types ?? []).includes('Creature')) {
+            const plus = Number(effects[0]?.counters?.['+1/+1'] ?? 0);
+            score += sacrificePermanentLoss(view, {
+              kind: 'creature',
+              power: (returningDef.power ?? 0) + plus,
+              toughness: (returningDef.toughness ?? 0) + plus,
+            });
+          }
+        }
+        if (isRegenerateAbility) {
+          const regenVictim = target ?? source;
+          let regenValue = regenerationValue(view, regenVictim, { ability: true });
+          // PMSSB-94/F2 (Batch 77, Skeletal Kathari „{B}, Sacrifice a creature:
+          // Regenerate this creature"): regeneracja opłacona OFIARĄ stwora to
+          // WYMIANA CIAŁ. Pomiar PRZED (sonda KAT-02, Shock na Kathari):
+          // ofiara samej Kathari 23 > ofiara Rhoxa 5/4 17 > pass 0 — bot
+          // poświęcał chroniony obiekt (regeneracja nie ma już czego ocalić,
+          // CR 701.19a: tarcza działa tylko na zniszczenie permanentu, a
+          // poświęcony odchodzi do grobu bez zniszczenia) albo oddawał większe
+          // ciało za mniejsze. Ocalenie jest warte tyle, ile strata OCALANEGO
+          // (ta sama drabina `sacrificePermanentLoss`, którą liczony jest koszt
+          // ofiary — L41), a ofiara samego ocalanego nie dodaje nic (≤ 0). Bez ofiary (koszt
+          // many) wycena bez zmian (anty-over-fix M429).
+          const swapFodder = ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId
+            ? objectOnBoard(view, cmd.sacrificeCreatureId) : null;
+          if (P.regenSacrificeSwapCapOn > 0 && swapFodder && regenVictim) {
+            regenValue = swapFodder.id === regenVictim.id ? Math.min(regenValue, 0)
+              : Math.min(regenValue, sacrificePermanentLoss(view, regenVictim));
+          }
+          score += regenValue;
+        }
         score -= landRampActionPenalty(view, effects, ability?.timing);
         // PMSSB-2/B (F1): timing tokena raz na zdolność (L41 z cast_spell).
         let tokenAbilityTimingApplied = false;
@@ -18181,7 +18719,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // (sacValue jak severed-strands — flat-4 z gałęzi token/draw
           // załamuje się na 5-dropie; tamtych NIE ruszamy (działają,
           // spięte pinami — unifikacja to forward)).
-          if (effect.type === 'discard_cards' || effect.type === 'discard_each_opponent'
+          if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand' || effect.type === 'discard_each_opponent'
             || effect.type === 'reveal_hand_choose_discard' || effect.type === 'reveal_hand_choose_exile') {
             const playerTarget = (cmd.targets ?? []).find((id) => typeof id === 'string'
               && (id === view.playerId || id === enemy(view)?.id)) ?? null;
@@ -18511,7 +19049,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-66: ODROCZENIE. Poza oknem end step przeciwnika (i poza walką) zdolność za manę o
         // trwałym skutku nie jest grywalna teraz — tę samą manę zapłacimy za darmo w oknie. Wynik ≤ −koszt,
         // więc pass wygrywa. Walka wyłączona: licznik +1/+1 może zmienić blok/atak w tym samym kroku.
-        if (lastingMana && !freeWindow && !COMBAT_STEPS.has(view.turn.step) && !lethalNow) {
+        // PMSSB-94/F3: stwór wracający TAPPED nie zmienia toczącej się walki
+        // (nie zaatakuje ani nie zablokuje), więc wyjątek kroków walki go nie dotyczy.
+        const combatExempt = COMBAT_STEPS.has(view.turn.step) && !graveyardSelfReturnOnly(ability);
+        if (lastingMana && !freeWindow && !combatExempt && !lethalNow) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
         // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
@@ -18672,9 +19213,40 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // te legi jako 0, więc dołożenie drugiego atakującego do zestawu nie
         // dostawało nagrody. Bramki: trigger z `condition`/płatnością pomijamy
         // (niemodelowane), `excludeSource` wyklucza sam nosiciel (CR 702.91a).
+        // PMSSB-94/F6 (Batch 77, Ogre Geargrabber): trigger „whenever this
+        // creature attacks, gain control of target Equipment an opponent
+        // controls until end of turn. Attach it to this creature" rozstrzyga
+        // się PRZED blokami (CR 509.1), więc blokujący widzą już
+        // atakującego ZE sprzętem. Pomiar PRZED (sonda GEA-02): Ogre 4/4
+        // przeciw Hill Giantowi 5/5 z Brawler's Plate — `attack[]` 0 = pass,
+        // choć po przejęciu Plate Ogre jest 6/6 trample. Bierzemy NAJLEPSZY
+        // dostępny sprzęt (ta sama miara `equipPumpOf` co decyzja equipu, L41;
+        // sam cel wybiera osobna decyzja triggera). Osłabienia dotychczasowego
+        // nosiciela NIE modelujemy (zachowawczo, anty-over-fix M429).
+        // Pokrętło `attackStealEquipmentPumpOn` (0 = dawne zachowanie).
+        const stolenEquipmentPump = (selfId) => {
+          if (!(P.attackStealEquipmentPumpOn > 0)) return { power: 0, toughness: 0 };
+          const object = objectOnBoard(view, selfId);
+          const def = cardDef(object?.cardId);
+          const steals = (def?.abilities ?? []).some((ability) => ability?.trigger?.event === 'attacks'
+            && ability.trigger.condition == null
+            && ability.trigger.requiresTarget?.type === 'equipment_opponent_controls'
+            && (Array.isArray(ability.effect) ? ability.effect : [ability.effect])
+              .some((leg) => leg?.type === 'attach_equipment_to_source'));
+          if (!steals) return { power: 0, toughness: 0 };
+          let best = { power: 0, toughness: 0 };
+          for (const o of view.zones.battlefield ?? []) {
+            if (!o?.equipment || o.controllerId === view.playerId) continue;
+            if (hasKeyword(o, 'shroud') || hasKeyword(o, 'hexproof')) continue;
+            const pump = equipPumpOf(view, o.equipment, o, object);
+            if (pump.power + pump.toughness > best.power + best.toughness) best = pump;
+          }
+          return best;
+        };
         const teamAttackPump = (selfId) => {
-          let power = 0;
-          let toughness = 0;
+          const stolen = stolenEquipmentPump(selfId);
+          let power = stolen.power;
+          let toughness = stolen.toughness;
           for (const sourceId of attackers) {
             const object = objectOnBoard(view, sourceId);
             if (!object) continue;
@@ -19062,6 +19634,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (winsByPoison) score += 1000;
         const winsNow = attackers.length > 0
           && (penetratingPower >= enemyLife || winsByPoison);
+        lastAttackWinsNow = winsNow;
         // E + D (uwagi z gry 2026-09-20 / 2026-10-11): ODDANA GARDA —
         // atak tapnięciem stwora potrzebnego do przeżycia następnej walki.
         // Dawny model odejmował SUMĘ toughness od SUMY mocy. To łamie CR
@@ -19231,7 +19804,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && !damageFullyPrevented(view, attacker) && !damageFullyPrevented(view, blocker)
             && shieldedAmount(view, attacker.id) === 0 && shieldedAmount(view, blocker.id) === 0) {
             const winsBlock = view.legalCommands.some(c => {
-              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || c.targets[0] !== attacker.id
+              if (c.type !== 'cast_spell' || c.targets?.length !== 1 || !offersTarget(c, 0, attacker.id)
                 || c.modeIndex != null) return false;
               const hand = (view.zones.hand ?? []).find(o => o.id === c.objectId && o.controllerId === view.playerId);
               const def = cardDef(hand?.cardId);
@@ -19711,6 +20284,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // po opuszczeniu pola przestaje istnieć i nie wróci (CR 704.5d; reguła 111.8), więc
         // jego wygnanie jest pełną stratą, nie odwracalnym ukryciem karty.
         const pending = view.pendingSacrifice;
+        // Batch 77/E4 (Time Wipe): wybrany stwór WRACA na rękę przed
+        // zniszczeniem wszystkich — kryterium odwrotne do poświęcenia:
+        // ocalamy najcenniejszego (ta sama miara co antycypacja przy rzucie).
+        if (pending?.moveTo === 'hand') return finish(40 + savedFromWipeValue(view, target));
         if (pending?.moveTo === 'exile'
           && cmd.targetId !== pending.alternativeSourceId) {
           const offset = cmd.reflexReady === false ? 5 : 40;
@@ -20234,6 +20811,21 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           return finish(score);
         }
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
+        // Batch 77/E5 (Ogre Geargrabber): czasowe przejęcie wrogiego
+        // Equipmentu + przypięcie do źródła. Kryterium per element (L41 — ta
+        // sama miara co decyzja equip, `equipValuation`): co sprzęt da
+        // źródłu-nosicielowi teraz + co odbiera obecnemu wrogiemu nosicielowi
+        // (do końca tury, a po utracie kontroli zostaje odczepiony — rywal
+        // musi zapłacić equip od nowa).
+        if (target?.equipment && target.controllerId !== view.playerId
+          && view.pendingTriggerTarget?.effectType === 'gain_control_until_end_of_turn') {
+          const host = objectOnBoard(view, view.pendingTriggerTarget.sourceId);
+          const gain = host ? equipValuation(view, target, host).value : 0;
+          const enemyHost = target.attachedTo ? objectOnBoard(view, target.attachedTo) : null;
+          const denial = enemyHost && enemyHost.controllerId !== view.playerId
+            ? equipValuation(view, target, enemyHost).value : 0;
+          return finish(30 + gain + denial);
+        }
         // F11: nowa baza może wzmacniać LUB osłabiać. Wartość opiera się na
         // rzeczywistej różnicy efektywnego P/T wyliczonej w ofercie (liczniki,
         // aury i efekty ciągłe nie znikają). Premia ataku dotyczy wyłącznie
@@ -21222,8 +21814,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Deterministyczne: klon + polityka greedyChoice, zero losowości.
    */
   function scoredWithLookahead(view, simulate) {
-    const scored = breakCastSpellManaTies(view,
-      botCommandCandidates(view).map((cmd) => scoreTracked(view, cmd)));
+    const pool = [...botCommandCandidates(view)];
+    // 2026-12-04 (PR #195): deklaracja ataku jest JEDNA, zbudowana kryterium.
+    // Lookahead porównuje ją z punktem odniesienia „nie atakuj” (pusta
+    // deklaracja) — to wybór między akcją a brakiem akcji, nie kombinacja.
+    // Przy wymogach ataku (CR 508.1d) odniesieniem są sami obowiązkowi.
+    const declared = pool.find((cmd) => cmd.type === 'declare_attackers');
+    const mandatory = [...(view.combatDeclaration?.role === 'attackers' ? view.combatDeclaration.mandatoryIds ?? [] : [])];
+    const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+    if (declared && !sameIds(declared.attackerIds ?? [], mandatory)
+      && !pool.some((cmd) => cmd.type === 'declare_attackers' && sameIds(cmd.attackerIds ?? [], mandatory))) {
+      pool.splice(pool.indexOf(declared) + 1, 0, { ...declared, attackerIds: mandatory });
+    }
+    const scored = breakCastSpellManaTies(view, pool.map((cmd) => scoreTracked(view, cmd)));
     scored.sort((a, b) => b.score - a.score);
     const base = evalView(view);
     // W wyścigu (mała biblioteka / bliski lethal wroga) atak jest presją, nie
@@ -21619,9 +22222,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (cmd?.type !== 'play_land') return null;
     const o = (view.zones.hand ?? []).find((x) => x?.id === cmd.objectId);
     if (!o) return null;
-    const a = landAnaliza(view, cmd.objectId);
+    const a = landAnaliza(view, cmd.objectId, cmd.face === 'back' ? 'back' : 'front');
     return {
-      karta: o.cardId ?? null,
+      karta: (cmd.face === 'back' ? o.modalBack?.cardId : o.cardId) ?? null,
       kolory: [...a.kolory].sort().join(''),   // do raportu, NIE do sygnatury
       pokrywa: a.pokrywa,
       tapped: a.entersTapped,
@@ -21710,7 +22313,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // i piny wycen parowały po indeksie sortowania. Sufiks trybu jest
       // jednoznaczny i nie dotyka czarów niemodalnych.
       const wariantTrybu = cmd.modeIndex != null ? `,m${cmd.modeIndex}` : '';
-      return `${cmd.type}(${cmd.objectId}${cmd.targets ? '->' + cmd.targets.join('+') : ''}${wariantX}${wariantTrybu})`;
+      // „… stun counter on ONE OF THEM”: cel stuna odróżnia elementy wyboru
+      // (te same cele, inne pole) — bez niego ślad scalał je w jedną etykietę.
+      const wariantStuna = cmd.stunTargetId != null ? `,stun:${cmd.stunTargetId}` : '';
+      return `${cmd.type}(${cmd.objectId}${cmd.targets ? '->' + cmd.targets.join('+') : ''}${wariantX}${wariantTrybu}${wariantStuna})`;
     }
     // M195/B: aktywacja zdolności bez ŹRÓDŁA i CELU była w śladzie nieczytelna
     // („activate_ability" × N) — nie dało się odróżnić buffu sojusznika od
@@ -21747,7 +22353,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // remis uczciwy" od „góra i las — bot nie ocenił". Karta w śladzie czyni
       // remis rozstrzygalnym dla bramki.
       const o = (view?.zones?.hand ?? []).find((x) => x?.id === cmd.objectId);
-      return `play_land(${cmd.objectId}${o?.cardId ? ':' + o.cardId : ''})`;
+      // Batch 77/E6: tył karty modalnej to inny wariant niż jej front.
+      return `play_land(${cmd.objectId}${o?.cardId ? ':' + o.cardId : ''}${cmd.face === 'back' ? ':back' : ''})`;
     }
     // M130-rodzina: nazwy wariantów rozstrzygnięć wyborów (L34/L40/M195/M203) —
     // bez nich wszystkie warianty jednego type są nierozróżnialne w śladzie i
@@ -21845,6 +22452,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       if (!view?.legalCommands?.length) throw new Error('Widok nie zawiera legalnych komend');
       // F/2 (log właściciela): Skarb wyprzedza rzut karty, która go zwraca —
       // patrz `treasureRefundLead` (uzasadnienie i pomiar).
+      elementScores = new Map();
+      elementScoresView = view;
       const refundLead = treasureRefundLead(view);
       if (refundLead) {
         history.push({
@@ -21853,6 +22462,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           options: [{ cmd: summarize(refundLead.cmd, view), score: refundLead.score }],
         });
         return refundLead.cmd;
+      }
+      // PMSSB-94/F1: źródło {C} wyprzedza rzut z nagrodą „if {C} was spent".
+      const colorlessLead = colorlessCastRewardLead(view);
+      if (colorlessLead) {
+        history.push({
+          turn: view.turn.number, step: view.turn.step,
+          chosen: summarize(colorlessLead.cmd, view), score: colorlessLead.score,
+          options: [{ cmd: summarize(colorlessLead.cmd, view), score: colorlessLead.score }],
+        });
+        return colorlessLead.cmd;
       }
       const scored = breakCastSpellManaTies(view, enabled && helpers?.simulate
         ? scoredWithLookahead(view, helpers.simulate)
@@ -21878,7 +22497,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         chosen: summarize(pick.cmd, view), score: pick.score,
         ...(pick.unvalued ? { unvalued: pick.unvalued } : {}),
         options: scored.map((entry) => ({ cmd: summarize(entry.cmd, view), score: entry.score })),
+        ...(elementScores.size > 0 ? { elements: Object.fromEntries(elementScores) } : {}),
       };
+      elementScores = null;
+      elementScoresView = null;
       // Ex aequo na maksimum: doklej projekcję danych wszystkich wariantów z
       // górnej półki, żeby audyt mógł ocenić, czy remis był uczciwy (tieProjection).
       // Koszt: tylko przy remisach, a wpis i tak powstaje.
@@ -21891,9 +22513,24 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       history.push(wpis);
       return pick.cmd;
     },
+    /**
+     * Diagnostyka (2026-12-04, PR #195): wycena JEDNEJ podanej, konkretnej
+     * komendy. Bot nie wylicza już wszystkich wariantów (podziały, cele ról,
+     * podzbiory i kolejności surveil/scry), więc ślad zawiera tylko warianty
+     * odwiedzone przez konstrukcję. Testy wyceny konkretnego wariantu pytają
+     * o niego wprost, zamiast liczyć, że trafi do śladu.
+     */
+    scoreOf(view, cmd) {
+      return scoreCommand(view, cmd);
+    },
+    /** Diagnostyka: projekcja danych remisu (`tieProjection`) dla JEDNEJ komendy. */
+    tieProjectionOf(view, cmd) {
+      return tieProjection(view, cmd);
+    },
     /** Ślad uzasadnień punktowych — diagnostyka decyzji bota. */
     trace() {
-      return history.map((entry) => ({ ...entry, options: entry.options.map((o) => ({ ...o })) }));
+      return history.map((entry) => ({ ...entry, options: entry.options.map((o) => ({ ...o })),
+        ...(entry.elements ? { elements: { ...entry.elements } } : {}) }));
     },
     /**
      * E1 (plan 2026-09-07): licznik WYBRANYCH komend policzonych gałęzią

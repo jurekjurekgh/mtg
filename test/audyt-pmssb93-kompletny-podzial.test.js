@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {game,put,decide,run,pass,playerView} from './helpers/pmssb58.js';
-import {dividedDamageDivisions,legalSpellCasts} from '../src/engine/spells.js';
+import {dividedDamageDivisions,legalSpellCastsExpanded as legalSpellCasts} from './helpers/division-oracle.js';
 import {commandForDivisionSelection} from '../src/table/multi-target.js';
 function scene(){const s=game({step:'main1',lib:20});put(s,'flames','flames-of-the-firebrand','p1','hand');['basic-mountain','basic-mountain','basic-mountain'].forEach((c,i)=>put(s,'land'+i,c));put(s,'first','hill-giant','p2');put(s,'x','goblin-piker','p2');put(s,'y','seven-dwarves','p2');return s;}
 test('Flames: każda legalna para i każdy podział, w tym poza czołówką; bot zabija dwa cele',()=>{const s=scene(),offers=playerView(s,'p1').legalCommands.filter(c=>c.objectId==='flames');assert.equal(offers.length,1);const match=commandForDivisionSelection(offers,{targetIds:['x','y'],amounts:[1,2]});assert.ok(match,'x=1 i y=2 musi być konstruowalne z pełnego descriptoru');run(structuredClone(s),match);const d=decide(s);assert.deepEqual(Object.fromEntries(d.cmd.damageDivision.map(e=>[e.id,e.amount])),{x:1,y:2});run(s,d.cmd);while(s.zones.stack.length)pass(s);assert.ok(!s.zones.battlefield.includes('x')&&!s.zones.battlefield.includes('y'));});

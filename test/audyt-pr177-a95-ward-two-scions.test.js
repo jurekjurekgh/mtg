@@ -8,6 +8,7 @@ import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {stateFingerprint} from '../src/engine/fingerprint.js';
 import {replayFromState,verifyReplay} from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,p){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:p,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:p});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -18,7 +19,7 @@ function scene(active,payer){
  const s=createGameState({seed:17795,players:[{id:'p1'},{id:'p2'}]}),opp=payer==='p1'?'p2':'p1';turn(s,payer);addMana(s,payer,6,{colors:['G']});for(let i=0;i<2;i++){put(s,`summoner${i}`,'scion-summoner','hand',payer);act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId===`summoner${i}`));pass(s);pass(s);pass(s);pass(s);}const tokens=[...s.objects.values()].filter(o=>o.cardId==='token_eldrazi_scion'&&o.zone==='battlefield');assert.equal(tokens.length,2);
  turn(s,opp);put(s,'hellion','riftburst-hellion','hand',opp);addMana(s,opp,3,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.objectId==='hellion'&&c.faceDown));pass(s);pass(s);const hidden=[...s.objects.values()].find(o=>o.cardId==='riftburst-hellion'&&o.faceDown);assert.ok(hidden);
  for(const p of ['p2','p1']){put(s,`${p}-occult`,'selhoff-occultist','battlefield',p);for(let i=0;i<4;i++)put(s,`${p}-lib${i}`,'basic-forest','library',p);}
- turn(s,active);s.turn.priorityPlayerId=payer;put(s,'shock','shock','hand',payer);addMana(s,payer,1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(hidden.id)));pass(s);pass(s);assert.ok(s.pendingWardPay);return {s,tokens,payer,active};
+ turn(s,active);s.turn.priorityPlayerId=payer;put(s,'shock','shock','hand',payer);addMana(s,payer,1,{colors:['R']});act(s,withTarget(view(s).legalCommands, hidden.id, (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);assert.ok(s.pendingWardPay);return {s,tokens,payer,active};
 }
 for(const active of ['p1','p2'])for(const payer of ['p1','p2'])test(`A95: dwa Sciony finansują Ward mimo triggera po pierwszym (aktywny ${active}, płaci ${payer})`,()=>{const {s,tokens}=scene(active,payer);act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===tokens[0].id));assert.ok(s.pendingWardPay);assert.ok(s.pendingTriggerTargets.length>0);const second=view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===tokens[1].id);assert.ok(second);const r=execute(s,second);assert.ok(r.ok,JSON.stringify(r));act(s,view(s).legalCommands.find(c=>c.type==='resolve_ward_pay_choice'&&c.pay));assert.equal(s.pendingWardPay,null);assert.ok(s.zones.stack.some(id=>s.objects.get(id).cardId==='shock'));});
 for(const payer of ['p1','p2'])test(`A95: po jednym Scionie można odmówić Ward (${payer})`,()=>{const {s,tokens}=scene(payer,payer);act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId===tokens[0].id));act(s,view(s).legalCommands.find(c=>c.type==='resolve_ward_pay_choice'&&!c.pay));assert.equal(s.pendingWardPay,null);assert.equal(s.objects.get(tokens[1].id).zone,'battlefield');assert.ok(!s.zones.stack.some(id=>s.objects.get(id).cardId==='shock'));});

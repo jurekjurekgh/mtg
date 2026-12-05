@@ -6,6 +6,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 function setup(grave) {
@@ -23,7 +24,7 @@ function probe(cardId, cmdPrefix, grave) {
   addObject(s, { id: 'c1', instanceId: 'i-c1', cardId, controllerId: 'p1', ownerId: 'p1', zone: 'hand', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  const opts = b.trace().at(-1).options.filter((o) => o.cmd.startsWith(cmdPrefix + '(c1'));
+  const opts = traceOptions(b.trace().at(-1)).filter((o) => o.cmd.startsWith(cmdPrefix + '(c1'));
   console.log(cardId, grave ? '+grave' : 'bare', opts.length ? opts.map((o) => o.score.toFixed(2)).join('/') : 'no-offer');
 }
 console.log('--- PMSSB-13 sonda PRE ---');
@@ -38,6 +39,6 @@ probe('furious-forebear', 'cast_permanent', false);
   addObject(s, { id: 'cu', instanceId: 'i-cu', cardId: 'resurrected-cultist', controllerId: 'p1', ownerId: 'p1', zone: 'graveyard', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  const opts = b.trace().at(-1).options.filter((o) => o.cmd.includes('cu'));
+  const opts = traceOptions(b.trace().at(-1)).filter((o) => o.cmd.includes('cu'));
   console.log('cultist-grave-ability', opts.length ? opts.map((o) => o.cmd.slice(0, 50) + '=' + o.score.toFixed(2)).join('/') : 'no-offer');
 }

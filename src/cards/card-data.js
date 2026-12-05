@@ -16172,6 +16172,220 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     suspend: { cost: 1, colors: ['R'], timeCounters: 4 },
     artId: 678, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
   }),
+
+  // ---- Batch 77 (kolekcja 686–696, właściciel 2026-12-05). Dane Oracle,
+  // druki i rulingi: docs/cards/scryfall-<id>.json; roadmapa batcha:
+  // docs/plans/PLAN_2026-12-05-batch77-kart.md. E1 — karty na istniejących
+  // mechanikach.
+  defineCard({
+    id: 'oscorp-research-team', name: 'Oscorp Research Team', set: 'SPM',
+    types: ['Creature'], subtypes: ['Human', 'Scientist'], colors: ['U'],
+    power: 1, toughness: 5, manaCost: 4,
+    oracleText: '{6}{U}: Draw two cards.',
+    imageUri: 'https://cards.scryfall.io/large/front/a/8/a800ffb4-0c48-41eb-b221-cf1d855131d9.jpg?1783905350',
+    abilities: [
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 7, colors: ['U'] }, effect: { type: 'draw_cards', amount: 2 } }),
+    ],
+    artId: 692, plan: 'Marvel', support: { status: 'supported', limitations: [] },
+  }),
+  // Drugi druk Bone Splinters (BFZ #105, plan Zendikar) — osobny wpis jak
+  // `curate-stx`/`negate-m15`; deskryptor identyczny z drukiem ALA
+  // (`bone-splinters`, art 136, plan Alara) — jedna reguła silnika.
+  defineCard({
+    id: 'bone-splinters-bfz', name: 'Bone Splinters', set: 'BFZ',
+    types: ['Sorcery'], colors: ['B'], manaCost: 1,
+    oracleText: 'As an additional cost to cast this spell, sacrifice a creature.\nDestroy target creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/7/4/74780faa-1c64-4d73-8d09-53b47ba02d7a.jpg?1783938203',
+    spell: {
+      timing: 'sorcery',
+      targets: [{ type: 'creature' }],
+      additionalCost: { sacrificeCreature: true },
+      effects: [{ type: 'destroy_permanent' }],
+    },
+    artId: 691, plan: 'Zendikar', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'skeletal-kathari', name: 'Skeletal Kathari', set: 'ALA',
+    types: ['Creature'], subtypes: ['Bird', 'Skeleton'], colors: ['B'],
+    power: 3, toughness: 2, manaCost: 5, keywords: ['flying'],
+    oracleText: 'Flying\n{B}, Sacrifice a creature: Regenerate this creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/a/3/a3e7e593-e5b0-4348-b8e5-20173d41aa39.jpg?1783942563',
+    abilities: [
+      // „Sacrifice a creature" bez „another" — źródło jest legalną ofiarą
+      // (ruling 2008-10-01: wolno, ale wtedy nie zregeneruje; efekt
+      // `regenerate` nie znajdzie obiektu na polu — effects.js).
+      createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 1, colors: ['B'], sacrificeCreature: true }, effect: { type: 'regenerate' } }),
+    ],
+    artId: 690, plan: 'Alara', support: { status: 'supported', limitations: [] },
+  }),
+  // E2 — małe rozszerzenia deskryptorów (warunek efektu po millu, liczniki
+  // przy powrocie z grobu, czasowy próg mocy blokera).
+  defineCard({
+    id: 'dawnhand-eulogist', name: 'Dawnhand Eulogist', set: 'ECL',
+    types: ['Creature'], subtypes: ['Elf', 'Warlock'], colors: ['B'],
+    power: 3, toughness: 3, manaCost: 4, keywords: ['menace'],
+    oracleText: "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, mill three cards. Then if there is an Elf card in your graveyard, each opponent loses 2 life and you gain 2 life. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    imageUri: 'https://cards.scryfall.io/large/front/7/5/75a97f69-f3dc-4d33-8008-c1f1a7c15a2f.jpg?1783904466',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'enter_battlefield' },
+        // „Then if…" — warunek EFEKTU (CR 608.2c), czytany po millu; nie
+        // intervening-if (CR 603.4). Changeling w grobie to „Elf card".
+        effect: [
+          { type: 'mill_cards', amount: 3 },
+          { type: 'lose_life', amount: 2, scope: 'each_opponent', condition: { subtypeCardInYourGraveyard: 'Elf' } },
+          { type: 'gain_life', amount: 2, condition: { subtypeCardInYourGraveyard: 'Elf' } },
+        ],
+      }),
+    ],
+    artId: 686, plan: 'Lorwyn', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'retrofitted-transmogrant', name: 'Retrofitted Transmogrant', set: 'MH3',
+    types: ['Artifact', 'Creature'], subtypes: ['Zombie'], colors: ['B'],
+    power: 1, toughness: 1, manaCost: 1,
+    oracleText: '{3}{B}: Return this card from your graveyard to the battlefield tapped with two +1/+1 counters on it.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/2/12c1b83d-710b-4680-855a-02ba1f72abf0.jpg?1783911276',
+    abilities: [
+      // Zdolność działa z grobu (CR 113.6m) i bez ograniczenia tempa —
+      // aktywacja w dowolnym oknie priorytetu (CR 602.5 nie ogranicza).
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { mana: 4, colors: ['B'] },
+        fromGraveyard: true,
+        effect: { type: 'return_to_battlefield_tapped', counters: { '+1/+1': 2 } },
+      }),
+    ],
+    artId: 693, plan: 'Dominaria', support: { status: 'supported', limitations: [] },
+  }),
+  defineCard({
+    id: 'harvesttide-sentry', name: 'Harvesttide Sentry', set: 'MID',
+    types: ['Creature'], subtypes: ['Human', 'Warrior'], colors: ['G'],
+    power: 3, toughness: 1, manaCost: 2,
+    oracleText: "Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature can't be blocked by creatures with power 2 or less this turn.",
+    imageUri: 'https://cards.scryfall.io/large/front/9/5/9543cf53-8cf5-49d0-9c60-8b11e21da953.jpg?1783925579',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'beginning_of_combat', condition: { distinctCreaturePowersAtLeast: 3 } },
+        effect: { type: 'cant_be_blocked_by_power_this_turn', maxPower: 2, applyTo: 'self' },
+      }),
+    ],
+    artId: 696, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
+  }),
+
+  // Batch 77 / E3 — Aim for the Head (VOW #92) {2}{B} Sorcery, modalny.
+  // Tryb 1: „Exile target Zombie." — PERMANENT z typem stwora Zombie (stwór
+  // albo Kindred, CR 205.3m; changeling CR 702.73a), nie tylko stwór.
+  // Tryb 2: „Target opponent exiles two cards from their hand." — wybiera
+  // przeciwnik (jak discard, CR 701.9b), ale to WYGNANIE (CR 701.13a), nie
+  // odrzucenie: bez madness i triggerów discard. Ruling 2021-11-19: przy
+  // jednej karcie w ręce wygnuje tę kartę. Tryb bez legalnego celu nie może
+  // być wybrany (CR 700.2a).
+  defineCard({
+    id: 'aim-for-the-head', name: 'Aim for the Head', set: 'VOW',
+    types: ['Sorcery'], colors: ['B'], manaCost: 3,
+    oracleText: 'Choose one —\n• Exile target Zombie.\n• Target opponent exiles two cards from their hand.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/1/1174e8e1-2e8e-4070-9871-7d5d93e0dd56.jpg?1783924875',
+    spell: {
+      timing: 'sorcery',
+      modes: [
+        { name: 'Wygnanie Zombie', targets: [{ type: 'permanent_with_creature_type', subtypes: ['Zombie'] }],
+          effects: [{ type: 'exile_permanent' }] },
+        { name: 'Wygnanie z ręki', targets: [{ type: 'player', opponent: true }],
+          effects: [{ type: 'exile_cards_from_hand', amount: 2, applyTo: 'target' }] },
+      ],
+    },
+    artId: 694, plan: 'Innistrad', support: { status: 'supported', limitations: [] },
+  }),
+
+  // Batch 77 / E4 — Time Wipe (TDC #308) {2}{W}{W}{U} Sorcery.
+  // „Return a creature you control to its owner's hand, then destroy all
+  // creatures." — bez celu: wybór przy rozstrzyganiu (ruling 2019-05-03),
+  // bez okna priorytetu przed zniszczeniem; bez własnych stworów — samo
+  // zniszczenie (ruling 2019-05-03). Regeneracja działa (Oracle jej nie
+  // zabrania; CR 701.8a + 701.19a).
+  defineCard({
+    id: 'time-wipe', name: 'Time Wipe', set: 'TDC',
+    types: ['Sorcery'], colors: ['W', 'U'], manaCost: 5,
+    oracleText: "Return a creature you control to its owner's hand, then destroy all creatures.",
+    imageUri: 'https://cards.scryfall.io/large/front/e/b/eb4b75e6-3080-412b-bf40-b6029ea8bbfe.jpg?1783907017',
+    spell: {
+      timing: 'sorcery',
+      effects: [
+        { type: 'return_creature_you_control_to_owners_hand' },
+        { type: 'destroy_all', filter: { types: ['Creature'] } },
+      ],
+    },
+    artId: 695, plan: 'Ravnica', support: { status: 'supported', limitations: [] },
+  }),
+
+  // Batch 77 / E5 — Ogre Geargrabber (SOM #99) {4}{R}{R} 4/4 Ogre Warrior.
+  // Atak: czasowe przejęcie wrogiego Equipmentu (bez untap/haste), przypięcie
+  // do siebie (701.3b — gdy niemożliwe, kontrola zostaje: ruling 2011-01-01)
+  // i opóźniony trigger „gdy stracisz kontrolę — odczep" (603.7b; każda
+  // utrata kontroli, także cleanup 514.2/514.3a).
+  defineCard({
+    id: 'ogre-geargrabber', name: 'Ogre Geargrabber', set: 'SOM',
+    types: ['Creature'], subtypes: ['Ogre', 'Warrior'], colors: ['R'],
+    power: 4, toughness: 4, manaCost: 6,
+    oracleText: 'Whenever this creature attacks, gain control of target Equipment an opponent controls until end of turn. Attach it to this creature. When you lose control of that Equipment, unattach it.',
+    imageUri: 'https://cards.scryfall.io/large/front/f/0/f0f6e2c3-0e0d-47ff-9d92-afc86a8c8aac.jpg?1783941722',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'attacks', requiresTarget: { type: 'equipment_opponent_controls' } },
+        effect: [
+          { type: 'gain_control_until_end_of_turn', untapAndHaste: false },
+          { type: 'attach_equipment_to_source' },
+          { type: 'unattach_when_control_lost' },
+        ],
+      }),
+    ],
+    artId: 689, plan: 'Mirrodin', support: { status: 'supported', limitations: [] },
+  }),
+
+  // Batch 77 / E6 — Drowner of Truth // Drowned Jungle (MH3 #253, MDFC).
+  // Karta modalna dwustronna (CR 712.3): w ręce/grobie/bibliotece ma wyłącznie
+  // cechy frontu (712.6a, MV 7), z ręki można ją RZUCIĆ frontem albo ZAGRAĆ
+  // tyłem-lądem (712.9 — land drop, 305.2). Na polu bitwy ma wyłącznie cechy
+  // twarzy w górę (712.6e; MV tyłu = 0, 202.3a). Front: devoid (bezbarwny),
+  // hybryda {G/U} w MANA_COSTS; „When you cast this spell, if {C} was spent
+  // to cast it" — trigger ze stosu (113.6k/601.2i) z intervening-if (603.4).
+  defineCard({
+    id: 'drowner-of-truth', name: 'Drowner of Truth', set: 'MH3',
+    types: ['Creature'], subtypes: ['Eldrazi'], colors: [],
+    power: 7, toughness: 6, manaCost: 7, keywords: ['devoid'],
+    oracleText: 'Devoid (This card has no color.)\nWhen you cast this spell, if {C} was spent to cast it, create two 0/1 colorless Eldrazi Spawn creature tokens with "Sacrifice this token: Add {C}."',
+    imageUri: 'https://cards.scryfall.io/large/front/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227',
+    modalBackFace: 'drowned-jungle',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'you_cast_this_spell', condition: { colorlessManaSpent: true } },
+        effect: [{ ...SPAWN_TOKEN_EFFECT, amount: 2 }],
+      }),
+    ],
+    artId: 687, plan: 'Zendikar', support: { status: 'supported', limitations: [] },
+  }),
+  // Tył MDFC (CR 712.3b) — do gry trafia wyłącznie przez zagranie karty
+  // frontu jako lądu (712.9); osobna definicja niesie cechy i obraz tyłu.
+  defineCard({
+    id: 'drowned-jungle', name: 'Drowned Jungle', set: 'MH3',
+    types: ['Land'], colors: [], entersTapped: true,
+    oracleText: 'This land enters tapped.\n{T}: Add {G} or {U}.',
+    imageUri: 'https://cards.scryfall.io/large/back/7/a/7a1d3c1d-1373-4ac4-bb26-9780976efc4f.jpg?1783911227',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { tap: true },
+        effect: { type: 'add_mana', amount: 1, colors: ['G', 'U'] },
+      }),
+    ],
+    artId: 688, plan: 'Zendikar',
+    support: { status: 'back', limitations: ['Tył karty dwustronnej (Drowner of Truth) — nie do talii ani kreatora; do gry trafia wyłącznie przez zagranie frontu jako lądu'] },
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

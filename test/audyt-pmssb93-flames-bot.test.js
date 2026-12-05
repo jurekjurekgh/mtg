@@ -14,7 +14,7 @@ test('PMSSB93/F4: każde ziarno wykonuje się na klonie i nie duplikuje podział
  for(const c of offers){const key=c.damageDivision.map(d=>`${d.id}:${d.amount}`).sort().join('|');assert.ok(!seen.has(key),key);seen.add(key);assert.ok(execute(structuredClone(s),c).ok,JSON.stringify(c));}
 });
 test('Flames: pełna liczba podziałów dla dowolnych 8 celów',async()=>{
- const {dividedDamageDivisions}=await import('../src/engine/spells.js');
+ const {dividedDamageDivisions}=await import('./helpers/division-oracle.js');
  const s=stan({pole:Array.from({length:6},(_,i)=>({id:`f${i}`,karta:'goblin-piker',gracz:'p2'})),reka:[{id:'flames',karta:'flames-of-the-firebrand'}]});
  // 6 stworów + 2 graczy: n singletonów + 2*C(n,2) par + C(n,3) trójek.
  assert.equal(dividedDamageDivisions(s,'p1',s.objects.get('flames')).length,8+2*28+56);

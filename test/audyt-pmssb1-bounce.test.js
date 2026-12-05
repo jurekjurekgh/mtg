@@ -19,6 +19,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { attachAuraToCreature } from '../src/engine/attachments.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -60,7 +61,7 @@ function decide(state, { playerId = 'p1', params } = {}) {
   const cmd = bot.chooseCommand(playerView(state, playerId), {});
   const entry = bot.trace().at(-1);
   const scores = {};
-  for (const o of entry?.options ?? []) {
+  for (const o of traceOptions(entry) ?? []) {
     if (!o) continue;
     scores[o.cmd] = o.score;
   }

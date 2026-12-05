@@ -190,8 +190,14 @@ test('M195/C1: REALNY Wrap in Flames — podzbiory celów zamiast kombinacji', a
   assert.ok(plan, 'Wrap in Flames też dostaje ekran wyboru');
   assert.equal(plan.hasX, false, 'ta karta nie ma X — sam ptaszek przy celach');
   assert.equal(plan.maxTargets, 3, 'Oracle: „up to three target creatures"');
+  // Ziarno „up to three” (decyzja właściciela 2026-12-04): komenda budowana
+  // z zaznaczenia; legalność tej jednej komendy rozstrzyga execute.
+  assert.equal(commands.length, 1, 'jedno ziarno zamiast listy podzbiorów');
   const chosen = commandForSelection(commands, { targets: plan.targets.slice(0, 2) });
-  assert.ok(chosen && commands.includes(chosen), 'zatwierdzenie daje legalną komendę silnika');
+  assert.ok(chosen && !chosen.targetChoice, 'zatwierdzenie buduje komendę z ziarna');
+  assert.deepEqual(chosen.targets, plan.targets.slice(0, 2));
+  const { execute } = await import('../src/engine/game-state.js');
+  assert.ok(execute(state, chosen).ok, 'silnik przyjmuje zbudowaną komendę');
 });
 
 // ---- Warstwa UI: ekran zaznaczania celów + licznik X ---------------------

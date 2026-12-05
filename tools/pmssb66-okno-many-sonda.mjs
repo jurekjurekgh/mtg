@@ -9,6 +9,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { ABILITY_TYPE, createAbility } from '../src/engine/abilities.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { botTurn, putCard } from './pmssb63-batch68-sonda.mjs';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REAL = createCardRegistry();
 
@@ -68,7 +69,7 @@ export function oknoDecision({ step = 'main', lands = 2, cardId = 'halo-scarab',
   const bot = createHeuristicBot({ seed: 68, registry, params });
   const cmd = bot.chooseCommand(playerView(state, 'p2'), {});
   const entry = bot.trace().at(-1);
-  const options = (entry?.options ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
+  const options = (traceOptions(entry) ?? []).map((o) => ({ cmd: o.cmd, score: o.score }));
   return { chosen: cmd?.type ?? entry?.chosen ?? null, chosenCmd: entry?.chosen ?? null, options };
 }
 

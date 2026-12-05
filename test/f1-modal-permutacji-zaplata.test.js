@@ -105,7 +105,10 @@ function engineLashOffers() {
   // (playerView dokleja `type: 'cast_spell'` przez command()).
   const offers = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'lash');
-  assert.ok(offers.length >= 12, `silnik daje pełny iloczyn, jest ${offers.length}`);
+  // Decyzja właściciela 2026-12-04: bez iloczynu w silniku — wariant kosztu
+  // (poświęć m0 / m1 / zapłać {4}) × JEDNO ziarno celów (pula 4 stworów).
+  assert.equal(offers.length, 3, `ziarno na wariant kosztu, jest ${offers.length}`);
+  assert.ok(offers.every((c) => c.targetChoice?.slots[0].length === 4), 'pula celów w deskryptorze');
   return offers;
 }
 
@@ -135,10 +138,11 @@ test('F1/2: commandForSacrificeSelection — payAlt tylko z jawnym payAlt:true',
 });
 
 test('F1/3: strażnik — KAŻDY pełny krzyż wymiarów jest zakazany na liście', () => {
-  // (a) prawdziwa grupa Lash z silnika (cel × poświęć/zapłać).
+  // (a) prawdziwa grupa Lash z silnika: od decyzji właściciela 2026-12-04
+  // silnik NIE tworzy iloczynu (cel × poświęć/zapłać) — ziarno celów na
+  // wariant kosztu, więc strażnik nie ma czego zgłaszać.
   const lash = engineLashOffers();
-  assert.throws(() => assertNoCombinationRows(lash), /permutacji kombinacji/,
-    'grupa Lash z silnika = permutacja → strażnik musi krzyczeć');
+  assert.doesNotThrow(() => assertNoCombinationRows(lash), 'ziarna wariantów kosztu to nie permutacja');
   // (b) syntetyczny krzyż cel × payAlt (skalary + treść targets).
   const synthetic = [
     { type: 'cast_spell', objectId: 'x', targets: ['t1'], sacrificeTargetId: 's1' },
@@ -172,7 +176,14 @@ test('F1/3: strażnik — KAŻDY pełny krzyż wymiarów jest zakazany na liści
 });
 
 test('F1/4: modal permutacji NIE renderuje się nawet przyciskowym fallbackiem', () => {
-  const lash = engineLashOffers();
+  // Iloczyn w kształcie dawnej oferty Lash (cel × poświęć/zapłać) — silnik
+  // już go nie tworzy (ziarna), ale strażnik stołu nadal musi go odrzucać.
+  const lash = [];
+  for (const t of ['f0', 'f1', 'm0', 'm1']) {
+    lash.push({ type: 'cast_spell', objectId: 'lash', targets: [t], sacrificeTargetId: 'm0' });
+    lash.push({ type: 'cast_spell', objectId: 'lash', targets: [t], sacrificeTargetId: 'm1' });
+    lash.push({ type: 'cast_spell', objectId: 'lash', targets: [t], payAltCost: true });
+  }
   const buttons = buttonsPlanOf(lash);
   assert.ok(buttons && buttons.buttonsMode, 'fallback w ogóle powstaje — i TO jest problem do zamknięcia');
   // Rzut przez renderMultiTargetWizard (linia wejścia strażnika) musi
@@ -245,7 +256,9 @@ test('F1/5: kreator Lash — DWIE sekcje, wiersz „Zapłać {4}”, komenda z l
     confirmBtn.click();
     assert.ok(done, 'onComplete otrzymał komendę');
     assert.equal(done.payAltCost, true, 'to wariant zapłaty {4}');
-    assert.ok(lash.includes(done), 'komenda to WŁAŚNIE komenda z legalCommands (L48)');
+    // Komenda zbudowana z ziarna wariantu zapłaty (L48: ziarno z legalCommands).
+    assert.ok(!done.targetChoice && lash.some((seed) => seed.payAltCost === true && seed.objectId === done.objectId),
+      'komenda zbudowana z ziarna oferty silnika (L48)');
     // Wybór 2: cel + POŚWIĘCIE → wariant poświęcenia (ta sama sekcja, radio).
     done = null;
     targetRows[1].click();
@@ -253,7 +266,7 @@ test('F1/5: kreator Lash — DWIE sekcje, wiersz „Zapłać {4}”, komenda z l
     assert.ok(!confirmBtn.disabled, 'cel + poświęcenie = zatwierdź aktywne');
     confirmBtn.click();
     assert.ok(done && done.sacrificeTargetId && !done.payAltCost, 'wariant poświęcenia z oferty');
-    assert.ok(lash.includes(done));
+    assert.ok(!done.targetChoice && lash.some((seed) => seed.sacrificeTargetId === done.sacrificeTargetId));
   });
 });
 

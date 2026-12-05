@@ -12,6 +12,7 @@ import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
 import {replayFromState,verifyReplay} from '../src/engine/replay.js';
 import {commandLabel,choiceRequestGroupKey} from '../src/table/render.js';
 import {commandOptionKey,hasMeaningfulDecisionOf} from '../src/table/session.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,player){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -20,7 +21,7 @@ function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));
 function scene(active,{extraActiveOccult=false,reverse=false,victimCard='goblin-picker'}={}){
  const other=active==='p1'?'p2':'p1';const s=createGameState({seed:17771,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1',active);s.turn.activePlayerId=s.turn.priorityPlayerId=active;
  for(const p of (reverse?[other,active]:[active,other])){put(s,`${p}-crow`,'murder-of-crows','battlefield',p);put(s,`${p}-occult`,'selhoff-occultist','battlefield',p);if(p===active&&extraActiveOccult)put(s,`${p}-extra`,'selhoff-occultist','battlefield',p);for(let i=0;i<3;i++)put(s,`${p}-lib${i}`,'basic-island','library',p);}
- put(s,'victim',victimCard,'battlefield',other);put(s,'shock','shock','hand',active);addMana(s,active,1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));pass(s);pass(s);
+ put(s,'victim',victimCard,'battlefield',other);put(s,'shock','shock','hand',active);addMana(s,active,1,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  return {s,active,other};
 }
 for(const active of ['p1','p2']) test(`A71: triggery obu kontrolerów nie przeplatają się (aktywny ${active})`,()=>{
@@ -51,7 +52,7 @@ test('A71: aktywny wybiera kolejność swoich różnych triggerów przed decyzja
 for(const active of ['p1','p2']) test(`A71 kontrola: po jednym Murder of Crows na gracza, aktywny ${active}`,()=>{
  const other=active==='p1'?'p2':'p1';const s=createGameState({seed:17772,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1',active);s.turn.activePlayerId=s.turn.priorityPlayerId=active;
  for(const p of [active,other]){put(s,`${p}-crow`,'murder-of-crows','battlefield',p);put(s,`${p}-lib`,'basic-island','library',p);}
- put(s,'victim','goblin-picker','battlefield',other);put(s,'shock','shock','hand',active);addMana(s,active,1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));pass(s);pass(s);
+ put(s,'victim','goblin-picker','battlefield',other);put(s,'shock','shock','hand',active);addMana(s,active,1,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  assert.deepEqual(s.zones.stack.map(id=>s.objects.get(id).controllerId),[active,other]);
  pass(s);pass(s);assert.equal(s.pendingOptionalTrigger?.playerId,other);
  act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));pass(s);pass(s);assert.equal(s.pendingOptionalTrigger?.playerId,active);
@@ -111,7 +112,7 @@ test('A74: odwrócona kolejność wstawienia źródeł nie zmienia APNAP',()=>{
 test('A74: same celowane triggery śmierci — aktywny wybiera cel pierwszy, stos APNAP',()=>{
  const s=createGameState({seed:17774,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  put(s,'p2-occult','selhoff-occultist','battlefield','p2');put(s,'p1-occult','selhoff-occultist','battlefield','p1');put(s,'victim','goblin-picker','battlefield','p2');put(s,'shock','shock','hand','p1');
- for(const p of ['p1','p2'])for(let i=0;i<3;i++)put(s,`${p}-lib${i}`,'basic-island','library',p);addMana(s,'p1',1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));pass(s);pass(s);
+ for(const p of ['p1','p2'])for(let i=0;i<3;i++)put(s,`${p}-lib${i}`,'basic-island','library',p);addMana(s,'p1',1,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  assert.equal(s.turn.priorityPlayerId,'p1');act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p2'));assert.equal(s.turn.priorityPlayerId,'p2');act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p1'));
  assert.deepEqual(s.zones.stack.map(id=>s.objects.get(id).controllerId),['p1','p2']);assert.equal(s.turn.priorityPlayerId,'p1');
 });
@@ -125,7 +126,7 @@ test('A74: klon decyzji APNAP nie mutuje oryginału i daje identyczną kontynuac
 test('A74: jeden kontroler dwóch różnych triggerów wybiera kolejność i cel',()=>{
  const s=createGameState({seed:17775,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  put(s,'crow','murder-of-crows','battlefield','p1');put(s,'occult','selhoff-occultist','battlefield','p1');put(s,'victim','goblin-picker','battlefield','p2');put(s,'shock','shock','hand','p1');addMana(s,'p1',1,{colors:['R']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));pass(s);pass(s);
+ act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  const orders=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');assert.equal(orders.length,2);act(s,orders.find(c=>c.cardId==='murder-of-crows'));
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p2'));
  const stack=s.zones.stack.map(id=>s.objects.get(id));assert.deepEqual(stack.map(o=>o.cardId),['selhoff-occultist','murder-of-crows']);assert.deepEqual(stack[0].triggerEntry.targets,['p2']);assert.equal(s.turn.priorityPlayerId,'p1');
@@ -140,7 +141,7 @@ test('A74: wybór celowanego triggera ma nazwę, unikalny klucz i zatrzymuje aut
 test('A74: cztery niecelowane Crows, każdy kontroler wybiera kolejność przed priorytetem',()=>{
  const s=createGameState({seed:17776,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  for(const p of ['p2','p1'])for(let i=0;i<2;i++)put(s,`${p}-crow${i}`,'murder-of-crows','battlefield',p);
- put(s,'victim','goblin-picker','battlefield','p2');put(s,'shock','shock','hand','p1');addMana(s,'p1',1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('victim')));pass(s);pass(s);
+ put(s,'victim','goblin-picker','battlefield','p2');put(s,'shock','shock','hand','p1');addMana(s,'p1',1,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  assert.equal(s.turn.priorityPlayerId,'p1');const first=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');assert.equal(first.length,2);act(s,first[1]);
  assert.equal(s.turn.priorityPlayerId,'p2');const second=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');assert.equal(second.length,2);act(s,second[1]);
  assert.deepEqual(s.zones.stack.map(id=>s.objects.get(id).controllerId),['p1','p1','p2','p2']);assert.equal(s.zones.stack[1],first[1].stackEntryId);assert.equal(s.zones.stack[3],second[1].stackEntryId);assert.equal(s.turn.priorityPlayerId,'p1');
@@ -166,7 +167,7 @@ test('A74: Servant of the Scale rzeczywiście umiera — własny cel stwora wybi
  put(s,'servant','servant-of-the-scale','hand','p2');addMana(s,'p2',1,{colors:['G']});act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='servant'));pass(s);pass(s);
  const servant=[...s.objects.values()].find(o=>o.cardId==='servant-of-the-scale'&&o.zone==='battlefield');assert.equal(servant.counters['+1/+1'],1);s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  for(const p of ['p1','p2']){put(s,`${p}-crow`,'murder-of-crows','battlefield',p);put(s,`${p}-occult`,'selhoff-occultist','battlefield',p);}
- put(s,'shock','shock','hand','p1');addMana(s,'p1',1,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes(servant.id)));pass(s);pass(s);
+ put(s,'shock','shock','hand','p1');addMana(s,'p1',1,{colors:['R']});act(s,withTarget(view(s).legalCommands, servant.id, (c) => c.type==='cast_spell' && c.objectId==='shock'));pass(s);pass(s);
  assert.equal(s.turn.priorityPlayerId,'p1');act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_order'&&c.cardId==='murder-of-crows'));act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p2'));
  assert.equal(s.turn.priorityPlayerId,'p2');act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_order'&&c.cardId==='servant-of-the-scale'));act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_order'&&c.cardId==='murder-of-crows'));
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p1'));act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId==='p2-crow'));
@@ -177,6 +178,6 @@ test('A74: Servant of the Scale rzeczywiście umiera — własny cel stwora wybi
 test('A75: Polluted Dead celuje w ląd; APNAP zaczyna aktywny gracz',()=>{
  const s=createGameState({seed:17779,players:[{id:'p1'},{id:'p2'}]});s.turn=jumpToStep(s.turn,'main1','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  for(const p of ['p1','p2']){put(s,`${p}-crow`,'murder-of-crows','battlefield',p);put(s,`${p}-occult`,'selhoff-occultist','battlefield',p);put(s,`${p}-land`,'basic-mountain','battlefield',p);}
- put(s,'dead','polluted-dead','battlefield','p2');put(s,'fiery','fiery-fall','hand','p1');addMana(s,'p1',6,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='fiery'&&c.targets?.includes('dead')));pass(s);pass(s);
+ put(s,'dead','polluted-dead','battlefield','p2');put(s,'fiery','fiery-fall','hand','p1');addMana(s,'p1',6,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'dead', (c) => c.type==='cast_spell' && c.objectId==='fiery'));pass(s);pass(s);
  assert.equal(s.turn.priorityPlayerId,'p1');assert.ok(view(s).legalCommands.some(c=>c.type==='resolve_trigger_order'));
 });

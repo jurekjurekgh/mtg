@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {game,put,lands,playerView,decide,run,execute} from './helpers/pmssb58.js';
-import {dividedDamageDivisions,legalSpellCasts} from '../src/engine/spells.js';
+import {dividedDamageDivisions,legalSpellCastsExpanded as legalSpellCasts,allDivisionsOf} from './helpers/division-oracle.js';
 import {buildActionEntries} from '../src/table/render.js';
-import {dividedCastPlanOf,commandForDivisionSelection} from '../src/table/multi-target.js';
+import {dividedCastPlanOf,commandForDivisionSelection,commandForTargetChoiceSelection} from '../src/table/multi-target.js';
 function scene(n=3,cid='flames-of-the-firebrand'){
  const s=game();put(s,'spell',cid,'p1','hand');for(const c of ['basic-mountain','basic-forest','basic-plains'])lands(s,3,c);
  for(let i=0;i<n;i++)put(s,'c'+i,i%2?'seven-dwarves':'fugitive-wizard','p2');return s;
@@ -39,12 +39,12 @@ test('execute nadal waliduje wybrane kwoty/cele, a nie członkostwo na liście z
  }
 });
 
-test('iterator/unranking/liczba odpowiadają niezależnemu pełnemu enumeratorowi (3 i 5 obrażeń)',async()=>{
- const {divisionChoices,divisionChoiceAt,divisionChoiceCount}=await import('../src/protocol/division-choice.js');
+test('unranking/liczba odpowiadają niezależnemu pełnemu enumeratorowi (3 i 5 obrażeń)',async()=>{
+ const {divisionChoiceAt,divisionChoiceCount}=await import('../src/protocol/division-choice.js');
  const {dividedDamageChoice}=await import('../src/engine/spells.js');
  for(const cid of ['flames-of-the-firebrand','fiery-justice'])for(const n of [0,1,4,6]){
   const s=scene(n,cid),o=s.objects.get('spell'),d=dividedDamageChoice(s,'p1',o),full=dividedDamageDivisions(s,'p1',o);
-  assert.equal(divisionChoiceCount(d),full.length);assert.deepEqual([...divisionChoices(d)],full);
+  assert.equal(divisionChoiceCount(d),full.length);assert.deepEqual(allDivisionsOf(d),full);
   for(let rank=0;rank<full.length;rank++)assert.deepEqual(divisionChoiceAt(d,rank),full[rank],`${cid}/${n}/${rank}`);
   assert.equal(divisionChoiceAt(d,full.length),null);assert.equal(divisionChoiceAt(d,-1),null);
  }
@@ -66,14 +66,20 @@ test('osobne ogłoszenia mają osobne wizardy, zachowują pola kosztu/trybu/celu
  put(multi,'spell','fiery-justice','p1','hand');
  for(const c of ['basic-mountain','basic-forest','basic-plains'])lands(multi,2,c);
  put(multi,'c0','fugitive-wizard','p2');
- const multiSeeds=casts(multi);assert.equal(multiSeeds.length,2);
- assert.deepEqual(new Set(multiSeeds.map(c=>c.targets[0])),new Set(['p2','p3']));
+ // Decyzja właściciela 2026-12-04: cel życia to deskryptor celów (pula
+ // przeciwników), podział — deskryptor podziału; jedno ziarno, dwa kroki.
+ const multiSeeds=casts(multi);assert.equal(multiSeeds.length,1);
+ assert.deepEqual(new Set(multiSeeds[0].targetChoice.slots[0]),new Set(['p2','p3']));
  const multiView=playerView(multi,'p1');
- const multiEntries=buildActionEntries(multiSeeds,{},multiView);assert.equal(multiEntries.length,2);
+ const multiEntries=buildActionEntries(multiSeeds,{},multiView);assert.equal(multiEntries.length,1);
  for(const e of multiEntries){
   assert.ok(e.request);assert.equal(e.request.options.length,1);
-  const chosen=commandForDivisionSelection(e.request.options,{targetIds:['c0','p2'],amounts:[1,4]});
-  assert.deepEqual(chosen.targets,e.first.targets);run(structuredClone(multi),chosen);
+  const divided=commandForDivisionSelection(e.request.options,{targetIds:['c0','p2'],amounts:[1,4]});
+  assert.ok(divided.targetChoice&&!divided.divisionChoice,'po podziale zostaje krok celu (CR 601.2c)');
+  for(const life of ['p2','p3']){
+   const chosen=commandForTargetChoiceSelection([divided],[life]);
+   assert.deepEqual(chosen.targets,[life]);assert.deepEqual(chosen.damageDivision,divided.damageDivision);run(structuredClone(multi),chosen);
+  }
  }
  const s=scene(),v=playerView(s,'p1'),seed=casts(s)[0];
  // Kształt protokołu: niezależne wymiary nie mogą skończyć jako przyciski

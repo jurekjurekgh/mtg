@@ -8,6 +8,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { paymentCommandForSelection } from '../src/protocol/payment-choice.js';
 
 const cards = createCardRegistry();
 function scene({ generic = 0, myrs = 0 } = {}) {
@@ -28,6 +29,12 @@ function scene({ generic = 0, myrs = 0 } = {}) {
 }
 const payments = (state) => playerView(state, 'p1').legalCommands
   .filter((c) => c.type === 'cast_permanent' && c.objectId === 'kavu' && c.convokePayments);
+// Decyzja właściciela 2026-12-04: oferta to jedno ziarno z pulą stworów;
+// wybór gracza buduje protokół (kolory jednym dopasowaniem), waliduje execute.
+const choose = (state, ids) => {
+  const seed = payments(state).find((c) => !c.kicked && c.paymentChoice);
+  return seed ? paymentCommandForSelection(seed, ids) : null;
+};
 const cast = (convokePayments) => ({ type: 'cast_permanent', playerId: 'p1', objectId: 'kavu', convokePayments });
 
 // Zapis eventu, nie tylko licznik puli: trigger „mana spent to cast" czyta pole manaSpent.
@@ -124,9 +131,9 @@ test('A-12 RED: przy dostępnych 4 manach gracz może wybrać 1 stwora na convok
   const offers = playerView(state, 'p1').legalCommands;
   assert.ok(offers.some((c) => c.type === 'cast_permanent' && c.objectId === 'kavu' && !c.convokePayments),
     'zwykły rzut za manę pozostaje dostępny');
-  const option = payments(state).find((c) => c.convokePayments.length === 1
-    && c.convokePayments[0].creatureId === 'villager' && c.convokePayments[0].color === 'G');
-  assert.ok(option, 'opcjonalna płatność G stworzeniem ma być ofertą, choć dostępne są 4 many');
+  const option = choose(state, ['villager']);
+  assert.deepEqual(option?.convokePayments, [{ creatureId: 'villager', color: 'G' }],
+    'opcjonalna płatność G stworzeniem ma być wyborem z oferty, choć dostępne są 4 many');
   const result = execute(state, option);
   assert.ok(result.ok, `oferta przechodzi walidację: ${result.reason}`);
   assert.equal(permanentCast(result)?.manaSpent, 3);
@@ -137,9 +144,9 @@ test('A-12 RED: przy dostępnych 4 manach gracz może wybrać 1 stwora na convok
 test('A-12 RED: 4 many w puli nie wykluczają pełnego convoke 4 stworami', () => {
   const state = scene({ generic: 3, myrs: 3 });
   addMana(state, 'p1', 1, { colors: ['G'] });
-  const option = payments(state).find((c) => c.convokePayments.length === 4
-    && c.convokePayments.some((p) => p.creatureId === 'villager' && p.color === 'G'));
-  assert.ok(option, 'gracz może zamiast dowolnych czterech man tapnąć cztery stwory');
+  const option = choose(state, ['villager', 'myr-0', 'myr-1', 'myr-2']);
+  assert.ok(option?.convokePayments.some((p) => p.creatureId === 'villager' && p.color === 'G'),
+    'gracz może zamiast dowolnych czterech man tapnąć cztery stwory');
   const result = execute(state, option);
   assert.ok(result.ok, `oferta full convoke legalna: ${result.reason}`);
   assert.equal(permanentCast(result)?.manaSpent, 0);

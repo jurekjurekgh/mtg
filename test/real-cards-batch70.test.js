@@ -22,6 +22,7 @@ import { parseDeckText } from '../src/cards/deck-text.js';
 import { applyEnterCounters } from '../src/engine/effects.js';
 import { effectivePower } from '../src/engine/permanents.js';
 import { processTriggers } from '../src/engine/triggers.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -439,7 +440,7 @@ test('E4/Kaleidoscorch: Converge liczy KOLORY many wydanej; z flashbacka karta i
   const state = game();
   real(state, 'kaleidoscorch', { id: 'kal', zone: 'hand' });
   mana(state, ['R', 'G']);
-  const oferta = commands(state, 'p1').find((c) => c.type === 'cast_spell' && c.objectId === 'kal' && c.targets?.[0] === 'p2');
+  const oferta = withTarget(commands(state, 'p1'), 'p2', (c) => c.type === 'cast_spell' && c.objectId === 'kal', 0);
   assert.ok(oferta, 'oferta rzutu w gracza („any target”)');
   assert.equal(execute(state, oferta).ok, true, 'rzut przyjęty');
   resolveAll(state);
@@ -450,7 +451,7 @@ test('E4/Kaleidoscorch: Converge liczy KOLORY many wydanej; z flashbacka karta i
   mana(state, ['R', 'G', 'C', 'C', 'C']);
   const flash = commands(state, 'p1').find((c) => c.type === 'cast_flashback' && c.objectId === wGrobie.id);
   assert.ok(flash, 'oferta flashbacka z grobu (CR 702.34a)');
-  const zamkniety = commands(state, 'p1').find((c) => c.type === 'cast_flashback' && c.objectId === wGrobie.id && c.targets?.[0] === 'p2');
+  const zamkniety = withTarget(commands(state, 'p1'), 'p2', (c) => c.type === 'cast_flashback' && c.objectId === wGrobie.id, 0);
   assert.ok(zamkniety, 'flashback ma cel „any target”');
   assert.equal(execute(state, zamkniety).ok, true, 'rzut z flashbacka przyjęty');
   resolveAll(state);

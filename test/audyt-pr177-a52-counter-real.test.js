@@ -8,6 +8,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import {withTarget} from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone='battlefield',player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});
@@ -19,7 +20,7 @@ function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));
 function bot(s){return createHeuristicBot({seed:7,randomness:0,lookahead:0,registry:reg}).chooseCommand(view(s));}
 function finish(s){for(let i=0;i<20&&s.zones.stack.length;i++){const choice=view(s).legalCommands.find(c=>c.type==='resolve_optional_spell_effect'&&c.apply===true);if(choice)act(s,choice);else pass(s);}assert.equal(s.zones.stack.length,0);}
 function card(s,id){return [...s.objects.values()].find(o=>o.instanceId===`i-${id}`);}
-function cast(s,id,target){const c=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId===id&&(!target||c.targets?.includes(target)));act(s,c);}
+function cast(s,id,target){const m=c=>c.type==='cast_spell'&&c.objectId===id;const c=target?withTarget(view(s).legalCommands,target,m):view(s).legalCommands.find(m);act(s,c);}
 
 test('A52: Negate bota kontruje faktycznie rzucony Shock i ratuje Highland Game',()=>{
  const s=scene();put(s,'shock','shock','hand','p2');addMana(s,'p2',1,{colors:['R']});cast(s,'shock','victim');pass(s);

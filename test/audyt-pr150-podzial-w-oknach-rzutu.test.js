@@ -13,6 +13,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -80,7 +81,7 @@ test('F1/grób: Fiery Justice w oknie Halo Foragera niesie podział i rzuca się
   assert.ok(offers.every((c) => c.xValue === 3), 'X = mana value karty (3, pilnowane przez bramkę)');
   // G, etap 3: oferta niesie ziarna podzialu — podzial 2+3 konstruuje
   // kontroler na szablonie oferty, a validateDamageDivision waliduje.
-  const szablon = offers.find((c) => c.targets?.length === 1 && c.targets[0] === 'p2');
+  const szablon = withTargets(offers, ['p2']);
   assert.ok(szablon, 'szablon oferty okna (cel p2)');
   const pick = { ...szablon, damageDivision: [{ id: 'c1', amount: 2 }, { id: 'p2', amount: 3 }] };
   run(s, pick);
@@ -100,9 +101,11 @@ test('F1/Epic Experiment: wygnana Fiery Justice oferowana z podziałem i rozstrz
   const offers = commands(s, 'p1').filter((c) => c.type === 'resolve_epic_choice' && !c.done && c.cardId === 'fj');
   assert.ok(offers.length > 0, 'wygnany czar ma ofertę (PRZED: 0 — pomijany mimo MV ≤ X)');
   assert.ok(offers.every((c) => Array.isArray(c.damageDivision)), 'warianty niosą podział');
-  const pick = offers.find((c) => c.targets?.[0] === 'p2'
-    && c.damageDivision.length === 1 && c.damageDivision[0].id === 'c1' && c.damageDivision[0].amount === 5);
-  assert.ok(pick, 'podział 5 na stwora jest w ofercie');
+  // Decyzja właściciela 2026-12-04: oferta = ziarno + deskryptor podziału;
+  // podział 5 na stwora buduje kontroler, waliduje validateDamageDivision.
+  const seed = withTargets(offers, ['p2']);
+  assert.ok(seed?.divisionChoice?.candidateIds.includes('c1'), 'stwór jest w puli podziału');
+  const pick = { ...seed, damageDivision: [{ id: 'c1', amount: 5 }] };
   run(s, pick);
   settle(s);
   assert.equal(find(s, 'oreplate-pangolin', 'battlefield'), undefined, '5 obrażeń zabija 2/2');
@@ -120,8 +123,9 @@ test('F1/ręka (Baral): darmowy rzut z ręki też niesie podział', () => {
   const offers = commands(s, 'p1').filter((c) => c.type === 'resolve_hand_free_cast' && c.objectId === 'fj');
   assert.ok(offers.length > 0, 'oferta z ręki istnieje (PRZED: 0)');
   assert.ok(offers.every((c) => Array.isArray(c.damageDivision)), 'warianty niosą podział');
-  const pick = offers.find((c) => c.damageDivision.some((e) => e.id === 'p2' && e.amount === 5));
-  assert.ok(pick, 'podział 5 na gracza jest w ofercie');
+  const seed = withTargets(offers, ['p2']);
+  assert.ok(seed?.divisionChoice?.candidateIds.includes('p2'), 'gracz jest w puli podziału');
+  const pick = { ...seed, damageDivision: [{ id: 'p2', amount: 5 }] };
   run(s, pick);
   settle(s);
   assert.equal(p2(s).life, 20, 'cele pokrywają się: +5 życia i 5 obrażeń znoszą się (ruling 2017-03-14)');
@@ -154,8 +158,8 @@ test('F3: Opus liczy 1 licznik, gdy czar rzucono bez kosztu (X zapłacono zdolno
   put(s, 'rage', 'sarkhans-rage', 'p1', 'graveyard'); // MV 5 — próg „five or more"
   addMana(s, 'p1', 5, { colors: ['R'] });
   s.pendingGraveFreeCast = { playerId: 'p1', sourceCardId: 'halo-forager', restorePriorityTo: 'p1' };
-  const offer = commands(s, 'p1').find((c) => c.type === 'resolve_grave_free_cast' && c.objectId === 'rage'
-    && c.targets?.[0] === 'p2');
+  const offer = withTargets(commands(s, 'p1'), ['p2'],
+    (c) => c.type === 'resolve_grave_free_cast' && c.objectId === 'rage');
   assert.ok(offer, 'oferta darmowego rzutu istnieje');
   run(s, offer);
   const cast = s.events.filter((e) => e.type === 'spell_cast').at(-1);

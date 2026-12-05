@@ -15,6 +15,9 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór;
+// konkretne warianty wyceniamy wprost (`scoreOf`) zamiast szukać ich w śladzie.
 
 const R = createCardRegistry();
 
@@ -42,10 +45,11 @@ function scenario(libCount) {
   }
   // Wróg bez stworów: brak blokerów, atak ma czystą wartość obrażeń.
   const bot = createHeuristicBot({ seed: 1 });
-  const cmd = bot.chooseCommand(playerView(s, 'p2'), {});
+  const view = playerView(s, 'p2');
+  const cmd = bot.chooseCommand(view, {});
   const options = bot.trace()[0].options;
-  const attack = options.find((o) => o.cmd === 'attack[balamb]')?.score;
-  const skip = options.find((o) => o.cmd === 'attack[]')?.score;
+  const attack = variantOption(bot, view, options, 'attack[balamb]')?.score;
+  const skip = variantOption(bot, view, options, 'attack[]')?.score;
   return { cmd, attack, skip };
 }
 

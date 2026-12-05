@@ -14,6 +14,8 @@ import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
+import { scoresOf, traceOptions } from './helpers/trace-options.js';
 const registry=createCardRegistry();
 function put(s,id,cardId,zone,player='p1'){
  const [{objectId,...entry}]=createCardDeck({cardIds:[cardId],ownerId:player,registry});
@@ -39,7 +41,9 @@ function needleStun(s,id){
 function botChoice(s){
  const bot=createHeuristicBot({seed:1});const v=view(s);const chosen=bot.chooseCommand(v);
  assert.equal(chosen.type,'cast_spell',JSON.stringify(chosen));assert.equal(chosen.objectId,'scorn');
- return {chosen,trace:bot.trace().at(-1)};
+ // Ślad + wycena zbioru celów spoza śladu budowana z ziarna (`scoresOf`).
+ const entry=bot.trace().at(-1);
+ return {chosen,trace:{...entry,options:traceOptions(entry),scores:scoresOf(entry,bot,v)}};
 }
 
 test('A33: Sea God’s Scorn nie premiuje zdjęcia negatywnych stun z unieruchomionego przeciwnika',()=>{
@@ -53,11 +57,11 @@ test('A33: Sea God’s Scorn nie premiuje zdjęcia negatywnych stun z unieruchom
 
 test('A33: rzeczywisty dodatni licznik z Fleeting Flight nadal zwiększa wartość celu',()=>{
  const s=scene();put(s,'flight','fleeting-flight','hand');addMana(s,'p1',1,{colors:['W']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='flight'&&c.targets?.includes('enemy0')));pass(s);pass(s);
+ act(s,withTarget(view(s).legalCommands,'enemy0',c=>c.type==='cast_spell'&&c.objectId==='flight'));pass(s);pass(s);
  assert.equal(s.objects.get('enemy0').counters?.['+1/+1'],1);
  const {chosen,trace}=botChoice(s);assert.ok(chosen.targets.includes('enemy0'),JSON.stringify(chosen));
  // M431-suffix: pełna etykieta LUB etykieta z sufiksem trybu `,m<N>`.
- const opt=(t,f)=>t.options.find(o=>o.cmd===f||o.cmd.startsWith(f.slice(0,-1)+',m'));
+ const opt=(t,f)=>({score:t.scores[f]});
  const single=opt(trace,'cast_spell(scorn->enemy0)');
  const baseline=opt(trace,'cast_spell(scorn->enemy1)');
  assert.ok(single.score-baseline.score>=10,'licznik daje wycenie dodaną wartość');
@@ -82,7 +86,7 @@ test('A33: finality z realnej Zoraline nie jest inwestycją przeciwnika wartą p
  const returned=[...s.objects.values()].find(o=>o.instanceId==='i-dead'&&o.zone==='battlefield');assert.equal(returned?.counters?.finality,1);
  s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  const {trace}=botChoice(s);
- const opt=(t,f)=>t.options.find(o=>o.cmd===f||o.cmd.startsWith(f.slice(0,-1)+',m'));
+ const opt=(t,f)=>({score:t.scores[f]});
  const finality=opt(trace,`cast_spell(scorn->${returned.id})`);
  const plain=opt(trace,'cast_spell(scorn->enemy0)');assert.ok(finality&&plain);
  assert.ok(finality.score<=plain.score,`finality ${finality.score}, bez licznika ${plain.score}`);
@@ -92,7 +96,7 @@ test('A33: własna Capture Sphere nie staje się inwestycją przeciwnika gdy wi�
  const s=scene(false);put(s,'sphere','capture-sphere','hand');put(s,'flight','fleeting-flight','hand');addMana(s,'p1',2,{colors:['W']});
  act(s,view(s).legalCommands.find(c=>c.type==='cast_permanent'&&c.objectId==='sphere'&&c.targets?.includes('enemy0')));
  for(let i=0;i<10&&s.zones.stack.length;i++)pass(s);
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='flight'&&c.targets?.includes('enemy0')));pass(s);pass(s);
+ act(s,withTarget(view(s).legalCommands,'enemy0',c=>c.type==='cast_spell'&&c.objectId==='flight'));pass(s);pass(s);
  const {chosen}=botChoice(s);assert.ok(!chosen.targets.includes('enemy0'),JSON.stringify(chosen));
 });
 
@@ -103,7 +107,7 @@ test('A33: własna aura przeciwnika Curiosity podnosi wartość jego rzeczywiste
  assert.ok([...s.objects.values()].some(o=>o.cardId==='curiosity'&&o.zone==='battlefield'&&o.attachedTo==='enemy0'&&o.controllerId==='p2'));
  s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  const {chosen,trace}=botChoice(s);assert.ok(chosen.targets.includes('enemy0'));
- const opt=(t,f)=>t.options.find(o=>o.cmd===f||o.cmd.startsWith(f.slice(0,-1)+',m'));
+ const opt=(t,f)=>({score:t.scores[f]});
  const buff=opt(trace,'cast_spell(scorn->enemy0)');const plain=opt(trace,'cast_spell(scorn->enemy1)');
  assert.ok(buff.score>plain.score,`aura przeciwnika: ${buff.score} vs ${plain.score}`);
 });

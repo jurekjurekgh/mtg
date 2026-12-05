@@ -4,13 +4,20 @@ import {game,put,addMana,playerView,execute,run,decide,pass} from './helpers/pms
 import {legalSpellCasts,legalModeCasts} from '../src/engine/spells.js';
 import {buildActionEntries} from '../src/table/render.js';
 import {chooseOneOrBothPlanOf,commandForChooseOneOrBoth} from '../src/table/multi-target.js';
+import { traceOptions } from './helpers/trace-options.js';
 function scene(n=3){
  const s=game({step:'end',active:'p2',priority:'p1'});put(s,'pine','pinecone-strike','p1','hand');
  for(let i=0;i<n;i++)put(s,'r'+i,'token_robot','p2','battlefield',{isToken:true});
  addMana(s,'p1',2,{colors:['R']});return s;
 }
 const casts=s=>playerView(s,'p1').legalCommands.filter(c=>c.type==='cast_spell'&&c.objectId==='pine');
-const full=s=>legalSpellCasts(s,'p1').filter(c=>c.objectId==='pine').map(c=>({type:'cast_spell',playerId:'p1',...c}));
+// Wzorcowa pełna lista (oracle) budowana w teście — silnik od decyzji
+// właściciela 2026-12-04 nie wylicza już par ról (także bez trybu kompaktowego).
+const full=s=>{const objs=s.zones.battlefield.map(id=>s.objects.get(id)).filter(o=>o&&!(o.keywords??[]).some(k=>k==='hexproof'||k==='protection'));
+ const cre=objs.filter(o=>o.kind==='creature'||(o.types??[]).includes('Creature')).map(o=>o.id);
+ const tok=objs.filter(o=>o.isToken&&(o.types??[]).includes('Artifact')).map(o=>o.id);
+ const c=(modeIndex,targets)=>({type:'cast_spell',playerId:'p1',objectId:'pine',targets,modeIndex});
+ return [...cre.map(a=>c(0,[a])),...tok.map(b=>c(1,[b])),...cre.flatMap(a=>tok.map(b=>c(2,[a,b])))];};
 test('Pinecone PlayerView:3 ziarna zamiast N+N+N², pełne role i prywatność',()=>{
  for(const n of [3,10,50]){
   const s=scene(n),os=casts(s);assert.equal(os.length,3);
@@ -44,20 +51,23 @@ test('jedna legalna rola także ma pełny kreator, nie auto-rzut pierwszego celu
  assert.equal(commandForChooseOneOrBoth(onlyArtifact,['food',null]),null);
  run(t,commandForChooseOneOrBoth(onlyArtifact,[null,'food']));
 });
-test('heurystyka zachowuje pełne wyceny/kolejność/wybór niezależnego oracle, wykonuje multikill',()=>{
+// 2026-12-04 (decyzja właściciela): bot nie wylicza par ról — buduje wybór.
+// Kryterium: ten sam wybór i wynik co pełny oracle, przy mniejszej liście opcji.
+test('heurystyka buduje ten sam wybór i wynik co pełny oracle (bez listy par), wykonuje multikill',()=>{
  const s=scene(3);put(s,'victim','goblin-piker','p2');
  const v=playerView(s,'p1'),os=full(s),old={...v,legalCommands:v.legalCommands.flatMap(c=>c.objectId==='pine'?(c===v.legalCommands.find(o=>o.objectId==='pine')?os:[]):[c])};
- const a=decide(s),b=decide(s,{view:old});assert.deepEqual(a.entry.options,b.entry.options);assert.deepEqual(a.cmd,b.cmd);
+ const a=decide(s),b=decide(s,{view:old});assert.deepEqual(a.cmd,b.cmd);assert.equal(a.entry.score,b.entry.score);assert.ok(a.entry.options.length<b.entry.options.length,'bez listy par');
  assert.equal(a.cmd.modeIndex,2);assert.notEqual(a.cmd.targets[0],a.cmd.targets[1]);
  run(s,a.cmd);while(s.zones.stack.length)pass(s);
  for(const id of a.cmd.targets)assert.notEqual(s.objects.get(id)?.zone,'battlefield');
 });
 test('iterator/count/unranking i random wielokrotny wybór jak pełna lista',async()=>{
- const {targetCommandChoices,targetCommandAt,targetCommandCount}=await import('../src/protocol/target-choice.js');
+ const {targetCommandAt,targetCommandCount}=await import('../src/protocol/target-choice.js');
+ const {allTargetCommands}=await import('./helpers/division-oracle.js');
  const {createRandomBot}=await import('../src/controllers/random-bot.js');
  for(const n of [1,3,5]){
   const s=scene(n),v=playerView(s,'p1'),os=casts(s),oracle=full(s);
-  assert.deepEqual(os.flatMap(c=>[...targetCommandChoices(c)]),oracle);
+  assert.deepEqual(os.flatMap(c=>allTargetCommands(c)),oracle);
   for(const c of os){const expected=oracle.filter(o=>o.modeIndex===c.modeIndex);assert.equal(targetCommandCount(c),expected.length);
    for(let i=0;i<expected.length;i++)assert.deepEqual(targetCommandAt(c,i),expected[i]);
    assert.equal(targetCommandAt(c,-1),null);assert.equal(targetCommandAt(c,expected.length),null);
@@ -88,9 +98,11 @@ test('kompaktowanie nie traktuje zależnych/grupowych/opcjonalnych celów jako i
   [{type:'creature',optional:true},{type:'creature'}],
   [{type:'player'},{type:'card_in_graveyard',graveyardOfSlot:0}],
  ]){
-  const m={...mode,targets},a=legalModeCasts(s,'p1','pine',2,m),b=legalModeCasts(s,'p1','pine',2,m,{compactTargets:true});assert.deepEqual(b,a);
-  const o=s.objects.get('pine');s.objects.set('pine',Object.freeze({...o,spell:{...o.spell,modes:[...o.spell.modes.slice(0,2),m]}}));
-  assert.deepEqual(legalSpellCasts(s,'p1',null,{compactTargets:true}),legalSpellCasts(s,'p1'),'bez mieszanki ziaren i pełnych trybów');
+  // Decyzja właściciela 2026-12-04: jedno ziarno z ograniczeniami deskryptora
+  // (słowo „target”, „another”, „up to”, pula zależna), nie iloczyn pul.
+  const m={...mode,targets},a=legalModeCasts(s,'p1','pine',2,m);
+  assert.ok(a.length<=1,'jedno ziarno trybu');
+  for(const c of a)assert.ok(c.targetChoice&&c.targetChoice.slots.length===targets.length);
  }
 });
 

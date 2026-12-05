@@ -1,0 +1,41 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Skeletal+Kathari&set=ala",
+  "print": "ala",
+  "name": "Skeletal Kathari",
+  "mana_cost": "{4}{B}",
+  "cmc": 5,
+  "type_line": "Creature — Bird Skeleton",
+  "oracle_text": "Flying\n{B}, Sacrifice a creature: Regenerate this creature.",
+  "power": "3",
+  "toughness": "2",
+  "colors": [
+    "B"
+  ],
+  "color_identity": [
+    "B"
+  ],
+  "keywords": [
+    "Flying",
+    "Regenerate"
+  ],
+  "set": "ala",
+  "set_name": "Shards of Alara",
+  "collector_number": "88",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/a/3/a3e7e593-e5b0-4348-b8e5-20173d41aa39.jpg?1783942563",
+    "normal": "https://cards.scryfall.io/normal/front/a/3/a3e7e593-e5b0-4348-b8e5-20173d41aa39.jpg?1783942563"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2008-10-01",
+      "comment": "You may sacrifice Skeletal Kathari to pay for its own regeneration ability. If you do, however, it won’t regenerate. It’ll just end up in its owner’s graveyard as a result of the sacrifice."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/ala/88/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

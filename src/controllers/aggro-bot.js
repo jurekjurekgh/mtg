@@ -11,6 +11,9 @@
  * przeciwników mogły importować go z katalogu produkcyjnych kontrolerów.
  */
 import { autoManaUnits, castBeyondAutoMana, hasManaActivationOffer, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
+import { paymentsForSelection, paymentCommandForSelection, sacrificeCommandForSelection, sacrificePrefixFits } from '../protocol/payment-choice.js';
+import { targetCommandForSelection, targetSlotPool, targetPrefixFits, targetSelectionVector } from '../protocol/target-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
 
 export function createAggroBot() {
   const byType = (view, type) => view.legalCommands.filter((cmd) => cmd.type === type);
@@ -24,8 +27,102 @@ export function createAggroBot() {
     const units = autoManaUnits(view);
     return cmds.filter((cmd) => !castBeyondAutoMana(view, cmd, units));
   };
+  // Decyzja właściciela (2026-12-04): koszt „discard N” przychodzi jako
+  // ziarno z pulą (`discardChoice`), nie lista kombinacji. Aggro buduje jeden
+  // wybór kryterium per karta: najpierw najdroższe karty (krzywa aggro gra
+  // tanio), przy remisie kolejność ręki. Legalność sprawdza silnik.
+  const withChosenDiscards = (view, cmd) => {
+    const d = cmd?.discardChoice;
+    if (!d) return cmd;
+    const hand = view.zones?.hand ?? [];
+    const costOf = (id) => hand.find((o) => o.id === id)?.manaCost ?? 0;
+    const picked = d.candidateIds.map((id, index) => ({ id, index, cost: costOf(id) }))
+      .sort((a, b) => (b.cost - a.cost) || (a.index - b.index))
+      .slice(0, d.count).map(({ id }) => id);
+    return discardCommandForSelection(cmd, picked) ?? cmd;
+  };
+  // Convoke/improvise (ziarno z pulą `paymentChoice`): aggro chce atakować,
+  // więc tapuje NAJSŁABSZE źródła (moc rosnąco, przy remisie kolejność puli)
+  // i tylko tyle, ile brakuje automatowi many (co najmniej jedno — to wariant
+  // z tapnięciem). Jedno sprawdzenie na końcu; inaczej ziarno silnika.
+  const withChosenPayment = (view, cmd) => {
+    const d = cmd?.paymentChoice;
+    if (!d) return cmd;
+    const { paymentChoice, ...seedCommand } = cmd;
+    const board = view.zones?.battlefield ?? [];
+    const power = (id) => board.find((o) => o.id === id)?.power ?? 0;
+    const shortfall = Math.max(1, d.total - autoManaUnits(view).length);
+    const picked = [];
+    for (const { id } of d.candidates.map((c, index) => ({ id: c.id, index, p: power(c.id) }))
+      .sort((a, b) => (a.p - b.p) || (a.index - b.index))) {
+      if (picked.length >= shortfall) break;
+      if (paymentsForSelection(d, [...picked, id])) picked.push(id);
+    }
+    const built = paymentCommandForSelection(cmd, picked);
+    return built && !castBeyondAutoMana(view, built) ? built : seedCommand;
+  };
+  // Ofiary „po jednym stworze każdego koloru” (`sacrificeChoice`): aggro
+  // oddaje najsłabsze ciała — pozycja po pozycji najmniejsza moc, pasująca
+  // do już wybranych. Jedna komenda; inaczej ziarno silnika.
+  const withChosenSacrifices = (view, cmd) => {
+    const d = cmd?.sacrificeChoice;
+    if (!d) return cmd;
+    const { sacrificeChoice, ...seedCommand } = cmd;
+    const power = (id) => (view.zones?.battlefield ?? []).find((o) => o.id === id)?.power ?? 0;
+    const picked = [];
+    for (let i = 0; i < d.slots.length; i++) {
+      const best = targetSlotPool(d, i, picked).filter((id) => sacrificePrefixFits(d, [...picked, id]))
+        .reduce((b, id) => (b == null || power(id) < power(b) ? id : b), null);
+      if (best == null) return seedCommand;
+      picked.push(best);
+    }
+    return sacrificeCommandForSelection(cmd, picked) ?? seedCommand;
+  };
+  // Jeden wybór z kryterium per pozycja: najsilniejszy wróg z puli, który
+  // pasuje do już wybranych (`targetPrefixFits` — „target” jednego słowa,
+  // „another”, pula zależna); bez wroga — element ziarna, gdy pasuje,
+  // inaczej pusta pozycja „up to” albo pierwszy pasujący element puli.
+  const strongestPerSlot = (d, seedTargets, strength) => {
+    const seedVector = targetSelectionVector(d, [...seedTargets]);
+    const targets = [];
+    for (let i = 0; i < d.slots.length; i++) {
+      const fits = (id) => targetPrefixFits(d, [...targets, id]);
+      let best = null;
+      let bestPower = null;
+      for (const id of targetSlotPool(d, i, targets)) {
+        const power = strength(id);
+        if (power == null || (bestPower != null && power <= bestPower) || !fits(id)) continue;
+        best = id; bestPower = power;
+      }
+      if (best == null) {
+        best = fits(seedVector[i]) ? seedVector[i]
+          : d.optional?.[i] ? null : (targetSlotPool(d, i, targets).find(fits) ?? seedVector[i]);
+      }
+      targets.push(best);
+    }
+    return targets;
+  };
+  // Cele z deskryptora (`targetChoice`) w KAŻDYM typie komendy (okna rzutu,
+  // aktywacje): pozycja po pozycji najsilniejszy wróg z puli, który pasuje
+  // do już wybranych; inaczej cel ziarna. Jedna komenda, legalność — silnik.
+  const withChosenTargets = (view, cmd) => {
+    const d = cmd?.targetChoice;
+    if (!d) return cmd;
+    const strength = (id) => {
+      const target = view.zones.battlefield.find((o) => o.id === id);
+      return target && target.controllerId !== view.playerId ? (target.power ?? 0) : null;
+    };
+    return targetCommandForSelection(cmd, strongestPerSlot(d, cmd.targets, strength))
+      ?? targetCommandForSelection(cmd, cmd.targets) ?? cmd;
+  };
   return Object.freeze({
     chooseCommand(view) {
+      return withChosenSacrifices(view, withChosenPayment(view, withChosenDiscards(view, withChosenTargets(view, chooseAggroCommand(view)))));
+    },
+  });
+
+  function chooseAggroCommand(view) {
+    {
       if (!view?.legalCommands?.length) throw new Error('Widok nie zawiera legalnych komend');
       // 2026-09-14f (zgłoszenie właściciela): mulligan londyński — aggro
       // trzymał dotąd ZAWSZE pierwszą ofertę (keep), także rękę 0-lądową.
@@ -67,9 +164,14 @@ export function createAggroBot() {
       const simple = ['draw_card', 'play_land', 'tap_for_mana', 'warp_card', 'cast_permanent', 'cast_adventure', 'cast_adventure_creature', 'activate_ability', 'resolve_scry', 'resolve_surveil', 'resolve_clash_choice', 'resolve_backup', 'resolve_room_target', 'resolve_undercity_route', 'resolve_fabricate', 'resolve_sacrifice_choice', 'resolve_food_choice', 'resolve_discover_choice', 'resolve_explore_choice', 'resolve_craft_exile', 'resolve_hand_creature', 'resolve_devour_choice', 'resolve_endure_choice', 'resolve_delirium_target', 'resolve_mentor_target', 'resolve_graveyard_top_choice', 'resolve_legend_choice', 'resolve_reveal_order', 'resolve_proliferate', 'resolve_damage_target', 'resolve_modal_choice', 'resolve_redirect_choice', 'resolve_discard_choice', 'resolve_hand_top_choice', 'resolve_land_type_choice', 'resolve_search_choice', 'resolve_fertile_thicket', 'resolve_springbloom', 'resolve_pay_or_sacrifice', 'resolve_optional_pay_choice', 'resolve_counter_pay_choice', 'resolve_ward_pay_choice', 'resolve_trigger_target', 'resolve_trigger_order', 'resolve_optional_trigger_choice', 'resolve_moonlit_choice', 'resolve_damage_assignment', 'resolve_optional_draw', 'resolve_exploit_choice', 'resolve_reveal_exile_hand', 'resolve_reveal_exile_grave', 'resolve_look_top_choice', 'resolve_satyr_look_choice', 'resolve_epic_choice', 'resolve_suspend_cast', 'resolve_rebound_cast', 'resolve_enter_as_copy', 'resolve_destroy_equipment_choice', 'resolve_replacement_choice', 'resolve_copy_targets', 'resolve_opponent_target', 'resolve_color_choice', 'resolve_index_choice', 'resolve_reveal_choice', 'resolve_madness_cast', 'resolve_damage_division', 'resolve_grave_free_cast', 'resolve_hand_free_cast', 'resolve_aura_host', 'resolve_exile_cast', 'resolve_untap_choice'];
       const CASTY_AGGRO = new Set(['cast_permanent', 'cast_adventure', 'cast_adventure_creature']);
       for (const type of simple) {
+        // Batch 77/E6 (CR 712.9): tył karty modalnej (ląd) dopiero, gdy nie ma
+        // zwykłego lądu — inaczej aggro marnowałoby front-czar na land drop.
+        const ofType = type === 'play_land'
+          ? [...byType(view, type)].sort((a, b) => Number(a.face === 'back') - Number(b.face === 'back'))
+          : byType(view, type);
         const found = (CASTY_AGGRO.has(type)
-          ? filterBeyondAuto(view, byType(view, type))
-          : byType(view, type)).filter((cmd) => !hasManaActivationOffer(view) || !triggerPaymentBeyondAuto(view, cmd))[0];
+          ? filterBeyondAuto(view, ofType)
+          : ofType).filter((cmd) => !hasManaActivationOffer(view) || !triggerPaymentBeyondAuto(view, cmd))[0];
         if (!found) continue;
         if (type === 'resolve_suspend_cast') {
           // Suspend (CR 702.62): darmowy rzut jest zawsze dobry dla aggro —
@@ -262,7 +364,20 @@ export function createAggroBot() {
       }
       // Od czarów: obrażenia w najsilniejszego wroga, wzmocnienie własnego
       // najsilniejszego w fazie combat.
-      const casts = filterBeyondAuto(view, byType(view, 'cast_spell'));
+      // Powtórka audytu PR #193 + decyzja właściciela 2026-12-04: tryby
+      // one-or-both przychodzą jako JEDNO ziarno z `targetChoice`. Aggro NIE
+      // wylicza iloczynu ról — buduje jeden wybór: w każdym slocie
+      // najsilniejszy wróg z puli (pierwszy przy remisie), inaczej cel ziarna.
+      // Legalność sprawdza silnik tylko dla tej komendy.
+      const enemyPower = (id) => {
+        const target = view.zones.battlefield.find((o) => o.id === id);
+        return target && target.controllerId !== view.playerId ? (target.power ?? 0) : null;
+      };
+      const constructed = (cmd) => {
+        if (!cmd.targetChoice) return cmd;
+        return targetCommandForSelection(cmd, strongestPerSlot(cmd.targetChoice, cmd.targets, enemyPower)) ?? cmd;
+      };
+      const casts = filterBeyondAuto(view, byType(view, 'cast_spell')).map(constructed);
       if (casts.length) {
         const enemyCasts = casts.filter((cmd) => cmd.targets?.some((id) => {
           const target = view.zones.battlefield.find((o) => o.id === id);
@@ -317,6 +432,6 @@ export function createAggroBot() {
       throw new Error(`Kontroler nie znalazł ruchu mimo legalnych komend`
         + ` [tura ${view.turn?.number ?? '?'} · ${view.turn?.phase ?? '?'}/${view.turn?.step ?? '?'}`
         + ` · priorytet: ${view.playerId} · komendy: ${types.join(', ') || 'BRAK'}]`);
-    },
-  });
+    }
+  }
 }

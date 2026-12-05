@@ -3,6 +3,7 @@
 1x Memorial to Genius
 1x Urza's Mine
 1x Dreams of Steel and Oil
+1x Retrofitted Transmogrant
 1x Timely Interference
 1x Evangel of Synthesis
 1x Impulse
@@ -25,5 +26,5 @@
 1x Urborg Uprising
 1x Mindstab
 1x Plains
-4x Island
+5x Island
 7x Swamp

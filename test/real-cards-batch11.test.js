@@ -694,6 +694,32 @@ test('Curate: surveil 2 blokuje grę, a resolve_surveil mieli wybrane karty i do
   const view = playerView(state, 'p1');
   const variants = view.legalCommands.filter((cmd) => cmd.type === 'resolve_surveil');
   assert.equal(variants.length, 1);
+  // Sprawdzamy obietnicę z komentarza: każdy z 6 wyborów (podzbiór do grobu
+  // × kolejność grobu × kolejność wierzchu, CR 701.25 + 404.3) przechodzi
+  // execute i daje dokładnie zadeklarowany układ stref.
+  const choices = [
+    { millIds: [], topOrder: ['lib1', 'lib2'] }, { millIds: [], topOrder: ['lib2', 'lib1'] },
+    { millIds: ['lib1'], topOrder: ['lib2'] }, { millIds: ['lib2'], topOrder: ['lib1'] },
+    { millIds: ['lib1', 'lib2'] }, { millIds: ['lib2', 'lib1'] },
+  ];
+  for (const choice of choices) {
+    const copy = structuredClone(state);
+    const cardOf = (id) => copy.objects.get(id)?.cardId;
+    const milledCards = choice.millIds.map(cardOf);
+    const topCards = (choice.topOrder ?? []).map(cardOf);
+    const graveBefore = copy.zones.graveyard.length;
+    const handBefore = copy.zones.hand.length;
+    const result = execute(copy, { type: 'resolve_surveil', playerId: 'p1', ...choice });
+    assert.ok(result.ok, JSON.stringify(choice));
+    const label = JSON.stringify(choice);
+    // Obiekt po zmianie strefy dostaje nowe id — porównujemy cardId.
+    const newGrave = copy.zones.graveyard.slice(graveBefore).map(cardOf).filter((c) => c !== 'curate');
+    assert.deepEqual(newGrave, milledCards, `grób ${label}`);
+    // Curate dobiera po surveil: dobrana jest pierwsza karta wierzchu.
+    if (topCards.length > 0) assert.equal(cardOf(copy.zones.hand.at(-1)), topCards[0], `dobór ${label}`);
+    else assert.equal(copy.zones.hand.length, handBefore, `brak doboru ${label}`);
+    assert.deepEqual(copy.zones.library.map(cardOf), topCards.slice(1), `wierzch ${label}`);
+  }
   // Mielimy landa, Piker zostaje na wierzchu; potem dobranie i rozstrzygnięcie.
   const resolve = execute(state, { type: 'resolve_surveil', playerId: 'p1', millIds: ['lib1'] });
   assert.ok(resolve.ok);

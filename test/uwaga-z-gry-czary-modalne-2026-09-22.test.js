@@ -101,7 +101,9 @@ function board() {
 
 test('CM/1 testowy czar: JEDEN modal z pickerami WSZYSTKICH celów obu trybów (kształt ze zgłoszenia)', () => {
   const { state, oferty, art1, cr1, lad1, lad2 } = board();
-  assert.equal(oferty.length, 8, `2 tryby × 4 cele: ${oferty.length}`);
+  // Decyzja właściciela 2026-12-04: tryb = jedno ziarno z pulą 4 celów.
+  assert.equal(oferty.length, 2, `2 tryby, po ziarnie: ${oferty.length}`);
+  assert.ok(oferty.every((c) => c.targetChoice?.slots[0].length === 4), 'pula trybu = 4 cele');
   const plan = chooseOneOrBothPlanOf(oferty);
   assert.ok(plan, 'rodzina modalna daje plan gniazd (RED przed naprawą: null → 2 wiersze z celami)');
   assert.ok(plan.oneOfModesShape, 'kształt B — „choose one” (dokładnie jedno gniazdo)');
@@ -172,7 +174,10 @@ test('CM/2 inwentarz katalogu: każdy czar modalny = klasa A/B/C (strażnik „p
   const KLASA_A = ['pinecone-strike', 'vandalize'];
   // Batch 75 (Coordinated Maneuver, TDM): dwa tryby 1-celowe (obrażenia w
   // stwora/planeswalkera + zniszczenie enchantmentu) — klasa B (piny CM/1).
-  const KLASA_B = ['agate-assault', 'coordinated-maneuver', 'keep-out', 'steel-sabotage'];
+  // Batch 77 E3 (Aim for the Head, VOW): „target Zombie" / „target opponent"
+  // — dwa tryby 1-celowe (cel-gracz w drugim) → klasa B; pin klasy:
+  // test/real-cards-batch77-e3.test.js („694 klasa B").
+  const KLASA_B = ['agate-assault', 'aim-for-the-head', 'coordinated-maneuver', 'keep-out', 'steel-sabotage'];
   // Batch 61/174: Izzet Charm = kontra warunkowa (1 cel) + obrażenia (1 cel)
   // + „Dobierz 2, odrzuć 2" (0 celów) — mieszanka 1-celowych z 0-celowym,
   // więc kaskada jak dla Selesnya Charm (krok 1 = nazwy trybów).

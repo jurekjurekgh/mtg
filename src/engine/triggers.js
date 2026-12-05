@@ -1,6 +1,6 @@
 import { isBattle } from './battles.js';
 import { holdReplacementResolution } from './destruction.js';
-import { isTargetingBlockedByProtection } from './attachments.js';
+import { isTargetingBlockedByProtection, unattachEquipment } from './attachments.js';
 import { event } from '../protocol/types.js';
 import { singleTargetOfStackEntry } from './objects.js';
 import {
@@ -16,7 +16,7 @@ import { changeLife, removeRadCounters, setPlayerSpeed } from './players.js';
 // CARD_TYPES (O-2 audytu PR #134, L41): zamknięta lista typów kart (CR 205.2a)
 // ma JEDNO źródło w `permanents.js` — delirium (CR 207.2c), licznik wszystkich
 // grobów i dozwolone typy w `render.js` czytają tę samą listę.
-import { CARD_TYPES, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, wardAmountOf, grantKeywordsUntilEndOfTurn } from './permanents.js';
+import { CARD_TYPES, hasCreatureTypeCardInGraveyard, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, wardAmountOf, grantKeywordsUntilEndOfTurn } from './permanents.js';
 import { moveObjectDirectly } from './objects.js';
 import { tapLandForMana, canPayColoredCost, spendMana, producibleMana } from './resources.js';
 import { hasPotentialManaAbility, hasPotentialSingleManualTapColor } from './mana-sources.js';
@@ -144,6 +144,11 @@ function conditionHolds(trigger, state, sourceObject = null, eventData = {}) {
   if (Array.isArray(condition.spellColorsInclude)) {
     return (eventData.colors ?? []).some((color) => condition.spellColorsInclude.includes(color));
   }
+  // Batch 77/E6 (Drowner of Truth, CR 603.4): „if {C} was spent to cast it"
+  // — fakt płatności rzutu (profil jednostek many na obiekcie czaru, wpis 'C'
+  // = jednostka bezbarwna). Fakt z przeszłości nie zmienia się do
+  // rozstrzygnięcia, więc kontekst zdarzenia wystarcza dla obu sprawdzeń.
+  if (condition.colorlessManaSpent && !(eventData.manaColorsSpent ?? []).includes('C')) return false;
   // „Whenever you cast a COLORLESS spell" (Molten Nursery, Devoid): kolory
   // rzucanego czaru są puste (Devoid i artefakty są bezbarwne).
   if (condition.spellIsColorless) {
@@ -292,16 +297,11 @@ function conditionHolds(trigger, state, sourceObject = null, eventData = {}) {
   // and this creature has a -1/-1 counter on it…" — intervening-if (CR 603.4)
   // z DWÓCH deskryptorów; oba są danymi (podtyp, nazwa licznika), nie kodem
   // karto-specyficznym (ADR 0002).
-  if (condition.subtypeCardInYourGraveyard) {
-    const ownerId = sourceObject?.controllerId;
-    const wanted = condition.subtypeCardInYourGraveyard;
-    const found = (state.zones.graveyard ?? []).some((id) => {
-      const card = state.objects.get(id);
-      if (!card || card.zone !== 'graveyard') return false;
-      if (card.ownerId !== ownerId && card.controllerId !== ownerId) return false;
-      return (card.subtypes ?? []).includes(wanted);
-    });
-    if (!found) return false;
+  // Batch 77 / E2: wspólny predykat z warunkiem efektu (Dawnhand Eulogist) —
+  // changeling w grobie liczy się jako karta każdego typu stwora (CR 702.73a).
+  if (condition.subtypeCardInYourGraveyard
+    && !hasCreatureTypeCardInGraveyard(state, sourceObject?.controllerId, condition.subtypeCardInYourGraveyard)) {
+    return false;
   }
   if (condition.selfHasCounter) {
     const live = state.objects.get(sourceObject?.id);
@@ -610,6 +610,18 @@ export function triggerTargetCandidates(state, spec, sourceObject, extra = {}) {
       if (Boolean(object.tapped) !== wantTapped) return false;
       if (spec.opponentControls && object.controllerId === sourceObject.controllerId) return false;
       return !hexproofBlocked(object) && !protectedBlocked(object);
+    });
+  }
+  if (spec.type === 'equipment_opponent_controls') {
+    // Batch 77/E5 (Ogre Geargrabber): „target Equipment an opponent controls"
+    // — Equipment (deskryptor albo podtyp, ten sam predykat co
+    // `equipment_you_control` w spells.js) PRZECIWNIKA kontrolera źródła.
+    return state.zones.battlefield.filter((objectId) => {
+      const object = state.objects.get(objectId);
+      const isEquipment = object && (object.equipment != null || (object.subtypes ?? []).includes('Equipment'));
+      return object && object.zone === 'battlefield' && isEquipment
+        && object.controllerId !== sourceObject.controllerId
+        && (!hexproofBlocked(object) && !protectedBlocked(object));
     });
   }
   if (spec.type === 'land_opponent_controls') {
@@ -1382,6 +1394,12 @@ function resolveDelayedTrigger(state, payload, events) {
   }
   if (payload.delayedType === 'reanimate_under_target_control') {
     return resolveDelayedReanimate(state, pending, null, events);
+  }
+  if (payload.delayedType === 'unattach_on_control_loss') {
+    // CR 603.7c: Equipment musi wciąż być tym samym obiektem na polu bitwy;
+    // odczepiamy od DOWOLNEGO stwora, do którego jest wtedy przypięty
+    // (ruling 2011-01-01), CR 701.3d.
+    return unattachEquipment(state, pending.objectId);
   }
   return false;
 }
@@ -3884,6 +3902,20 @@ function processTriggersScan(state, recentEvents) {
           }
         }
       }
+      // Batch 77/E6 (CR 113.6k + 601.2i): „When you cast this spell" —
+      // warunek, który nie może zajść z pola bitwy, działa ze STOSU: źródłem
+      // jest sam rzucony czar. Zdolność trafia na stos NAD czarem (rozstrzyga
+      // się przed nim, także gdy czar zostanie skontrowany — ruling MH3
+      // 2024-06-07). Kontekst niesie profil many wydanej na rzut.
+      const castSelf = ev.object?.id ? state.objects.get(ev.object.id) : null;
+      if (castSelf && castSelf.zone === 'stack' && castSelf.controllerId === ev.playerId) {
+        for (const ability of castSelf.abilities ?? []) {
+          if (ability?.type !== 'triggered' || ability.trigger?.event !== 'you_cast_this_spell') continue;
+          tryFire(state, ability, castSelf, [], events, {
+            manaColorsSpent: [...(castSelf.manaColorsSpent ?? [])], manaSpent: ev.manaSpent ?? 0,
+          });
+        }
+      }
       // CR 502.2 / 732.2: dzien/noc zmienia sie na poczatku tury (applyDayNightAtTurnStart), nie przy rzucie.
       for (const source of state.objects.values()) {
         if (source.zone !== 'battlefield') continue;
@@ -4408,6 +4440,34 @@ function processTriggersScan(state, recentEvents) {
           }
         }
       }
+    }
+    // Batch 77/E5 (Ogre Geargrabber): opóźniony trigger „When you lose
+    // control of that Equipment, unattach it." — wyzwala go KAŻDA utrata
+    // kontroli (ruling 2011-01-01), także koniec efektu „until end of turn"
+    // w cleanupie (CR 514.2 → trigger na stos i kolejny cleanup, CR 514.3a).
+    // Tylko raz (CR 603.7b). Wpisy obiektów, które opuściły pole bitwy, gasną
+    // (CR 400.7/603.7c: nowy obiekt nie jest „that Equipment").
+    if (ev.type === 'control_changed' && (state.delayedTriggers ?? []).some((d) => d.type === 'unattach_on_control_loss')) {
+      const keep = [];
+      for (const pending of state.delayedTriggers) {
+        if (pending.type !== 'unattach_on_control_loss') { keep.push(pending); continue; }
+        const equipment = state.objects.get(pending.objectId);
+        if (!equipment || equipment.zone !== 'battlefield') continue;
+        const lost = ev.objectId === pending.objectId && ev.fromControllerId === pending.playerId
+          && ev.controllerId !== pending.playerId;
+        if (!lost) { keep.push(pending); continue; }
+        const liveSource = pending.sourceId ? state.objects.get(pending.sourceId) : null;
+        const source = liveSource?.zone === 'battlefield'
+          ? liveSource
+          : { id: pending.sourceId, cardId: pending.sourceCardId, controllerId: pending.playerId };
+        queueTriggerToStack(state, {
+          type: 'triggered',
+          trigger: { event: 'delayed' },
+          effect: [{ type: 'unattach_equipment' }],
+        }, { ...source, controllerId: pending.playerId }, [], events,
+        { delayedType: 'unattach_on_control_loss', delayed: pending });
+      }
+      state.delayedTriggers = keep;
     }
     // Początek upkeepu: triggery z warunkiem na liczbę czarów w poprzedniej
     // turze (transform wilkołaków), zasada inicjatywy (CR 727) „venture into

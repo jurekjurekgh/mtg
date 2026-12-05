@@ -31,6 +31,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { attachAuraToCreature, attachEquipmentToCreature } from '../src/engine/attachments.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -74,7 +75,8 @@ function targetScores(state) {
   const trace = bot.trace();
   const entry = trace[trace.length - 1];
   const scores = new Map();
-  for (const option of entry.options) {
+  // Ślad: oferty + wartości kryterium per element puli (`traceOptions`).
+  for (const option of traceOptions(entry)) {
     const match = /^cast_spell\(scorn->([^+,]+)(?:,m\d+)?\)$/.exec(option.cmd);
     if (match) scores.set(match[1], option.score);
   }

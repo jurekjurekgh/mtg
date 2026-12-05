@@ -219,6 +219,18 @@ export function interruptMutesOnNewTargetCombination(view, ignoredOptionKeys, co
     const groupKey = muteGroupKeyOf(cmd);
     if (!groupKey) continue;
     if (!groups.has(groupKey)) groups.set(groupKey, new Set());
+    // Ziarno z deskryptorem celów (decyzja właściciela 2026-12-04): nowa
+    // kombinacja = nowy kandydat którejkolwiek pozycji — porównujemy
+    // elementy pul per pozycja, nie krotki.
+    const d = cmd.targetChoice;
+    if (d && Array.isArray(d.slots)) {
+      d.slots.forEach((pool, j) => {
+        const dep = d.dependent?.[j];
+        const ids = dep ? Object.entries(dep.byPlayer ?? {}).flatMap(([p, xs]) => xs.map((x) => `${p}>${x}`)) : pool;
+        for (const id of ids) groups.get(groupKey).add(JSON.stringify({ slot: j, id, rest: muteTargetCombinationOf({ ...cmd, targets: null }) }));
+      });
+      continue;
+    }
     groups.get(groupKey).add(muteTargetCombinationOf(cmd));
   }
   for (const [groupKey, combinations] of groups) {
@@ -492,6 +504,8 @@ function defaultBotFactory(seed, ctx) {
     // dowiązania poza silnikiem; tu: etykieta logu).
     animate_permanent_until_end_of_turn: 'animacja permanentu do końca tury',
     attach_equipment_to_source: 'przypięcie sprzętu do źródła',
+    unattach_when_control_lost: 'odczepienie sprzętu po utracie kontroli (opóźniony trigger)',
+    unattach_equipment: 'odczepienie sprzętu',
     become_basic_land_type: 'zmiana na wybrany podstawowy typ lądu',
     attack_as_though_no_defender_until_end_of_turn: 'atak mimo defendera do końca tury',
     becomes_subtype_until_end_of_turn: 'zmiana podtypu do końca tury',
@@ -509,6 +523,8 @@ function defaultBotFactory(seed, ctx) {
     damage_each_opponent: 'obrażenia dla każdego przeciwnika',
     destroy_permanent: 'zniszczenie permanentu',
     discard_cards: 'odrzucenie kart',
+    exile_cards_from_hand: 'wygnanie kart z ręki',
+    return_creature_you_control_to_owners_hand: 'powrót własnego stwora na rękę właściciela',
     draw_then_discard: 'dobranie karty i odrzucenie',
     endure_x: 'endure X (liczniki +1/+1 albo token)',
     gain_life_target: 'zdobycie życia przez cel',
@@ -931,6 +947,8 @@ export const TRIGGER_EVENT_LABELS = Object.freeze({
   suspend_upkeep: 'suspend — zdjęcie licznika czasu w podtrzymaniu',
   rebound_upkeep: 'rebound — początek twojego podtrzymania',
   when_you_cast_spell: 'rzucenie czaru',
+  // Batch 77/E6 (Drowner of Truth): trigger z samego rzucanego czaru.
+  you_cast_this_spell: 'rzucenie tego czaru',
   you_cast_noncreature_spell: 'rzucenie czaru niebędącego stworem',
   you_cast_second_spell_each_turn: 'drugi czar w turze',
   you_cast_instant_or_sorcery_spell: 'rzucenie instantu lub sorcery',
@@ -1102,6 +1120,8 @@ const DRUGA_OSOBA = Object.freeze({
   kieruje: 'kierujesz', kopiuje: 'kopiujesz', korzysta: 'korzystasz',
   kładzie: 'kładziesz', kończy: 'kończysz', mieli: 'mielisz',
   dzieli: 'dzielisz', manifestuje: 'manifestujesz',
+  // Batch 77/E3 (Aim for the Head): „X wygnuje z ręki <karta>".
+  wygnuje: 'wygnujesz',
   // Fix A/Twiddle: log decyzji may czaru.
   decyduje: 'decydujesz', stosuje: 'stosujesz',
   mulliganuje: 'mulliganujesz', może: 'możesz', musi: 'musisz', niszczy: 'niszczysz',
@@ -1280,6 +1300,13 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         if (e.delve) {
           return `${nameOf(e.object?.cardId)} zostaje wygnane (koszt Delve)`;
         }
+        // Batch 77/E3 (Aim for the Head): „Target opponent exiles two cards
+        // from their hand" — wygnane karty są jawne (CR 406.3), więc log je
+        // nazywa; bez tego gracz widziałby tylko malejącą rękę przeciwnika.
+        if (e.exiledFromHand) {
+          const source = e.sourceCardId ? ` (${nameOf(e.sourceCardId)})` : '';
+          return `${whoN(e.playerId)} wygnuje z ręki ${nameOf(e.object?.cardId)}${source}`;
+        }
         return null;
       }
       // M202/odznaka #3 (CR 616.1): wybór efektu zastępczego — gracz musi
@@ -1312,6 +1339,9 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
       // bez cardId zachowują dotychczasowy opis. Champion to wygnanie, nie ofiara.
       case 'sacrifice_choice_required': return `${srcName(e)}${e.champion
         ? `${whoN(e.playerId)} wybiera wygnanie innego permanenta albo rezygnację (champion)`
+        // Batch 77/E4 (Time Wipe): wybór stwora wracającego na rękę.
+        : e.moveTo === 'hand'
+        ? `${whoN(e.playerId)} wskazuje własnego stwora, który wraca na rękę właściciela`
         : e.sacrificeUnless
         ? `${whoN(e.playerId)} wskazuje permanent do poświęcenia albo poświęca źródło`
         : `${whoN(e.playerId)} wskazuje stwora do poświęcenia`}`;
@@ -1380,7 +1410,8 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         }
         return `${whoN(e.playerId)} dobiera kartę`;
       }
-      case 'land_played': return `${whoN(e.playerId)} zagrywa ${nameOf(e.object?.cardId)}${e.entersTapped ? ' (wchodzi tapnięty)' : ''}`;
+      // Batch 77/E6: zagranie tyłem karty modalnej (CR 712.9) — log nazywa obie twarze.
+      case 'land_played': return `${whoN(e.playerId)} zagrywa ${nameOf(e.object?.cardId)}${e.modalBack && e.frontCardId ? ` (tył karty ${nameOf(e.frontCardId)})` : ''}${e.entersTapped ? ' (wchodzi tapnięty)' : ''}`;
       case 'mana_produced': return `${whoN(e.playerId)} przygotowuje manę (${nameOfObject(e.source)})`;
       case 'permanent_cast': {
         // M100 (BUG A): face-down rzut PRZECIWNIKA jest bezimienny (CR 708.2)
@@ -1502,7 +1533,9 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         if (e.via === 'bestow') return `${nameOf(e.cardId)} zostaje załączony do ${hostName} (bestow)`;
         return `${nameOf(e.cardId)} zostaje załączony do ${hostName}`;
       }
-      case 'object_detached': return e.becameKind === 'creature'
+      // Batch 77/E5 (CR 701.3d): „unattach" efektem — nie z braku gospodarza.
+      case 'object_detached': if (e.via === 'unattach') return `${nameOf(e.cardId)} zostaje odczepiony i zostaje na polu bitwy`;
+        return e.becameKind === 'creature'
         ? `${nameOf(e.cardId)} odłącza się i znów jest stworem`
         : `${nameOf(e.cardId)} odłącza się i zostaje na polu bitwy`;
       case 'stats_modified': {
@@ -2491,6 +2524,10 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
         if (e.chooserId && e.chooserId !== e.playerId) {
           return `${whoN(e.chooserId)} wybiera z odsłoniętej ręki gracza ${whoN(e.playerId)} kartę do odrzucenia${source}`;
         }
+        // Batch 77/E3: ta sama decyzja, strefa docelowa wygnanie (nie discard).
+        if (e.destination === 'exile') {
+          return `${whoN(e.playerId)} wybiera ${e.count} ${polishPlural(e.count, 'kartę', 'karty', 'kart')} do wygnania z ręki${source}`;
+        }
         // Uwaga D (2026-08-11): rozróżniamy POWÓD odrzucenia — limit ręki
         // w cleanup to nie „efekt" (niegramatyczne i mylące).
         const why = e.purpose === 'cost' ? 'jako koszt'
@@ -2545,6 +2582,8 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
       // --- Uwagi D (2026-08-10): żaden typ zdarzenia nie może wypaść w logu ---
       // --- surowo. „return null" = świadome pominięcie (dublet informacji). ---
       case 'cant_be_blocked_granted': return `${nameOf(e.cardId)} nie może być blokowany do końca tury`;
+      // Batch 77 / E2 (Harvesttide Sentry): próg mocy blokera „this turn".
+      case 'block_power_restriction_granted': return `${nameOf(e.cardId)} nie może być blokowany przez stwory o sile ${e.maxPower} lub mniejszej do końca tury`;
       case 'cards_milled': {
         // M73d (G2): odmiana „karta/karty/kart" (audyt żywym testerem).
         // M86: od spodu to NIE zawsze Sweet Oblivion (Cellar Door też mieli

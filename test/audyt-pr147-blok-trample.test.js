@@ -21,6 +21,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { createCardDeck } from '../src/cards/materialize.js';
 import { createHeuristicBot, blockAbsorbedDamageOf } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
 
 const registry = createCardRegistry();
 
@@ -48,9 +49,10 @@ function walka({ atakujacy, tokeny = 2, zycie = 20 }) {
 
 function wyniki(state) {
   const bot = createHeuristicBot({ seed: 7 });
-  const wybrany = bot.chooseCommand(playerView(state, 'p2'), {});
+  const widok = playerView(state, 'p2');
+  const wybrany = bot.chooseCommand(widok, {});
   const opcje = bot.trace().at(-1)?.options ?? [];
-  return { wybrany, score: (cmd) => opcje.find((o) => o.cmd === cmd)?.score };
+  return { wybrany, score: (cmd) => variantOption(bot, widok, opcje, cmd)?.score };
 }
 
 const view = (id, cardId, extra = {}) => {

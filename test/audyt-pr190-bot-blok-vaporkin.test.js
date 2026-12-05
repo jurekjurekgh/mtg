@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { stan, decyzja } from '../tools/pmssb92-batch75-sonda.mjs';
 import { declareAttackers, blockerDeclarationViolation } from '../src/engine/combat.js';
 import { attackerCanBeBlocked } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
+
+// 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację walki kryterium per stwór,
+// więc konkretne warianty wyceniamy wprost (`scoreOf`), nie ze śladu.
+const opt = (m, label) => variantOption(m.bot, m.view, m.opcje, label);
 
 function scene(attacker, blocker) {
   return stan({ krok: 'declare_attackers', pole: [
@@ -36,8 +41,8 @@ test('Kontrole: Vaporkin blokuje lotnika, a zwykły bloker blokuje Soulmendera',
 
 test('Decyzja ataku: Soulmender atakuje, gdy jedyny bloker to Vaporkin', () => {
   const m = decyzja(scene('soulmender', 'vaporkin'));
-  const attack = m.opcje.find(o => o.cmd === 'attack[attacker]');
-  const wait = m.opcje.find(o => o.cmd === 'attack[]');
+  const attack = opt(m, 'attack[attacker]');
+  const wait = opt(m, 'attack[]');
   assert.ok(attack && wait && attack.score > wait.score, `ataki: ${JSON.stringify(m.opcje)}`);
   assert.deepEqual(m.cmd.attackerIds, ['attacker']);
 });
@@ -52,7 +57,7 @@ test('Mieszana obrona: Vaporkin nie dokłada obrażeń do bloku naziemnego Soulm
   declareAttackers(state, 'p1', ['attacker']);
   assert.equal(blockerDeclarationViolation(state, 'p2', { attacker: ['wall'] }), null);
   assert.notEqual(blockerDeclarationViolation(state, 'p2', { attacker: ['vap'] }), null);
-  const attack = m.opcje.find(o => o.cmd === 'attack[attacker]');
+  const attack = opt(m, 'attack[attacker]');
   assert.equal(attack?.score, -2, '0/4 zatrzymuje bez zabicia 1/1; Vaporkin nie może pomóc w bloku');
 });
 
@@ -65,7 +70,7 @@ test('Dwa ataki naziemne: Vaporkin nie jest drugim slotem blokowania obok ścian
       ...(secondBlocker ? [{ id: 'b2', karta: secondBlocker, gracz: 'p2' }] : []),
     ] });
     const m = decyzja(s);
-    return m.opcje.find(o => o.cmd === 'attack[a1,a2]')?.score;
+    return opt(m, 'attack[a1,a2]')?.score;
   }
   assert.equal(measure(null), 2, 'jedna ściana zatrzyma tylko jednego atakującego');
   assert.equal(measure('vaporkin'), 2, 'Vaporkin nie blokuje żadnego z naziemnych atakujących');
@@ -84,7 +89,7 @@ test('Dopasowanie bloków: Dryad z reach musi ustąpić naziemnemu, a Vaporkin l
       { id: 'g', karta: 'soulmender', gracz: 'p1' },
       ...blockers,
     ] }));
-    assert.equal(m.opcje.find(o => o.cmd === 'attack[f,g]')?.score, -9,
+    assert.equal(opt(m, 'attack[f,g]')?.score, -9,
       'oba ataki mają blokera niezależnie od kolejności na stole');
   }
 });
@@ -101,7 +106,7 @@ test('Dwa lotniki: naziemny Soulmender nie zajmuje slotu obok Vaporkina', () => 
     declareAttackers(s, 'p1', ['a1', 'a2']);
     assert.equal(blockerDeclarationViolation(s, 'p2', { a1: ['vap'] }), null);
     if (withGround) assert.notEqual(blockerDeclarationViolation(s, 'p2', { a2: ['ground'] }), null);
-    return m.opcje.find(o => o.cmd === 'attack[a1,a2]')?.score;
+    return opt(m, 'attack[a1,a2]')?.score;
   }
   assert.equal(measure(false), 6);
   assert.equal(measure(true), 6, 'drugi lotnik przechodzi obok naziemnego blokera bez reach');

@@ -1,4 +1,5 @@
 import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { paymentCommandForSelection, paymentSourceIds, sacrificeCommandForSelection } from '../protocol/payment-choice.js';
 import { divisionCommandForSelection } from '../protocol/division-choice.js';
 import { getSourceForObject } from '../engine/mana-sources.js';
 import { castsWithoutPayingMana } from '../engine/impulse-window.js';
@@ -1239,6 +1240,7 @@ function wizardVariantKeyOf(cmd) {
     delveExileIds: _delve,
     crewCreatureIds: _crew,
     convokePayments: _convoke,
+    improvisePayments: _improvise,
     ...variantCmd
   } = cmd;
   return commandOptionKey(variantCmd);
@@ -1255,8 +1257,12 @@ export function isWizardCommandLegal(view, paidCommand) {
     // Konstrukcyjny wybór nie musi być ziarnem. Odtwórz go z AKTUALNEJ
     // puli, potem porównaj pełny klucz trybu/kosztu/celów jak dotąd.
     // Nie ignoruj targets/damageDivision we wszystkich zwykłych komendach.
-    const selected = c.targetChoice ? targetCommandForSelection(c, paidCommand.targets)
-      : c.divisionChoice ? divisionCommandForSelection(c, paidCommand.damageDivision) : c;
+    // Convoke/improvise i ofiary per kolor: wybór gracza musi pasować do
+    // pul ziarna (`paymentChoice`, `sacrificeChoice`); resztę waliduje execute.
+    let selected = c.paymentChoice ? paymentCommandForSelection(c, paymentSourceIds(paidCommand)) : c;
+    if (selected?.sacrificeChoice) selected = sacrificeCommandForSelection(selected, paidCommand.sacrificeCreatureIds ?? []);
+    if (selected?.targetChoice) selected = targetCommandForSelection(selected, paidCommand.targets);
+    else if (selected?.divisionChoice) selected = divisionCommandForSelection(selected, paidCommand.damageDivision);
     return selected != null && wizardVariantKeyOf(selected) === targetKey;
   });
 }

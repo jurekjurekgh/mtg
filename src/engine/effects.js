@@ -3,7 +3,7 @@ import { isBattle, battleDefenseDelta } from './battles.js';
 import { destroyPermanents } from './destruction.js';
 import { event } from '../protocol/types.js';
 import { spellExitZone, isCardObject } from './zones.js';
-import { blockingRequirementCount, hasCreatureType, hasTemporaryCantBlock, matchesSubtypeQualifier, preventDamageWithShieldCounter, preventDamageByRemovingCounters, basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, removeLoyaltyForDamage, untapByEffect, allGraveyardsCardTypeCount, animatePermanentUntilEndOfTurn, deathZoneFor, detainUntilYourNextTurn, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, effectiveSubtypes, goadUntilNextTurn, grantAbilitiesUntilEndOfTurn, grantAbilitiesUntilSourceCastFromExile, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, isDamagePrevented, isProtectedFromSource, markDamage, modifyStats, preventDamageTo, replaceObject, turnFaceUp , markDealtDamageThisTurn, transformedCharacteristics, transformInPlaceFields, mergedAnimationLayer, untapObject, tapObject, entersUntappedOverride, entersTappedNow } from './permanents.js';
+import { blockingRequirementCount, hasCreatureType, hasCreatureTypeCardInGraveyard, hasTemporaryCantBlock, matchesSubtypeQualifier, preventDamageWithShieldCounter, preventDamageByRemovingCounters, basicLandTypeCount, instantSorceryGraveyardCount, isPlaneswalker, removeLoyaltyForDamage, untapByEffect, allGraveyardsCardTypeCount, animatePermanentUntilEndOfTurn, deathZoneFor, detainUntilYourNextTurn, effectiveAbilities, effectiveColors, effectiveKeywords, effectivePower, effectiveToughness, effectiveSubtypes, goadUntilNextTurn, grantAbilitiesUntilEndOfTurn, grantAbilitiesUntilSourceCastFromExile, grantBasicLandTypeUntilEndOfTurn, grantKeywordsUntilEndOfTurn, isDamagePrevented, isProtectedFromSource, markDamage, modifyStats, preventDamageTo, replaceObject, turnFaceUp , markDealtDamageThisTurn, transformedCharacteristics, transformInPlaceFields, mergedAnimationLayer, untapObject, tapObject, entersUntappedOverride, entersTappedNow } from './permanents.js';
 import { CARD_TYPES } from './permanents.js';
 import { addCounter, hasCounter, removeCounter } from './counters.js';
 import { riotCountOf, queueRiotEntry, validRiotChoices, applyRiotOnEntry, riotForEffectEntry } from './riot.js';
@@ -963,10 +963,28 @@ export function shouldAutoDiscard({ count, candidateIds, allowDecline }) {
  * wywołującego: koszt/efekt kontynuuje normalnie zamiast zawieszać).
  * Zwraca dopisane zdarzenia (wycinek strumienia od wejścia).
  */
-export function discardCardsForced(state, { playerId, cardIds, purpose, sourceCardId, onCreatureDiscard, restorePriorityTo }) {
+export function discardCardsForced(state, { playerId, cardIds, purpose, sourceCardId, onCreatureDiscard, restorePriorityTo, destination = 'graveyard' }) {
   const before = state.events.length;
+  if (destination !== 'graveyard' && destination !== 'exile') throw new RangeError(`Nieznany cel kart z ręki: ${destination}`);
   for (const cardId of cardIds) {
     const card = state.objects.get(cardId);
+    // Batch 77/E3 (Aim for the Head: „Target opponent exiles two cards from
+    // their hand"): ten sam wybór „N kart z własnej ręki" co discard, ale
+    // to NIE jest odrzucenie. CR 701.9a: „To discard a card, move it from its
+    // owner's hand to that player's graveyard."; CR 701.13a: „To exile an
+    // object, move it to the exile zone from wherever it is." Dlatego bez
+    // madness (CR 702.35a działa tylko przy odrzuceniu), bez `card_discarded`
+    // (triggery „whenever … discards") i bez `onCreatureDiscard`. Karta
+    // wygnana jawnie (CR 406.3) — log nazywa ją przez `exiledFromHand`.
+    if (destination === 'exile') {
+      const exileId = `exile-${state.objectSequence++}`;
+      const moved = moveObjectDirectly(state, cardId, 'exile', exileId, { exiledBy: sourceCardId ?? null });
+      state.events.push(event('object_moved', {
+        fromId: cardId, object: moved, fromZone: 'hand', toZone: 'exile',
+        exiledFromHand: true, playerId, sourceCardId: sourceCardId ?? null,
+      }));
+      continue;
+    }
     // M158/Batch 39 (CR 702.35a): karta z Madness odrzucana jest do EXILE
     // (nie do grobu) z jednorazową decyzją: rzuć za koszt madness albo
     // przełóż do cmentarza.
@@ -1655,6 +1673,14 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
   // warunek statyczny (L41 — jedna reguła, trzej konsumenci).
   if (effect.condition?.delirium === true
     && countGraveyardCardTypes(state, sourceObject?.controllerId, CARD_TYPES) < 4) return;
+  // Batch 77 / E2 (Dawnhand Eulogist): „mill three cards. Then if there is an
+  // Elf card in your graveyard, each opponent loses 2 life and you gain 2
+  // life." To NIE jest intervening-if (CR 603.4 — „if" nie stoi zaraz po
+  // warunku wyzwolenia), tylko warunek EFEKTU czytany w chwili jego wykonania,
+  // po wcześniejszych instrukcjach (CR 608.2c) — karta zmielona tym samym
+  // triggerem się liczy. Predykat wspólny z warunkiem triggera (L41).
+  if (effect.condition?.subtypeCardInYourGraveyard
+    && !hasCreatureTypeCardInGraveyard(state, sourceObject?.controllerId, effect.condition.subtypeCardInYourGraveyard)) return;
   if (effect.type === 'damage') {
     // M111: `targetIndex` wskazuje slot celu (konwencja reszty efektów) —
     // czar o kilku celach zadaje obrażenia właściwemu z nich, zamiast lać
@@ -1989,9 +2015,33 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     const targetId = targets[0];
     if (!targetId) return;
     const object = state.objects.get(targetId);
-    if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return;
+    // Batch 77/E5 (Ogre Geargrabber: „gain control of target Equipment an
+    // opponent controls until end of turn"): `untapAndHaste: false` to sama
+    // czasowa kontrola — bez „Untap it" i bez haste, dla dowolnego
+    // permanentu (cel zawęża deskryptor celu). Awaken the Sleeper (domyślnie
+    // `untapAndHaste` true) bez zmian: stwór, odkręcenie, haste.
+    const bareControl = effect.untapAndHaste === false;
+    if (!object || object.zone !== 'battlefield' || (!bareControl && object.kind !== 'creature')) return;
     const controllerId = sourceObject.controllerId;
     const ownerId = object.ownerId ?? object.controllerId;
+    if (bareControl) {
+      // CR 301.5d: zmiana kontroli Equipmentu nie zmienia stwora, do którego
+      // jest przypięty (i odwrotnie) — `attachedTo` zostaje.
+      const updated = Object.freeze({
+        ...object, controllerId,
+        tempControlUntilTurn: state.turn.number,
+        tempControlOwner: object.tempControlOwner ?? ownerId,
+      });
+      state.objects.set(targetId, updated);
+      if (object.controllerId !== controllerId) {
+        if (state.combat) removeFromCombat(state, targetId);
+        state.events.push(event('control_changed', {
+          objectId: targetId, cardId: updated.cardId,
+          controllerId, fromControllerId: object.controllerId, untilEndOfTurn: true,
+        }));
+      }
+      return;
+    }
     // M272 (błąd #18): „untap it" z Awaken the Sleeper też podlega
     // zastąpieniu przez licznik stun (CR 122.1d) i blokadzie odkręcania —
     // odkręcenie wykonuje wspólny helper, a nie ręczna mutacja pola.
@@ -3506,7 +3556,17 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     }
     return;
   }
-  if (effect.type === 'discard_cards') {
+  if (effect.type === 'discard_cards' || effect.type === 'exile_cards_from_hand') {
+    // Batch 77/E3: `exile_cards_from_hand` („Target opponent exiles two cards
+    // from their hand", Aim for the Head) dzieli z discardem CAŁĄ decyzję —
+    // wybiera gracz, z którego ręki karty odchodzą; ruling 2021-11-19: „If the
+    // target opponent only has one card in hand, they will exile that card."
+    // (= `shouldAutoDiscard` przy min(N, ręka)). Różni się tylko strefą
+    // docelową (`destination`), czytaną w `discardCardsForced` (L41).
+    const destination = effect.type === 'exile_cards_from_hand' ? 'exile' : 'graveyard';
+    if (destination === 'exile' && effect.reflexiveEvent) {
+      throw new RangeError('exile_cards_from_hand nie ma refleksu „discard this way"');
+    }
     // Odrzucenie N kart (Temat 4 — CR 701.9b: wybór należy do gracza, który
     // odrzuca). applyTo: 'target' → GRACZ-CEL wybiera (Dementia Bat: „Target
     // player discards two cards"); bez applyTo → kontroler źródła wybiera
@@ -3537,6 +3597,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
       discardCardsForced(state, {
         playerId, cardIds: [...handIds], purpose: 'effect',
         sourceCardId: sourceObject.cardId ?? null, restorePriorityTo: state.turn.priorityPlayerId,
+        destination,
       });
       // Ścieżka auto też odrzuca („this way") — refleks należy się tak samo.
       if (reflexiveEvent && handIds.length > 0) {
@@ -3558,11 +3619,15 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
       sourceId: sourceObject.id,
       reflexiveEvent,
       reflexiveAbility: reflexiveSnapshot ? Object.freeze({ ...reflexiveSnapshot }) : null,
+      // Klucz tylko przy wygnaniu — odciski dotychczasowych decyzji discard
+      // (replaye, golden master) zostają bit w bit.
+      ...(destination === 'exile' ? { destination } : {}),
     };
     state.turn.priorityPlayerId = playerId;
     state.events.push(event('discard_choice_required', {
       playerId, count: Math.min(amount, handIds.length), cardIds: [...handIds],
       purpose: 'effect', sourceCardId: sourceObject.cardId ?? null,
+      ...(destination === 'exile' ? { destination } : {}),
     }));
     // Blokująca decyzja — rozstrzyganie czaru czeka (state.pendingSpell).
     return true;
@@ -3694,6 +3759,14 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     // każdym wejściu na pole bitwy, także przy reanimacji — bez nich
     // Servant of the Scale wraca jako 0/0 i ginie od razu (CR 704.5f).
     applyEnterCounters(state, newId);
+    // Batch 77 / E2 (Retrofitted Transmogrant): „Return this card from your
+    // graveyard to the battlefield tapped WITH TWO +1/+1 COUNTERS ON IT." —
+    // liczniki z deskryptora efektu kładzione na NOWY obiekt (CR 400.7) jako
+    // część tego samego wejścia; przed nim efekt nie miał czytelnika pola.
+    for (const [counter, amount] of Object.entries(effect.counters ?? {})) {
+      if (!Number.isInteger(amount) || amount <= 0) throw new RangeError('return_to_battlefield_tapped: liczba liczników musi być dodatnia');
+      addCounter(state, newId, counter, amount);
+    }
     state.events.push(event('object_moved', { fromId: targetId, object: state.objects.get(newId), fromZone: 'graveyard', toZone: 'battlefield' }));
     return;
   }
@@ -3873,7 +3946,38 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     if (!host || host.zone !== 'battlefield' || host.kind !== 'creature') return;
     if (equipment.controllerId !== host.controllerId) return; // „you control"
     if (equipment.attachedTo === host.id) return; // już przypięty — brak zmian
+    // Batch 77/E5 (CR 701.3b: „If an effect tries to attach an Aura,
+    // Equipment, or Fortification to an object or player it can't be attached
+    // to, the Aura, Equipment, or Fortification doesn't move."; CR 301.5c:
+    // Equipment będący stworem bez reconfigure nie wyposaża; ochrona 702.16d).
+    // Ruling Ogre Geargrabber (2011-01-01): gdy przypięcie jest niemożliwe,
+    // przejęta kontrola zostaje — więc no-op, nie wyjątek.
+    if (!equipment.equipment || (equipment.kind === 'creature' && !equipment.reconfigure)) return;
+    if (isProtectedFromSource(state, host, equipment)) return;
     attachEquipmentToCreature(state, equipmentId, host.id);
+    return;
+  }
+  if (effect.type === 'unattach_when_control_lost') {
+    // Batch 77/E5 (Ogre Geargrabber: „When you lose control of that
+    // Equipment, unattach it.") — uzbrojenie opóźnionego triggera
+    // (CR 603.7). Wyzwala się RAZ (CR 603.7b), przy NAJBLIŻSZEJ utracie
+    // kontroli z dowolnego powodu (ruling 2011-01-01 — nie tylko koniec
+    // efektu Geargrabbera), niezależnie od tego, czy źródło jest na polu.
+    const equipmentId = targets[0];
+    const equipment = equipmentId ? state.objects.get(equipmentId) : null;
+    if (!equipment || equipment.zone !== 'battlefield') return;
+    if (equipment.controllerId !== sourceObject.controllerId) return; // „you" nie kontroluje — nie ma czego stracić
+    state.delayedTriggers.push({
+      type: 'unattach_on_control_loss', objectId: equipmentId,
+      playerId: sourceObject.controllerId,
+      sourceId: sourceObject.id ?? null, sourceCardId: sourceObject.cardId ?? null,
+    });
+    state.events.push(event('delayed_trigger_armed', {
+      kind: 'unattach_on_control_loss', objectId: equipmentId, cardId: equipment.cardId,
+      sourceId: sourceObject.id ?? null, sourceCardId: sourceObject.cardId ?? null,
+      playerId: sourceObject.controllerId,
+      description: 'opóźniony trigger: gdy jego kontroler straci nad nim kontrolę, ekwipunek zostanie odczepiony',
+    }));
     return;
   }
   if (effect.type === 'tap_permanent') {
@@ -5266,6 +5370,29 @@ function markTemporaryExile(state, exileId, sourceObject) {
     state.events.push(event('cant_be_blocked_granted', { objectId: targetId, cardId: object.cardId }));
     return;
   }
+  if (effect.type === 'cant_be_blocked_by_power_this_turn') {
+    // Batch 77 / E2 (Harvesttide Sentry, coven): „this creature can't be
+    // blocked by creatures with power 2 or less this turn." Czasowa wersja
+    // statyki Rust-Shield Rampagera — termin numerem tury (wzorzec
+    // `cantBeBlockedUntilTurn`, CR 514.2), odczyt w JEDNYM miejscu
+    // (`attackerBlockPowerRestriction`, combat.js), z którego korzystają
+    // walidacja bloków, pula kandydatów i widok gracza (bot, kafel).
+    // Rulingi 2021-09-24: po rozstrzygnięciu utrata coven nic nie zmienia;
+    // próg sprawdzany tylko przy deklaracji blokerów (CR 509.1b).
+    const targetId = effect.applyTo === 'self' ? sourceObject?.id : targets[0];
+    const object = targetId ? state.objects.get(targetId) : null;
+    // CR 608.2b / 400.7: obiekt opuścił pole (nowy obiekt) — brak efektu.
+    if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return;
+    const maxPower = effect.maxPower;
+    if (!Number.isInteger(maxPower)) throw new RangeError('cant_be_blocked_by_power_this_turn wymaga całkowitego maxPower');
+    const prev = object.cantBeBlockedByPowerUntil;
+    const untilTurn = state.turn.number + 1;
+    const stillActive = prev && state.turn.number < prev.untilTurn;
+    const merged = stillActive ? Math.max(prev.maxPower, maxPower) : maxPower;
+    state.objects.set(targetId, Object.freeze({ ...object, cantBeBlockedByPowerUntil: Object.freeze({ maxPower: merged, untilTurn }) }));
+    state.events.push(event('block_power_restriction_granted', { objectId: targetId, cardId: object.cardId, maxPower: merged }));
+    return;
+  }
   if (effect.type === 'destroy_pair_if_same_colors') {
     // Dead Ringers (APC): „Destroy two target nonblack creatures UNLESS EITHER
     // ONE IS A COLOR THE OTHER ISN'T. They can't be regenerated."
@@ -5517,6 +5644,46 @@ function markTemporaryExile(state, exileId, sourceObject) {
       sourceId: sourceObject?.id ?? null, cardId: sourceObject?.cardId ?? null,
     }));
     // Blokująca decyzja — rozstrzyganie czaru czeka (state.pendingSpell).
+    return true;
+  }
+  if (effect.type === 'return_creature_you_control_to_owners_hand') {
+    // Batch 77/E4 (Time Wipe: „Return a creature you control to its owner's
+    // hand, then destroy all creatures."). Bez celu — wybór przy
+    // rozstrzyganiu (ruling 2019-05-03: „You chose which creature to return
+    // to its owner's hand while Time Wipe is resolving. No player may take
+    // any actions between the time you choose the creature to return and the
+    // time other creatures are destroyed."). Decyzja to wspólny
+    // `pendingSacrifice` z `moveTo: 'hand'` (kandydaci = stwory kontrolera
+    // źródła, walidacja i widok bez zmian — L41); czar czeka (pendingSpell)
+    // i kontynuuje `destroy_all` w TEJ SAMEJ komendzie co wybór — żadnego
+    // okna priorytetu pomiędzy (CR 608.2c: instrukcje po kolei).
+    // Ruling 2019-05-03: „If you control no creatures, you simply destroy all
+    // creatures." Jeden kandydat = brak wyboru (Znalezisko A) — bez decyzji.
+    const controllerId = sourceObject.controllerId;
+    const candidates = state.zones.battlefield.filter((objectId) => {
+      const object = state.objects.get(objectId);
+      return object?.kind === 'creature' && object.zone === 'battlefield' && object.controllerId === controllerId;
+    });
+    if (candidates.length === 0) return;
+    if (candidates.length === 1) {
+      applyEffect(state, { type: 'bounce_permanent' }, sourceObject, [candidates[0]], context);
+      return;
+    }
+    state.pendingSacrifice = {
+      playerId: controllerId,
+      candidateIds: [...candidates],
+      candidateTypes: ['Creature'],
+      sourceId: sourceObject?.id ?? null,
+      cardId: sourceObject?.cardId ?? null,
+      moveTo: 'hand',
+      restorePriorityTo: state.turn.priorityPlayerId,
+    };
+    state.turn.priorityPlayerId = controllerId;
+    state.events.push(event('sacrifice_choice_required', {
+      playerId: controllerId, candidates: [...candidates],
+      sourceId: sourceObject?.id ?? null, cardId: sourceObject?.cardId ?? null,
+      moveTo: 'hand',
+    }));
     return true;
   }
   if (effect.type === 'graveyard_creatures_to_library_top_choice') {

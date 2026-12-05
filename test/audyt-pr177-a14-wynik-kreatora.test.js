@@ -34,9 +34,12 @@ function fixture() {
   put('druid', 'druid-of-the-cowl', 'battlefield');
   put('other', 'ordinary-bear', 'battlefield');
   for (let i = 0; i < 4; i++) put(`forest-${i}`, 'basic-forest', 'battlefield');
-  const cmd = session.view().legalCommands.find(c => c.type === 'cast_permanent'
-    && c.objectId === 'kavu' && c.convokePayments?.length === 1
-    && c.convokePayments[0].creatureId === 'druid' && c.convokePayments[0].color === 'generic');
+  // Decyzja właściciela 2026-12-04: oferta convoke to JEDNO ziarno z pulą
+  // (`paymentChoice`); wybór gracza („druid płaci {1}”) to komenda z ziarna,
+  // którą waliduje execute — nie wpis listy wariantów.
+  const seed = session.view().legalCommands.find(c => c.type === 'cast_permanent'
+    && c.objectId === 'kavu' && !c.kicked && c.paymentChoice?.candidates.some(x => x.id === 'druid'));
+  const cmd = seed && (({ paymentChoice, ...rest }) => ({ ...rest, convokePayments: [{ creatureId: 'druid', color: 'generic' }] }))(seed);
   assert.ok(cmd, 'faktyczna oferta convoke wybiera Druida');
   return { session, cmd };
 }

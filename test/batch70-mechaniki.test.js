@@ -13,7 +13,7 @@
 //       targets.” Deklaracja kosztu dodatkowego poprzedza wybór celów (601.2b).
 //   (b) pozycja celu z `anotherTarget: true` — fraza „another target”
 //       (CR 115.4) wyklucza obiekt wskazany na innej pozycji tego samego
-//       czaru; bramka działa w OFERCIE (`legalTargetCombos`) i w WALIDACJI
+//       czaru; bramka działa w OFERCIE (deskryptor ziarna, `another`) i w WALIDACJI
 //       (`validateTargets`), żeby oferta była tym samym zbiorem, który
 //       przepuści execute (L48).
 import test from 'node:test';
@@ -32,6 +32,7 @@ import { addCounter, removeCounter } from '../src/engine/counters.js';
 import { processTriggers } from '../src/engine/triggers.js';
 import { applyEffect, applyEnterCounters } from '../src/engine/effects.js';
 import { runStateBasedActions } from '../src/engine/state-based.js';
+import { targetSelectionFits } from '../src/protocol/target-choice.js';
 
 const REGISTRY = createCardRegistry();
 // Karta-gospodarz: dostarcza sam materiał obiektu (Instant, koszt, kolory);
@@ -100,8 +101,16 @@ test('B70/M1 oferta: „another target" nigdy nie proponuje tego samego obiektu 
   for (const cast of kicked) {
     assert.notEqual(cast.targets[0], cast.targets[1], `para z powtórzonym celem: ${cast.targets.join(',')}`);
   }
-  const pairs = new Set(kicked.map((c) => c.targets.join('+')));
-  assert.equal(pairs.size, 6, `oczekiwane 6 uporządkowanych par (3 stwory), jest ${pairs.size}`);
+  // Decyzja właściciela 2026-12-04: jedno ziarno z deskryptorem zamiast 6
+  // par — „another target” to flaga pozycji, a para z powtórzeniem nie
+  // przechodzi sprawdzenia kształtu (CR 115.3).
+  assert.equal(kicked.length, 1, `jedno ziarno kickera, jest ${kicked.length}`);
+  const d = kicked[0].targetChoice;
+  assert.deepEqual(d.another, [false, true], 'druga pozycja to „another target”');
+  assert.equal(d.slots[0].length, 3, 'trzy stwory w puli');
+  const [a, b] = d.slots[0];
+  assert.equal(targetSelectionFits(d, [a, a]), false, 'ten sam obiekt dwa razy — odrzucony');
+  assert.equal(targetSelectionFits(d, [a, b]), true, 'dwa różne obiekty — kształt legalny');
 });
 
 test('B70/M1 oferta: brak many na kickera — brak wariantów kickedowanych (L48)', () => {

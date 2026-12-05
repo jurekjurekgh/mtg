@@ -39,6 +39,12 @@ export const HOSTILE_TRIGGER_TARGET_EFFECTS = new Set([
   'blocks_if_able_until_end_of_turn',
   // M177/E (Azorius Justiciar): detain odbiera celowi atak/blok/aktywacje.
   'detain',
+  // Batch 77/E5 (Ogre Geargrabber): przejęcie kontroli nad celem odbiera go
+  // dotychczasowemu kontrolerowi — wrogie wobec celu (kandydaci i tak są
+  // wyłącznie wrodzy: spec `equipment_opponent_controls`). Żaden klasyfikator
+  // nie uznawał tego typu za przyjazny, więc oferty czarów (Act of Treason)
+  // się nie zmieniają.
+  'gain_control_until_end_of_turn',
 ]);
 // Liczniki wrogie dla obdarowanego: `stun` (zamiast odkręcenia, CR 122.1d/614.6)
 // i `finality` (śmierć zamieniona na wygnanie). Liczniki MINUSOWE obniżają

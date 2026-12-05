@@ -7,6 +7,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone='hand',player='p1') {const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -39,7 +40,7 @@ test('A66: Liliana’s Triumph wymusza poświęcenie tokena, który liczy się d
 });
 
 test('A66: token zniszczony Spin Out także umiera',()=>{
- const s=setup();const t=oakToken(s);put(s,'spin','spin-out');act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='spin'&&c.targets?.includes(t.id)));until(s,()=>s.zones.stack.length===0);assert.equal(s.creatureDiedThisTurn,true);assert.ok(vigil(s).some(c=>c.destination==='battlefield'));
+ const s=setup();const t=oakToken(s);put(s,'spin','spin-out');act(s,withTarget(view(s).legalCommands, t.id, (c) => c.type==='cast_spell' && c.objectId==='spin'));until(s,()=>s.zones.stack.length===0);assert.equal(s.creatureDiedThisTurn,true);assert.ok(vigil(s).some(c=>c.destination==='battlefield'));
 });
 
 test('A66: stwór z finality od Zoraline poświęcony Village Rites nie umiera',()=>{
@@ -66,7 +67,7 @@ for(const method of ['rites','spin','fiery-fall'])test(`A66: Etherium Abominatio
  const s=setup();put(s,'abomination','etherium-abomination','graveyard');put(s,'occ','selhoff-occultist','battlefield','p2');
  act(s,view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId==='abomination'));until(s,()=>s.zones.stack.length===0);
  const a=[...s.objects.values()].find(o=>o.instanceId==='i-abomination');assert.equal(a.zone,'battlefield');assert.equal(a.unearthExile,true);
- if(method==='rites')sacrifice(s,a.id);else {put(s,'kill',method==='spin'?'spin-out':'fiery-fall');act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes(a.id)));until(s,()=>s.zones.stack.length===0);}
+ if(method==='rites')sacrifice(s,a.id);else {put(s,'kill',method==='spin'?'spin-out':'fiery-fall');act(s,withTarget(view(s).legalCommands, a.id, (c) => c.type==='cast_spell' && c.objectId==='kill'));until(s,()=>s.zones.stack.length===0);}
  assert.equal([...s.objects.values()].find(o=>o.instanceId==='i-abomination').zone,'exile');
  assert.equal(s.creatureDiedThisTurn,false);const deathEvent=s.events.findLast(e=>(['permanent_sacrificed','permanent_destroyed','creature_destroyed'].includes(e.type))&&e.cardId==='etherium-abomination');assert.equal(deathEvent.toZone,'exile');assert.ok(!s.events.some(e=>e.type==='ability_triggered'&&e.cardId==='selhoff-occultist'));
  assert.ok(!vigil(s).some(c=>c.destination==='battlefield'));

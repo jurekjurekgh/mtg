@@ -9,6 +9,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // A110 zamknięte w PR #179 (ADR 0031): wszystkie przypadki są aktywne.
 // Podstawa: CR 603.2 (jedno zdarzenie / jedna grupa równoczesna), 603.10a
@@ -91,9 +92,7 @@ function wardScene(active, payer, { extraImp = false } = {}) {
   addMana(state, payer, 1, { colors: ['R'] });
   act(
     state,
-    view(state).legalCommands.find(
-      (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes(hidden.id),
-    ),
+    withTarget(view(state).legalCommands, hidden.id, (c) => c.type === 'cast_spell' && c.objectId === 'shock'),
   );
   pass(state);
   pass(state);
@@ -196,13 +195,7 @@ for (const payer of ['p1', 'p2'])
     const treasures = [...state.objects.values()]
       .filter((o) => o.cardId === 'token_treasure')
       .map((o) => o.id);
-    const command = view(state).legalCommands.find(
-      (c) =>
-        c.type === 'cast_spell' &&
-        c.objectId === 'strands' &&
-        c.sacrificeTargetId === `imp-${payer}` &&
-        c.targets?.includes('victim'),
-    );
+    const command = withTarget(view(state).legalCommands, 'victim', (c) => c.type === 'cast_spell' && c.objectId === 'strands' && c.sacrificeTargetId === `imp-${payer}`);
     act(state, command);
     const sacrifices = state.events
       .filter((e) => e.type === 'permanent_sacrificed')

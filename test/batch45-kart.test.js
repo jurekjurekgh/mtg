@@ -10,6 +10,7 @@ import { addMana } from '../src/engine/resources.js';
 import { applyEffect } from '../src/engine/effects.js';
 import { effectivePower, effectiveToughness } from '../src/engine/permanents.js';
 import { processTriggers } from '../src/engine/triggers.js';
+import { withTarget, withTargets } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -56,7 +57,7 @@ test('B45/1: Ghost Warden — {T}: cel +1/+1 do końca tury', () => {
   putCard(state, 'deer', 'highland-game', 'p1');
   const offers = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'activate_ability' && c.objectId === 'warden');
-  const onDeer = offers.find((c) => (c.targets ?? []).includes('deer'));
+  const onDeer = withTarget(offers, 'deer', (c) => true);
   assert.ok(onDeer, 'oferta aktywacji z celem');
   assert.ok(execute(state, onDeer).ok);
   assert.ok(resolveStack(state));
@@ -102,8 +103,8 @@ test('B45/4: Unearth — wskrzesza stwora mv≤3; mv 4+ nie jest celem; Cycling 
   addMana(state, 'p1', 1, { colors: ['B'] });
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'unearth');
-  assert.ok(casts.some((c) => (c.targets ?? []).includes('cheap')), 'mv2 jest celem');
-  assert.ok(!casts.some((c) => (c.targets ?? []).includes('fat')), 'mv4 NIE jest celem');
+  assert.ok(Boolean(withTarget(casts, 'cheap', (c) => true)), 'mv2 jest celem');
+  assert.ok(!Boolean(withTarget(casts, 'fat', (c) => true)), 'mv4 NIE jest celem');
   assert.ok(execute(state, { ...casts[0], targets: ['cheap'] }).ok);
   assert.ok(resolveStack(state));
   const back = [...state.objects.values()].find((o) => o.cardId === 'highland-game' && o.zone === 'battlefield');
@@ -189,9 +190,8 @@ test('B45/7: Malamet Battle Glyph — licznik (wszedł w tej turze) + fight', ()
   state.objects.set('mine', Object.freeze({ ...state.objects.get('mine'), enteredOnTurn: state.turn.number }));
   putCard(state, 'theirs', 'highland-game', 'p2'); // 2/1
   addMana(state, 'p1', 1, { colors: ['G'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'glyph'
-      && (c.targets ?? [])[0] === 'mine' && (c.targets ?? [])[1] === 'theirs');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'mine', (c) => c.type === 'cast_spell' && c.objectId === 'glyph' && (c.targets ?? [])[1] === 'theirs', 0);
   assert.ok(cast, 'oferta z dwoma celami');
   assert.ok(execute(state, cast).ok);
   assert.ok(resolveStack(state));
@@ -229,8 +229,10 @@ test('B45/9: Assert Perfection — z ugryzieniem i BEZ drugiego celu (up to one)
   addMana(state, 'p1', 2, { colors: ['G'] });
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'assert');
-  const withBite = casts.find((c) => (c.targets ?? [])[1] === 'theirs');
-  const noBite = casts.find((c) => (c.targets ?? [])[1] == null);
+  // Ziarno z pozycją opcjonalną (decyzja właściciela 2026-12-04): oba
+  // warianty budowane z deskryptora.
+  const withBite = withTargets(casts, ['mine', 'theirs']);
+  const noBite = withTargets(casts, ['mine', null]);
   assert.ok(withBite, 'wariant z ugryzieniem');
   assert.ok(noBite, 'wariant bez drugiego celu (up to one)');
   assert.ok(execute(state, withBite).ok);
@@ -284,8 +286,8 @@ test('B45/12: Pain for All — ETB: host bije w INNY cel; obrażenia hosta odbij
   putCard(state, 'host', 'alaborn-trooper', 'p1'); // 2/3
   putCard(state, 'victim', 'highland-game', 'p2'); // 2/1
   addMana(state, 'p1', 3, { colors: ['R'] });
-  const cast = playerView(state, 'p1').legalCommands
-    .find((c) => c.type === 'cast_permanent' && c.objectId === 'pain' && (c.targets ?? [])[0] === 'host');
+  const cast = withTarget(playerView(state, 'p1').legalCommands
+    , 'host', (c) => c.type === 'cast_permanent' && c.objectId === 'pain', 0);
   assert.ok(cast, 'aura na WŁASNEGO stwora');
   assert.ok(execute(state, cast).ok);
   assert.ok(resolveStack(state));
@@ -315,5 +317,5 @@ test('B45/13: Pain for All — aura NIE wchodzi na stwora przeciwnika (enchant c
   addMana(state, 'p1', 3, { colors: ['R'] });
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_permanent' && c.objectId === 'pain');
-  assert.ok(!casts.some((c) => (c.targets ?? []).includes('theirs')), 'wrogi stwór nie jest legalnym gospodarzem');
+  assert.ok(!Boolean(withTarget(casts, 'theirs', (c) => true)), 'wrogi stwór nie jest legalnym gospodarzem');
 });

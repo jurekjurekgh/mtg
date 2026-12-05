@@ -45,6 +45,9 @@ const PARY = [
   ['wing-shredder', 'bird-admirer'],
   // Batch 73: Bladewheel Chariot // Spring-Loaded Sawblades (LCI TDFC).
   ['bladewheel-chariot', 'spring-loaded-sawblades'],
+  // Batch 77/E6: Drowner of Truth // Drowned Jungle (MH3 #253) — MDFC, nie
+  // transform (trzeci element: layout snapshotu, domyślnie 'transform').
+  ['drowned-jungle', 'drowner-of-truth', 'modal_dfc'],
 ];
 
 test('D/1 uuidObrazuSnapshotu: zwykła karta — UUID z image_uris.large', () => {
@@ -83,14 +86,14 @@ test('D/4 twarzeSnapshotu: nazwy twarzy małą literą, brak twarzy = pusta list
 });
 
 test('D/5 pokrycieDrugiejStrony: wszystkie 7 drugich twarzy wskazuje snapshot przedniej', () => {
-  for (const [tyl, przod] of PARY) {
+  for (const [tyl, przod, layout = 'transform'] of PARY) {
     const d = def(tyl);
     assert.ok(d, `${tyl} jest w katalogu`);
     assert.equal(snapshot(tyl), null, `${tyl} NIE ma własnego snapshotu (założenie pomiaru)`);
     const wynik = pokrycieDrugiejStrony(d, { registry: REGISTRY, snapshotOf: snapshot });
     assert.equal(wynik.covered, true, `${tyl} pokryty snapshotem ${przod}`);
     assert.equal(wynik.frontId, przod, 'wskazany snapshot przedniej twarzy');
-    assert.equal(wynik.layout, 'transform', 'layout karty dwustronnej');
+    assert.equal(wynik.layout, layout, 'layout karty dwustronnej');
     assert.equal(uuidOf(d.imageUri), wynik.uuid, 'UUID z katalogu == UUID pokrycia');
     assert.ok(twarzeSnapshotu(snapshot(przod)).includes(String(d.name).toLowerCase()),
       'nazwa tylnej twarzy naprawdę jest w card_faces snapshotu');
@@ -131,7 +134,7 @@ test('D/9 przegląd: drugie twarze w klasie B2, a nie na liście DO POBRANIA', (
   const w = przegladDrukow({ registry: REGISTRY, arkusz: ARKUSZ, snapshotOf: snapshot });
   const b2 = w.grupy.get('B2-druga-strona-pokryta-snapshotem') ?? [];
   assert.deepEqual(b2.map((x) => x.id).sort(), PARY.map((p) => p[0]).sort(),
-    'dokładnie osiem zmierzonych drugich twarzy (PARY = rejestr pomiaru)');
+    'dokładnie zmierzone drugie twarze (PARY = rejestr pomiaru)');
   for (const x of b2) assert.equal(w.doSieci.some((s) => s.id === x.id), false,
     `${x.id} nie może być na liście DO POBRANIA`);
   assert.equal(w.doSieci.length, 0, 'nic nie wymaga sieci: prowieniencja całej kolekcji jest offline');
@@ -200,8 +203,10 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // (HOW_TO_ADD_CARD.md krok 1) — B3 domyka katalog i lista wraca do zera.
 // Batch 74 (2026-11-16, Etap 1): snapshoty 10 kart weszły PRZED definicjami
 // (HOW_TO_ADD_CARD.md krok 1) — Etap 3 domyka katalog i lista wraca do zera.
+// Batch 77 (2026-12-05, E0): snapshoty 10 druków weszły PRZED definicjami
+// (plan docs/plans/PLAN_2026-12-05-batch77-kart.md); każdy etap kartowy
+// E1–E6 usuwa swoje id, E7 sprawdza, że lista wróciła do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
-  // Batch 76 — snapshoty czekające na wdrożenie pozostałych kart.
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
   // definicyjną, lista wraca do zera.

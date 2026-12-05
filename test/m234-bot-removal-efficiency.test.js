@@ -22,6 +22,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -52,7 +53,7 @@ function castScores(state, params) {
   const bot = createHeuristicBot({ seed: 234, params });
   bot.chooseCommand(playerView(state, 'p2'), {});
   const out = {};
-  for (const o of bot.trace()[0].options) {
+  for (const o of traceOptions(bot.trace()[0])) {
     if (o.cmd.startsWith('cast_spell')) out[o.cmd] = o.score;
   }
   return out;

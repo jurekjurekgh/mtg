@@ -14,6 +14,7 @@ import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { commandOptionKey, hasMeaningfulDecisionOf } from '../src/table/session.js';
 import { commandLabel, choiceRequestGroupKey, choiceGroupTitle } from '../src/table/render.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg = createCardRegistry();
 function put(s,id,cardId,zone='hand',player='p1') {
  const d=reg.get(cardId); assert.ok(d); addObject(s,{id,instanceId:`i-${id}`,cardId,ownerId:player,controllerId:player,zone,
@@ -91,7 +92,7 @@ test('A28: Mindstab przeciwnika — nieaktywny gracz układa oba triggery, prior
  s.turn=jumpToStep(s.turn,'main','p1');s.turn.activePlayerId=s.turn.priorityPlayerId='p1';
  put(s,'mind','mindstab');put(s,'rev','revolutionist','hand','p2');put(s,'agony','terminal-agony','hand','p2');
  addMana(s,'p1',6,{colors:['B']});
- const cast=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='mind'&&c.targets?.includes('p2'));
+ const cast=withTarget(view(s).legalCommands, 'p2', (c) => c.type==='cast_spell' && c.objectId==='mind');
  assert.ok(cast&&execute(s,cast).ok);round(s);
  assert.equal(s.turn.priorityPlayerId,'p2','wybiera właściciel obu triggerów');
  const choices=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');
@@ -153,7 +154,7 @@ test('A28: Mindstab i trzy karty madness — wybór wieloetapowy zachowuje dowol
  put(s,'mind','mindstab');put(s,'rev','revolutionist','hand','p2');
  put(s,'agony1','terminal-agony','hand','p2');put(s,'agony2','terminal-agony','hand','p2');
  addMana(s,'p1',6,{colors:['B']});
- const cast=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='mind'&&c.targets?.includes('p2'));
+ const cast=withTarget(view(s).legalCommands, 'p2', (c) => c.type==='cast_spell' && c.objectId==='mind');
  assert.ok(execute(s,cast).ok);round(s);
  let choices=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');assert.equal(choices.length,3);
  const rev=choices.find(c=>c.cardId==='revolutionist');assert.ok(execute(s,rev).ok);

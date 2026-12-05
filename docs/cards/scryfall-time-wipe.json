@@ -1,0 +1,45 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Time+Wipe&set=tdc",
+  "print": "tdc",
+  "name": "Time Wipe",
+  "mana_cost": "{2}{W}{W}{U}",
+  "cmc": 5,
+  "type_line": "Sorcery",
+  "oracle_text": "Return a creature you control to its owner's hand, then destroy all creatures.",
+  "power": null,
+  "toughness": null,
+  "colors": [
+    "U",
+    "W"
+  ],
+  "color_identity": [
+    "U",
+    "W"
+  ],
+  "keywords": [],
+  "set": "tdc",
+  "set_name": "Tarkir: Dragonstorm Commander",
+  "collector_number": "308",
+  "rarity": "rare",
+  "image_status": "lowres",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/e/b/eb4b75e6-3080-412b-bf40-b6029ea8bbfe.jpg?1783907017",
+    "normal": "https://cards.scryfall.io/normal/front/e/b/eb4b75e6-3080-412b-bf40-b6029ea8bbfe.jpg?1783907017"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2019-05-03",
+      "comment": "You chose which creature to return to its owner's hand while Time Wipe is resolving. No player may take any actions between the time you choose the creature to return and the time other creatures are destroyed."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2019-05-03",
+      "comment": "If you control no creatures, you simply destroy all creatures."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/tdc/308/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

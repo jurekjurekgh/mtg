@@ -28,9 +28,9 @@ function decision(who, poison = 9) {
   return state;
 }
 function score(view, cmd) {
-  const bot = createHeuristicBot({ seed: 341 });
-  bot.chooseCommand({ ...view, legalCommands: [cmd] });
-  return bot.trace().at(-1).score;
+  // 2026-12-04 (PR #195): bot konstruuje własny podzbiór proliferate, więc
+  // „jedyna komenda w ofercie” nie jest już wyborem — wycena wprost.
+  return createHeuristicBot({ seed: 341 }).scoreOf(view, cmd);
 }
 
 for (const who of ['p1', 'p2']) {

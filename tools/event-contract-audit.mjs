@@ -36,6 +36,10 @@ export const AUDITED_FILES = [
  * Klucz: `typZdarzenia.pole`. Wartość: dlaczego brak pola jest poprawny.
  */
 export const CONTRACT_EXCEPTIONS = {
+  'delayed_trigger_armed.description':
+    'Brak opisu to ŚWIADOMA ścieżka domyślna „powrót w następnym upkeep" '
+    + '(reanimate_under_target_control, Plague Reaver) — session.js ma dla niej '
+    + 'własny tekst; opis niosą tylko inne rodzaje opóźnionych triggerów (Batch 77/E5).',
   'object_exiled.cardId':
     'Wygnanie ZAKRYTE (faceDown): nazwa karty nie jest informacją publiczną, '
     + 'więc zdarzenie celowo jej nie niesie (mgła wojny).',

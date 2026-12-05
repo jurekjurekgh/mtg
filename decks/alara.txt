@@ -3,7 +3,7 @@
 1x Unstable Frontier
 1x Akrasan Squire
 1x Angel's Herald
-1x Bone Splinters
+1x Bone Splinters (ALA)
 1x Dispeller's Capsule
 1x Mana Cylix
 1x Sphinx's Herald
@@ -26,6 +26,7 @@
 1x Messenger Falcons
 1x Etherium Abomination
 1x Gorger Wurm
+1x Skeletal Kathari
 1x Fiery Fall
 4x Plains
 4x Island

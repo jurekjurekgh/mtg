@@ -41,6 +41,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { choiceRequestGroupKey, choiceRequestType } from '../src/table/render.js';
 import { readFileSync } from 'node:fs';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -60,7 +61,7 @@ function scores(view, seed = 7) {
   const bot = createHeuristicBot({ seed });
   bot.chooseCommand(view);
   const entry = bot.trace()[0];
-  return { chosen: entry.chosen, options: entry.options };
+  return { chosen: entry.chosen, options: traceOptions(entry) };
 }
 
 // ─── K ───────────────────────────────────────────────────────────────────────

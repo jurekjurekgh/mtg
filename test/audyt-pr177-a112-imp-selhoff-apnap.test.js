@@ -9,6 +9,7 @@ import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // A112 zamknięte w PR #179 (ADR 0031): wszystkie przypadki są aktywne.
 // Podstawa: CR 603.3b (APNAP i wybór kolejności przed priorytetem), 603.10a
@@ -87,9 +88,7 @@ function crowScene(controller, active) {
 function castAndResolve(state) {
   act(
     state,
-    view(state).legalCommands.find(
-      (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('imp'),
-    ),
+    withTarget(view(state).legalCommands, 'imp', (c) => c.type === 'cast_spell' && c.objectId === 'shock'),
   );
   pass(state);
   pass(state);

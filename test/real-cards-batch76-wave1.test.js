@@ -11,6 +11,7 @@ import { moveObjectDirectly } from '../src/engine/objects.js';
 import { runStateBasedActions } from '../src/engine/state-based.js';
 import { validateDeck } from '../src/cards/deck-validation.js';
 import { effectivePower, effectiveToughness, effectiveKeywords } from '../src/engine/permanents.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 function game() {
@@ -66,7 +67,7 @@ test('681 Riverguard: cel także u przeciwnika, +2/+2, first strike i odkręceni
   const s=game(); seedLibrary(s); put(s,'trick','riverguards-reflexes','hand'); put(s,'victim','goblin-piker','battlefield','p2');
   s.objects.set('victim',Object.freeze({...s.objects.get('victim'),tapped:true}));
   addMana(s,'p1',2,{colors:['W']});
-  const cast=commands(s).find(c=>c.type==='cast_spell' && c.objectId==='trick' && c.targets?.includes('victim'));
+  const cast=withTarget(commands(s), 'victim', (c) => c.type==='cast_spell' && c.objectId==='trick');
   assert.ok(cast); assert.ok(execute(s,cast).ok); resolve(s);
   const o=s.objects.get('victim'); assert.equal(effectivePower(o,s),4); assert.equal(effectiveToughness(o,s),3);
   assert.ok(effectiveKeywords(o,s).includes('first_strike')); assert.equal(o.tapped,false);
@@ -74,7 +75,7 @@ test('681 Riverguard: cel także u przeciwnika, +2/+2, first strike i odkręceni
 
 test('680 Gravpack Monoist: śmierć od obrażeń wyzwala tapniętego bezbarwnego Robota 2/2', () => {
   const s=game(); seedLibrary(s); put(s,'mono','gravpack-monoist'); put(s,'shock','shock','hand'); addMana(s,'p1',1,{colors:['R']});
-  const cast=commands(s).find(c=>c.type==='cast_spell' && c.objectId==='shock' && c.targets?.includes('mono'));
+  const cast=withTarget(commands(s), 'mono', (c) => c.type==='cast_spell' && c.objectId==='shock');
   assert.ok(cast); assert.ok(execute(s,cast).ok); resolve(s);
   const mono=[...s.objects.values()].find(o=>o.cardId==='gravpack-monoist' && o.zone==='graveyard'); assert.ok(mono);
   const robot=[...s.objects.values()].find(o=>o.cardId==='token_robot' && o.zone==='battlefield');

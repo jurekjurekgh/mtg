@@ -17,12 +17,12 @@
 // Wydanie CR: 2026-11-06
 // SHA-256 pliku CR: d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674
 // Źródło (ADR 0030): mirror nwgarne/mtg-data (rules/cr-raw.txt) — patrz docs/audits/AUDYT_PR135_2026-09-24b.md §0
-// Data pobrania: 2026-11-27
+// Data pobrania: 2026-12-05
 
 export const CR_WYDANIE = "2026-11-06";
 export const CR_SHA256 = "d7cdcc11f2b7ab88b1164791dd0cafb6bf0c4e1f0863e0ee6abca2d3a7fb7674";
 export const CR_ZRODLO = "mirror nwgarne/mtg-data (rules/cr-raw.txt) — patrz docs/audits/AUDYT_PR135_2026-09-24b.md §0";
-export const CR_DATA_POBRANIA = "2026-11-27";
+export const CR_DATA_POBRANIA = "2026-12-05";
 
 export const NUMERY = [
   // 1xx
@@ -79,8 +79,10 @@ export const NUMERY = [
   '111.2',
   '111.4',
   '111.7',
+  '111.8',
   '111.10g',
   '113.6',
+  '113.6k',
   '113.6m',
   '113.7a',
   '113.9',
@@ -88,6 +90,7 @@ export const NUMERY = [
   '115.1b',
   '115.1d',
   '115.2',
+  '115.3',
   '115.4',
   '115.6',
   '115.7',
@@ -155,6 +158,7 @@ export const NUMERY = [
   '301.5',
   '301.5a',
   '301.5c',
+  '301.5d',
   '301.5e',
   '302.6',
   '303.4',
@@ -243,6 +247,7 @@ export const NUMERY = [
   '601.2f',
   '601.2g',
   '601.2h',
+  '601.2i',
   '601.3',
   '602.1a',
   '602.1b',
@@ -268,6 +273,7 @@ export const NUMERY = [
   '603.7',
   '603.7a',
   '603.7b',
+  '603.7c',
   '603.10',
   '603.10a',
   '603.12',
@@ -321,9 +327,11 @@ export const NUMERY = [
   '616.1',
   // 7xx
   '700.2',
+  '700.2a',
   '700.2d',
   '700.4',
   '701.3b',
+  '701.3d',
   '701.5a',
   '701.6',
   '701.6a',
@@ -332,6 +340,7 @@ export const NUMERY = [
   '701.9a',
   '701.9b',
   '701.12',
+  '701.13a',
   '701.14',
   '701.14a',
   '701.14b',
@@ -574,9 +583,14 @@ export const NUMERY = [
   '708.6',
   '708.8',
   '708.9',
+  '712.3',
+  '712.3b',
+  '712.4',
   '712.5',
   '712.6',
   '712.6a',
+  '712.6c',
+  '712.6e',
   '712.7',
   '712.8',
   '712.8a',

@@ -22,6 +22,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 const BOT = 'p1';
@@ -65,7 +66,7 @@ function scenariusz({ g1, g2, lands = 5, tapped = false }) {
 function decyzja(state) {
   const bot = createHeuristicBot({ seed: 3 });
   const chosen = bot.chooseCommand(playerView(state, BOT));
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   return { chosen, options };
 }
 
@@ -93,7 +94,7 @@ test('D/2: potencjał many jest CZAPKĄ — przy 3 lądach droga karta nie uciek
   const state = scenariusz({ g1: TANI, g2: DROGI, lands: 3 });
   const bot = createHeuristicBot({ seed: 3, params: { graveReturnAvailabilityWeight: 0 } });
   bot.chooseCommand(playerView(state, BOT));
-  const old = bot.trace().at(-1).options;
+  const old = traceOptions(bot.trace().at(-1));
   assert.equal(scoreOf(old, 'g2'), scoreOf(old, 'g1'), 'OFF: dawna równość po obcięciu mana value');
 });
 
@@ -119,7 +120,7 @@ test('D/5: pokrętło `graveReturnManaWeight` przepływa (właściciel może je 
   const state = scenariusz({ g1: TANI, g2: DROGI, lands: 7 });
   const bot = createHeuristicBot({ seed: 3, params: { graveReturnManaWeight: 0 } });
   bot.chooseCommand(playerView(state, BOT));
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   assert.equal(scoreOf(options, 'g2'), scoreOf(options, 'g1'),
     'bez wagi many wracamy do wyceny po samym ciele (remis 5/5)');
   assert.equal(DEFAULT_HEURISTIC_PARAMS.graveReturnManaWeight, 4,

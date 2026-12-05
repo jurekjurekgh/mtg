@@ -7,6 +7,7 @@ import { moveObjectDirectly } from '../src/engine/objects.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -34,7 +35,7 @@ function put(state, id, cardId, controllerId = 'p1', zone = 'battlefield', overr
 function botTrace(state, playerId = 'p1') {
   const bot = createHeuristicBot({ seed: 72, randomness: 0, lookahead: 0, registry: REGISTRY });
   const command = bot.chooseCommand(playerView(state, playerId), {});
-  const options = (bot.trace().at(-1)?.options ?? []).map((option) => ({
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).map((option) => ({
     command: option.cmd, score: option.score,
   }));
   return { bot, command, options };
@@ -87,12 +88,16 @@ export function probeVortexRunner(landCount) {
   put(state, 'runner', 'vortex-runner');
   put(state, 'blocker', 'hill-giant', 'p2');
   const trace = botTrace(state);
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ deklarację ataku kryterium per
+  // stwór, więc oba warianty wyceniamy wprost (`scoreOf`).
+  const view = playerView(state, 'p1');
+  const declare = (attackerIds) => trace.bot.scoreOf(view, { type: 'declare_attackers', playerId: 'p1', attackerIds });
   return {
     landCount,
     chosen: trace.command,
-    attackScore: maxScore(trace.options, (command) => command === 'attack[runner]'),
-    passScore: maxScore(trace.options, (command) => command === 'attack[]' || command === 'pass_priority'),
-    options: trace.options,
+    attackScore: declare(['runner']),
+    passScore: Math.max(declare([]), maxScore(traceOptions(trace), (command) => command === 'pass_priority') ?? -Infinity),
+    options: traceOptions(trace),
   };
 }
 
@@ -120,7 +125,7 @@ export function probeLivingHistory({ cardLeftGraveyard = true } = {}) {
     if (!resolvedOrder.ok) throw new Error(`trigger order failed: ${JSON.stringify(resolvedOrder)}`);
   }
   const trace = botTrace(state);
-  const targetScores = trace.options.filter((option) => option.command.startsWith('resolve_trigger_target('));
+  const targetScores = traceOptions(trace).filter((option) => option.command.startsWith('resolve_trigger_target('));
   const pending = playerView(state, 'p1').pendingTriggerTarget;
   return {
     cardLeftGraveyard,

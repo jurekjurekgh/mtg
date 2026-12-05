@@ -9,6 +9,7 @@ import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone='hand',player='p1'){
  const [{objectId,...data}]=createCardDeck({cardIds:[cardId],ownerId:player,registry:reg});
@@ -34,11 +35,11 @@ test('A40: bot nie rzuca Berserkera, gdy jedynym hostem jest droższy Greater Ta
 });
 test('A40: po rzeczywistym ETB Oak bot może wybrać token, który nie wraca',()=>{
  const s=scene();makeElf(s);put(s,'kill-oak','terminal-agony');
- const oak=find(s,'ambassador-oak');act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill-oak'&&c.targets?.includes(oak.id)));until(s,()=>!s.zones.stack.length);
+ const oak=find(s,'ambassador-oak');act(s,withTarget(view(s).legalCommands, oak.id, (c) => c.type==='cast_spell' && c.objectId==='kill-oak'));until(s,()=>!s.zones.stack.length);
  pending(s);const elf=find(s,'token_elf_warrior');const b=bot();const choice=b.chooseCommand(view(s));
  assert.equal(choice.targetId,elf.id,JSON.stringify({choice,trace:b.trace().at(-1)}));act(s,choice);
  assert.ok(![...s.objects.values()].some(o=>o.instanceId===elf.instanceId));
- put(s,'kill','terminal-agony');const champion=find(s,'changeling-berserker');act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes(champion.id)));until(s,()=>!s.zones.stack.length);
+ put(s,'kill','terminal-agony');const champion=find(s,'changeling-berserker');act(s,withTarget(view(s).legalCommands, champion.id, (c) => c.type==='cast_spell' && c.objectId==='kill'));until(s,()=>!s.zones.stack.length);
  assert.ok(!find(s,'token_elf_warrior'));assert.ok(find(s,'ambassador-oak','graveyard'));
 });
 test('A40: nieodwracalne wygnanie prawdziwego tokena nie dostaje rabatu powracającej karty',()=>{
@@ -49,6 +50,6 @@ test('A40: nieodwracalne wygnanie prawdziwego tokena nie dostaje rabatu powracaj
  assert.equal(choice.targetId,'sentinel',JSON.stringify({choice,trace:b.trace().at(-1),elf:elf.id}));act(s,choice);
  assert.ok(find(s,'scorpion-sentinel','exile'));assert.ok(find(s,'token_elf_warrior'));
  put(s,'kill','terminal-agony');const champion=find(s,'changeling-berserker');
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes(champion.id)));until(s,()=>!s.zones.stack.length);
+ act(s,withTarget(view(s).legalCommands, champion.id, (c) => c.type==='cast_spell' && c.objectId==='kill'));until(s,()=>!s.zones.stack.length);
  assert.ok(find(s,'scorpion-sentinel'));assert.ok(find(s,'token_elf_warrior'));
 });

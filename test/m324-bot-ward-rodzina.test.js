@@ -7,6 +7,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { COMMAND_TYPES } from '../src/protocol/types.js';
 import { createHeuristicBot, WARD_TAXED_TYPES } from '../src/controllers/heuristic-bot.js';
+import { withTargets, canTarget } from './helpers/target-offer.js';
 
 /**
  * M324 (audyt PR #102, F1): podatek wardu (CR 702.21) musi obejmować CAŁĄ
@@ -93,7 +94,8 @@ test('M324/B: bliźniaki 5/5 — z maną na dopłatę bot wybiera cel BEZ wardu'
   // madness {B}{R} = 2 z puli + ward {2} → pula 4 starcza na oba.
   const { choice, view } = madnessChoice({ pool: 4 });
   const castCmds = view.legalCommands.filter((c) => c.type === 'resolve_madness_cast' && c.cast);
-  assert.ok(castCmds.length >= 2, `oferta per zestaw celów: ${JSON.stringify(castCmds.map((c) => c.targets))}`);
+  assert.ok(['fatty-plain', 'fatty-ward'].every((id) => castCmds.some((c) => canTarget(c, id))),
+    `oba cele wybieralne: ${JSON.stringify(castCmds.map((c) => c.targetChoice ?? c.targets))}`);
   assert.equal(choice.type, 'resolve_madness_cast', `rzut za madness: ${JSON.stringify(choice)}`);
   assert.deepEqual(choice.targets, ['fatty-plain'],
     `bez wardu taniej o {2} — ten cel wygrywa: ${JSON.stringify(choice.targets)}`);

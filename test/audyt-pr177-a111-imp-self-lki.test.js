@@ -9,6 +9,7 @@ import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
+import { withTarget } from './helpers/target-offer.js';
 
 // A111 zamknięte w PR #179: własne odejście źródła grupowego triggera czyta
 // stan sprzed ruchu, a wygnanie zamiast śmierci nie wyłącza skanu odejścia.
@@ -71,9 +72,7 @@ function scene(
 function castAndResolve(state) {
   act(
     state,
-    view(state).legalCommands.find(
-      (c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.includes('imp'),
-    ),
+    withTarget(view(state).legalCommands, 'imp', (c) => c.type === 'cast_spell' && c.objectId === 'shock'),
   );
   pass(state);
   pass(state);
@@ -172,10 +171,7 @@ for (const controller of ['p1', 'p2'])
         addMana(state, shooter, 4, { colors: ['B', 'R'] });
         act(
           state,
-          view(state).legalCommands.find(
-            (c) =>
-              c.type === 'cast_spell' && c.objectId === 'terminal' && c.targets?.includes('imp'),
-          ),
+          withTarget(view(state).legalCommands, 'imp', (c) => c.type === 'cast_spell' && c.objectId === 'terminal'),
         );
         pass(state);
         pass(state);

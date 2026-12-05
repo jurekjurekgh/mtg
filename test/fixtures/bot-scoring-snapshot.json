@@ -1,53 +1,53 @@
 {
   "version": 1,
-  "overallHash": "3403b7393c882e97b0cede294385e806fe7c36b5e3799419695d75ed889c17e9",
+  "overallHash": "1af74ee747b5117e2cfcefa7deae0ff7b4e837437a0ffd58db3a76052f877988",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
       "seed": 1000,
-      "hash": "8a5cd09a31ae4acc479927506ea4d587e76075b909c67568b4ee71cae6fef032",
-      "decisions": 255,
-      "scoreSum": 2685.4063,
+      "hash": "839a9107c79ab50cae972b7224879a98c0446cbd86c93e9ada677795c5454746",
+      "decisions": 463,
+      "scoreSum": 2680.4244,
       "chosenKinds": {
-        "activate_ability": 2,
-        "attack": 8,
-        "block": 10,
-        "cast_permanent": 5,
-        "cast_spell": 2,
-        "pass_priority": 207,
-        "play_land": 4,
-        "resolve_combat": 10,
-        "resolve_discard_choice": 1,
-        "resolve_mulligan_choice": 1,
-        "resolve_scry": 1,
-        "resolve_trigger_target": 4
-      }
-    },
-    {
-      "pair": "ravnica-wur|innistrad-wu",
-      "seed": 1001,
-      "hash": "f8084b107b683b749a99441264fb5a771aec340fc03339f7e61268c0a359bf84",
-      "decisions": 293,
-      "scoreSum": 1892.2411,
-      "chosenKinds": {
-        "attack": 6,
-        "block": 10,
-        "cast_permanent": 5,
+        "activate_ability": 5,
+        "attack": 13,
+        "block": 18,
+        "cast_permanent": 7,
         "cast_spell": 4,
-        "pass_priority": 241,
-        "play_land": 7,
-        "resolve_combat": 11,
-        "resolve_damage_assignment": 1,
-        "resolve_mulligan_choice": 1,
-        "resolve_optional_trigger_choice": 5,
+        "pass_priority": 383,
+        "play_land": 9,
+        "resolve_combat": 18,
+        "resolve_mentor_target": 1,
+        "resolve_mulligan_bottom_choice": 1,
+        "resolve_mulligan_choice": 2,
         "resolve_scry": 1,
         "resolve_trigger_target": 1
       }
     },
     {
+      "pair": "ravnica-wur|innistrad-wu",
+      "seed": 1001,
+      "hash": "bb0a7585ae4304b7854f2e5bb59f5dbbd7b01737387ad746e83020d407e641dd",
+      "decisions": 348,
+      "scoreSum": 2424.748,
+      "chosenKinds": {
+        "attack": 3,
+        "block": 13,
+        "cast_permanent": 5,
+        "cast_spell": 6,
+        "pass_priority": 293,
+        "play_land": 8,
+        "resolve_combat": 14,
+        "resolve_epic_choice": 3,
+        "resolve_mulligan_choice": 1,
+        "resolve_sacrifice_choice": 1,
+        "resolve_scry": 1
+      }
+    },
+    {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1000,
-      "hash": "9d48fae46e8296040a98198f4dcca897af124a265d4a6173bc924ccdd1a06bd1",
+      "hash": "b008aa9d41d4e9af86da510c403cd6c51907d6b948bbe05347507d71808e9030",
       "decisions": 151,
       "scoreSum": 2600.4108,
       "chosenKinds": {
@@ -65,16 +65,16 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1001,
-      "hash": "00032848450a737f018209590159d448880656eca248bf6fc09903f5e4c9ec01",
-      "decisions": 171,
-      "scoreSum": 2852.7336,
+      "hash": "e764512fd728bdeaf13885c36facd600fc05c41f46cc15f3d6431e39f72e64dc",
+      "decisions": 173,
+      "scoreSum": 1872.3336,
       "chosenKinds": {
         "attack": 5,
         "block": 5,
         "cast_flashback": 1,
         "cast_permanent": 5,
         "cast_spell": 2,
-        "pass_priority": 135,
+        "pass_priority": 137,
         "play_land": 6,
         "resolve_combat": 11,
         "resolve_mulligan_choice": 1
@@ -83,7 +83,7 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1000,
-      "hash": "dd67a1b6657ce370db04dc8d55b1eb4f88fb863aade764cc1a11548fffc55a04",
+      "hash": "f0f7d3b41b1ac06659252c300ad54d1b48fabbf03e50c8fc072bc6d68db61216",
       "decisions": 151,
       "scoreSum": 1442.0099,
       "chosenKinds": {
@@ -102,9 +102,9 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1001,
-      "hash": "df78d2fd6c2f192a8c693fbeea7857df09678f588ab4c289c54878729df7f82d",
+      "hash": "5d25d405721218d83d2d16f936853e321eecd63a9dc6dd9654e593fa366bbd01",
       "decisions": 164,
-      "scoreSum": 2544.1099,
+      "scoreSum": 2536.1099,
       "chosenKinds": {
         "attack": 5,
         "block": 6,

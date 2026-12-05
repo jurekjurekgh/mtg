@@ -27,6 +27,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { createCardDeck } from '../src/cards/materialize.js';
 import { execute, addObject, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -87,9 +88,8 @@ test('F3/1: sesja kasuje wyciszenie grupy przy NOWEJ kombinacji celów (pin wywo
   creature(state, 'foe1', BOT_ID);
 
   // Wyciszenie wariantu „Shock w foe1" (panel zrobiłby to ptaszkiem).
-  const castX = playerView(state, HUMAN_ID).legalCommands
-    .find((c) => c.type === 'cast_spell' && c.objectId === 'shock'
-      && (c.targets ?? []).length === 1 && c.targets[0] === 'foe1');
+  const castX = withTarget(playerView(state, HUMAN_ID).legalCommands
+    , 'foe1', (c) => c.type === 'cast_spell' && c.objectId === 'shock' && (c.targets ?? []).length === 1, 0);
   assert.ok(castX, 'oferta Shock w foe1 jest w oknie');
   ignored.add(commandOptionKey(castX));
   assert.equal(ignored.size, 1);

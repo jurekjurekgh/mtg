@@ -6,6 +6,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REG = createCardRegistry();
 function setup(lib, setupFn) {
@@ -30,7 +31,7 @@ function castScore(cardId, lib, setupFn) {
   addObject(s, { id: 'c1', instanceId: 'i-c1', cardId, controllerId: 'p1', ownerId: 'p1', zone: 'hand', ...gameObjectDataOf(d) });
   const b = createHeuristicBot({ seed: 9 });
   b.chooseCommand(playerView(s, 'p1'));
-  return b.trace().at(-1).options.filter((o) => o.cmd.startsWith('cast_permanent(c1') || o.cmd.startsWith('cast_spell(c1')).map((o) => o.score.toFixed(2));
+  return traceOptions(b.trace().at(-1)).filter((o) => o.cmd.startsWith('cast_permanent(c1') || o.cmd.startsWith('cast_spell(c1')).map((o) => o.score.toFixed(2));
 }
 
 // PMSSB-11 Wave-A (F-S): exploit/devour-net = max(0, benefit-cheapest-sac)!

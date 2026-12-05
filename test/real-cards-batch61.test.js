@@ -19,6 +19,7 @@ import { MANA_COSTS } from '../src/cards/mana-costs-data.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { effectivePower, effectiveToughness, effectiveKeywords } from '../src/engine/permanents.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTargets } from './helpers/target-offer.js';
 
 const registry = createCardRegistry();
 
@@ -193,8 +194,7 @@ test('B61/165: Captivating Gyre — trzy cele wracają do rąk WŁAŚCICIELI', (
   const b = put(state, 'b', 'fiery-hellhound', 'p1', 'battlefield');
   const c = put(state, 'c', 'razorfoot-griffin', 'p2', 'battlefield');
   addMana(state, 'p1', 6, { colors: ['U', 'U'] });
-  const cast = commands(state).find((cmd) => cmd.type === 'cast_spell' && cmd.objectId === 'gyre'
-    && cmd.targets?.length === 3 && ['a', 'b', 'c'].every((id) => cmd.targets.includes(id)));
+  const cast = withTargets(commands(state), ['a', 'b', 'c'], (cmd) => cmd.type === 'cast_spell' && cmd.objectId === 'gyre');
   assert.ok(cast, 'rzut z trzema celami jest oferowany');
   run(state, cast);
   resolve(state);

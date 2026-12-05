@@ -13,6 +13,7 @@ import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
 import {stateFingerprint} from '../src/engine/fingerprint.js';
 import * as plans from '../src/table/multi-target.js';
+import { withTarget } from './helpers/target-offer.js';
 const registry=createCardRegistry();
 function put(s,id,cardId,zone='hand',player='p1') {
  const d=registry.get(cardId);addObject(s,{...gameObjectDataOf(d),types:d.types,keywords:d.keywords,id,instanceId:`i-${id}`,cardId,ownerId:player,controllerId:player,zone});
@@ -76,7 +77,7 @@ test('B: koszt aktywacji Plague Reaver czeka na cały wybór',()=>{
 test('B: efekt odrzuć trzy z krótszą ręką wznawia rozstrzygnięcie',()=>{
  const s=setup();assert.ok(batch(s,['a','b']).ok);resolve(s);put(s,'mind','mindstab');addMana(s,'p1',6,{colors:['B']});
  put(s,'foe2','giant-spider','hand','p2');
- const cast=playerView(s,'p1').legalCommands.find(c=>c.objectId==='mind'&&c.type==='cast_spell'&&c.targets?.[0]==='p2');assert.ok(cast);assert.ok(execute(s,cast).ok);
+ const cast=withTarget(playerView(s,'p1').legalCommands, 'p2', (c) => c.objectId==='mind' && c.type==='cast_spell', 0);assert.ok(cast);assert.ok(execute(s,cast).ok);
  for(let i=0;i<8&&s.zones.stack.length;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);
  assert.equal(s.pendingDiscardChoice,null,'2 z 2 bez decyzji (znalezisko A)');assert.equal(s.pendingSpell,null);
  assert.deepEqual(s.zones.hand.filter(id=>s.objects.get(id)?.controllerId==='p2'),[],'obie karty p2 odrzucone');
@@ -141,7 +142,7 @@ test('B UI: prawdziwy main otwiera jeden multiselect; 0/1/3 niedozwolone, Anuluj
 
 test('B: Nightsnare zachowuje odmowę i przenosi wspólny wybór dwóch kart na właściciela ręki',()=>{
  const s=setup();assert.ok(batch(s,['a','b']).ok);resolve(s);put(s,'night','nightsnare');put(s,'foe2','giant-spider','hand','p2');addMana(s,'p1',4,{colors:['B']});
- const cast=playerView(s,'p1').legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='night'&&c.targets?.[0]==='p2');assert.ok(cast);assert.ok(execute(s,cast).ok);
+ const cast=withTarget(playerView(s,'p1').legalCommands, 'p2', (c) => c.type==='cast_spell' && c.objectId==='night', 0);assert.ok(cast);assert.ok(execute(s,cast).ok);
  for(let i=0;i<8&&!s.pendingDiscardChoice;i++)assert.ok(execute(s,{type:'pass_priority',playerId:s.turn.priorityPlayerId}).ok);
  let v=playerView(s,'p1');assert.equal(plans.discardPlanOf(v.legalCommands.filter(c=>c.type==='resolve_discard_choice'),v),null,'pierwszy wybór pozostaje opcjonalnym single');
  assert.ok(execute(s,{type:'resolve_discard_choice',playerId:'p1',cardId:null}).ok);

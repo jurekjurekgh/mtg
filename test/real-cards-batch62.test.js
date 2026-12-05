@@ -1,4 +1,4 @@
-import {legalSpellCasts} from '../src/engine/spells.js';
+import {legalSpellCastsExpanded as legalSpellCasts} from './helpers/division-oracle.js';
 // Batch 62 (2026-10-02) — karty właściciela: 176 FIN, 178 EOE, 192 OGW,
 // 194 GPT, 196 THS, 198 SOS, 203 2XM, 205 DTK, 208 RIX, 210 2X2 — razem 10 kart.
 //
@@ -23,6 +23,8 @@ import { effectivePower, effectiveToughness, effectiveKeywords } from '../src/en
 import { addMana } from '../src/engine/resources.js';
 import { moveObjectDirectly } from '../src/engine/objects.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { withTarget } from './helpers/target-offer.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const registry = createCardRegistry();
 
@@ -508,7 +510,7 @@ test('B62/203: Golem-Skin Gauntlets — bot wycenia sprzęt jako realną premię
   addMana(state, 'p1', 2);
   const bot = createHeuristicBot({ seed: 2026 });
   bot.chooseCommand(playerView(state, 'p1'), {});
-  const equip = bot.trace()[0].options.filter((o) => o.cmd.startsWith('activate_ability(g'));
+  const equip = traceOptions(bot.trace()[0]).filter((o) => o.cmd.startsWith('activate_ability(g'));
   assert.ok(equip.length >= 1, 'bot widzi ofertę equip');
   const best = Math.max(...equip.map((o) => o.score));
   // Kara „nic nie dodaje\" to −12; realna premia +1 siły to wynik dodatni i
@@ -662,7 +664,7 @@ test('B62/176: Chocobo Kick — bot kopie (zwraca ląd) tylko gdy podwojenie daj
     addMana(state, 'p1', 2, { colors: ['G'] });
     const bot = createHeuristicBot({ seed: 2026 });
     const cmd = bot.chooseCommand(playerView(state, 'p1'), {});
-    return { cmd, options: bot.trace()[0].options };
+    return { cmd, options: traceOptions(bot.trace()[0]) };
   };
   assert.equal(pick({ toughness: 3 }).cmd.kicked, true, 'moc 2 nie zabija 1/3, ×2 zabija — kopie');
   assert.equal(pick({ toughness: 2 }).cmd.kicked, undefined, 'moc 2 już zabija 1/2 — bez zwrotu lądu');
@@ -819,9 +821,7 @@ const fjScene = () => {
   return state;
 };
 const cmdOf = (state, division) => {
-  const found = fjVariants(state).find((c) => c.targets[0] === 'p2'
-    && c.damageDivision.length === division.length
-    && division.every(([id, amount]) => c.damageDivision.some((d) => d.id === id && d.amount === amount)));
+  const found = withTarget(fjVariants(state), 'p2', (c) => c.damageDivision.length === division.length && division.every(([id, amount]) => c.damageDivision.some((d) => d.id === id && d.amount === amount)), 0);
   if (found) return found;
   // G, etap 3: podzial spoza ziaren konstruujemy na szablonie oferty —
   // validateDamageDivision waliduje przy rzucie.

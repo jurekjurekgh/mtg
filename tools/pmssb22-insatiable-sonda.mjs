@@ -14,6 +14,7 @@ import { addMana } from '../src/engine/resources.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -69,7 +70,7 @@ function foeCombat(state, { attackers, blockers = new Map(), blockedAttackers = 
 function decide(state, playerId = 'p2') {
   const bot = createHeuristicBot({ seed: 22 });
   const choice = bot.chooseCommand(playerView(state, playerId), {});
-  const options = (bot.trace().at(-1)?.options ?? []).slice().sort((a, b) => b.score - a.score);
+  const options = (traceOptions(bot.trace().at(-1)) ?? []).slice().sort((a, b) => b.score - a.score);
   return { choice, options };
 }
 

@@ -17,6 +17,7 @@ import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -73,7 +74,7 @@ function decide(state, params) {
   const view = playerView(state, 'p1');
   const bot = createHeuristicBot({ seed: 1108, ...(params ? { params } : {}) });
   const choice = bot.chooseCommand(view, {});
-  const options = bot.trace().at(-1).options;
+  const options = traceOptions(bot.trace().at(-1));
   const scoreOf = (frag) => options.find((o) => o.cmd.includes(frag))?.score;
   return { choice, options, scoreOf, view };
 }

@@ -32,7 +32,7 @@ export function copyManaValueOf(source) {
   return source.manaCost ?? 0;
 }
 
-export function createGameObject({ id, instanceId, cardId, controllerId, zone, protectorId = null, kind = 'card', echo = null, echoColors = null, chooseColor = null, power = null, toughness = null, manaCost = 0, spell = null, abilities = [], morph = null, plot = null, plotted = false, plottedAtTurn = null, entersWithCounters = null, entersWithCountersIf = null, keywords = [], subtypes = [], transformTo = null, frontFaceId = null, types = [], entersTapped = false, entersTappedCondition = null, untapChoice = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, bestow = null, aura = null, equipment = null, backup = null, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, exploit = null, treasureAltCost = null, cardName = null, name = null, isToken = false, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, delve = false, convoke = false, improvise = false, xCost = null, cantBlockPrinted = false }) {
+export function createGameObject({ id, instanceId, cardId, controllerId, zone, protectorId = null, kind = 'card', echo = null, echoColors = null, chooseColor = null, power = null, toughness = null, manaCost = 0, spell = null, abilities = [], morph = null, plot = null, plotted = false, plottedAtTurn = null, entersWithCounters = null, entersWithCountersIf = null, keywords = [], subtypes = [], transformTo = null, frontFaceId = null, modalFaces = null, types = [], entersTapped = false, entersTappedCondition = null, untapChoice = false, subtypesBeforeOverride = null, lostKeywordsUntilEOT = null, madness = null, madnessReady = false, bestow = null, aura = null, equipment = null, backup = null, colors = [], phyrexianManaCost = 0, enchantPlayer = false, saga = null, station = null, ownerId = null, devour = null, endure = null, toxic = null, ward = null, exploit = null, treasureAltCost = null, cardName = null, name = null, isToken = false, bloodthirst = null, renown = null, additionalCost = null, kicker = null, offspring = null, gift = null, costReduction = null, adventure = null, buyback = null, protectionFromColors = null, enterAsCopy = null, suspend = null, suspended = false, timeCounters = 0, suspendReady = false, warp = null, warpReady = false, warpedAtTurn = null, surge = null, manifestReady = false, manifestTurnUpCost = null, rebound = null, reboundCast = false, reboundReady = false, delve = false, convoke = false, improvise = false, xCost = null, cantBlockPrinted = false }) {
   if (!id || !instanceId || !cardId || !controllerId || !zone) {
     throw new TypeError('Obiekt gry wymaga id, instanceId, cardId, controllerId i zone');
   }
@@ -129,6 +129,10 @@ export function createGameObject({ id, instanceId, cardId, controllerId, zone, p
     // M257/K5 (CR 712.6a): id twarzy PRZEDNIEJ pary transform — engine resetuje
     // na nią DFC opuszczający pole bitwy tyłem (obrócony wilkołak na ręce).
     frontFaceId,
+    // Batch 77/E6 (CR 712.3/712.6): karta modalna dwustronna — cechy OBU twarzy
+    // (`{ front, back }`, każda jak dane materializacji); twarz w górę wybiera
+    // zagranie (712.9), a poza polem bitwy i stosem obowiązuje front (712.6a).
+    ...(modalFaces ? { modalFaces } : {}),
     // M158/Batch 39: tymczasowe nadpisanie podtypów + utrata keywordów (EOT).
     subtypesBeforeOverride: subtypesBeforeOverride ? Object.freeze([...subtypesBeforeOverride]) : null,
     lostKeywordsUntilEOT: Object.freeze([...(lostKeywordsUntilEOT ?? [])]),
@@ -329,6 +333,8 @@ export function createGameObject({ id, instanceId, cardId, controllerId, zone, p
     // Dead Three): numer tury, po którym zdolność wygasa (null = brak).
     // Przetrwało cleanup, bo to nie grant „do końca tury".
     hexproofUntilTurn: null, cantBeBlockedUntilTurn: null,
+    // Batch 77 / E2: próg mocy blokera „this turn" ({ maxPower, untilTurn }).
+    cantBeBlockedByPowerUntil: null,
     // LKI (CR 603.10): wypełniane dopiero przy zmianie strefy (objects.js).
     formerCounters: Object.freeze({}), formerZone: null, formerAbilityGrants: Object.freeze([]),
     formerKind: null, formerTypes: Object.freeze([]),

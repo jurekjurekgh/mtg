@@ -1,0 +1,65 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Harvesttide+Sentry&set=mid",
+  "print": "mid",
+  "name": "Harvesttide Sentry",
+  "mana_cost": "{1}{G}",
+  "cmc": 2,
+  "type_line": "Creature — Human Warrior",
+  "oracle_text": "Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature can't be blocked by creatures with power 2 or less this turn.",
+  "power": "3",
+  "toughness": "1",
+  "colors": [
+    "G"
+  ],
+  "color_identity": [
+    "G"
+  ],
+  "keywords": [
+    "Coven"
+  ],
+  "set": "mid",
+  "set_name": "Innistrad: Midnight Hunt",
+  "collector_number": "186",
+  "rarity": "common",
+  "image_status": "highres_scan",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/9/5/9543cf53-8cf5-49d0-9c60-8b11e21da953.jpg?1783925579",
+    "normal": "https://cards.scryfall.io/normal/front/9/5/9543cf53-8cf5-49d0-9c60-8b11e21da953.jpg?1783925579"
+  },
+  "pobrano": "2026-12-05",
+  "rulings": [
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "A creature has different power from another if their powers are different numbers. For example, a 1/1 creature and a 2/1 creature have different powers."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "For three creatures to have different powers from one another, each of their powers needs to be different. A 1/1 creature, a 2/1 creature, and another 2/1 creature aren't three creatures with different powers, even though both 2/1 creatures have different power than the 1/1 creature."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "Harvesttide Sentry's triggered ability checks your creatures' powers both when it triggers and as it tries to resolve. If you somehow don't have enough creatures with different powers as it tries to resolve, nothing happens and Harvesttide Sentry can be blocked as normal."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "Many coven abilities, such as that of Dawnhart Wardens above, are triggered abilities with intervening if clauses. You must control three or more creatures with different powers at the time the ability triggers and at the time the ability tries to resolve. They do not, however, need to be the same set of creatures in both cases."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "Once its ability resolves, removing one of the creatures with different powers won't allow a player to block Harvesttide Sentry with creatures with power 2 or less."
+    },
+    {
+      "source": "wotc",
+      "published_at": "2021-09-24",
+      "comment": "The blocking restriction is applied only when blockers are declared. After the coven ability resolves, if a player blocks Harvesttide Sentry with a creature with power greater than 2, reducing that creature's power won't make Harvesttide Sentry unblocked."
+    }
+  ],
+  "rulingsSource": "https://api.scryfall.com/cards/mid/186/rulings",
+  "rulingsPobrano": "2026-12-05",
+  "weryfikacja": "2026-12-05: pola i rulings przepisane z odpowiedzi API (fetch_page, brak egressu w bash); znormalizowany wycinek jednego druku, nie pełna odpowiedź JSON."
+}

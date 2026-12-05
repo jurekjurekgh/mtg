@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { game, put, addMana, playerView, execute, decide, settle, run } from './helpers/pmssb58.js';
+import { withTarget } from './helpers/target-offer.js';
 
 function afterMyrCast() {
   const s = game({ active: 'p2' });
@@ -28,7 +29,7 @@ test('O/1: po wystawieniu bota nie poświęca Myra celując w niego samego', () 
 
 test('O/2: człowiek nadal może legalnie wskazać źródło i poświęcić je; zdolność wygasa', () => {
   const { s, myr } = afterMyrCast();
-  const cmd = playerView(s, 'p2').legalCommands.find((c) => c.type === 'activate_ability' && c.objectId === myr.id && c.targets?.[0] === myr.id);
+  const cmd = withTarget(playerView(s, 'p2').legalCommands, myr.id, (c) => c.type === 'activate_ability' && c.objectId === myr.id, 0);
   assert.ok(cmd);
   assert.equal(execute(s, cmd).ok, true);
   assert.equal(s.objects.get(myr.id)?.zone === 'battlefield', false);
@@ -44,7 +45,7 @@ test('O/3: zdrowy Myr nie jest poświęcany natychmiast dla samego licznika', ()
   const d = decide(s, { playerId: 'p2' });
   assert.notEqual(d.cmd.type === 'activate_ability' && d.cmd.objectId === myr.id, true, JSON.stringify(d.entry));
   // Wciąż legalne dla gracza: koszt i efekt na innym stworze działają.
-  const cmd = playerView(s, 'p2').legalCommands.find((c) => c.type === 'activate_ability' && c.objectId === myr.id && c.targets?.[0] === 'ally');
+  const cmd = withTarget(playerView(s, 'p2').legalCommands, 'ally', (c) => c.type === 'activate_ability' && c.objectId === myr.id, 0);
   run(s, cmd);
   settle(s);
   assert.equal(s.objects.get('ally').counters?.['+1/+1'], 1);
@@ -72,7 +73,7 @@ function shockScene(target) {
   put(s, 'ally', 'hill-giant', 'p2', 'battlefield', { summoningSickness: false, damage: target === 'ally' ? 1 : 0 });
   put(s, 'shock', 'shock', 'p1', 'hand');
   addMana(s, 'p1', 1, { colors: ['R'] });
-  run(s, playerView(s, 'p1').legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.[0] === target));
+  run(s, withTarget(playerView(s, 'p1').legalCommands, target, (c) => c.type === 'cast_spell' && c.objectId === 'shock', 0));
   run(s, playerView(s, 'p1').legalCommands.find((c) => c.type === 'pass_priority'));
   assert.equal(s.turn.priorityPlayerId, 'p2');
   return s;
@@ -234,7 +235,7 @@ test('O/14: nawet zagrożony Myr nie celuje w siebie, gdy nie ma innego celu', (
   put(s, 'myr', 'myr-scrapling', 'p2', 'battlefield', { summoningSickness: false });
   put(s, 'shock', 'shock', 'p1', 'hand');
   addMana(s, 'p1', 1, { colors: ['R'] });
-  run(s, playerView(s, 'p1').legalCommands.find((c) => c.type === 'cast_spell' && c.objectId === 'shock' && c.targets?.[0] === 'myr'));
+  run(s, withTarget(playerView(s, 'p1').legalCommands, 'myr', (c) => c.type === 'cast_spell' && c.objectId === 'shock', 0));
   run(s, playerView(s, 'p1').legalCommands.find((c) => c.type === 'pass_priority'));
   const d = decide(s, { playerId: 'p2' });
   const self = d.entry.options.find((o) => o.cmd === 'activate_ability(myr#0->myr)');

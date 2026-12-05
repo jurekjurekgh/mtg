@@ -1,4 +1,6 @@
-import { targetCommandForSelection } from '../protocol/target-choice.js';
+import { discardCommandForSelection } from '../protocol/discard-choice.js';
+import { targetCommandForSelection, targetSlotPool, withAmongTarget } from '../protocol/target-choice.js';
+import { paymentCommandForSelection, sacrificeCommandForSelection } from '../protocol/payment-choice.js';
 /**
  * M195/C + C1 (uwagi właściciela): WIELOCELOWOŚĆ JAKO LISTA WYBORU.
  *
@@ -104,7 +106,30 @@ export function multiTargetPlanOf(commands) {
       objectId: all[0].objectId, type: all[0].type, modeIndex: null };
   }
   const list = all.filter((cmd) => cmd && Array.isArray(cmd.targets));
-  if (list.length < 2) return null;
+  // „Up to N target …” jednego słowa (`packed`): wór z puli, N wymiennych
+  // miejsc, opcjonalnie „one of them” (stun) z wybranych — jeden plan,
+  // komenda budowana z zaznaczenia (decyzja właściciela 2026-12-04).
+  if (all.length === 1 && list.length === 1 && list[0].targetChoice?.packed) {
+    const seed = list[0];
+    const d = seed.targetChoice;
+    const pool = [...d.slots[0]];
+    return {
+      targets: pool,
+      minTargets: d.slots.filter((_, i) => !d.optional?.[i]).length,
+      maxTargets: d.slots.length,
+      hasX: false, xOnly: false, xMin: null, xMax: null,
+      slots: null,
+      ...(d.amongTargets === 'stunTargetId' ? { stunKey: 'stunTargetId', stunIds: pool, stunLabel: 'Stun counter' } : {}),
+      slotOptional: null,
+      objectId: seed.objectId,
+      type: seed.type,
+      modeIndex: seed.modeIndex ?? null,
+    };
+  }
+  // Jedno ziarno z deskryptorem kilku pozycji też jest planem (pule per
+  // pozycja); jedno ziarno jednej pozycji obsługuje plan pojedynczego celu.
+  const seededSlots = descriptorSlotsOf(list);
+  if (list.length < 2 && !(seededSlots && seededSlots.length >= 2)) return null;
   // M300 (audyt okien rzutu): plan nie może POWSTAĆ z podzbioru opcji —
   // okno rzutu z odmową (decline/cast:false) i wariantami celowanymi
   // dawało kreator wielocelowy BEZ wiersza odmowy (zmierzone: Vaan + czar
@@ -125,7 +150,9 @@ export function multiTargetPlanOf(commands) {
   // pozycji opcjonalnych nie jest celem. Detekcja „czy to wielowymiarowe” i
   // rozbicie na pozycje zostają na długości wektora (żadna inna karta nie
   // zmienia kształtu panelu), a widełki etykiety/limitu — na liczbie realnej.
-  const realSizes = [...new Set(list.map((cmd) => cmd.targets.filter((id) => id != null).length))];
+  const realSizes = seededSlots
+    ? [seededSlots.length - seededSlots.filter((_, i) => descriptorSlotOptional(list, i)).length, descriptorMaxTargets(list)]
+    : [...new Set(list.map((cmd) => cmd.targets.filter((id) => id != null).length))];
 
   // Batch 62 (Chocobo Kick): trzeci wymiar — NIEMANOWY koszt kickera „zwróć
   // ląd" (`kickerLandId`). Silnik enumeruje iloczyn (cele × ląd), a kreator
@@ -150,6 +177,8 @@ export function multiTargetPlanOf(commands) {
     // worka trafiał pusty wiersz, którego żaden wybór nie dotyczył.
     for (const id of cmd.targets) if (id != null && !targets.includes(id)) targets.push(id);
   }
+  // Ziarna: kandydaci = pule deskryptora (nie tylko cele ziarna).
+  for (const pool of seededSlots ?? []) for (const id of pool) if (!targets.includes(id)) targets.push(id);
 
   // M328 (audyt PR #102, F8): `targetSlotsOf` przechodzi po WSZYSTKICH
   // wariantach i pozycjach, a tu wołano go trzy razy pod rząd (raz dla pola
@@ -158,7 +187,9 @@ export function multiTargetPlanOf(commands) {
   // Jedno wyliczenie, jedno źródło wartości (L41).
   const slots = targetSlotsOf(list, sizes);
   const slotOptional = slots
-    ? [...slots.keys()].map((i) => list.some((cmd) => cmd.targets[i] == null))
+    ? [...slots.keys()].map((i) => (seededSlots
+      ? descriptorSlotOptional(list, i)
+      : list.some((cmd) => cmd.targets[i] == null)))
     : null;
 
   return {
@@ -214,7 +245,65 @@ export function multiTargetPlanOf(commands) {
  *  - któraś pozycja dzieli kandydatów z inną (lista jednorodna: Fireball
  *    „any number of targets" — tam wór jest poprawną formą).
  */
+/** Pule per pozycja z deskryptora celów, gdy WSZYSTKIE komendy listy niosą
+ * `targetChoice` o tej samej liczbie pozycji (bez ról one-or-both); pula
+ * zależna (grób wskazanego gracza) = suma pul graczy. Inaczej null. */
+function descriptorSlotsOf(list) {
+  if (!list.length || !list.every((cmd) => cmd?.targetChoice && !cmd.targetChoice.roleIndices)) return null;
+  const arity = list[0].targetChoice.slots.length;
+  if (!list.every((cmd) => cmd.targetChoice.slots.length === arity)) return null;
+  const slots = Array.from({ length: arity }, () => []);
+  for (const cmd of list) {
+    const d = cmd.targetChoice;
+    for (let i = 0; i < arity; i += 1) {
+      const dep = d.dependent?.[i];
+      const pool = dep ? Object.values(dep.byPlayer ?? {}).flat() : d.slots[i];
+      for (const id of pool) if (!slots[i].includes(id)) slots[i].push(id);
+    }
+  }
+  return slots;
+}
+
+/** Czy pozycja `i` jest opcjonalna w deskryptorze którejś komendy listy. */
+/**
+ * Największa realna liczba celów ziaren: pozycje jednego słowa „target”
+ * (wspólne `words`) albo zależne od tej samej pozycji gracza wymagają
+ * RÓŻNYCH obiektów (CR 115.3), więc grupa daje co najwyżej tyle celów, ile
+ * ma kandydatów (dla zależnych — największa pula jednego gracza). Liczone z
+ * rozmiarów pul, bez przeglądania wyborów.
+ */
+function descriptorMaxTargets(list) {
+  let best = 0;
+  for (const cmd of list) {
+    const d = cmd.targetChoice;
+    const groups = new Map();
+    d.slots.forEach((pool, i) => {
+      const dep = d.dependent?.[i];
+      const key = dep ? `dep:${dep.ofSlot}:${d.words?.[i] ?? i}` : `w:${d.words?.[i] ?? `i${i}`}`;
+      const g = groups.get(key) ?? { slots: 0, ids: new Set(), depSize: 0 };
+      g.slots += 1;
+      if (dep) g.depSize = Math.max(g.depSize, ...Object.values(dep.byPlayer ?? {}).map((ids) => ids.length));
+      else for (const id of pool) g.ids.add(id);
+      g.dep = Boolean(dep);
+      groups.set(key, g);
+    });
+    let total = 0;
+    for (const g of groups.values()) total += Math.min(g.slots, g.dep ? g.depSize : g.ids.size);
+    best = Math.max(best, total);
+  }
+  return best;
+}
+
+function descriptorSlotOptional(list, i) {
+  return list.some((cmd) => Boolean(cmd.targetChoice?.optional?.[i]));
+}
+
 function targetSlotsOf(list, sizes) {
+  // Decyzja właściciela 2026-12-04: ziarna z deskryptorem celów niosą pule
+  // per pozycja wprost (bez krotek) — pozycje są znane, także gdy pule się
+  // nakładają (CR 115.3 pilnuje `targetSelectionFits`).
+  const seeded = descriptorSlotsOf(list);
+  if (seeded) return seeded.length >= 2 ? seeded : null;
   if (sizes.length !== 1) return null;          // „up to N" — pozycje wymienne
   const arity = sizes[0];
   if (arity < 2) return null;
@@ -278,6 +367,10 @@ function stunDimensionOf(list) {
  * stuna (pusty wybór nie niesie licznika). Źródło: legalCommands silnika.
  */
 export function stunCandidatesFor(commands, targets) {
+  // Ziarno z polem „one of them” (`amongTargets`): kandydaci = wybrane cele.
+  if ((commands ?? []).some((cmd) => cmd?.targetChoice?.amongTargets === 'stunTargetId')) {
+    return (targets ?? []).filter((id) => id != null);
+  }
   const key = targetKey(targets);
   const out = [];
   for (const cmd of commands ?? []) {
@@ -293,13 +386,50 @@ export function stunCandidatesFor(commands, targets) {
  * legalny. Nie budujemy komendy „z palca" — szukamy jej wśród wariantów, które
  * silnik już uznał za legalne (dlatego nielegalny wybór po prostu jej nie ma).
  */
+/**
+ * Wybór-worek (kreator bez pozycji) → pozycje deskryptora: każda pozycja po
+ * kolei bierze pierwszy jeszcze nieprzydzielony wybrany obiekt ze swojej
+ * puli (pula zależna liczona z już przydzielonych). Pusta pozycja
+ * opcjonalna = null. Jedna konstrukcja; legalność sprawdza deskryptor.
+ */
+function assignToSlots(d, picked) {
+  const left = [...picked];
+  const out = [];
+  for (let j = 0; j < d.slots.length; j += 1) {
+    const pool = targetSlotPool(d, j, out);
+    const k = left.findIndex((id) => pool.includes(id));
+    if (k < 0) { out.push(null); continue; }
+    out.push(left.splice(k, 1)[0]);
+  }
+  return left.length ? null : out;
+}
+
 export function commandForSelection(commands, {
   targets = [], xValue = null, stunTargetId = undefined,
   gifted = undefined, giftRecipientId = undefined,
 } = {}) {
   const key = targetKey(targets);
+  const dimsMatch = (cmd) => {
+    if (stunTargetId !== undefined && (cmd.stunTargetId ?? null) !== stunTargetId) return false;
+    if (gifted !== undefined && Boolean(cmd.gifted) !== Boolean(gifted)) return false;
+    if (giftRecipientId !== undefined && (cmd.giftRecipientId ?? null) !== giftRecipientId) return false;
+    return xValue == null || cmd.xValue === xValue;
+  };
+  // Ziarno z deskryptorem celów: komenda BUDOWANA z wyboru (kolejność pozycji
+  // jak w wyborze), legalność — silnik (decyzja właściciela 2026-12-04).
+  for (const cmd of commands ?? []) {
+    if (!cmd?.targetChoice) continue;
+    // Pole „one of them” ziarna jest wyborem, nie wymiarem do dopasowania.
+    const amongStun = cmd.targetChoice.amongTargets === 'stunTargetId';
+    if (!dimsMatch(amongStun ? { ...cmd, stunTargetId: stunTargetId ?? cmd.stunTargetId } : cmd)) continue;
+    const assigned = targetCommandForSelection(cmd, targets) ? null : assignToSlots(cmd.targetChoice, targets);
+    const built = targetCommandForSelection(cmd, targets) ?? (assigned && targetCommandForSelection(cmd, assigned));
+    if (!built) continue;
+    if (amongStun && stunTargetId !== undefined && built.targets.length > 0) return withAmongTarget(cmd, built, stunTargetId);
+    return built;
+  }
   return (commands ?? []).find((cmd) => {
-    if (!cmd || (!Array.isArray(cmd.targets) && !isPlainPermanentXCommand(cmd))) return false;
+    if (!cmd || cmd.targetChoice || (!Array.isArray(cmd.targets) && !isPlainPermanentXCommand(cmd))) return false;
     if (targetKey(cmd.targets ?? []) !== key) return false;
     // H: `stunTargetId` podany = wybór stuna z kreatora (null = brak legalnego
     // stuna dla zbioru → brak komendy). Nie podany = dawne zachowanie.
@@ -418,8 +548,18 @@ export function sacrificeCastPlanOf(commands, { altPayAmount = null } = {}) {
     if (sacrifices.length < 1) return null;
   } else if (sacrifices.length < 2) return null;
   const targets = [];
-  for (const cmd of list) for (const id of cmd.targets) if (!targets.includes(id)) targets.push(id);
-  const sizes = [...new Set(list.map((cmd) => cmd.targets.length))];
+  // Ziarna (decyzja właściciela 2026-12-04): kandydaci z pul deskryptora,
+  // liczba celów z pozycji (opcjonalne zmniejszają minimum).
+  const seeded = descriptorSlotsOf(list);
+  if (!seeded && list.some((cmd) => cmd.targetChoice)) return null;
+  if (seeded) {
+    for (const pool of seeded) for (const id of pool) if (!targets.includes(id)) targets.push(id);
+  } else {
+    for (const cmd of list) for (const id of cmd.targets) if (!targets.includes(id)) targets.push(id);
+  }
+  const sizes = seeded
+    ? [seeded.filter((_, i) => !descriptorSlotOptional(list, i)).length, seeded.length]
+    : [...new Set(list.map((cmd) => cmd.targets.length))];
   return {
     type: 'cast_spell',
     objectId: list[0].objectId,
@@ -451,7 +591,20 @@ export const ALT_PAY_ROW_ID = '__alt-pay-cost__';
  */
 export function commandForSacrificeSelection(commands, { targets = [], sacrifice = null, payAlt = false } = {}) {
   const key = targetKey(targets);
+  const costMatches = (cmd) => (payAlt
+    ? cmd.payAltCost === true && cmd.sacrificeTargetId == null
+    : cmd.payAltCost !== true && cmd.sacrificeTargetId === sacrifice);
+  // Ziarno wariantu kosztu: JEDNA komenda z wybranych celów, legalność
+  // kształtu sprawdza deskryptor, resztę — silnik przy rzucie.
+  for (const cmd of commands ?? []) {
+    if (cmd?.type !== 'cast_spell' || !cmd.targetChoice || !costMatches(cmd)) continue;
+    const padded = [...targets];
+    while (padded.length < cmd.targetChoice.slots.length) padded.push(null);
+    const built = targetCommandForSelection(cmd, padded);
+    if (built) return built;
+  }
   return (commands ?? []).find((cmd) => {
+    if (cmd?.targetChoice) return false;
     if (cmd?.type !== 'cast_spell' || !Array.isArray(cmd.targets)) return false;
     if (targetKey(cmd.targets) !== key) return false;
     // F1: payAlt wymaga jawnego wskazania — sam `sacrifice: null` NIE
@@ -527,7 +680,13 @@ export function commandForDivisionSelection(commands, { targetIds = [], amounts 
   const existing = (commands ?? []).find((cmd) => cmd?.type === 'cast_spell' && Array.isArray(cmd.damageDivision)
     && cmd.damageDivision.length === wanted.size
     && cmd.damageDivision.every((entry) => wanted.get(entry.id) === entry.amount));
-  if (existing) return existing;
+  if (existing) {
+    // Ziarno z tym samym podziałem: komenda bez deskryptora podziału
+    // (deskryptor celów — osobny krok wyboru — zostaje).
+    if (!existing.divisionChoice) return existing;
+    const { divisionChoice: _d, ...chosen } = existing;
+    return chosen;
+  }
   const plan = dividedCastPlanOf(commands);
   if (!plan || targetIds.length < (plan.minTargets ?? 1) || targetIds.length > plan.maxTargets
     || targetIds.some((id) => !plan.candidateIds.includes(id))
@@ -833,6 +992,18 @@ function singleTargetVariantKey(command) {
 
 export function singleTargetPlanOf(commands) {
   const options = commands ?? [];
+  // Ziarno jednej obowiązkowej pozycji (decyzja właściciela 2026-12-04):
+  // wiersz na element puli, komendę buduje `commandForSingleTargetSelection`.
+  const lone = options.length === 1 ? options[0] : null;
+  const d = lone?.targetChoice;
+  if (d && !d.roleIndices && d.slots.length === 1 && !d.optional?.[0] && !d.dependent
+    && SINGLE_TARGET_CAST_TYPES.includes(lone.type)) {
+    return {
+      type: lone.type, objectId: lone.objectId, modeIndex: lone.modeIndex ?? null,
+      targets: [...d.slots[0]], minTargets: 1, maxTargets: 1, hasX: false,
+      singleMode: 'targets', allowNone: false, itemLabel: 'cel',
+    };
+  }
   if (options.length < 2) return null;
   // M301 (zlecenie właściciela — „podgląd kart targetów itp."): wybór
   // JEDNEGO celu to nie tylko cast_spell — aura castowana na gospodarza
@@ -930,6 +1101,10 @@ export function singleTargetPlanOf(commands) {
  * albo null; szukana wśród wariantów legalnych silnika (L48).
  */
 export function commandForSingleTargetSelection(commands, { targetId, field = null }) {
+  // Ziarno z jednopozycyjnym deskryptorem celów: komenda budowana, nie szukana.
+  const seed = !field && commands?.length === 1 && commands[0]?.targetChoice?.slots?.length === 1
+    && !commands[0].targetChoice.roleIndices ? commands[0] : null;
+  if (seed) return targetId == null ? null : targetCommandForSelection(seed, [targetId]);
   return (commands ?? []).find((cmd) => {
     if (!cmd) return false;
     if (field) {
@@ -1112,6 +1287,24 @@ export function epicChoiceTargetPlanOf(commands) {
   const modeIndex = options[0].modeIndex ?? null;
   if (!options.every((cmd) => cmd.cardId === cardId && (cmd.modeIndex ?? null) === modeIndex)) return null;
 
+  // Ziarno z deskryptorem celów (decyzja właściciela 2026-12-04): jeden
+  // wiersz na element puli pozycji (jedna pozycja — lista jak dawniej,
+  // wiele — sekcje per pozycja); komendę buduje `targetCommandForSelection`.
+  const descriptorPlan = options.length === 1 ? targetChoicePlanOf(options[0]) : null;
+  if (descriptorPlan) {
+    const single = descriptorPlan.slots.length === 1 && !descriptorPlan.slotOptional[0];
+    return {
+      ...(single ? { targets: descriptorPlan.slots[0], minTargets: 1, maxTargets: 1, hasX: false,
+        singleMode: 'targets', allowNone: false } : descriptorPlan),
+      type: 'resolve_epic_choice',
+      epicChoiceTargetMode: true,
+      targetChoiceMode: true,
+      cardId,
+      orderedTargets: true,
+      itemLabel: single ? 'cel' : 'cele',
+    };
+  }
+
   // Zachowaj pozostałe wymiary, które wspólny picker potrafi przedstawić
   // (X, dodatkowy koszt, stun i Gift) obok celów w DRUGIM kroku. Nadal są
   // planowane z legalCommands, więc nie powstaje lista ich iloczynu z celami.
@@ -1148,53 +1341,131 @@ export function epicChoiceTargetPlanOf(commands) {
 }
 
 /**
- * Epic Experiment — choose additional cards to discard after the spell/target
- * choice. The engine's legal offers may enumerate every discard combination;
- * the UI must expose the cards as one multi-select step instead.
+ * Cele z deskryptora (`targetChoice`) — decyzja właściciela 2026-12-04:
+ * silnik nie wylicza krotek celów, oferta niesie ziarno i pule per pozycja.
+ * Stół pokazuje sekcję na każdą pozycję (pula; pozycja „up to” może zostać
+ * pusta), komendę buduje `targetCommandForSelection`, a legalność sprawdza
+ * silnik dla tej jednej komendy. Pula zależna (Memory's Journey: karty z
+ * grobu wskazanego gracza) pokazuje sumę pul graczy — wybór spoza puli
+ * wskazanego gracza nie daje komendy (Zatwierdź gaśnie). Role one-or-both
+ * (`roleIndices`) mają własny plan (`chooseOneOrBothPlanOf`).
  */
-export function epicChoiceDiscardPlanOf(commands) {
-  const options = commands ?? [];
-  if (options.length < 2 || !options.every((cmd) => cmd?.type === 'resolve_epic_choice'
-    && typeof cmd.cardId === 'string' && Array.isArray(cmd.discardCardIds)
-    && cmd.discardCardIds.length > 0 && cmd.discardCardIds.every((id) => typeof id === 'string'))) return null;
-
-  const cardId = options[0].cardId;
-  const count = options[0].discardCardIds.length;
-  if (!options.every((cmd) => cmd.cardId === cardId && cmd.discardCardIds.length === count)) return null;
-
-  // This plan controls only the discard dimension. If any other command field
-  // (mode, target, X, etc.) still varies, leave those choices to their own step.
-  const signatures = new Set(options.map((cmd) => {
-    const { discardCardIds: _discardCardIds, ...rest } = cmd;
-    return JSON.stringify(Object.fromEntries(Object.entries(rest).sort(([a], [b]) => a.localeCompare(b))));
-  }));
-  if (signatures.size !== 1) return null;
-
-  const uniqueChoices = new Set(options.map((cmd) => [...cmd.discardCardIds].sort().join('\u0000')));
-  if (uniqueChoices.size < 2) return null;
-  const targets = [...new Set(options.flatMap((cmd) => cmd.discardCardIds))];
+export function targetChoicePlanOf(cmd) {
+  const d = cmd?.targetChoice;
+  if (!d || d.roleIndices || !Array.isArray(d.slots) || d.slots.length === 0) return null;
+  // „Up to N” jako zbiór: wór z puli (+ warstwa „one of them”), nie pozycje.
+  if (d.packed) {
+    const bag = multiTargetPlanOf([cmd]);
+    return bag ? { ...bag, targetChoiceMode: true, objectId: cmd.objectId ?? cmd.cardId ?? null } : null;
+  }
+  const slots = d.slots.map((pool, i) => {
+    const dep = d.dependent?.[i];
+    return dep ? [...new Set(Object.values(dep.byPlayer ?? {}).flat())] : [...pool];
+  });
+  const targets = [...new Set(slots.flat())];
+  const optionalCount = d.slots.filter((_, i) => d.optional?.[i]).length;
   return {
-    type: 'resolve_epic_choice',
+    type: cmd.type,
+    targetChoiceMode: true,
+    targets,
+    slots,
+    slotOptional: d.slots.map((_, i) => Boolean(d.optional?.[i])),
+    minTargets: d.slots.length - optionalCount,
+    maxTargets: d.slots.length,
+    hasX: false,
+    objectId: cmd.objectId ?? cmd.cardId ?? null,
+    modeIndex: cmd.modeIndex ?? null,
+  };
+}
+
+/**
+ * Ofiary „po jednym stworze każdego koloru” (Angel's Herald) z deskryptora
+ * `sacrificeChoice` (kształt `targetChoice`: pozycja = kolor, stwory różne):
+ * ten sam kreator pozycji co cele, komenda budowana z wyboru per pozycja
+ * (decyzja właściciela 2026-12-04 — bez listy trójek).
+ */
+export function sacrificeChoicePlanOf(cmd) {
+  const d = cmd?.sacrificeChoice;
+  if (!d || !Array.isArray(d.slots) || d.slots.length === 0) return null;
+  const plan = targetChoicePlanOf({ type: cmd.type, objectId: cmd.objectId, targetChoice: d });
+  return plan ? { ...plan, targetChoiceMode: false, sacrificeChoiceMode: true, colors: d.colors ?? [] } : null;
+}
+
+export function commandForSacrificeChoiceSelection(commands, slotChoice) {
+  const seed = (commands ?? []).find((cmd) => cmd?.sacrificeChoice);
+  return seed ? sacrificeCommandForSelection(seed, slotChoice) : null;
+}
+
+/** Komenda z wyboru per pozycja (null = pusta pozycja „up to”). */
+export function commandForTargetChoiceSelection(commands, slotChoice) {
+  const seed = (commands ?? []).find((cmd) => cmd?.targetChoice);
+  return seed ? targetCommandForSelection(seed, slotChoice) : null;
+}
+
+/**
+ * Koszt dodatkowy „discard N cards” (CR 601.2h) w każdym oknie rzutu (Epic
+ * Experiment, Discover, Baral, Vaan, grób, suspend, rebound). Decyzja
+ * właściciela 2026-12-04: silnik NIE wylicza kombinacji kart — oferta niesie
+ * jedno ziarno z deskryptorem `discardChoice` ({ candidateIds, count }).
+ * Stół pokazuje karty puli jako jeden krok wielokrotnego wyboru, buduje
+ * komendę z zaznaczenia (`discardCommandForSelection`), a legalność
+ * sprawdza silnik dla tej jednej komendy.
+ */
+export function discardCostPlanOf(cmd) {
+  const d = cmd?.discardChoice;
+  if (!d || !Array.isArray(d.candidateIds) || !Number.isInteger(d.count) || d.count < 1
+    || d.candidateIds.length < d.count || !d.candidateIds.every((id) => typeof id === 'string')) return null;
+  return {
+    type: cmd.type,
     epicChoiceDiscardMode: true,
     discardMode: true,
-    cardId,
-    targets,
-    minTargets: count,
-    maxTargets: count,
-    count,
+    cardId: cmd.cardId ?? cmd.objectId ?? null,
+    targets: [...d.candidateIds],
+    minTargets: d.count,
+    maxTargets: d.count,
+    count: d.count,
     hasX: false,
     itemLabel: 'karty do odrzucenia',
   };
 }
 
+/**
+ * Convoke/improvise (CR 702.51a/702.126a) z deskryptora `paymentChoice`:
+ * człowiek zaznacza źródła do tapnięcia (1..max) — silnik nie wylicza
+ * podzbiorów (decyzja właściciela 2026-12-04). Kolory płatności dobiera
+ * protokół jednym dopasowaniem; legalność reszty kosztu sprawdza execute.
+ */
+export function paymentChoicePlanOf(cmd) {
+  const d = cmd?.paymentChoice;
+  if (!d || !Array.isArray(d.candidates) || !Number.isInteger(d.max) || d.max < 1
+    || d.candidates.length < 1) return null;
+  const convoke = d.field === 'convokePayments';
+  return {
+    type: cmd.type,
+    paymentChoiceMode: true,
+    cardId: cmd.objectId ?? null,
+    targets: d.candidates.map((c) => c.id),
+    minTargets: 1,
+    maxTargets: d.max,
+    hasX: false,
+    itemLabel: convoke ? 'stwory do tapnięcia (convoke)' : 'artefakty do tapnięcia (improvise)',
+  };
+}
+
+export function commandForPaymentChoiceSelection(commands, selected) {
+  const seed = (commands ?? []).find((cmd) => cmd?.paymentChoice);
+  return seed ? paymentCommandForSelection(seed, Array.isArray(selected) ? selected : []) : null;
+}
+
+/** Router modali: prośba z JEDNYM ziarnem kosztu odrzucenia → krok kart. */
+export function epicChoiceDiscardPlanOf(commands) {
+  const options = commands ?? [];
+  return options.length === 1 ? discardCostPlanOf(options[0]) : null;
+}
+
 export function commandForEpicDiscardSelection(commands, selected, count) {
-  const picked = Array.isArray(selected) ? selected : [];
-  if (picked.length !== count || new Set(picked).size !== count
-    || !picked.every((id) => typeof id === 'string')) return null;
-  const key = [...picked].sort().join('\u0000');
-  return (commands ?? []).find((cmd) => Array.isArray(cmd?.discardCardIds)
-    && cmd.discardCardIds.length === count
-    && [...cmd.discardCardIds].sort().join('\u0000') === key) ?? null;
+  const seed = (commands ?? []).find((cmd) => cmd?.discardChoice?.count === count);
+  return seed ? discardCommandForSelection(seed, Array.isArray(selected) ? selected : []) : null;
 }
 
 /**
@@ -1235,9 +1506,54 @@ export function commandForEpicDiscardSelection(commands, selected, count) {
  * Furnace: „zniszcz artefakt” i „zniszcz ląd” to RÓŻNE tryby na tym samym
  * obiekcie) — stąd dopasowanie po zawartości, nie po rozłączności (M207).
  */
+/**
+ * Ziarna trybów bez jawnych ról (decyzja właściciela 2026-12-04: każdy tryb
+ * to JEDNO ziarno z deskryptorem, nie lista krotek) — role wyprowadzamy z
+ * pul deskryptorów tak, jak dawny plan z wyliczonych krotek: tryb o
+ * największej arności wyznacza gniazda, tryby 1-celowe wiążą gniazdo, którego
+ * pula zawiera ich pulę (przy pełnym pokryciu decyduje `oneOrBothSlot`).
+ * Same tryby 1-celowe = kształt „jeden z trybów” (gniazdo na tryb).
+ */
+function withDerivedRoles(options, spell) {
+  if (options.every(c => Array.isArray(c.targetChoice.roleIndices))) return {options, oneOfModes: false};
+  if (options.length < 2 || options.some(c => !Number.isInteger(c.modeIndex) || c.targetChoice.dependent
+    || (c.targetChoice.optional ?? []).some(Boolean))) return null;
+  const modes = options.map(c => c.modeIndex);
+  if (new Set(modes).size !== modes.length) return null;
+  const arity = c => c.targetChoice.slots.length;
+  const maxArity = Math.max(...options.map(arity));
+  if (options.some(c => arity(c) === 0)) return null;
+  const withRoles = (c, roleIndices) => ({...c, targetChoice: {...c.targetChoice, roleIndices}});
+  if (maxArity === 1) {
+    return {options: options.map((c, i) => withRoles(c, [i])), oneOfModes: true};
+  }
+  const combos = options.filter(c => arity(c) === maxArity);
+  if (combos.length !== 1) return null;
+  const combo = combos[0];
+  const taken = new Set();
+  const out = [];
+  for (const c of options) {
+    if (c === combo) { out.push(withRoles(c, combo.targetChoice.slots.map((_, i) => i))); continue; }
+    if (arity(c) !== 1) return null;
+    const pool = c.targetChoice.slots[0];
+    const fits = combo.targetChoice.slots.flatMap((ids, i) => pool.every(id => ids.includes(id)) ? [i] : []);
+    const declared = spell?.modes?.[c.modeIndex]?.oneOrBothSlot;
+    const slot = Number.isInteger(declared) && fits.includes(declared) ? declared : (fits.length === 1 ? fits[0] : null);
+    if (slot == null || taken.has(slot)) return null;
+    taken.add(slot);
+    out.push(withRoles(c, [slot]));
+  }
+  if (taken.size !== maxArity) return null;
+  return {options: out, oneOfModes: false};
+}
+
 export function chooseOneOrBothPlanOf(commands, spell = null) {
-  const options = commands ?? [];
-  if (options.length && options.every(c => c?.type === 'cast_spell' && c.targetChoice)) {
+  const seeded = commands ?? [];
+  const derived = seeded.length && seeded.every(c => c?.type === 'cast_spell' && c.targetChoice)
+    ? withDerivedRoles(seeded, spell) : null;
+  if (seeded.length && seeded.every(c => c?.type === 'cast_spell' && c.targetChoice) && !derived) return null;
+  const options = derived?.options ?? seeded;
+  if (derived) {
     // Warianty jednej intencji różnią się tylko trybem/wybranymi celami.
     // Odmienne koszty/dary nie mogą zostać cicho sklejone w plan ról.
     const announcement = ({targets, modeIndex, targetChoice, ...rest}) => JSON.stringify(rest);
@@ -1254,10 +1570,12 @@ export function chooseOneOrBothPlanOf(commands, spell = null) {
     // Obie role istnieją również wtedy, gdy legalna jest tylko druga.
     const count = Math.max(2, slots.length);
     return {chooseOneOrBothMode: true, type: 'cast_spell', objectId: options[0].objectId,
+      ...(derived.oneOfModes ? {oneOfModesShape: true, modeIndex: null} : {}),
       slots: Array.from({length: count}, (_, i) => slots[i] ?? []),
       slotOptional: Array(count).fill(true), slotModes, roleCommands: options,
       targets: [...new Set(slots.flat())], minTargets: 0, maxTargets: count,
-      hasX: false, itemLabel: 'cele', selectionHint: 'wskaż 0–1 cel na każdą pozycję (co najmniej jedną)'};
+      hasX: false, itemLabel: 'cele', selectionHint: derived.oneOfModes
+        ? 'wskaż cel DOKŁADNIE jednej pozycji (0–1)' : 'wskaż 0–1 cel na każdą pozycję (co najmniej jedną)'};
   }
   if (options.length < 2) return null;
   if (!options.every((cmd) => cmd?.type === 'cast_spell' && cmd.modeIndex != null

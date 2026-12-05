@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { variantOption } from './helpers/variant-label.js';
 
 /** Ciało bez karty katalogu (P/T + kontrola) — wzorzec z PMSSB-33. */
 function cialo(state, id, power, toughness, controllerId) {
@@ -41,14 +42,16 @@ function atak(ciala, blokerzy, zyciePrzeciwnika = 20) {
 /** Wybór bota + oferty po zbiorze atakujących (kolejność etykiety bez znaczenia). */
 function opcje(state, params = undefined) {
   const bot = createHeuristicBot({ seed: 7, params });
-  const wybrany = bot.chooseCommand(playerView(state, 'p1'), {});
+  const view = playerView(state, 'p1');
+  const wybrany = bot.chooseCommand(view, {});
   const wszystkie = bot.trace().at(-1)?.options ?? [];
   const zbior = (label) => label.replace(/^attack\[|\]$/g, '').split(',').filter(Boolean).sort().join(',');
   return {
     wybrany,
     wynik: (ids) => {
       const want = [...ids].sort().join(',');
-      const o = wszystkie.find((x) => x.cmd.startsWith('attack[') && zbior(x.cmd) === want);
+      const o = wszystkie.find((x) => x.cmd.startsWith('attack[') && zbior(x.cmd) === want)
+        ?? variantOption(bot, view, [], `attack[${[...ids].join(',')}]`);
       assert.ok(o, `brak opcji attack[${want}] w: ${wszystkie.map((x) => x.cmd).join(' | ')}`);
       return o.score;
     },

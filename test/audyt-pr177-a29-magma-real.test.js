@@ -11,6 +11,7 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { addCounter } from '../src/engine/counters.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,cardId,zone,owner) {
  const d=reg.get(cardId);assert.ok(d);addObject(s,{id,instanceId:`i-${id}`,cardId,ownerId:owner,controllerId:owner,zone,
@@ -28,7 +29,7 @@ function pass(s){act(s,view(s).legalCommands.find(c=>c.type==='pass_priority'));
 function round(s){pass(s);pass(s);}
 for (const counters of [1,3]) test(`A29: Shock w Magma Pummeler (${counters} liczniki) — realny stos i trigger`,()=>{
  const s=game(counters);const start=s.events.length;
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('magma')));
+ act(s,withTarget(view(s).legalCommands, 'magma', (c) => c.type==='cast_spell' && c.objectId==='shock'));
  round(s);
  const removed=s.events.slice(start).find(e=>e.type==='counter_removed'&&e.cardId==='magma-pummeler');
  assert.ok(removed);assert.equal(removed.amount,Math.min(counters,2));assert.equal(removed.damagePrevention,true);
@@ -44,7 +45,7 @@ test('A29: Trigon of Corruption i anihilacja liczników nie są prewencją Magmy
  const s=game(3);put(s,'trigon','trigon-of-corruption','battlefield','p2');
  addCounter(s,'trigon','charge',3);addMana(s,'p2',2);
  const start=s.events.length;
- const ability=view(s).legalCommands.find(c=>c.type==='activate_ability'&&c.objectId==='trigon'&&c.abilityIndex===1&&c.targets?.includes('magma'));
+ const ability=withTarget(view(s).legalCommands, 'magma', (c) => c.type==='activate_ability' && c.objectId==='trigon' && c.abilityIndex===1);
  act(s,ability);round(s);
  const o=s.objects.get('magma');assert.equal(o.counters?.['+1/+1'],2);
  assert.equal(o.counters?.['-1/-1']??0,0);
@@ -58,7 +59,7 @@ test('A29: Rumbling Rockslide z #177 zadaje Magmie więcej obrażeń niż liczni
  for(let i=0;i<4;i++)put(s,`land${i}`,'basic-mountain','battlefield','p2');
  addMana(s,'p2',5,{colors:['R']});
  const start=s.events.length;
- const spell=view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='rockslide'&&c.targets?.includes('magma'));
+ const spell=withTarget(view(s).legalCommands, 'magma', (c) => c.type==='cast_spell' && c.objectId==='rockslide');
  act(s,spell);round(s);
  const prevented=s.events.slice(start).find(e=>e.type==='damage_prevented'&&e.cardId==='magma-pummeler'&&e.counterRemoval);
  assert.equal(prevented?.amount,4,'wszystkie obrażenia są zapobiegnięte');
@@ -70,11 +71,11 @@ test('A29: Rumbling Rockslide z #177 zadaje Magmie więcej obrażeń niż liczni
 
 test('A29: Spin Out w odpowiedzi niszczy źródło, ale wcześniejszy trigger Magmy nadal zadaje obrażenia',()=>{
  const s=game(3);put(s,'kill','spin-out','hand','p2');addMana(s,'p2',3,{colors:['B']});
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='shock'&&c.targets?.includes('magma')));
+ act(s,withTarget(view(s).legalCommands, 'magma', (c) => c.type==='cast_spell' && c.objectId==='shock'));
  round(s);
  act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&(c.targetId==='p2'||c.targetIds?.includes('p2'))));
  assert.equal(s.turn.priorityPlayerId,'p2');
- act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes('magma')));
+ act(s,withTarget(view(s).legalCommands, 'magma', (c) => c.type==='cast_spell' && c.objectId==='kill'));
  round(s);assert.notEqual(s.objects.get('magma')?.zone,'battlefield');round(s);
  assert.equal(s.players.find(p=>p.id==='p2').life,18);
 });

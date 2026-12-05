@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
+import { addObject, createGameState, execute, playerView } from '../src/engine/game-state.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
@@ -81,11 +81,37 @@ function decide(state, params = undefined) {
   return { choice, options: bot.trace().at(-1)?.options ?? [] };
 }
 
+/**
+ * Etykieta wariantu ze śladu (`resolve_surveil(mill:t2;order:t1+t0)`) →
+ * konkretna komenda. 2026-12-04 (PR #195): bot nie wylicza już wszystkich
+ * podzbiorów i kolejności, tylko konstruuje jeden wariant — wycenę wskazanego
+ * wariantu pobieramy więc wprost (`bot.scoreOf`), nie ze śladu.
+ */
+function commandOf(state, etykieta) {
+  const m = /^(resolve_scry|resolve_surveil)\((?:(bottom|mill):([^;)]+)|keep)(?:;order:([^)]+))?\)$/.exec(etykieta);
+  assert.ok(m, `nieznana etykieta ${etykieta}`);
+  const [, type, , moved, order] = m;
+  const cmd = { type, playerId: 'p2' };
+  cmd[type === 'resolve_scry' ? 'bottomIds' : 'millIds'] = moved ? moved.split('+') : [];
+  if (order) cmd.topOrder = order.split('+');
+  return cmd;
+}
+
 function scoreOf(state, etykieta, params = undefined) {
-  const { options } = decide(state, params);
-  const found = options.find((o) => o.cmd === etykieta);
-  assert.ok(found, `brak opcji ${etykieta} w: ${options.map((o) => o.cmd).join(' | ')}`);
-  return found.score;
+  const view = playerView(state, 'p2');
+  const cmd = commandOf(state, etykieta);
+  // Wariant musi być legalny — silnik sprawdza TEN JEDEN wariant.
+  const probe = structuredClone(state);
+  assert.ok(execute(probe, cmd).ok, `nielegalny wariant ${etykieta}`);
+  const bot = createHeuristicBot({ seed: 99, ...(params ? { params } : {}) });
+  return bot.scoreOf(view, cmd);
+}
+
+/** Wybór bota w etykiecie śladu — porównywalny z etykietami wariantów. */
+function chosenLabel(state, params = undefined) {
+  const bot = createHeuristicBot({ seed: 99, ...(params ? { params } : {}) });
+  bot.chooseCommand(playerView(state, 'p2'), {});
+  return bot.trace().at(-1).chosen;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,6 +156,7 @@ test('PMSSB-24/A3: surveil — ułożenie lepszej karty wyżej wygrywa z kolejno
   const { state } = base({ top: ['rage-of-purphoros', 'highland-game'], kind: 'surveil' });
   assert.equal(scoreOf(state, 'resolve_surveil(keep;order:t1+t0)'), 23.2);
   assert.equal(scoreOf(state, 'resolve_surveil(keep)'), 20);
+  assert.equal(chosenLabel(state), 'resolve_surveil(keep;order:t1+t0)', 'konstrukcja znajduje ułożenie');
   // Z wyłączoną wagą oba warianty wracają do 20 — dawne +1 za kolejność
   // oryginalną zniknęło świadomie (to ono blokowało lepsze ułożenie).
   assert.equal(scoreOf(state, 'resolve_surveil(keep;order:t1+t0)', KOLEJNOSC_OFF), 20);
@@ -224,6 +251,7 @@ test('PMSSB-24/B4: surveil przy cienkiej bibliotece NIE mieli (deck-out, CR 121.
   const cienka = base({ top: ['rage-of-purphoros', 'highland-game', 'secluded-steppe'], kind: 'surveil', hand: ['secluded-steppe', 'secluded-steppe', 'secluded-steppe'], extra: 0 });
   assert.equal(scoreOf(cienka.state, 'resolve_surveil(keep;order:t1+t0+t2)'), 23.2);
   assert.equal(scoreOf(cienka.state, 'resolve_surveil(mill:t2;order:t1+t0)'), 21.2);
+  assert.equal(chosenLabel(cienka.state), 'resolve_surveil(keep;order:t1+t0+t2)');
 });
 
 test('PMSSB-24/B5 (kotwica): przy zdrowej bibliotece surveil mieli jak dotąd', () => {
@@ -232,6 +260,7 @@ test('PMSSB-24/B5 (kotwica): przy zdrowej bibliotece surveil mieli jak dotąd', 
   const zdrowa = base({ top: ['rage-of-purphoros', 'highland-game', 'secluded-steppe'], kind: 'surveil', hand: ['secluded-steppe', 'secluded-steppe', 'secluded-steppe'], extra: 9 });
   assert.equal(scoreOf(zdrowa.state, 'resolve_surveil(mill:t2;order:t1+t0)'), 27.2);
   assert.equal(scoreOf(zdrowa.state, 'resolve_surveil(keep;order:t1+t0+t2)'), 23.2);
+  assert.equal(chosenLabel(zdrowa.state), 'resolve_surveil(mill:t2;order:t1+t0)');
 });
 
 test('PMSSB-24/B6: ostatniej karty w bibliotece bot nie mieli za żadną cenę', () => {

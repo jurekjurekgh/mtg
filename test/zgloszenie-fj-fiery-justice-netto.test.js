@@ -32,6 +32,7 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from './helpers/trace-options.js';
 
 const registry = createCardRegistry();
 
@@ -87,7 +88,7 @@ function scene({ foeLife = 20, myLife = 20, foeBodies = [], spellId = 'fiery-jus
 function choose(s) {
   const bot = createHeuristicBot({ seed: 5, registry });
   const cmd = bot.chooseCommand(playerView(s, 'p1'), {});
-  const options = bot.trace().at(-1)?.options ?? [];
+  const options = traceOptions(bot.trace().at(-1)) ?? [];
   return { cmd, options };
 }
 

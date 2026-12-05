@@ -8,6 +8,7 @@ import { addMana } from '../src/engine/resources.js';
 import { stateFingerprint } from '../src/engine/fingerprint.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { replayFromState, verifyReplay } from '../src/engine/replay.js';
+import { withTarget } from './helpers/target-offer.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone,player){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
 const view=s=>playerView(s,s.turn.priorityPlayerId);
@@ -19,7 +20,7 @@ function scene(active,victim,{wardLand=null,graveCount=2}={}){
  for(let i=0;i<graveCount;i++)put(s,`grave-${i}`,'basic-forest','graveyard',other);
  put(s,'foreign-grave','basic-island','graveyard',active);put(s,'not-land','goblin-picker','graveyard',other);
  if(wardLand){const id=`${wardLand}-land`,o=s.objects.get(id);s.objects.set(id,Object.freeze({...o,ward:2,keywords:['ward']}));}
- put(s,'victim',victim,'battlefield',other);const spell=victim==='polluted-dead'?'fiery-fall':'shock';put(s,'kill',spell,'hand',active);addMana(s,active,spell==='shock'?1:6,{colors:['R']});act(s,view(s).legalCommands.find(c=>c.type==='cast_spell'&&c.objectId==='kill'&&c.targets?.includes('victim')));pass(s);pass(s);return {s,active,other};
+ put(s,'victim',victim,'battlefield',other);const spell=victim==='polluted-dead'?'fiery-fall':'shock';put(s,'kill',spell,'hand',active);addMana(s,active,spell==='shock'?1:6,{colors:['R']});act(s,withTarget(view(s).legalCommands, 'victim', (c) => c.type==='cast_spell' && c.objectId==='kill'));pass(s);pass(s);return {s,active,other};
 }
 function chooseBatch({s,active,other},victim){
  assert.equal(s.turn.priorityPlayerId,active);let orders=view(s).legalCommands.filter(c=>c.type==='resolve_trigger_order');assert.equal(orders.length,2);act(s,orders.find(c=>c.cardId==='murder-of-crows'));act(s,view(s).legalCommands.find(c=>c.type==='resolve_trigger_target'&&c.targetId===other));

@@ -1,0 +1,44 @@
+{
+  "zendikar-wu": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  },
+  "alara": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  },
+  "dominaria-ub": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  },
+  "lorwyn": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  },
+  "ravnica-wur": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  },
+  "mirrodin-brg": {
+    "winsA": 2,
+    "winsB": 2,
+    "unfinished": 0,
+    "games": 4,
+    "winRateA": 0.5
+  }
+}

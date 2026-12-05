@@ -200,6 +200,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   attacking_creature: 'atakujący stwór',
   creature_defending_player_controls: 'stwór broniącego się gracza',
   creature_with_subtypes: 'stwór z podtypem', creature_with_power_at_least: 'stwór o sile ≥',
+  permanent_with_creature_type: 'permanent z typem stwora',
   creature_with_power_at_most: 'stwór o sile ≤',
   creature_card_in_graveyard: 'karta-stwór w grobie', creature_card_in_opponent_graveyard: 'karta-stwór w grobie przeciwnika',
   card_in_graveyard: 'karta w grobie', permanent_card_in_graveyard: 'karta-permanent w grobie',
@@ -222,6 +223,7 @@ const TARGET_TYPE_LABELS = Object.freeze({
   creature_with_keyword: 'stwór z wybranym słowem kluczowym',
   creature_opponent_damaged_this_turn: 'stwór, któremu przeciwnik zadał obrażenia w tej turze',
   equipment_you_control: 'twój ekwipunek',
+  equipment_opponent_controls: 'ekwipunek przeciwnika',
   land_card_in_graveyard: 'karta-ląd w grobie',
   spell_with_single_target_on_stack: 'czar z jednym celem na stosie',
 });
@@ -240,6 +242,7 @@ export const targetTypeLabel = (spec) => {
   if (typeof spec === 'string' || !spec) return base;
   if (type === 'creature_without_subtype' && spec.subtype) return `stwór bez podtypu ${spec.subtype}`;
   if (type === 'creature_with_subtypes' && spec.subtypes?.length) return `stwór z podtypem ${spec.subtypes.join(' lub ')}`;
+  if (type === 'permanent_with_creature_type' && spec.subtypes?.length) return `permanent z typem stwora ${spec.subtypes.join(' lub ')}`;
   if (type === 'creature_with_power_at_least' && spec.min != null) return `stwór o sile ≥ ${spec.min}`;
   if (type === 'creature_with_power_at_most' && spec.max != null) return `stwór o sile ≤ ${spec.max}`;
   // Batch 69 (Gruul Beastmaster, riot): „another target creature you control" — `notSelf`.
@@ -790,12 +793,12 @@ function buildChoiceRequestEntries(commands, view) {
     // oryginalną kolejnością (nie enumeruje 5! permutacji) — bezpośrednie
     // zagranie byłoby no-opem. Pakujemy ją w request, żeby klik otwierał
     // wizard przestawiania kart (M65; patrz lookWizardKindOf 'index').
-    // Surveil także ma pojedyncze ziarno: jeden wiersz oferty NIE znaczy,
-    // że keep-all jest jedynym legalnym wyborem. Zawsze otwórz kreator.
-    if (command.type === 'resolve_index_choice' || command.type === 'resolve_surveil') {
+    // Surveil i scry także mają pojedyncze ziarno: jeden wiersz oferty NIE
+    // znaczy, że keep-all jest jedynym legalnym wyborem. Zawsze otwórz kreator.
+    if (command.type === 'resolve_index_choice' || command.type === 'resolve_surveil' || command.type === 'resolve_scry') {
       const request = choiceRequest({
         id: `choice-${view.turn.number}-${view.turn.step}-${command.type}`,
-        type: command.type === 'resolve_surveil' ? 'surveil' : 'index',
+        type: command.type === 'resolve_surveil' ? 'surveil' : command.type === 'resolve_scry' ? 'scry' : 'index',
         options: [command],
       });
       entries.push({ request, first: command });
@@ -814,8 +817,16 @@ function buildChoiceRequestEntries(commands, view) {
     const baseKey = choiceRequestGroupKey(command);
     // Role jednego rzutu współdzielą kreator, inne ogłoszenie/koszt ma
     // własny request (zamiast fallbacku rzucającego pierwsze cele ziarna).
-    const roleAnnouncement = ({targets, modeIndex, targetChoice, ...rest}) => JSON.stringify(rest);
-    const key = baseKey && command.targetChoice ? `${baseKey}:${roleAnnouncement(command)}` : baseKey;
+    // Dar (CR 702.174a) to osobna kontrolka tego samego kreatora (G/1), więc
+    // nie rozbija grupy — `commandForSlots` dobiera ziarno po darze.
+    const roleAnnouncement = ({targets, modeIndex, targetChoice, gifted, giftRecipientId, ...rest}) => JSON.stringify(rest);
+    const announced = baseKey ? `${baseKey}:${roleAnnouncement(command)}` : null;
+    let key = baseKey && command.targetChoice ? announced : baseKey;
+    // Tryby jednego rzutu (ziarno trybu celowanego + komenda trybu bez
+    // celów) to TO SAMO ogłoszenie — jeden wpis z wyborem trybu (M/1).
+    if (baseKey && !command.targetChoice && groups.has(announced)) key = announced;
+    else if (baseKey && command.targetChoice && !groups.has(announced)
+      && groups.get(baseKey)?.commands.every((c) => !c.targetChoice && roleAnnouncement(c) === roleAnnouncement(command))) key = baseKey;
     if (!key) {
       entries.push({ command });
       continue;
@@ -909,7 +920,8 @@ function interchangeableKey(command, view) {
   const object = view.zones?.hand?.find((o) => o.id === command.objectId);
   // Bez znanej karty (FoW / brak obiektu) nie ryzykujemy scalania.
   if (!object?.cardId) return null;
-  return `play_land:${object.cardId}`;
+  // Batch 77/E6: zagranie tyłem karty modalnej to inna decyzja niż zwykły ląd.
+  return `play_land:${object.cardId}${command.face === 'back' ? ':back' : ''}`;
 }
 
 /**
@@ -1384,7 +1396,18 @@ function describeEffect(e, ctx = {}) {
       return `połóż ${qty} ${counterLabelGen(e.counter)}${target}`;
     },
     adjust_battle_defense: () => `bitwa: ${signed(e.opponentAmount ?? 0)} liczników obrony, jeśli chroni ją przeciwnik; inaczej ${signed(e.otherwiseAmount ?? 0)}`,
-    exile_permanent: () => 'wygnij artefakt/zaklęcie',
+    // Batch 77/E3 (naprawa po drodze, lekcja F-17): etykieta była zaszyta
+    // z JEDNEJ karty (Kappa Tech-Wrecker) — Selesnya Charm pokazywał
+    // „wygnij artefakt/zaklęcie · cel: stwór o sile ≥ 5", Secure the Scene
+    // „… · cel: permanent niebędący lądem". Teraz z deskryptora: typ celu
+    // niesiony przez sam efekt (trigger Kappy), inaczej neutralne „cel" —
+    // kafel czaru dopisuje etykietę slotu celu (`describeSpellEffects`).
+    exile_permanent: () => {
+      if (!e.targetType) return 'wygnaj cel';
+      const owner = e.controlledBy === 'damaged_player' ? ' tego gracza' : '';
+      return `wygnaj ${targetTypeLabel(e.targetType)}${owner}`;
+    },
+    exile_cards_from_hand: () => `cel wygnuje ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')} z własnej ręki (wedle swojego wyboru)`,
     // F-A2/1 (audyt PR #107): B54 zjednoczyło stronę untap („odkręć”), ale tu
     // drukowało surowe „tap” — ta sama ścieżka publiczna (tekst karty).
     tap_permanent: () => 'tapnij',
@@ -1412,7 +1435,11 @@ function describeEffect(e, ctx = {}) {
         ? `; jeśli nie — utwórz token ${e.elseEffect.name ?? '?'} ${e.elseEffect.power ?? '?'}/${e.elseEffect.toughness ?? '?'}`
         : ''),
     draw_cards: () => `dobierz ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')}`,
-    lose_life: () => `utrata ${e.amount ?? 1} życia`,
+    // Batch 77 / E2: zakres „each opponent" jawnie (Dawnhand Eulogist, Hellkite
+    // Charger…) — samo „utrata N życia" nie mówiło, KTO traci.
+    lose_life: () => (e.scope === 'each_opponent'
+      ? `każdy przeciwnik traci ${lifeCount(e.amount ?? 1)}`
+      : `utrata ${e.amount ?? 1} życia`),
     pay_mana: () => `zapłać ${e.amount} many`,
     pay_life: () => `zapłać ${e.amount} życia`,
     return_permanent_from_graveyard: () => `wróć ${e.allowLands ? 'permanent' : 'permanent niebędący lądem'} z grobu${e.entersTapped ? ' (tapnięty)' : ''}${e.finalityCounter ? ' z licznikiem ostateczności' : ''}`,
@@ -1484,6 +1511,8 @@ function describeEffect(e, ctx = {}) {
     prevent_all_combat_damage_this_turn: () => 'obrażenia bojowe zapobiegnięte do końca tury',
     look_at_facedown_combatants: () => 'podejrzyj zakryte stwory atakujące i blokujące',
     cant_be_blocked: () => (e.applyTo === 'self' ? 'to stworzenie nie może być blokowane w tej turze' : 'nie może być blokowany'),
+    // Batch 77 / E2 (Harvesttide Sentry): próg mocy blokera do końca tury.
+    cant_be_blocked_by_power_this_turn: () => `${e.applyTo === 'self' ? 'to stworzenie' : 'cel'} nie może być blokowane przez stwory o sile ${e.maxPower ?? '?'} lub mniejszej w tej turze`,
     cant_be_regenerated_this_turn: () => 'nie może być regenerowany',
     cant_block: () => 'nie może blokować',
     cloak: () => 'cloak (wierzch biblioteki twarzą w dół jako 2/2)',
@@ -1536,6 +1565,8 @@ function describeEffect(e, ctx = {}) {
       return `zniszcz wszystkie ${types}${mv}`;
     },
     destroy_artifact_gain_life_mana_value: () => 'zniszcz artefakt; zyskujesz życie równe jego kosztowi many',
+    // Batch 77/E4 (Time Wipe): wybór przy rozstrzyganiu, bez celu.
+    return_creature_you_control_to_owners_hand: () => 'wybrany twój stwór wraca na rękę właściciela',
     set_base_pt_until_end_of_turn: () => `bazowe P/T ${e.power}/${e.toughness} do końca tury`,
     discard_cards: () => `odrzuć ${e.amount ?? 1} ${polishPluralCount(e.amount ?? 1, 'kartę', 'karty', 'kart')}`,
     discard_each_opponent: () => 'każdy przeciwnik odrzuca kartę',
@@ -1564,7 +1595,12 @@ function describeEffect(e, ctx = {}) {
     investigate: () => 'investigate (stwórz token Clue)',
     create_copy_token: () => 'stwórz token-kopię artefaktu (haste, exile na koniec tury)',
     create_offspring_token: () => 'stwórz kopię (Offspring) — 1/1 token-kopię tego stwora (wartości z druku)',
-    gain_control_until_end_of_turn: () => 'przejmij kontrolę do końca tury, odkręć i haste',
+    // Batch 77/E5: `untapAndHaste: false` (Ogre Geargrabber) — sama kontrola.
+    gain_control_until_end_of_turn: () => (e.untapAndHaste === false
+      ? 'przejmij kontrolę nad celem do końca tury'
+      : 'przejmij kontrolę do końca tury, odkręć i haste'),
+    unattach_when_control_lost: () => 'gdy stracisz nad nim kontrolę — odczep go',
+    unattach_equipment: () => 'odczep ekwipunek',
     destroy_equipment_attached: () => 'zniszcz cały wyposażony Equipment',
     prevent_combat_damage_except_enchanted: () => 'prewencja obrażeń bojowych (poza zaczarowanymi i enchantment-creatures)',
     return_source_from_graveyard_to_hand: () => 'wróć z grobu na rękę',
@@ -1742,7 +1778,12 @@ function describeEffect(e, ctx = {}) {
     return_banished_to_hand: () => 'zwróć wygnane na rękę',
     return_creature_card_to_hand: () => 'stwór z grobu na rękę',
     return_exiled_to_battlefield: () => 'wygnane wraca na pole bitwy',
-    return_to_battlefield_tapped: () => 'wróć na pole bitwy tapnięte',
+    // Batch 77 / E2 (Retrofitted Transmogrant): liczniki wejścia z deskryptora.
+    return_to_battlefield_tapped: () => {
+      const extra = Object.entries(e.counters ?? {})
+        .map(([counter, n]) => `${n} ${polishPluralCount(n, 'licznikiem', 'licznikami', 'licznikami')} ${counterLabelGen(counter)}`);
+      return `wróć na pole bitwy tapnięte${extra.length ? ` z ${extra.join(' i ')}` : ''}`;
+    },
     return_to_battlefield_under_control_at_upkeep: () => 'wróć na pole bitwy na początku podtrzymania',
     return_with_counter: () => 'wróć na pole bitwy z licznikiem',
     reveal_hand_choose_exile: () => 'odsłoń rękę, wybierz do wygnania',
@@ -1802,6 +1843,13 @@ function describeEffect(e, ctx = {}) {
     if (e.condition?.wasGifted) condParts.push('jeśli obiecano dar (Gift)');
     if (e.condition?.manaSpentAtLeast != null) condParts.push(`jeśli wydano ${e.condition.manaSpentAtLeast}+ many`);
     if (e.condition?.manaSpentBelow != null) condParts.push(`jeśli wydano mniej niż ${e.condition.manaSpentBelow} many`);
+    // Batch 77 / E2: warunki EFEKTU czytane przy rozstrzyganiu (effects.js) —
+    // bez etykiety kafel pokazywał efekt warunkowy jako bezwarunkowy (lekcja
+    // audytu F-17: „statyczny warunek renderowany bez warunku"). Delirium
+    // i addendum na efekcie istniały w silniku od Batch 60/71 bez etykiety.
+    if (e.condition?.subtypeCardInYourGraveyard) condParts.push(`jeśli w twoim grobie jest karta ${e.condition.subtypeCardInYourGraveyard}`);
+    if (e.condition?.delirium) condParts.push('jeśli delirium');
+    if (e.condition?.addendum) condParts.push('jeśli rzucono w twojej fazie głównej (addendum)');
     const prefix = condParts.length > 0 ? `${condParts.join(', ')}: ` : '';
     return `${prefix}${fn()}`;
   }
@@ -2160,6 +2208,8 @@ function triggerConditionClause(trigger) {
   if (cond.minTotalPowerYouControl) czlony.push(`łączna siła kontrolowanych stworów ≥ ${cond.minTotalPowerYouControl}`);
   if (cond.spellManaValueAtLeast != null) czlony.push(`rzucany czar ma koszt ≥ ${cond.spellManaValueAtLeast}`);
   if (cond.spellIsColorless) czlony.push('rzucany czar jest bezbarwny');
+  // Batch 77/E6 (Drowner of Truth): intervening-if na płatności rzutu.
+  if (cond.colorlessManaSpent) czlony.push('na jego rzucenie wydano {C}');
   if (cond.spellColorsInclude) czlony.push(`rzucany czar jest koloru ${cond.spellColorsInclude.join('/')}`);
   // Batch 75 (Mister Gutsy): unia typów i PODTYPÓW rzucanego czaru (CR 205.3i
   // — Aura/Equipment to podtypy; semantyka w conditionHolds, triggers.js).
@@ -2342,6 +2392,11 @@ function describeTriggered(ability, controllerId = HUMAN_ID) {
   if (trigger.event === 'you_cast_instant_or_sorcery_spell') return `Opus — gdy rzucisz instant lub sorcery: ${parts}.`;
   if (trigger.event === 'you_cast_noncreature_spell') return `Gdy rzucisz czar niebędący stworem: ${parts}.`;
   if (trigger.event === 'when_you_cast_spell') return `Gdy rzucisz czar: ${parts}.`;
+  // Batch 77/E6 (CR 113.6k): trigger działający ze stosu — „When you cast this spell".
+  if (trigger.event === 'you_cast_this_spell') {
+    const clause = triggerConditionClause(trigger);
+    return `Gdy rzucisz ten czar${clause ? `, jeśli ${clause}` : ''}: ${parts}.`;
+  }
   if (trigger.event === 'beginning_of_second_main') {
     // Batch 56 (Cautious Survivor, M366): Survival — „At the beginning of your
     // second main phase, if this creature is tapped…" Kafel mówi CZAS (druga
@@ -3286,11 +3341,22 @@ function abilityXDescription(session, object, command) {
  */
 export function choiceGroupTitle(request, session, view, { manaHtml = false } = {}) {
   const options = request?.options ?? [];
+  if (options[0]?.type === 'resolve_sacrifice_choice' && view?.pendingSacrifice?.moveTo === 'hand') {
+    const source = view.pendingSacrifice.cardId ? `${session.nameOf(view.pendingSacrifice.cardId)} — ` : '';
+    return `${source}wybierz stwora, który wraca na rękę (reszta zostanie zniszczona)`;
+  }
   if (options[0]?.type === 'resolve_sacrifice_choice' && view?.pendingSacrifice?.moveTo === 'exile') {
     const source = view.pendingSacrifice.cardId ? `${session.nameOf(view.pendingSacrifice.cardId)} — ` : '';
     return `${source}champion: wybierz wygnanie albo rezygnację`;
   }
   const discard = view?.pendingDiscardChoice;
+  // Batch 77/E3 (Aim for the Head): ta sama decyzja „N kart z własnej ręki",
+  // ale karty idą na WYGNANIE — tytuł nie może mówić „odrzuć" (CR 701.9a vs
+  // 701.13a), także przy jednej karcie.
+  if (options[0]?.type === 'resolve_discard_choice' && discard?.destination === 'exile') {
+    const source = discard.sourceCardId ? `${session.nameOf(discard.sourceCardId)} — ` : '';
+    return `${source}wygnaj z ręki ${discard.count} ${polishPluralCount(discard.count, 'kartę', 'karty', 'kart')}`;
+  }
   if (options[0]?.type === 'resolve_discard_choice' && discard?.count > 1 && !discard.allowDecline) {
     const source = discard.sourceCardId ? `${session.nameOf(discard.sourceCardId)} — ` : '';
     return `${source}${discard.purpose === 'cost' ? 'koszt: ' : ''}odrzuć ${discard.count} ${polishPluralCount(discard.count, 'kartę', 'karty', 'kart')}`;
@@ -3834,7 +3900,16 @@ function commandLabelBase(cmd, session, view) {
     case 'draw_card': return 'Dobierz kartę';
     case 'pass_priority': return 'Dalej (pass)';
     case 'concede': return 'Poddaj partię';
-    case 'play_land': return `Zagraj ląd: ${nameOfObjectId(cmd.objectId)}`;
+    case 'play_land': {
+      // Batch 77/E6 (CR 712.9): karta modalna zagrywana TYŁEM-lądem — etykieta
+      // nazywa twarz, która wejdzie na pole bitwy, i kartę, z której pochodzi.
+      if (cmd.face === 'back') {
+        const backId = obj(cmd.objectId)?.modalBack?.cardId ?? null;
+        const backName = backId ? escapeHtml(session.nameOf(backId)) : '?';
+        return `Zagraj jako ląd: ${backName} (tył karty ${nameOfObjectId(cmd.objectId)})`;
+      }
+      return `Zagraj ląd: ${nameOfObjectId(cmd.objectId)}`;
+    }
     case 'tap_for_mana': return `Przygotuj manę: ${nameOfObjectId(cmd.objectId)}`;
     case 'plot_card': {
       const card = obj(cmd.objectId);
@@ -3864,6 +3939,12 @@ function commandLabelBase(cmd, session, view) {
       const card = obj(cmd.objectId);
       // PMSSB-72 (Convoke, CR 702.51a): wariant z wyborem stworów do tapnięcia — nazwy stworów
       // w etykiecie, żeby gracz widział, CO się tapuje (decyzja gracza, nie automat).
+      // Ziarno z pulą (decyzja właściciela 2026-12-04): źródła wybiera się
+      // w kreatorze — etykieta nie udaje, że domyślne tapnięcia są wyborem.
+      if (cmd.paymentChoice) {
+        const convoke = cmd.paymentChoice.field === 'convokePayments';
+        return `Zagraj tapując na ${convoke ? 'convoke' : 'improvise'}: ${nameOfObjectId(cmd.objectId)}${cmd.kicked ? ' z kickerem' : ''} → wybierz ${convoke ? 'stwory' : 'artefakty'}`;
+      }
       if (cmd.convokePayments?.length) {
         const tapped = cmd.convokePayments.map((payment) => {
           const name = nameOfObjectId(payment.creatureId);
@@ -4333,6 +4414,9 @@ function commandLabelBase(cmd, session, view) {
     case 'resolve_sacrifice_choice': {
       // Grave Exchange: cel poświęca stwora własnego wyboru.
       // Batch 53 (Glorifier of Suffering): opcjonalna ofiara — `skip`.
+      // Batch 77/E4 (Time Wipe): ta sama komenda, ale wybrany stwór WRACA
+      // na rękę właściciela — etykieta nie może mówić „Poświęć".
+      if (view.pendingSacrifice?.moveTo === 'hand') return `Wróć na rękę: ${nameOfObjectId(cmd.targetId)}`;
       if (view.pendingSacrifice?.moveTo === 'exile') {
         if (cmd.skip) return 'Champion: nie wyganiaj';
         if (cmd.targetId !== view.pendingSacrifice.alternativeSourceId) return `Champion — wygnaj: ${nameOfObjectId(cmd.targetId)}`;
@@ -4807,6 +4891,12 @@ function commandLabelBase(cmd, session, view) {
       return `Delve: wygnij ${count} ${polishPluralCount(count, 'kartę', 'karty', 'kart')}`;
     }
     case 'resolve_discard_choice': {
+      // Batch 77/E3: wygnanie z ręki dzieli decyzję z discardem — czasownik
+      // z deskryptora decyzji w widoku (`destination`), nie z nazwy karty.
+      if (view?.pendingDiscardChoice?.destination === 'exile') {
+        const ids = Array.isArray(cmd.cardIds) ? cmd.cardIds : [cmd.cardId];
+        return `Wygnaj z ręki: ${ids.map(id => nameOfObjectId(id)).join(', ')}`;
+      }
       if (Array.isArray(cmd.cardIds)) return `Odrzuć: ${cmd.cardIds.map(id => nameOfObjectId(id)).join(', ')}`;
       // M109 (Nightsnare): „You may choose" — rezygnacja z wyboru.
       if (cmd.cardId == null) return 'Nie wskazuj karty (przeciwnik odrzuci dwie wedle wyboru)';

@@ -29,6 +29,7 @@ import { legalSpellCasts } from '../src/engine/spells.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
+import { withTarget } from './helpers/target-offer.js';
 
 const REGISTRY = createCardRegistry();
 
@@ -94,7 +95,7 @@ test('M374/1: grant lądu płaci w pipach tyle, ile obiecuje oferta (L48)', () =
   // więc plan nie ma wiersza dla Góry — i to tędy płatność tapowała ją „za 1".
   assert.deepEqual(planGrantManaColors(state, 'p2', pips), []);
   const offers = legalSpellCasts(state, 'p2').filter((cast) => cast.objectId === 'vandalize');
-  const landMode = offers.find((cast) => cast.modeIndex === 1 && cast.targets.includes('foe-forest'));
+  const landMode = withTarget(offers, 'foe-forest', (cast) => cast.modeIndex === 1);
   assert.ok(landMode, 'tryb „Zniszcz ląd" jest w ofercie (oferta = obietnica)');
   const inView = (playerView(state, 'p2').legalCommands ?? [])
     .some((cmd) => cmd.objectId === 'vandalize' && cmd.modeIndex === 1);
@@ -147,7 +148,8 @@ test('M374/3: bez aury ten sam rzut nadal jest nieopłacalny (kontrola negatywna
 test('M374/4: KAŻDA pozycja oferty dla tego rzutu jest wykonywalna (L48: oferta = wykonanie)', () => {
   const probe = grantScenario();
   const offers = legalSpellCasts(probe, 'p2').filter((cast) => cast.objectId === 'vandalize');
-  assert.ok(offers.length >= 2, `oferta ma warianty trybów (jest ${offers.length})`);
+  // Decyzja właściciela 2026-12-04: tryb = jedno ziarno celów (bez krotek).
+  assert.ok(offers.length >= 1, `oferta ma ziarno trybu (jest ${offers.length})`);
   for (const offer of offers) {
     const state = grantScenario();
     const result = execute(state, { type: 'cast_spell', playerId: 'p2', ...offer });

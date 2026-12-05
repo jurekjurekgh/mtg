@@ -18,7 +18,7 @@
 // bez przypadków specjalnych po nazwie, ADR 0002).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { multiTargetPlanOf } from '../src/table/multi-target.js';
+import { multiTargetPlanOf, commandForTargetChoiceSelection } from '../src/table/multi-target.js';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
@@ -118,14 +118,15 @@ test('F3/6 (pin przez realną ścieżkę, L21/3): legalCommands silnika → krea
   addMana(state, 'p1', 2, { colors: ['G'] });
   const commands = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'assert');
-  assert.ok(commands.some((c) => (c.targets ?? [])[1] == null), 'silnik: wariant bez ugryzienia (B45/9)');
+  assert.ok(commands.some((c) => c.targetChoice?.optional?.[1] === true), 'silnik: pozycja ugryzienia opcjonalna (B45/9)');
   const plan = multiTargetPlanOf(commands);
   assert.ok(plan?.slots, 'warianty Assert Perfection tworzą plan pozycyjny');
   assert.deepEqual(plan.slotOptional, [false, true]);
-  const bezUgryzienia = commands.find((c) => (c.targets ?? [])[1] == null);
+  const bezUgryzienia = commandForTargetChoiceSelection(commands, ['mine', null]);
   assert.equal(plan.slots[0].includes('mine'), true, 'pozycja 1: własne stwory');
   assert.equal(plan.slots[1].includes('theirs'), true, 'pozycja 2: stwor wroga');
-  assert.ok(commands.includes(bezUgryzienia));
+  assert.ok(bezUgryzienia && !bezUgryzienia.targetChoice, 'wariant bez ugryzienia zbudowany z ziarna');
+  assert.equal(execute(structuredClone(state), bezUgryzienia).ok, true, 'silnik go przyjmuje');
 });
 
 function wlozKarte(state, id, cardId, controllerId, zone = 'battlefield') {

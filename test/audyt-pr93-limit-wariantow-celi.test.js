@@ -15,6 +15,8 @@ import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
+import { withTargets } from './helpers/target-offer.js';
+import { targetCommandCount } from '../src/protocol/target-choice.js';
 
 const REGISTRY = createCardRegistry();
 const VARIABLE_TARGETS = 'wrap-in-flames'; // „up to three target creatures”, MV 4
@@ -65,28 +67,32 @@ function graveState(n, { mana = 8 } = {}) {
 const graveCasts = (state) => playerView(state, 'p1').legalCommands
   .filter((c) => c.type === 'resolve_grave_free_cast' && !c.decline);
 
-test('A93/H: mały stół — oferta jest KOMPLETNA (żadnego przycinania)', () => {
+// Decyzja właściciela 2026-12-04 (zastępuje O-2 z 2026-10-17): oferta to
+// JEDNO ziarno „up to three” (pula + 3 miejsca), nie lista podzbiorów —
+// każdy wybór 0..3 celów jest budowalny (bez przycinania), a liczba
+// wyborów to arytmetyka deskryptora (waga losowania), nie lista.
+test('A93/H: mały stół — jedno ziarno, każdy podzbiór budowalny (żadnego przycinania)', () => {
   const state = graveState(3);
   const offers = graveCasts(state);
-  assert.equal(offers.length, 8, '3 stwory: 1 (zero celów) + 3 + 3 + 1 = 8 kombinacji');
-  assert.ok(offers.some((o) => (o.targets ?? []).length === 3), 'wariant na pełne 3 cele jest w ofercie');
+  assert.equal(offers.length, 1, 'jedno ziarno zamiast 8 kombinacji');
+  assert.equal(targetCommandCount(offers[0]), 8, '3 stwory: 1 (zero celów) + 3 + 3 + 1 = 8 wyborów');
+  assert.ok(withTargets(offers, ['f0', 'f1', 'f2']), 'wybór pełnych 3 celów jest budowalny');
 });
 
-test('A93/H: szeroki stół — oferta KOMPLETNA (O-2, zlecenie 2026-10-17): 8 stworów → 93 warianty', () => {
+test('A93/H: szeroki stół — jedno ziarno: 8 stworów → 93 wybory bez listy', () => {
   const state = graveState(8);
   const offers = graveCasts(state);
-  // C(8,0)+C(8,1)+C(8,2)+C(8,3) = 1+8+28+56 = 93 — każda kombinacja, bez limitu.
-  assert.equal(offers.length, 93, `oferta ma wszystkie kombinacje do trzech celów (jest ${offers.length})`);
-  assert.ok(offers.some((o) => (o.targets ?? []).length === 3), 'wariant na 3 cele zostaje');
-  assert.ok(offers.some((o) => (o.targets ?? []).length === 1), 'wariant na jeden cel zostaje');
+  assert.equal(offers.length, 1, `jedno ziarno (jest ${offers.length})`);
+  // C(8,0)+C(8,1)+C(8,2)+C(8,3) = 1+8+28+56 = 93 — każdy wybór, bez limitu.
+  assert.equal(targetCommandCount(offers[0]), 93);
+  assert.ok(withTargets(offers, ['f5', 'f6', 'f7']), 'wybór 3 celów budowalny');
+  assert.ok(withTargets(offers, ['f7']), 'wybór jednego celu budowalny');
 });
 
 test('A93/H: L48 — każda legalna para jest w ofercie i wykonuje się (oferta = walidacja)', () => {
   const state = graveState(8);
   const offers = graveCasts(state);
-  const offered = new Set(offers.map((o) => [...(o.targets ?? [])].sort().join('|')));
-  const key = ['f1', 'f6'].sort().join('|');
-  assert.ok(offered.has(key), 'para spoza dawnego przycięcia jest w ofercie');
+  assert.ok(withTargets(offers, ['f1', 'f6']), 'para spoza dawnego przycięcia jest budowalna z ziarna');
   const r = execute(state, {
     type: 'resolve_grave_free_cast', playerId: 'p1', objectId: 'grave',
     cardId: VARIABLE_TARGETS, xValue: 4, modeIndex: 0, targets: ['f1', 'f6'],
@@ -126,5 +132,6 @@ test('A93/H: ręka — ten sam limit obowiązuje rzut z ręki (jeden generator)'
   const casts = playerView(state, 'p1').legalCommands
     .filter((c) => c.type === 'cast_spell' && c.objectId === 'w');
   assert.ok(casts.length > 0, 'czar z ręki jest rzucalny');
-  assert.equal(casts.length, 93, `rzut z ręki: ${casts.length} wariantów (wszystkie kombinacje)`);
+  assert.equal(casts.length, 1, `rzut z ręki: ${casts.length} ziaren`);
+  assert.equal(targetCommandCount(casts[0]), 93, 'te same wybory co okno grobu');
 });

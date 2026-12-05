@@ -20,6 +20,7 @@ import { createCardRegistry, REAL_CARDS, VIRTUAL_BASIC_LANDS } from '../src/card
 import { createRegistry } from '../src/cards/registry.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
+import { traceOptions } from '../src/controllers/trace-options.js';
 
 const REG = createCardRegistry();
 const SEED = 2026;
@@ -70,7 +71,7 @@ const foe = (s, id, p = 4, t = 4, colors = ['R']) => addObject(s, { id, instance
 function punkty(s, filtr, playerId = 'p1') {
   const b = createHeuristicBot({ seed: SEED + 1, registry: s.__registry ?? REG });
   b.chooseCommand(playerView(s, playerId));
-  const opts = b.trace().at(-1)?.options ?? [];
+  const opts = traceOptions(b.trace().at(-1)) ?? [];
   const traf = opts.filter(filtr);
   return traf.length ? traf.map((o) => ({ cmd: o.cmd, score: o.score })) : null;
 }

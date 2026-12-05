@@ -23,6 +23,7 @@ import { execute, playerView } from '../src/engine/game-state.js';
 import { describeGameEvent } from '../src/table/session.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
 import { DEFAULT_HEURISTIC_PARAMS } from '../src/controllers/heuristic-params.js';
+import { variantOption, scoresWithVariants } from './helpers/variant-label.js';
 
 const bot = (params) => createHeuristicBot({ seed: 79, ...(params ? { params } : {}) });
 const BASE = DEFAULT_HEURISTIC_PARAMS;
@@ -30,9 +31,10 @@ const BASE = DEFAULT_HEURISTIC_PARAMS;
 /** Wybrany wariant + tabela score'ów przy danym stole. */
 function decision(state, playerId = 'p2', params) {
   const engine = bot(params);
-  const chosen = engine.chooseCommand(playerView(state, playerId), {});
+  const view = playerView(state, playerId);
+  const chosen = engine.chooseCommand(view, {});
   const options = engine.trace().at(-1)?.options ?? [];
-  return { chosen, options, scoreOf: (cmd) => options.find((o) => o.cmd === cmd)?.score ?? null };
+  return { chosen, options, scoreOf: (cmd) => variantOption(engine, view, options, cmd)?.score ?? null };
 }
 
 // ── 1. Converge (Kaleidoscorch) — NAPRAWIONE ────────────────────────────────
@@ -103,14 +105,14 @@ test('PMSSB-79/3b: licznik z cmentarza — pokrętło 0 wraca do płaskiej dawne
 // ── 4. Ewazja po typie blokera (Fen Hauler) — NAPRAWIONE ───────────────────
 test('PMSSB-79/4a: ewazja po typie — artefakt-stwór 6/6 nie blokuje Fen Haulera', () => {
   const artefakt = probeEvasion({ artifactBlocker: true, size: 6 });
-  const score = artefakt.options.find((o) => o.cmd === 'attack[hauler]')?.score ?? null;
+  const score = variantOption(artefakt.bot, artefakt.view, artefakt.options, 'attack[hauler]')?.score ?? null;
   assert.ok(score != null && score > 0,
     `atak w nieblokowalność musi być dodatni: ${score}`);
 });
 
 test('PMSSB-79/4b: ewazja po typie — zwykły stwór 6/6 NADAL blokuje (kontrola negatywna)', () => {
   const zwykly = probeEvasion({ artifactBlocker: false, size: 6 });
-  const score = zwykly.options.find((o) => o.cmd === 'attack[hauler]')?.score ?? null;
+  const score = variantOption(zwykly.bot, zwykly.view, zwykly.options, 'attack[hauler]')?.score ?? null;
   assert.ok(score != null && score < 0,
     `bez artefaktu-blokera atak 5/5 w 6/6 musi być nieopłacalny: ${score}`);
 });
@@ -255,11 +257,13 @@ test('PMSSB-79/7b: log — „zagrywa Magma Pummeler (X=3)”, to samo brzmienie
 test('PMSSB-79/7c: ślad bota — warianty X są rozróżnialne (audyt remisów)', () => {
   const etykiety = probeXVariants().map((w) => w.xValue);
   assert.deepEqual(etykiety, [4, 3, 2, 1, 0], 'X w etykiecie śladu rośnie/maleje wprost');
+  // 2026-12-04 (PR #195): bot buduje JEDNĄ komendę X na grupę rzutu (wybór
+  // elementu), więc w śladzie jest dokładnie jeden wariant — z X w etykiecie.
   const state = xTable({ pool: 6 });
   const { options } = decision(state);
   const nazwy = options.map((o) => o.cmd).filter((c) => c.startsWith('cast_permanent(x'));
-  assert.equal(new Set(nazwy).size, 5,
-    `każdy wariant X musi mieć własną etykietę (klasa Krumar H): ${nazwy.join(' | ')}`);
+  assert.equal(nazwy.length, 1, `jedna zbudowana komenda X: ${nazwy.join(' | ')}`);
+  assert.match(nazwy[0], /,X=\d+\)$/, `etykieta śladu niesie X (klasa Krumar H): ${nazwy[0]}`);
 });
 
 // ── 8. Kontrola: pokrętła istnieją i mają domyślne wartości ─────────────────

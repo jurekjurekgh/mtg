@@ -149,7 +149,9 @@ test('Escape target-group title names the card and its Escape mana cost', () => 
     state,
     (cmd) => cmd.type === 'cast_escape' && cmd.objectId === 'sweet',
   );
-  assert.ok(request.options.length > 1, 'Escape target/cost choices are grouped');
+  // Decyzja właściciela 2026-12-04: jedno ziarno z deskryptorem celów zamiast
+  // oferty per cel — grupa nadal ma tytuł z kosztem Escape.
+  assert.ok(request.options.length >= 1 && request.options.every((cmd) => cmd.type === 'cast_escape'), 'Escape choices are grouped');
 
   const escapeCost = costSymbols(4, ['U']);
   const title = choiceGroupTitle(request, actionSession, view);
