@@ -91,3 +91,30 @@ wycinek błędu — AGENTS §); logi tej sesji: `.arena/test-final.log`,
 `.arena/build-final.log`, `.arena/bench-final.log` (poza repo). Build:
 `npm run build` (83 / 6258.4 kB). Żywy Tester: `npm i` w tools/table-tester
 wykonane (jsdom), transkrypty w `.arena/`.
+
+## Dopisek (2026-12-05, po bramkach E8): zgłoszenie A — Illusory Demon
+
+Właściciel (testy na dist/): bot rzuca Illusory Demon, a potem w tej samej
+turze inny summon — demon ginie na własnym rzucie. Oczekiwanie: demon-last,
+wstrzymanie tanich rzutów przy demonie, wymiana tylko na „coś większego
+mierzonego TMC". Fix `765885a`:
+- R1 demon-last: rzut karty z triggerem „when you cast a spell →
+  sacrifice" karany Σ wartości innych rzutów z ręki (TMC ≤ jej TMC);
+- R2 veto: przy demonie na polu rzut o TMC ŚCIŚLE mniejszym = NIGDY;
+  równe TMC = dozwolone — próg równości wyznacza pin M200/R (Gray Slaad
+  {2}{B} = demon {1}{U}{B}; twardsze veto zmierzone 11034/11036);
+- R3: fałszywa kara usunięta (stara castSacrificePenalty liczyła KAŻDY
+  trigger when_you_cast_spell jako poświęcenie — beneficjalne
+  kulrath-mystic/mister-gutsy/goblin-battle-jester/molten-nursery/
+  exterminator-magmarch); teraz filtr nogi sacrifice_permanent.
+Test `test/zgloszenie-a-illusory-demon.test.js` 4/4 (mutacje L13: veto-off
+RED test 2, order-off RED test 1). Bramy: npm test 11036/11036, build
+83/6261.7 kB, benchmark bez dryfu (89.4/80.7/98.2). CR: 701.21a (sacrifice
+— tabela strażnika 701.x), 603.4.
+
+⚠ Zdarzenie środowiskowe: sandbox Arena odtworzył się między turami —
+lokalny git wrócił do d6614ec (świeży klon), working tree z snapshotu.
+Odtworzenie: `git fetch origin arena/61355c1d-mtg` + `git reset --hard
+FETCH_HEAD` (commity były na remocie do ee4472a), potem nałożenie zmian
+zachowanych w working tree. Lekcja: przed dalszą pracą zawsze
+`git log --oneline -1` vs `origin`.
