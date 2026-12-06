@@ -12154,16 +12154,70 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
-   * Kara za rzucenie czaru/zagranie permanentu, gdy kontroler ma na polu bitwy
-   * stwora z triggerem „when you cast a spell" (Illusory Demon — poświęcenie
-   * źródła). Wartość stracimy przy każdym czarze — generyczny deskryptor.
+   * Zgłoszenie właściciela (A, 2026-12-05, Illusory Demon ARB): trigger
+   * „When you cast a spell, sacrifice this creature" — generyczny deskryptor
+   * (`when_you_cast_spell` + noga `sacrifice_permanent`). Trzy reguły:
+   *  1. HOST + VETO (R2): własny stwór na polu z takim triggerem; rzut o
+   *     TMC ŚCIŚLE MNIEJSZE niż TMC nosiciela = NIGDY (pomiar PRZED: herald
+   *     50.40 > pass mimo dawnej kary 15 — demon ginie). TMC ≥ TMC
+   *     nosiciela = wymiana dozwolona: „coś większego" wg reguły właściciela
+   *     (zgłoszenie A), a PRZY RÓWNYM TMC decyduje pin M200/R
+   *     (test/m200-uwagi-wlasciciela.test.js, zgłoszenie R: Gray Slaad
+   *     {2}{B} = demon {1}{U}{B} — bot MA postawić stwora-blokera zamiast
+   *     passować; twardsze veto łamało ten pin: zmierzone 11034/11036).
+   *  2. KOLEJNOŚĆ (R1, demon-last): rzut karty, KTÓRA sama ma taki trigger,
+   *     jest karany o Σ przybliżonych wartości innych rzutów z ręki o
+   *     TMC ≤ jej TMC (veto R2 zablokuje je, póki demon żyje, więc rzut
+   *     demona najpierw marnuje je w tej turze) — demon wychodzi Z OSTATNICH.
+   *  3. Beneficjalne triggery (goblin-battle-jester, molten-nursery,
+   *     kulrath-mystic, mister-gutsy, exterminator-magmarch) NIE są karane —
+   *     dawna `castSacrificePenalty` liczyła KAŻDY trigger
+   *     `when_you_cast_spell` jako poświęcenie (fałszywa kara + podwójne
+   *     liczenie z boardCastPayoffValue).
    */
-  function castSacrificePenalty(view) {
-    let penalty = 0;
+  function sacrificeOnCastHost(view) {
     for (const object of myCreatures(view)) {
       const def = cardDef(object.cardId);
-      const hasTrigger = (def?.abilities ?? []).some((a) => a?.trigger?.event === 'when_you_cast_spell');
-      if (hasTrigger) penalty += 4 + 2 * (object.power ?? 0) + (object.toughness ?? 0);
+      const sacrifices = (def?.abilities ?? []).some((a) => a?.type === 'triggered'
+        && a.trigger?.event === 'when_you_cast_spell'
+        && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+      if (sacrifices) return { object, def };
+    }
+    return null;
+  }
+
+  function castSacrificeVeto(view, castDef) {
+    if (!castDef) return false;
+    const host = sacrificeOnCastHost(view);
+    if (!host) return false;
+    // Ścisła nierówność: równe TMC = wymiana dozwolona (pin M200/R — patrz
+    // nagłówek powyżej).
+    return (castDef.manaCost ?? 0) < (host.def.manaCost ?? 0);
+  }
+
+  function castSelfSacrificeOrderPenalty(view, castDef, excludeObjectId) {
+    if (!castDef) return 0;
+    const selfSacs = (castDef.abilities ?? []).some((a) => a?.type === 'triggered'
+      && a.trigger?.event === 'when_you_cast_spell'
+      && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+    if (!selfSacs) return 0;
+    const myTmc = castDef.manaCost ?? 0;
+    const legalCasts = new Set((view.legalCommands ?? [])
+      .filter((c) => c.type === 'cast_permanent' || c.type === 'cast_spell')
+      .map((c) => c.objectId));
+    let penalty = 0;
+    for (const o of view.zones.hand ?? []) {
+      if (o.id === excludeObjectId || !legalCasts.has(o.id)) continue;
+      const other = cardDef(o.cardId);
+      if (!other || (other.manaCost ?? 0) > myTmc) continue;
+      if ((other.types ?? []).includes('Creature')) {
+        penalty += P.creatureBase + (other.power ?? 0) * P.creaturePowerWeight
+          + (other.toughness ?? 0) * P.creatureToughnessWeight
+          - P.creatureManaCostWeight * (other.manaCost ?? 0)
+          + etbEnterBonusValue(view, other, { kicked: false, offspring: false, reservedMana: 0 });
+      } else {
+        penalty += P.spellBase + (other.manaCost ?? 0) * 2;
+      }
     }
     return penalty;
   }
@@ -14957,9 +15011,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
         // Rozwój do parytetu liczby stworów — obrona przed aggro.
         if (myCreatures(view).length < enemyCreatures(view).length) score += 4;
-        // Zagranie kolejnego permanentu poświęci własnego demona (Illusory
-        // Demon: „when you cast a spell" obejmuje też stwory) — kara.
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto rzutu o TMC ≤ TMC
+        // własnego demona-podsypki (R2) + kolejność demon-last (R1) —
+        // opis przy castSacrificeVeto.
+        if (castSacrificeVeto(view, def)) return finish(NEVER);
+        score -= castSelfSacrificeOrderPenalty(view, def, cmd.objectId);
         // PMSSB-36/C: wypłata triggerów-licznika na polu (artefakt wchodzi).
         score += boardCastPayoffValue(view, cmd, def, 'permanent');
         // Phyrexian mana (CR 118.9): każdy symbol opłacony życiem kosztuje
@@ -15356,7 +15412,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && (view.zones.stack ?? []).length === 0) {
           score -= P.isolatedCombatChipPenalty;
         }
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto TMC jak w gałęzi
+        // cast_permanent (R2); R1 martwe dla czarów (brak triggeru na karcie).
+        {
+          const spellDef = card?.cardId ? cardDef(card.cardId)
+            : (cmd.cardId ? cardDef(cmd.cardId) : null);
+          if (castSacrificeVeto(view, spellDef)) return finish(NEVER);
+        }
         // PMSSB-36/C: wypłata triggerów-licznika na polu (Opus: instant/sorcery).
         score += boardCastPayoffValue(view, cmd, cmd.type === 'cast_adventure'
           ? { types: ['Instant'] } : (card?.cardId ? cardDef(card.cardId) : undefined), 'spell');
