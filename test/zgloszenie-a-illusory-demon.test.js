@@ -119,7 +119,7 @@ test('R3: beneficjalny trigger „when you cast a spell" (Goblin Battle Jester) 
 });
 
 test('R1b: przy 7 manach kreatura za 4 ({4}) wychodzi PRZED demonem ({1}{U}{B}) — demon ZAWSZE ostatni', () => {
-  // Doprecyzowanie właściciela (2026-12-05, po naprawie R1): kara demon-last
+  // Doprecyzowanie właściciela (2026-12-05): kara demon-last
   // obejmuje WSZYSTKIE inne legalne rzuty z ręki, nie tylko TMC ≤ demon TMC.
   // Pomiar PRZED rozszerzeniem: demon 71.7054 przed bladed-sentinel 66.6036
   // (sentinel {4} potem zabija demona). Mniejsze rzuty R2 vetuje póki demon
@@ -141,4 +141,90 @@ test('R1b: przy 7 manach kreatura za 4 ({4}) wychodzi PRZED demonem ({1}{U}{B}) 
   const pole = [...s.objects.values()].filter((o) => o.zone === 'battlefield').map((o) => o.cardId);
   assert.ok(pole.includes('bladed-sentinel') && pole.includes('illusory-demon'),
     `oba na polu (demon przeżywa, bo poszedł ostatni): ${pole.join(',')}`);
+});
+
+test('R1c: sorcery za 4 przy 7 manach — sorcery → demon (demon żyje); demon→sorcery poświęciłoby demona', () => {
+  // Pytanie właściciela (2026-12-05): 7 man, demon + sorcery {W} 4. Kolejność
+  // demon → sorcery ZABIŁAby demona (sorcery 4 > 3 = wymiana), więc bot gra
+  // odwróconie: sorcery (79.96) → demon (ostatni, żyje — +3 tokeny Aerith).
+  const s = stan({
+    krok: 'main1',
+    pole: [...lands(2, 'basic-swamp'), ...lands(2, 'basic-island'), ...lands(3, 'basic-plains')],
+    reka: [{ id: 'dem', karta: 'illusory-demon' }, { id: 'sor4', karta: 'aerith-rescue-mission' }],
+  });
+  const d = decyzja(s);
+  assert.ok(opcja(d, 'sor4')?.score > opcja(d, 'dem')?.score,
+    `sorcery {W}4 (${opcja(d, 'sor4')?.score}) przed demonem (${opcja(d, 'dem')?.score})`);
+  execute(s, d.cmd);
+  passBoth(s);
+  const d2 = decyzja(s);
+  assert.equal(d2.cmd?.objectId, 'dem');
+  execute(s, d2.cmd);
+  passBoth(s);
+  const pole = [...s.objects.values()].filter((o) => o.zone === 'battlefield').map((o) => o.cardId);
+  assert.ok(pole.includes('illusory-demon'), `demon po sorcery-first przeżywa: ${pole.join(',')}`);
+});
+
+test('R1d: czar za 1 przy 4 manach — spell → demon (demon-last), oba wychodzą', () => {
+  // Pytanie właściciela: 4 man, demon + instant {1}. Kolejność demon → spell
+  // vetowałaby czar {1} (1 < 3, R2) — czar utknąłby w ręce. Bot: spell (63)
+  // → demon; oba wychodzą, demon żyje. (Instant {1} nie istnieje w katalogu —
+  // sorcery {U} MV1 „Enter the Enigma", MV identyczny; cel: goblin-piker.)
+  const s = stan({
+    krok: 'main1',
+    pole: [{ id: 'cel', karta: 'goblin-piker' }, ...lands(2, 'basic-swamp'), ...lands(2, 'basic-island')],
+    reka: [{ id: 'dem', karta: 'illusory-demon' }, { id: 'sor1', karta: 'enter-the-enigma' }],
+  });
+  const d = decyzja(s);
+  assert.ok(opcja(d, 'sor1')?.score > opcja(d, 'dem')?.score,
+    `czar {1} (${opcja(d, 'sor1')?.score}) przed demonem (${opcja(d, 'dem')?.score})`);
+  execute(s, d.cmd);
+  passBoth(s);
+  // land drop może być wstawiony między czar a demona (inny wymiar decyzji) —
+  // demon ma wyjść po czarze, niezależnie od ewentualnego play_land.
+  let demonWyszedl = false;
+  for (let i = 0; i < 3 && !demonWyszedl; i++) {
+    const d2 = decyzja(s);
+    if (d2.cmd?.type === 'play_land') { execute(s, d2.cmd); passBoth(s); continue; }
+    assert.equal(d2.cmd?.objectId, 'dem', `po czarze demon wychodzi: ${JSON.stringify(d2.cmd)}`);
+    execute(s, d2.cmd);
+    passBoth(s);
+    demonWyszedl = true;
+  }
+  assert.ok(demonWyszedl, 'demon wyszedł po czarze w tej samej turze');
+  const pole = [...s.objects.values()].filter((o) => o.zone === 'battlefield').map((o) => o.cardId);
+  assert.ok(pole.includes('illusory-demon'), `demon przeżywa (poszedł po czarze): ${pole.join(',')}`);
+});
+
+test('R2c: demon na polu — czar za 1 (sorcery {U} {1}) = NIGDY', () => {
+  // Pytanie właściciela: „w kolejnej kolejce czy bot rzuci instant za 1 many?
+  // (nie powinien)". TMC 1 < 3 → veto; pomiar: −Infinity dla obu wariantów
+  // celu. (Instant {1} nie istnieje w katalogu — sorcery {U} MV1.)
+  const s = stan({
+    krok: 'main1',
+    pole: [{ id: 'cel', karta: 'goblin-piker' }, { id: 'dem', karta: 'illusory-demon' },
+      ...lands(2, 'basic-swamp'), ...lands(2, 'basic-island')],
+    reka: [{ id: 'sor1', karta: 'enter-the-enigma' }],
+  });
+  const d = decyzja(s);
+  assert.equal(d.cmd?.type, 'pass_priority', `bot ma wstrzymać czar {1}, a wybiera ${JSON.stringify(d.cmd)}`);
+  assert.equal(opcja(d, 'sor1')?.score, Number.NEGATIVE_INFINITY);
+});
+
+test('R2d: demon na polu — czar za 4 (sorcery {W} {4}) = wymiana dozwolona i demon ginie', () => {
+  // Pytanie właściciela: „A za 4 many?" — TMC 4 > 3 → świadoma wymiana;
+  // pomiar: sorcery 79.96, demon poświęcony (pole bez demona, +3 tokeny).
+  const s = stan({
+    krok: 'main1',
+    pole: [{ id: 'cel', karta: 'goblin-piker' }, { id: 'dem', karta: 'illusory-demon' },
+      ...lands(2, 'basic-swamp'), ...lands(2, 'basic-island'), ...lands(3, 'basic-plains')],
+    reka: [{ id: 'sor4', karta: 'aerith-rescue-mission' }],
+  });
+  const d = decyzja(s);
+  assert.equal(d.cmd?.objectId, 'sor4', `czar {4} ma być rzucony: ${JSON.stringify(d.cmd)}`);
+  execute(s, d.cmd);
+  passBoth(s);
+  const pole = [...s.objects.values()].filter((o) => o.zone === 'battlefield').map((o) => o.cardId);
+  assert.ok(!pole.includes('illusory-demon') && pole.includes('token_hero'),
+    `wymiana: demon poświęcony, sorcery rozstrzygnięte: ${pole.join(',')}`);
 });
