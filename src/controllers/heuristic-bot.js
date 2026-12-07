@@ -12166,9 +12166,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    *     {2}{B} = demon {1}{U}{B} — bot MA postawić stwora-blokera zamiast
    *     passować; twardsze veto łamało ten pin: zmierzone 11034/11036).
    *  2. KOLEJNOŚĆ (R1, demon-last): rzut karty, KTÓRA sama ma taki trigger,
-   *     jest karany o Σ przybliżonych wartości innych rzutów z ręki o
-   *     TMC ≤ jej TMC (veto R2 zablokuje je, póki demon żyje, więc rzut
-   *     demona najpierw marnuje je w tej turze) — demon wychodzi Z OSTATNICH.
+   *     jest karany o Σ przybliżonych wartości WSZYSTKICH innych legalnych
+   *     rzutów z ręki — demon wychodzi Z OSTATNICH. Doprecyzowanie z
+   *     testów właściciela (2026-12-05): przy 7 manach i 4-mana kreaturze
+   *     w ręce demon pierwszy też jest marnotrawstwem (pomiar PRZED
+   *     rozszerzeniem: demon 71.71 przed bladed-sentinel 66.60 — kreatura
+   *     potem zabija demona). Wszystkie inne rzuty kolidują z demonem:
+   *     mniejsze/równe są vetowane (R2), póki demon żyje, a większe
+   *     go zabijają — więc w obu kierunkach demon-first gubi wartość.
    *  3. Beneficjalne triggery (goblin-battle-jester, molten-nursery,
    *     kulrath-mystic, mister-gutsy, exterminator-magmarch) NIE są karane —
    *     dawna `castSacrificePenalty` liczyła KAŻDY trigger
@@ -12201,7 +12206,6 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       && a.trigger?.event === 'when_you_cast_spell'
       && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
     if (!selfSacs) return 0;
-    const myTmc = castDef.manaCost ?? 0;
     const legalCasts = new Set((view.legalCommands ?? [])
       .filter((c) => c.type === 'cast_permanent' || c.type === 'cast_spell')
       .map((c) => c.objectId));
@@ -12209,7 +12213,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     for (const o of view.zones.hand ?? []) {
       if (o.id === excludeObjectId || !legalCasts.has(o.id)) continue;
       const other = cardDef(o.cardId);
-      if (!other || (other.manaCost ?? 0) > myTmc) continue;
+      if (!other) continue;
+      // Bez filtra TMC: mniejsze/równe rzuty R2 vetuje póki demon żyje
+      // (demon-first = zmarnowane w tej turze), większe zabijają demona
+      // (demon-first = demon bez żadnej wartości). Demon ZAWSZE ostatni.
       if ((other.types ?? []).includes('Creature')) {
         penalty += P.creatureBase + (other.power ?? 0) * P.creaturePowerWeight
           + (other.toughness ?? 0) * P.creatureToughnessWeight

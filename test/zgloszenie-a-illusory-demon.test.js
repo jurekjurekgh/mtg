@@ -117,3 +117,28 @@ test('R3: beneficjalny trigger „when you cast a spell" (Goblin Battle Jester) 
   assert.equal(d.cmd?.objectId, 'pk', 'piker ma być rzucony normalnie przy jesterze');
   assert.ok(opcja(d, 'pk')?.score > 0, 'bez fałszywej kary za cudzy beneficjalny trigger');
 });
+
+test('R1b: przy 7 manach kreatura za 4 ({4}) wychodzi PRZED demonem ({1}{U}{B}) — demon ZAWSZE ostatni', () => {
+  // Doprecyzowanie właściciela (2026-12-05, po naprawie R1): kara demon-last
+  // obejmuje WSZYSTKIE inne legalne rzuty z ręki, nie tylko TMC ≤ demon TMC.
+  // Pomiar PRZED rozszerzeniem: demon 71.7054 przed bladed-sentinel 66.6036
+  // (sentinel {4} potem zabija demona). Mniejsze rzuty R2 vetuje póki demon
+  // żyje, większe go zabijają — demon-first marnuje wartość w obu kierunkach.
+  const s = stan({
+    krok: 'main1',
+    pole: [...lands(2, 'basic-swamp'), ...lands(2, 'basic-island'), ...lands(3, 'basic-plains')],
+    reka: [{ id: 'dem', karta: 'illusory-demon' }, { id: 'w4', karta: 'bladed-sentinel' }],
+  });
+  const d = decyzja(s);
+  assert.ok(opcja(d, 'w4')?.score > opcja(d, 'dem')?.score,
+    `sentinel {4} (${opcja(d, 'w4')?.score}) ma wyjść przed demonem (${opcja(d, 'dem')?.score})`);
+  execute(s, d.cmd);
+  passBoth(s);
+  const d2 = decyzja(s);
+  assert.equal(d2.cmd?.objectId, 'dem', `po sentinelu demon na koniec: ${JSON.stringify(d2.cmd)}`);
+  execute(s, d2.cmd);
+  passBoth(s);
+  const pole = [...s.objects.values()].filter((o) => o.zone === 'battlefield').map((o) => o.cardId);
+  assert.ok(pole.includes('bladed-sentinel') && pole.includes('illusory-demon'),
+    `oba na polu (demon przeżywa, bo poszedł ostatni): ${pole.join(',')}`);
+});
