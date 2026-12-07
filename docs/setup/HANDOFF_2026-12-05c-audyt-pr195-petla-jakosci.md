@@ -118,3 +118,16 @@ Odtworzenie: `git fetch origin arena/61355c1d-mtg` + `git reset --hard
 FETCH_HEAD` (commity były na remocie do ee4472a), potem nałożenie zmian
 zachowanych w working tree. Lekcja: przed dalszą pracą zawsze
 `git log --oneline -1` vs `origin`.
+
+## Dopisek 2 (2026-12-05): zgłoszenie A/1b — demon ZAWSZE ostatni
+
+Doprecyzowanie właściciela: przy 7 manach i 4-mana kreaturze w ręce demon
+też ma wyjść na końcu (pierwsza wersja kary demon-last liczyła tylko rzuty
+o TMC ≤ demon TMC). Pomiar PRZED: demon 71.7054 przed bladed-sentinel {4}
+66.6036. Fix `83bc9f8`: castSelfSacrificeOrderPenalty bez filtra TMC
+(mniejsze/równe — vetowane póki demon żyje; większe — zabijają demona;
+demon-first marnuje wartość w obu kierunkach). Test 5 (R1b): sentinel →
+demon → pass, oba na polu; mutacja L13 RED na testach 1+5. npm test
+11037/11037, build 83/6262.2 kB, benchmark bez dryfu.
+⚠ Sandbox odtworzony ponownie między turami (HEAD→d6614ec); odtworzony
+z origin (3fdbb70) resetem --hard + naniessenie zmian z working tree.
