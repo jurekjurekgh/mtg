@@ -228,3 +228,30 @@ test('R2d: demon na polu — czar za 4 (sorcery {W} {4}) = wymiana dozwolona i d
   assert.ok(!pole.includes('illusory-demon') && pole.includes('token_hero'),
     `wymiana: demon poświęcony, sorcery rozstrzygnięte: ${pole.join(',')}`);
 });
+
+test('R2e: demon na polu — INSTANT za 2 (Fake Your Own Death {1}{B}) = NIGDY; bez demona wyceniany normalnie', () => {
+  // Pytanie właściciela (2026-12-05, trzecie dopytanie): czy przy demonie na
+  // stole JAKIKOLWIEK czar poniżej TMC demona jest zablokowany — nie tylko
+  // kreatura? Weto siedzi na TMC w castSacrificeVeto, używanym w OBU gałęziach
+  // (cast_permanent — kreatory/artyfakty, cast_spell — instanty/sorcery).
+  // Pomiar PRZED (sonda): instant {1}{B}2 → −Infinity z demonem; bez demona
+  // ta sama komenda jest wyceniana normalnie (nie −∞).
+  const zDemonem = stan({
+    krok: 'main1',
+    pole: [{ id: 'cel', karta: 'goblin-piker' }, { id: 'dem', karta: 'illusory-demon' },
+      ...lands(2, 'basic-swamp'), ...lands(2, 'basic-island')],
+    reka: [{ id: 'fyd', karta: 'fake-your-own-death' }],
+  });
+  const a = decyzja(zDemonem);
+  assert.equal(a.cmd?.type, 'pass_priority', `bot ma wstrzymać instant {2}, a wybiera ${JSON.stringify(a.cmd)}`);
+  assert.equal(opcja(a, 'fyd')?.score, Number.NEGATIVE_INFINITY, 'instant {2} < TMC 3 = veto');
+  const bezDemona = stan({
+    krok: 'main1',
+    pole: [{ id: 'cel', karta: 'goblin-piker' },
+      ...lands(2, 'basic-swamp'), ...lands(2, 'basic-island')],
+    reka: [{ id: 'fyd', karta: 'fake-your-own-death' }],
+  });
+  const b = decyzja(bezDemona);
+  assert.notEqual(opcja(b, 'fyd')?.score, Number.NEGATIVE_INFINITY,
+    'bez demona instant nie jest vetowany (wycena normalna, choć niska)');
+});
