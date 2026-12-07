@@ -5712,7 +5712,7 @@ export function execute(state, input) {
     discardCardsForced(state, {
       playerId: pending.playerId, cardIds, purpose: pending.purpose,
       sourceCardId: pending.sourceCardId ?? null, onCreatureDiscard: pending.onCreatureDiscard ?? null,
-        destination: pending.destination ?? 'graveyard',
+      destination: pending.destination ?? 'graveyard',
       restorePriorityTo: pending.restorePriorityTo,
     });
     const remaining = pending.count - cardIds.length;

@@ -3733,6 +3733,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const cond = ability.trigger.condition ?? {};
       if (cond.wasKicked && !kicked) continue;
       if (cond.wasOffspring && !offspring) continue;
+      // E5 (audyt PR #195, Scouting Hawk/Keen Sight CLB): warunek triggera
+      // „if an opponent controls more lands than you” liczony z widoku —
+      // lustro silnika (triggers.js, CR 603.4), odczyt ten sam co silnik
+      // (landsControlledInView, L41; land-creature = land, CR 301.5c).
+      // Bez bramki noga ETB (searchToBattlefieldBase = +10) wchodziła także,
+      // gdy trigger NIE wyzwoli się (pomiar: sub+10 w obu stanach). Strażnik
+      // katalogowy: test/bot-scouting-hawk-keen-sight.test.js (test 2).
+      if (cond.opponentControlsMoreLands) {
+        const myLands = landsControlledInView(view, view.playerId);
+        if (!(view.players ?? []).some((p) => p.id !== view.playerId
+          && landsControlledInView(view, p.id) > myLands)) continue;
+      }
       if (cond.delirium || cond.descendedThisTurn || cond.controlsCreatureWithCounter) continue; // zbyt sytuacyjne — bez zmian
       if (ability.trigger.modes?.length) {
         total += P.modalEtbValueWeight * modalEnterBonusValue(view, def, ability.trigger.modes, reservedMana);
@@ -3835,6 +3847,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const ev = ability.trigger?.event;
       if (ev !== 'attacks' && ev !== 'attacks_alone') continue;
       if (ability.trigger?.payMana != null || (ability.trigger?.payColors?.length ?? 0) > 0) continue;
+      // E7 (audyt PR #195, Delta Bloodflies TDM): warunek triggera ataku
+      // „if you control a creature with a counter on it" liczony z widoku —
+      // lustro silnika (triggers.js:191, CR 603.4 — dosłowny cytat w
+      // docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md). Pomiar PRZED
+      // (repro headless L11): rzut Bloodflies 68.1009 w OBU stanach
+      // (z licznikiem na polu i bez) — noga lose_life (+4) bez bramki.
+      // Warunki zależne od PRZYSZŁEGO kontekstu ataku (attackedWithGreater-
+      // Power, saddled, anotherOpponentExists) i od stanu śmierci (dies:
+      // notBlocking, noMinusCountersWhenDied) zostają przy likelihood-0.5
+      // — świadomy wybór, inwentarz: test/bot-atak-warunek-licznik.test.js.
+      const attackCond = ability.trigger.condition ?? {};
+      if (attackCond.controlsCreatureWithCounter
+        && !myCreatures(view).some((o) => Object.values(o.counters ?? {}).some((n) => n > 0))) continue;
       const req = ability.trigger.requiresTarget ?? null;
       const effs = unwrapConditionals(view, Array.isArray(ability.effect) ? ability.effect : [ability.effect]);
       for (const e of effs) {
@@ -12129,16 +12154,77 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
-   * Kara za rzucenie czaru/zagranie permanentu, gdy kontroler ma na polu bitwy
-   * stwora z triggerem „when you cast a spell" (Illusory Demon — poświęcenie
-   * źródła). Wartość stracimy przy każdym czarze — generyczny deskryptor.
+   * Zgłoszenie właściciela (A, 2026-12-05, Illusory Demon ARB): trigger
+   * „When you cast a spell, sacrifice this creature" — generyczny deskryptor
+   * (`when_you_cast_spell` + noga `sacrifice_permanent`). Trzy reguły:
+   *  1. HOST + VETO (R2): własny stwór na polu z takim triggerem; rzut o
+   *     TMC ŚCIŚLE MNIEJSZE niż TMC nosiciela = NIGDY (pomiar PRZED: herald
+   *     50.40 > pass mimo dawnej kary 15 — demon ginie). TMC ≥ TMC
+   *     nosiciela = wymiana dozwolona: „coś większego" wg reguły właściciela
+   *     (zgłoszenie A), a PRZY RÓWNYM TMC decyduje pin M200/R
+   *     (test/m200-uwagi-wlasciciela.test.js, zgłoszenie R: Gray Slaad
+   *     {2}{B} = demon {1}{U}{B} — bot MA postawić stwora-blokera zamiast
+   *     passować; twardsze veto łamało ten pin: zmierzone 11034/11036).
+   *  2. KOLEJNOŚĆ (R1, demon-last): rzut karty, KTÓRA sama ma taki trigger,
+   *     jest karany o Σ przybliżonych wartości WSZYSTKICH innych legalnych
+   *     rzutów z ręki — demon wychodzi Z OSTATNICH. Doprecyzowanie z
+   *     testów właściciela (2026-12-05): przy 7 manach i 4-mana kreaturze
+   *     w ręce demon pierwszy też jest marnotrawstwem (pomiar PRZED
+   *     rozszerzeniem: demon 71.71 przed bladed-sentinel 66.60 — kreatura
+   *     potem zabija demona). Wszystkie inne rzuty kolidują z demonem:
+   *     mniejsze/równe są vetowane (R2), póki demon żyje, a większe
+   *     go zabijają — więc w obu kierunkach demon-first gubi wartość.
+   *  3. Beneficjalne triggery (goblin-battle-jester, molten-nursery,
+   *     kulrath-mystic, mister-gutsy, exterminator-magmarch) NIE są karane —
+   *     dawna `castSacrificePenalty` liczyła KAŻDY trigger
+   *     `when_you_cast_spell` jako poświęcenie (fałszywa kara + podwójne
+   *     liczenie z boardCastPayoffValue).
    */
-  function castSacrificePenalty(view) {
-    let penalty = 0;
+  function sacrificeOnCastHost(view) {
     for (const object of myCreatures(view)) {
       const def = cardDef(object.cardId);
-      const hasTrigger = (def?.abilities ?? []).some((a) => a?.trigger?.event === 'when_you_cast_spell');
-      if (hasTrigger) penalty += 4 + 2 * (object.power ?? 0) + (object.toughness ?? 0);
+      const sacrifices = (def?.abilities ?? []).some((a) => a?.type === 'triggered'
+        && a.trigger?.event === 'when_you_cast_spell'
+        && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+      if (sacrifices) return { object, def };
+    }
+    return null;
+  }
+
+  function castSacrificeVeto(view, castDef) {
+    if (!castDef) return false;
+    const host = sacrificeOnCastHost(view);
+    if (!host) return false;
+    // Ścisła nierówność: równe TMC = wymiana dozwolona (pin M200/R — patrz
+    // nagłówek powyżej).
+    return (castDef.manaCost ?? 0) < (host.def.manaCost ?? 0);
+  }
+
+  function castSelfSacrificeOrderPenalty(view, castDef, excludeObjectId) {
+    if (!castDef) return 0;
+    const selfSacs = (castDef.abilities ?? []).some((a) => a?.type === 'triggered'
+      && a.trigger?.event === 'when_you_cast_spell'
+      && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+    if (!selfSacs) return 0;
+    const legalCasts = new Set((view.legalCommands ?? [])
+      .filter((c) => c.type === 'cast_permanent' || c.type === 'cast_spell')
+      .map((c) => c.objectId));
+    let penalty = 0;
+    for (const o of view.zones.hand ?? []) {
+      if (o.id === excludeObjectId || !legalCasts.has(o.id)) continue;
+      const other = cardDef(o.cardId);
+      if (!other) continue;
+      // Bez filtra TMC: mniejsze/równe rzuty R2 vetuje póki demon żyje
+      // (demon-first = zmarnowane w tej turze), większe zabijają demona
+      // (demon-first = demon bez żadnej wartości). Demon ZAWSZE ostatni.
+      if ((other.types ?? []).includes('Creature')) {
+        penalty += P.creatureBase + (other.power ?? 0) * P.creaturePowerWeight
+          + (other.toughness ?? 0) * P.creatureToughnessWeight
+          - P.creatureManaCostWeight * (other.manaCost ?? 0)
+          + etbEnterBonusValue(view, other, { kicked: false, offspring: false, reservedMana: 0 });
+      } else {
+        penalty += P.spellBase + (other.manaCost ?? 0) * 2;
+      }
     }
     return penalty;
   }
@@ -14932,9 +15018,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
         // Rozwój do parytetu liczby stworów — obrona przed aggro.
         if (myCreatures(view).length < enemyCreatures(view).length) score += 4;
-        // Zagranie kolejnego permanentu poświęci własnego demona (Illusory
-        // Demon: „when you cast a spell" obejmuje też stwory) — kara.
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto rzutu o TMC ≤ TMC
+        // własnego demona-podsypki (R2) + kolejność demon-last (R1) —
+        // opis przy castSacrificeVeto.
+        if (castSacrificeVeto(view, def)) return finish(NEVER);
+        score -= castSelfSacrificeOrderPenalty(view, def, cmd.objectId);
         // PMSSB-36/C: wypłata triggerów-licznika na polu (artefakt wchodzi).
         score += boardCastPayoffValue(view, cmd, def, 'permanent');
         // Phyrexian mana (CR 118.9): każdy symbol opłacony życiem kosztuje
@@ -15331,7 +15419,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && (view.zones.stack ?? []).length === 0) {
           score -= P.isolatedCombatChipPenalty;
         }
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto TMC jak w gałęzi
+        // cast_permanent (R2); R1 martwe dla czarów (brak triggeru na karcie).
+        {
+          const spellDef = card?.cardId ? cardDef(card.cardId)
+            : (cmd.cardId ? cardDef(cmd.cardId) : null);
+          if (castSacrificeVeto(view, spellDef)) return finish(NEVER);
+        }
         // PMSSB-36/C: wypłata triggerów-licznika na polu (Opus: instant/sorcery).
         score += boardCastPayoffValue(view, cmd, cmd.type === 'cast_adventure'
           ? { types: ['Instant'] } : (card?.cardId ? cardDef(card.cardId) : undefined), 'spell');
