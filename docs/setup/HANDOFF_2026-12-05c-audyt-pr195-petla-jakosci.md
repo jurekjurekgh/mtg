@@ -131,3 +131,24 @@ demon → pass, oba na polu; mutacja L13 RED na testach 1+5. npm test
 11037/11037, build 83/6262.2 kB, benchmark bez dryfu.
 ⚠ Sandbox odtworzony ponownie między turami (HEAD→d6614ec); odtworzony
 z origin (3fdbb70) resetem --hard + naniessenie zmian z working tree.
+
+## Dopisek 3 (2026-12-05): zgłoszenie A/1c-d, A/2e — kolejność i weto dla CZARÓW (nie tylko kreatur)
+
+Pytania właściciela o sorcery/instant zamiast kreatury. Pomiary (aerith-
+rescue-mission {W}4, enter-the-enigma {U}1, fake-your-own-death {1}{B}2;
+instant {1} nie istnieje w katalogu):
+- R1c: 7 man, demon + sorcery {W}4 → sorcery → demon (demon ŻYJE;
+  demon-first poświęciłby go na wymianie).
+- R1d: 4 man, demon + czar {U}1 → spell → demon (land drop może wejść
+  między — inny wymiar; instant {1} nie istnieje w katalogu).
+- R2c: demon na polu + czar {U}1 → NIGDY (−∞).
+- R2d: demon na polu + sorcery {W}4 → rzut dozwolony, demon poświęcony.
+- R2e (trzecie dopytanie): weto obejmuje JAKIKOLWIEK czar poniżej TMC —
+  typ bezznaczny (castSacrificeVeto porównuje TMC, używane w obu gałęziach
+  cast_permanent i cast_spell); instant {2} → −∞ z demonem, bez demona
+  wyceniany normalnie.
+Nota scenariuszowa: czar {U}1 wymaga celu-stwora — bez stwora silnik nie
+oferuje czaru wcale (pierwsza sonda była wadliwa, nie bot). Bez zmian w
+src/ od dopisku 2 (zachowanie już poprawne po R1b); piny: test
+zgloszenie-a-illusory-demon.test.js 10/10. npm test 11042/11042.
+Commity: 3d5c39b (piny R1c-d), ten dopisek = R2e.
