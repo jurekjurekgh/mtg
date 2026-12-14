@@ -152,3 +152,24 @@ oferuje czaru wcale (pierwsza sonda była wadliwa, nie bot). Bez zmian w
 src/ od dopisku 2 (zachowanie już poprawne po R1b); piny: test
 zgloszenie-a-illusory-demon.test.js 10/10. npm test 11042/11042.
 Commity: 3d5c39b (piny R1c-d), ten dopisek = R2e.
+
+## Dopisek 4 (2026-12-05): czerwone CI — root cause i lekcja procesowa
+
+CI na PR #197 było czerwone od 13dbf0eb (pierwszy push po fixie E7).
+Root cause: brama CI to `node tools/run-tests.mjs all` (fast + SLOW tier
+z tools/test-manifest.json), a lokalnie po fixach odpalano tylko `npm test`
+(fast). W tierze slow golden-master (bot-scoring-snapshot) pinuje ślad bota
+bit w bit — talia próbki tarkir-bg zawiera Delta Bloodflies, więc bramka
+E7 zmieniła scoreSum partii tarkir-bg|warhammer-ub@1000 (1442.0099 →
+1440.2099, −1.8 = 4×0.5×0.9) przy IDENTYCZNEJ liczbie decyzji (151=151):
+żadne wybory się nie odwróciły, zmieniła się tylko wycena. Regeneracja
+fixture (`node tools/bot-scoring-snapshot.mjs --write` — ścieżka
+sankcjonowana nagłówkiem testu), diff 3 linie. Commit 1d59069; lokalna
+pełna brama 11326/11326 (12 min); CI zielone na 1d59069 (run
+49288783491).
+
+**LEKCJA (obowiązuje od teraz): brama przed pushem = `node
+tools/run-tests.mjs all` (≈12 min), nie sam `npm test`.** Po każdej zmianie
+wyceny bota sprawdzić też, czy talie z próbek golden-mastera/benchmarku
+(ravnica-wur, innistrad-wu, dominaria-wrg, mirrodin-wu, tarkir-bg,
+warhammer-ub) nie zawierają dotkniętych kart.
