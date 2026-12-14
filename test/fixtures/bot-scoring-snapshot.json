@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "overallHash": "1af74ee747b5117e2cfcefa7deae0ff7b4e837437a0ffd58db3a76052f877988",
+  "overallHash": "bec1addddbc53159f58b8450deb04e1585d3a283e65581e22e9c13948601051c",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
@@ -83,9 +83,9 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1000,
-      "hash": "f0f7d3b41b1ac06659252c300ad54d1b48fabbf03e50c8fc072bc6d68db61216",
+      "hash": "e35bed62a1604bbfd8c45acb04fb1384b1dd832e63194da9b559c8df7823a624",
       "decisions": 151,
-      "scoreSum": 1442.0099,
+      "scoreSum": 1440.2099,
       "chosenKinds": {
         "attack": 4,
         "block": 6,
