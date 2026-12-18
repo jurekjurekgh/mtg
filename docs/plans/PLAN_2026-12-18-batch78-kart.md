@@ -170,11 +170,11 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
 - [x] Testy Oracle: redukcja 0..N, granice (tylko KARTY-stwory, tylko własne);
   wycena bota; etykiety PL; fast + commit.
 
-### E6 — Spójność katalogu i talii `[ ]`
+### E6 — Spójność katalogu i talii `[x]`
 
-- [ ] `node tools/generate-plan-decks.mjs`; przegląd `git diff decks/` (B78-2,
+- [x] `node tools/generate-plan-decks.mjs`; przegląd `git diff decks/` (B78-2,
   auto-awans?); zapadnia druków; strażnik `surowy-slug-kafel-katalog`.
-- [ ] Build + pełna lista kart planów; fast + commit.
+- [x] Build + pełna lista kart planów; fast + commit.
 
 ### E7 — PMSSB-95: pętla strojenia `[ ]`
 
@@ -236,3 +236,9 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   `landPlayDelta` (rodowód B6): premia widoczna także przy młodej manabazie,
   gdy ląd nie pokrywa potrzeb; rozroznialne play_land → 0 (audyt CLI gry=2).
   Pełna bramka `all` 11356/11356 GREEN, commit + push.
+- 2026-12-18 — E6: generator przeliczony ponownie — zero diff w `decks/`
+  (B78-2: bloomburrow zostaje w worku-basni 39/13/26, bez auto-awansu;
+  przegląd diffu E5 w dzienniku E5); zapadnia druków (A/5) GREEN, lista
+  snapshotów-w-toku PUSTA od E5; strażnik `surowy-slug-kafel-katalog` 3/3;
+  katalog-pole-plan + m197-plany-kolekcji + repo-decks GREEN (74 testy
+  łącznie); build RC=0 (83 modułów / 6281,7 kB); commit.
