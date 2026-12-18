@@ -1,0 +1,24 @@
+{
+  "cmc": 5,
+  "collector_number": "30",
+  "colors": [
+    "U"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/f/b/fb209cf5-ac7b-4521-b488-ef72451e3a25.jpg?1783941387",
+    "normal": "https://cards.scryfall.io/large/front/f/b/fb209cf5-ac7b-4521-b488-ef72451e3a25.jpg?1783941387"
+  },
+  "mana_cost": "{4}{U}",
+  "name": "Quicksilver Geyser",
+  "oracle_text": "Return up to two target nonland permanents to their owners' hands.",
+  "pobrano": "2026-12-18",
+  "print": "mbs",
+  "rarity": "common",
+  "rulings": [],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/mbs/30/rulings",
+  "set": "mbs",
+  "set_name": "Mirrodin Besieged",
+  "source": "https://api.scryfall.com/cards/named?exact=Quicksilver+Geyser&set=mbs",
+  "type_line": "Instant"
+}

@@ -1,0 +1,30 @@
+{
+  "cmc": 1,
+  "collector_number": "181",
+  "colors": [
+    "G"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/e/0/e074cc1d-8f94-4155-974e-574c1dd82e1f.jpg?1783940468",
+    "normal": "https://cards.scryfall.io/large/front/e/0/e074cc1d-8f94-4155-974e-574c1dd82e1f.jpg?1783940468"
+  },
+  "mana_cost": "{G}",
+  "name": "Prey Upon",
+  "oracle_text": "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+  "pobrano": "2026-12-18",
+  "print": "m13",
+  "rarity": "common",
+  "rulings": [
+    {
+      "date": "2018-12-07",
+      "source": "wotc",
+      "comment": "If either target is an illegal target as Prey Upon resolves, no creature will deal or be dealt damage."
+    }
+  ],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/m13/181/rulings",
+  "set": "m13",
+  "set_name": "Magic 2013",
+  "source": "https://api.scryfall.com/cards/named?exact=Prey+Upon&set=m13",
+  "type_line": "Sorcery"
+}

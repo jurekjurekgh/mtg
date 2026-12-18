@@ -1,0 +1,26 @@
+{
+  "cmc": 8,
+  "collector_number": "98",
+  "colors": [
+    "B"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/e/d/ed2f61d7-4eb0-41c5-8a34-a0793c2abc51.jpg?1783910834",
+    "normal": "https://cards.scryfall.io/large/front/e/d/ed2f61d7-4eb0-41c5-8a34-a0793c2abc51.jpg?1783910834"
+  },
+  "mana_cost": "{7}{B}",
+  "name": "Huskburster Swarm",
+  "oracle_text": "This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.\nMenace, deathtouch",
+  "pobrano": "2026-12-18",
+  "power": "6",
+  "print": "blb",
+  "rarity": "uncommon",
+  "rulings": [],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/blb/98/rulings",
+  "set": "blb",
+  "set_name": "Bloomburrow",
+  "source": "https://api.scryfall.com/cards/named?exact=Huskburster+Swarm&set=blb",
+  "toughness": "6",
+  "type_line": "Creature — Elemental Insect"
+}

@@ -206,7 +206,21 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // Batch 77 (2026-12-05, E0): snapshoty 10 druków weszły PRZED definicjami
 // (plan docs/plans/PLAN_2026-12-05-batch77-kart.md); każdy etap kartowy
 // E1–E6 usuwa swoje id, E7 sprawdza, że lista wróciła do zera.
+// Batch 78 (2026-12-18, E0): snapshoty 10 kart weszły PRZED definicjami
+// (plan docs/plans/PLAN_2026-12-18-batch78-kart.md); etapy E1–E5 usuwają
+// swoje id, E8 sprawdza, że lista wróciła do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
+  // Batch 78 — snapshoty czekające na wdrożenie kart (E1–E5 zdejmują swoje id).
+  'circle-of-the-moon-druid',
+  'huskburster-swarm',
+  'hydrosurge',
+  'prey-upon',
+  'quicksilver-geyser',
+  'russet-wolves',
+  'sandstone-bridge',
+  'sigiled-paladin',
+  'surrakar-banisher',
+  'ultimate-price',
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
   // definicyjną, lista wraca do zera.

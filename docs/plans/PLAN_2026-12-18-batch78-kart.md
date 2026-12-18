@@ -1,0 +1,173 @@
+# Batch 78 — kolekcja właściciela 697–706 (10 kart)
+
+Sesja `arena/61355c1d-mtg`, PR #197 (1 sesja = 1 PR; batch 78 na tej samej
+gałęzi co prace 2026-12-05, PR pozostaje otwarty do decyzji właściciela —
+bez scalania). Zlecenie właściciela 2026-12-18: przeczytać dokumentację
+dodawania kart, prześledzić ostatnie batche (co poszło nie tak i jak temu
+zaradzić), rozpisać roadmapę projektu na kilka sesji (wiele niezależnych
+etapów), potem pracować bez zatrzymywania się aż do wyczerpania okna
+kontekstowego. Ten plik jest roadmapą wielosesyjną: każdy etap jest
+niezależny, kończy się commitom i przechodzi fast-testy, więc kolejna
+sesja może zacząć od dowolnego niezakończonego etapu.
+
+Źródła reguł i rulingów: `docs/cards/scryfall-<slug>.json` (snapshoty
+E0, pole `rulings`), [`docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md`](../audits/BATCH77_ZRODLA_REGUL_2026-12-05.md)
+(kontekst rodzin mechanik). Status etapów: `[ ]` do zrobienia, `[x]`
+zrobione (z hashem commita), `[~]` w toku. Ten plik jest aktualizowany
+w każdym commicie etapu.
+
+## 0. Lista właściciela (Plan WIĄŻĄCY — kopiowany 1:1 do pola `plan`)
+
+| Art | Nazwa | Set | Plan | id w katalogu |
+|---|---|---|---|---|
+| 697BLB | Huskburster Swarm | BLB | Bloomburrow | `huskburster-swarm` |
+| 698AFR | Circle of the Moon Druid | AFR | Forgotten Realms | `circle-of-the-moon-druid` |
+| 699WWK | Surrakar Banisher | WWK | Zendikar | `surrakar-banisher` |
+| 700MBS | Quicksilver Geyser | MBS | Mirrodin | `quicksilver-geyser` |
+| 701M15 | Hydrosurge | M15 | Bloomburrow | `hydrosurge` |
+| 702DKA | Russet Wolves | DKA | Innistrad | `russet-wolves` |
+| 703M13 | Prey Upon | M13 | Innistrad | `prey-upon` |
+| 704ALA | Sigiled Paladin | ALA | Śródziemie | `sigiled-paladin` |
+| 705DTK | Ultimate Price | DTK | Tarkir | `ultimate-price` |
+| 706BFZ | Sandstone Bridge | BFZ | Thunder Junction | `sandstone-bridge` |
+
+Transpozycje planów (M15→Bloomburrow, ALA→Śródziemie, BFZ→Thunder
+Junction) przepisane **bez kwestionowania** — reguła właściciela.
+Numeracja: **Batch 78**, pętla **PMSSB-95** (PMSSB-94 = Batch 77),
+kamień milowy **M470**.
+
+Cele planów w generatorze (wszystkie istnieją, bez zakładania nowych
+tali): Bloomburrow → worek-basni; Forgotten Realms, Zendikar, Mirrodin,
+Innistrad, Tarkir → talie jednoplanowe (`SINGLE_PLAN_DECKS`); Śródziemie
+→ własna talia `srodziemie` (po awansie M181; wpis `worek-legend` jest
+martwy — generator sprawdza próg przed mapą worków); Thunder Junction →
+worek-dziki. **Kontrola przy Kroku 3:** jeśli dodanie Huskburster Swarm
+podniesie liczbę nielandowych kart Bloomburrow do progu 15, generator
+AUTO-AWANSOWAŁ plan do własnej talii (M181) — to jest legalny mechanizm;
+diff `decks/*.txt` przejrzeć i opisać w dzienniku, nie blokować.
+
+## 1. Wnioski z historii (kontrole H1–H17 przeniesione 1:1)
+
+Kontrole: tabela H1–H17 z [`PLAN_2026-12-05-batch77-kart.md`](PLAN_2026-12-05-batch77-kart.md)
+§1 obowiązuje w tym batchu bez zmian (każdy nowy klucz deskryptora ma
+czytelnika + test z mutacją; warunki z kontrolą ujemną; nowe pola przez
+`gameObjectDataOf` **i** `installDeck` (strażnik m379); snapshoty z
+`rulings`; testy Oracle przez `playerView`/`execute`; etykieta PL dla
+każdego nowego efektu/warunku/zdarzenia; wycena bota albo jawny
+`REVIEWED_UNVALUED` w etapie mechaniki; bramy na nieruchomym drzewie;
+raporty tylko z liczbami i mianownikami).
+
+Uzupełnienia batch78:
+
+| # | Uwaga | Kontrola |
+|---|---|---|
+| B78-1 | Słownik artId (`tools/collection-art-ids.csv`) rośnie RAZEM z batchem — batch77 dopisał 11 wierszy | E0 dopisuje 10 wierszy `697BLB,…,Bloomburrow` … `706BFZ,…,Thunder Junction` (kolumna Plan = plan właściciela 1:1); deskryptory używają `artId: 697`…`706` |
+| B78-2 | Krok 3 = talie wyłącznie generatorem; worki mogą auto-awansować | `node tools/generate-plan-decks.mjs` → przegląd `git diff decks/` z opisem przyczyny (H13); sprawdzić licznik nielandowych Bloomburrow (B78 uwaga w §0) |
+| B78-3 | Golden-master/benchmark po zmianach wyceny (lekcja CI z PR #197) | Przed pushem pełna brama `node tools/run-tests.mjs all`; fixture `test/fixtures/bot-scoring-snapshot.json` regenerować tylko ze zrozumieniem diffu |
+
+## 2. Inwentarz kart — Oracle, potrzebne mechaniki, ryzyka
+
+Snapshoty: `docs/cards/scryfall-<slug>.json` (E0, pobrano 2026-12-18,
+rulingi ściągnięte z `<rulings_uri>`).
+
+| Art | Karta | Oracle (skrót) | Rodzina w silniku | Ryzyko |
+|---|---|---|---|---|
+| 697 | Huskburster Swarm {7}{B} 6/6 | koszt o {1} mniejszy za każdą własną kartę-stwora w exile+grób; menace, deathtouch | redukcja per-zlicznik istnieje (affinity `amount`×licznik, Sorcerer of …/Aetherfit); **źródło zliczania „własne karty-stwory w exile + graveyard" NOWE**; menace+deathtouch to keywordy | WYSOKIE → pętla PMSSB-95 |
+| 698 | Circle of the Moon Druid {2}{G} 2/4 | Bear Form: podczas twojej tury to Bear o bazowym P/T 4/2 (traci pozostałe typy) | warunek „during your turn" istnieje (granty keywordów, np. speed 11849); `becomes_subtype_until_end_of_turn` istnieje (Wishful Merfolk); bazowe P/T override istnieje; **kombinacja warunkowa statyczna (typ+P/T) NOWA** | ŚREDNIE |
+| 699 | Surrakar Banisher {4}{U} 3/3 | ETB: możesz zwrócić tapniętego stwora do ręki właściciela | `bounce_permanent` + triggered `requiresTarget … optional` istnieje (Jill); qualifier celu „tapped" | NISKIE–ŚREDNIE |
+| 700 | Quicksilver Geyser {4}{U} | zwróć do 2 nielandowych permanentów do rąk właścicieli | `bounce_permanent` istnieje; czar z 2 celami „up to two" — wzorce multi-target (`divided`, „each of up to two") | ŚREDNIE |
+| 701 | Hydrosurge {U} | −5/−0 do końca tury | debuff P/T standard (redukcja siły) | NISKIE |
+| 702 | Russet Wolves {3}{R} 3/3 | vanilla | trywialna | NISKIE |
+| 703 | Prey Upon {G} | twój stwór walczy z nie twoim (fight) | efekt `fight` istnieje (CR 701.14) | NISKIE |
+| 704 | Sigiled Paladin {W}{W} 2/2 | first strike, exalted | exalted istnieje (`attacks_alone` → `exalted_pump`, Akrasan Squire) | NISKIE |
+| 705 | Ultimate Price {1}{B} | zniszcz jednokolorowego stwora | `destroy` istnieje; **predykat celu „monocolored" (dokładnie 1 kolor; bezkolorowi nie) NOWY** | ŚREDNIE–NISKIE |
+| 706 | Sandstone Bridge (kraina) | wchodzi tapnięta; ETB: cel +1/+1 i vigilance do końca tury; {T}:{W} | wzorzec gainland (Blossoming Sands M20); ETB-pump + grant vigilance istnieją (M431 świeżość grantów w bocie); ETB na krainie | NISKIE–ŚREDNIE |
+
+Rulingi (pole `rulings` snapshotów): Huskburster/Circle/Surrakar/Geyser/
+Hydrosurge/Russet/Sandstone = `[]`; Prey Upon = 1 (2018-12-07, nielegalny
+cel → nikt nie zadaje obrażeń); Sigiled Paladin = 6 (exalted 2008-10-01,
+m.in. „attacks alone" = deklaracja, bonus dla atakującego); Ultimate
+Price = 1 (2024-01-12, monokolor = dokładnie 1 kolor, bezkolorowi nie).
+
+## 3. Etapy — kolejność commitów i kryteria ukończenia
+
+Każdy etap: implementacja → testy (fast) → aktualizacja tego pliku
+(`[x]` + hash) → commit. Etapy są NIEZALEŻNE: sesja może zacząć od
+pierwszego `[ ]`. Przed pushem: `git fetch` + porównanie `HEAD..FETCH_HEAD`;
+pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
+
+### E0 — Dane: snapshoty Scryfall, rulingi, słownik artId `[x]` (commit E0)
+
+- [x] 10/10 snapshotów `docs/cards/scryfall-<slug>.json` (JEDNO pobranie
+  per karta, `set=` obowiązkowe, pole `rulings` + `rulingsSource`).
+- [x] 10/10 wierszy w `tools/collection-art-ids.csv` (B78-1).
+- [x] Strażnicy spójności (art-ids-tool ×2, audyt snapshotów, sieroty ×2)
+  zaktualizowani o listę w toku batcha 78 — fast 11042/11042 GREEN.
+- [x] Fast testy zielone; commit.
+
+### E1 — Karty na istniejących mechanikach: Hydrosurge, Russet Wolves, Prey Upon, Sigiled Paladin `[ ]`
+
+- [ ] Deskryptory + wpis w PMSSB-helpersach; exalted wg Akrasan Squire;
+  fight wg istniejącego efektu; rulingi jako piny w testach.
+- [ ] `test/real-cards-batch78-*.test.js`: scenariusz legalny + nielegalny
+  (playerView/execute), mutacja „usuń czytelnika → RED" tam, gdzie nowy klucz.
+- [ ] Etykiety PL dla nowych kafli (H10); fast + commit.
+
+### E2 — Małe rozszerzenia deskryptorów: Surrakar Banisher, Quicksilver Geyser, Ultimate Price `[ ]`
+
+- [ ] Bounce z qualifierem „tapped" (ETB optional); czar 2-celowy bounce
+  nonland; predykat „monocolored" (dokładnie 1 kolor; colorless nie — ruling
+  2024-01-12 jako pin testowy).
+- [ ] Wycena bota dla nowych efektów LUB `REVIEWED_UNVALUED` z uzasadnieniem (H15).
+- [ ] Etykiety PL; testy Oracle; fast + commit.
+
+### E3 — Sandstone Bridge: kraina z ETB `[ ]`
+
+- [ ] Gainland pattern (Blossoming Sands) + ETB pump+vigilance;
+  świeżość grantów w bocie (M431); talia przyjmuje krainę (Krok 5).
+- [ ] Testy Oracle (ETB z celem vs bez celu na pustej planszy); fast + commit.
+
+### E4 — Circle of the Moon Druid: warunkowy override typu i bazowego P/T `[ ]`
+
+- [ ] „During your turn": Bear + bazowe P/T 4/2, traci pozostałe typy;
+  kontrola ujemna (tura przeciwnika → 2/4 Human Elf Druid); interakcja
+  z kwalifikatorami subtypów (Bear tylko w creatureTypes — runbook).
+- [ ] Wycena bota / `REVIEWED_UNVALUED`; etykiety PL; testy Oracle; fast + commit.
+
+### E5 — Huskburster Swarm: redukcja kosztu od exile+graveyard `[ ]`
+
+- [ ] Nowe źródło zliczania (własne karty-stwory w exile + graveyard) na
+  rodzinie per-zlicznik (affinity `amount`×liczba); czytelnik w silniku +
+  test z mutacją (H1/H2); PMSSB-kroki 0–7 dla nowej mechaniki.
+- [ ] Testy Oracle: redukcja 0..N, granice (tylko KARTY-stwory, tylko własne);
+  wycena bota; etykiety PL; fast + commit.
+
+### E6 — Spójność katalogu i talii `[ ]`
+
+- [ ] `node tools/generate-plan-decks.mjs`; przegląd `git diff decks/` (B78-2,
+  auto-awans?); zapadnia druków; strażnik `surowy-slug-kafel-katalog`.
+- [ ] Build + pełna lista kart planów; fast + commit.
+
+### E7 — PMSSB-95: pętla strojenia `[ ]`
+
+- [ ] Osąd pro-playera T/C/S/K dla 10 pozycji; pomiar PRZED zapisany w repo
+  PRZED zmianami wyceny (H6); fixture'y sprawdzone ofertami silnika;
+  anty-over-fix M429.
+- [ ] Ewentualne pokrętła `heuristic-params.js` + testy; fast + commit.
+
+### E8 — Dokumentacja i bramy końcowe `[ ]`
+
+- [ ] M470 w `ENGINE_MILESTONES` + wiersz rejestru PMSSB-95 (H9); handoff
+  `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`.
+- [ ] Pełna brama `node tools/run-tests.mjs all` (B78-3); `git fetch` +
+  `HEAD..FETCH_HEAD`; push; raport z liczbami i mianownikami (H17).
+
+## 4. Dziennik etapów
+
+(Etap wpisu dopisuje się poniżej z hashem commita, datą i liczbami.)
+
+- 2026-12-18 — przygotowanie: lektura `docs/cards/HOW_TO_ADD_CARD.md` w
+  całości, H1–H17 z planu batch77, inwentarz mechanik (§2), snapshoty
+  Scryfall 10/10 z rulingami (E0 cz. 1).
+- 2026-12-18 — E0: +10 wierszy CSV (artId 697–706), 5 strażników o listę
+  w toku batcha 78, fast 11042/11042 GREEN, commit.
