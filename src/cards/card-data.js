@@ -16556,6 +16556,26 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     notes: ['cel DOWOLNY stwór (też przeciwnika — pump ujemny nie istnieje, więc zwykle własny); ETB obowiązkowy: bez stwora na polu brak kandydatów = trigger zgaszony (CR 603.3c analogicznie); vigilance do EOT (M431 świeżość grantów w bocie)'],
   }),
 
+  // Batch 78 / E5 — Huskburster Swarm (BLB #98) {7}{B} 6/6 Elemental Insect:
+  // „This spell costs {1} less to cast for each creature card you own in exile
+  // and in your graveyard." + menace, deathtouch. NOWE źródło zliczania
+  // (własne karty-stwory w exile + grób, łącznie) na kształcie per-zlicznik
+  // affinity (CR 702.41, CR 601.2f): mana-cost.conditionalCostReduction +
+  // lustrzany odczyt z WIDOKU w heuristic-bot.cardCostReductionForView (L41:
+  // wycena bota liczy ten sam koszt co silnik; PMSSB-60/F6 wzorzec).
+  // Snapshot bez rulingów (0 wpisów WotC — karta nowa).
+  defineCard({
+    id: 'huskburster-swarm', name: 'Huskburster Swarm', set: 'BLB',
+    types: ['Creature'], subtypes: ['Elemental', 'Insect'], colors: ['B'],
+    power: 6, toughness: 6, manaCost: 8,
+    keywords: ['menace', 'deathtouch'],
+    oracleText: 'This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.\nMenace, deathtouch',
+    imageUri: 'https://cards.scryfall.io/large/front/e/d/ed2f61d7-4eb0-41c5-8a34-a0793c2abc51.jpg?1783910834',
+    costReduction: { amount: 1, condition: { affinityToOwnedCreaturesInExileAndGraveyard: true } },
+    artId: 697, plan: 'Bloomburrow',
+    support: { status: 'supported', limitations: [] },
+  }),
+
   // Batch 78 / E4 — Circle of the Moon Druid (AFR #177) {2}{G} 2/4 Human Elf
   // Druid: Bear Form — „During your turn, this creature is a Bear with base
   // power and toughness 4/2. (It loses all other creature types.)" NOWY kształt

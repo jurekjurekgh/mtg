@@ -25,6 +25,7 @@
 1x Rust-Shield Rampager
 1x Greater Tanuki
 1x Fen Hauler
+1x Huskburster Swarm
 4x Plains
 1x Island
 2x Swamp

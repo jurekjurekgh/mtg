@@ -761,4 +761,6 @@ export const MANA_COSTS = {
   "sandstone-bridge": "",
   // E4: 698
   "circle-of-the-moon-druid": "{2}{G}",
+  // E5: 697
+  "huskburster-swarm": "{7}{B}",
 };

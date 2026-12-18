@@ -1856,6 +1856,21 @@ function cardCostReductionForView(view, def) {
     }).length;
     return reduction.amount * attackers;
   }
+  // Batch 78 (Huskburster Swarm): obniżka per ZLICZNIK własnych kart-stworów
+  // w exile + grobie (łącznie) — lustrzany odczyt silnikowego
+  // `affinityToOwnedCreaturesInExileAndGraveyard` (mana-cost.js). Obie strefy
+  // są publiczne (CR 400.2/406.3), a kontroler karty w grobie/exile to jej
+  // WŁAŚCICIEL (objects.js: controllerAfterMove) — więc `controllerId` z widoku
+  // jest dokładnie tym, po czym liczy silnik (CR 108.3). Tokeny nie są kartami
+  // (CR 111.2) — flaga `isToken` w widoku (audyt PR #153/F6) je wyklucza.
+  // Nieznany warunek dalej zwraca 0 (anty-over-fix M429).
+  if (reduction.condition?.affinityToOwnedCreaturesInExileAndGraveyard) {
+    const count = [...(view.zones.graveyard ?? []), ...(view.zones.exile ?? [])].filter((object) => object
+      && !object.isToken
+      && object.controllerId === view.playerId
+      && (object.kind === 'creature' || (object.types ?? []).includes('Creature'))).length;
+    return reduction.amount * count;
+  }
   return 0;
 }
 
