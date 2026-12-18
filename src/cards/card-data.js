@@ -16525,6 +16525,36 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     support: { status: 'supported', limitations: [] },
     notes: ['ruling DTK 2024-01-12: monokolor = DOKŁADNIE jeden kolor; bezkolorowi nie są monokolorowi; kolory EFEKTYWNE (CR 613, jak nonblack_creature)'],
   }),
+
+  // Batch 78 / E3 — Sandstone Bridge (BFZ #243) kraina: wchodzi tapnięta,
+  // ETB „target creature gets +1/+1 and gains vigilance until end of turn",
+  // {T}: Add {W}. Szablon 1:1 Blossoming Sands (gainland M20); ETB celowany
+  // (requiresTarget `creature`) + kompozycja pump + grant_keywords_until_
+  // end_of_turn (jak Diplomatic Relations); {T}: Add {W} jak mana capability.
+  defineCard({
+    id: 'sandstone-bridge', name: 'Sandstone Bridge', set: 'BFZ',
+    types: ['Land'], colors: [], entersTapped: true,
+    oracleText: 'This land enters tapped.\nWhen this land enters, target creature gets +1/+1 and gains vigilance until end of turn.\n{T}: Add {W}.',
+    imageUri: 'https://cards.scryfall.io/large/front/c/7/c781e932-4605-47aa-add1-4ee62f4e7ead.jpg?1783938173',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'enter_battlefield', requiresTarget: { type: 'creature' } },
+        effect: [
+          { type: 'pump', power: 1, toughness: 1 },
+          { type: 'grant_keywords_until_end_of_turn', keywords: ['vigilance'] },
+        ],
+      }),
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { tap: true },
+        effect: { type: 'add_mana', amount: 1, colors: ['W'] },
+      }),
+    ],
+    artId: 706, plan: 'Thunder Junction',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel DOWOLNY stwór (też przeciwnika — pump ujemny nie istnieje, więc zwykle własny); ETB obowiązkowy: bez stwora na polu brak kandydatów = trigger zgaszony (CR 603.3c analogicznie); vigilance do EOT (M431 świeżość grantów w bocie)'],
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

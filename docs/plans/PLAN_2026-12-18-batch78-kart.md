@@ -142,11 +142,18 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   skany 1..30/1..60 z datą), L13 (293→297), spellTypes (37→38).
 - [x] Fast 11055/11055 GREEN; commit.
 
-### E3 — Sandstone Bridge: kraina z ETB `[ ]`
+### E3 — Sandstone Bridge: kraina z ETB `[x]` (commit E3)
 
-- [ ] Gainland pattern (Blossoming Sands) + ETB pump+vigilance;
-  świeżość grantów w bocie (M431); talia przyjmuje krainę (Krok 5).
-- [ ] Testy Oracle (ETB z celem vs bez celu na pustej planszy); fast + commit.
+- [x] Szablon 1:1 Blossoming Sands (gainland) + ETB celowany (wzorzec
+  Surrakar: jeden kandydat = auto-wybór, kilku = `resolve_trigger_target`,
+  obowiązkowy = bez odmowy); kompozycja pump + grant_keywords_until_
+  end_of_turn (Diplomatic Relations); świeżość grantów w bocie (M431).
+- [x] Talia przyjmuje krainę (worek-dziki +1 karta, landy 10→11); README
+  liczności worek-dziki; karty 696→697; L13 297→298; strażnicy katalogu
+  (766 definicji, 699 par, artId 703).
+- [x] Testy 4/4 (dane vs snapshot, ETB auto+pytanie, pusta plansza = brak
+  pytania, {T}:{W}); cytat CR 305.7a→305.7 (tabela CR 2026-11-06);
+  fast 11059/11059 GREEN; commit.
 
 ### E4 — Circle of the Moon Druid: warunkowy override typu i bazowego P/T `[ ]`
 
@@ -199,3 +206,6 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   monocolored_creature (oferta+walidacja+etykieta), testy 6/6, naprawa
   split-deck-colors (walidacja minimum po dystrybucji), kotwice + 2 piny
   seedów (M257A1, B1/4), fast 11055/11055 GREEN, commit.
+- 2026-12-18 — E3: katalog +1 kraina (706), ETB celowany (auto/pytanie/
+  fizzle), {T}:{W}, testy 4/4, worek-dziki +1, L13 298, fast
+  11059/11059 GREEN, commit.

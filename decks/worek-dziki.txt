@@ -1,5 +1,6 @@
 # Worek: Dzikie Światy
 
+1x Sandstone Bridge
 1x Fugitive Wizard
 1x Violent Urge
 1x Blitz of the Thunder-Raptor
@@ -24,4 +25,4 @@
 3x Island
 1x Swamp
 3x Mountain
-2x Forest
+3x Forest

@@ -162,7 +162,8 @@ test('DESK-D: kotwice liczności (L13) — język deskryptorów rośnie z batcha
   // Batch 78 E2: +4 — Surrakar Banisher (trigger `tapped_creature`),
   // Quicksilver Geyser (2× `nonland_permanent`, „up to two"), Ultimate Price
   // (`monocolored_creature`) → 297.
-  assert.equal(instances.length, 297, 'liczba deskryptorów celu w katalogu');
+  // Batch 78 E3: +1 — Sandstone Bridge (ETB krainy, trigger `creature`) → 298.
+  assert.equal(instances.length, 298, 'liczba deskryptorów celu w katalogu');
   // Batch 77 E3: +`permanent_with_creature_type` („target Zombie", CR 205.3m) → 37.
   // Batch 78 E2: +`monocolored_creature` (Ultimate Price; ruling DTK
   // 2024-01-12: dokładnie jeden kolor, bezkolorowi nie) → 38.

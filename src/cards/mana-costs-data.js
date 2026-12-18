@@ -757,4 +757,6 @@ export const MANA_COSTS = {
   "surrakar-banisher": "{4}{U}",
   "quicksilver-geyser": "{4}{U}",
   "ultimate-price": "{1}{B}",
+  // E3: 706 (kraina)
+  "sandstone-bridge": "",
 };
