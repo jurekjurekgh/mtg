@@ -1612,6 +1612,15 @@ function effectIsInertNow(view, effect, cmd) {
     // Generycznie po pustej liście celów komendy (ADR 0002), nie po nazwie.
     case 'apply_to_each_target':
       return (cmd?.targets ?? []).length === 0;
+    // PMSSB-95/F-95/2 (pomiar PRZED: Geyser [null,null] za 5 many = 50 > pass
+    // 0): czar „return up to two target …” z odmówionymi WSZYSTKIMI celami nie
+    // robi nic — pozycja opcjonalna to brak celu (CR 115.6), a efekt bounce
+    // bez celu nie ma skutku (CR 608.2b). Generycznie po deskryptorze
+    // (ADR 0002): inert, gdy cel TEGO efektu (targetIndex) jest pusty;
+    // `allEffectsInertNow` wymaga pustki na WSZYSTKICH efektach, więc
+    // [null, wrogi] wciąż wycenia się normalnie.
+    case 'bounce_permanent':
+      return (cmd?.targets ?? [])[effect.targetIndex ?? 0] == null;
     case 'reanimate_under_your_control': {
       // Puppeteer Clique: „put target creature card from an OPPONENT'S
       // graveyard onto the battlefield". Cel jawny w komendzie znaczy, że
@@ -10007,6 +10016,39 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
+   * PMSSB-95/F-95/4 (pomiar PRZED: Sandstone Bridge 82 < basic-mountain 90 —
+   * ETB „target creature gets +1/+1 and gains vigilance" lądu było niewycenione,
+   * więc land drop z upside przegrywał z basicem): wartość pumpa-EOT z triggera
+   * wejścia lądu, po deskryptorze (ADR 0002): triggered `enter_battlefield`
+   * z efektem `pump` o nieujemnych punktach. Premia tylko, gdy jest DOKIM
+   * własnym stworom (bez nich trigger gasi się — SAN-02, osąd „pusta plansza =
+   * bez straty"; sama plansza-wroga daje 0 — pomaganie przeciwnikowi to nie
+   * upside) i tylko w PRECOMBAT main (pump do EOT ma sens, gdy walka wciąż
+   * przed nami; po combacie znika w cleanupie CR 514.2). Vigilance pomijamy
+   * świadomie — to dopisek do pumpa, nie osobny sygnał (M429: najsłabszy
+   * realny wariant). Zwraca gotowe punkty delty (0 = brak).
+   */
+  function landEtbPumpGain(view, objectId, face = 'front') {
+    const karta = (view.zones?.hand ?? []).find((o) => o?.id === objectId);
+    if (!karta) return 0;
+    if (view.turn?.phase !== 'precombat_main') return 0;
+    const ownCreatures = (view.zones?.battlefield ?? []).filter((o) => o?.controllerId === view.playerId && o.kind === 'creature');
+    if (ownCreatures.length === 0) return 0;
+    const def = cardDef(face === 'back' ? karta.modalBack?.cardId : karta.cardId);
+    let punkty = 0;
+    for (const ab of def?.abilities ?? []) {
+      if (ab?.type !== 'triggered' || ab.trigger?.event !== 'enter_battlefield') continue;
+      const effects = Array.isArray(ab.effect) ? ab.effect : [ab.effect];
+      for (const e of effects) {
+        if (e?.type === 'pump' && Number.isInteger(e.power) && Number.isInteger(e.toughness)) {
+          punkty += Math.max(0, e.power) + Math.max(0, e.toughness);
+        }
+      }
+    }
+    return punkty * P.landEtbPumpPerPoint;
+  }
+
+  /**
    * Batch 77/E6 (MDFC, CR 712.9): koszt zagrania karty modalnej TYŁEM-lądem —
    * front (czar) przepada. Dwa niezależne fakty stanu, każdy z własną wagą
    * (bez porównywania wariantów): (1) w ręce jest ZWYKŁY ląd — land drop tej
@@ -10071,6 +10113,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // nie dolewa się do niego przed 2 polami). Mutacja grzechotki: wyzerowanie
     // `dodatkowaZdolnosc` w landAnaliza przywraca remis = RED.
     if ((a.pola.length >= 2 || a.pokrywa === 0) && a.dodatkowaZdolnosc) delta += 2;
+    // PMSSB-95/F-95/4: ETB-pump lądu na własne stwory = realny upside land
+    // dropu (Sandstone Bridge). Człon PO klamrze pokrycia (jak „zdolność
+    // poza manową” i ETB-unlock) — siedzi nad sumą ≤25, ale nie przekracza
+    // klamry górnej z natury (pump +1/+1 → 12 przy punkcie 6).
+    delta += landEtbPumpGain(view, objectId, face);
     // REAUDYT (batch 56, B6): wspólna klamra 16 zgrywała RÓŻNE sygnatury —
     // „pokrywa 3 + nowy kolor" (14+3) i „pokrywa 4 + nowy kolor" (15+3) obie
     // dobijały do 16, a audyt remisorów zgłosił to jako remis przy danych,
@@ -11256,8 +11303,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // Wymiana (R4): różnica ciał ×waga − koszt dodatkowej karty; ginę BEZ
       // zabijania = najgorszy wariant — dodatkowa kara musi przebić bazę
       // czaru (konwencja M167/F dla efektów szkodliwych).
+      // PMSSB-95/F-95/3 (pomiar PRZED: Prey Upon — Deepwood 3/2 fight Piker
+      // 2/2 = 17 > pass 0): zabijam I ginę, ale ciało OFIARY jest tańsze niż
+      // moje — to wymiana W DÓŁ (drabina PMSSB-16 ma ją niżej od równej),
+      // a dokładam jeszcze kartę czaru. Dawna gałąź liczyła tu tę samą
+      // arytmetykę co wymiana równa (2×(v−d) − 25) i baza 50 przebijała
+      // ujemną różnicę ciał. Kara po KRYTERIUM (dealerWorth > victimWorth),
+      // nie po nazwie karty (ADR 0002) — wymiana w górę/równa nietknięta
+      // (mutacja: pokrętło 0 = dawny przebieg).
       value = P.fightTradeWorthWeight * ((kills ? victimWorth : 0) - dealerWorth)
-        - P.fightTradeCardCost - (kills ? 0 : P.fightWastedDeathExtra);
+        - P.fightTradeCardCost - (kills ? 0 : P.fightWastedDeathExtra)
+        - (kills && dealerWorth > victimWorth ? P.fightTradeDownPenalty : 0);
     } else {
       value = P.fightMissBase; // chip bez zabicia (stare 5)
     }

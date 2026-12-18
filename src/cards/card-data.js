@@ -16494,8 +16494,13 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     spell: {
       timing: 'instant',
       targets: [
-        { type: 'nonland_permanent', optional: true },
-        { type: 'nonland_permanent', optional: true },
+        // PMSSB-95/F-95/1 (CR 601.2c): „up to two target …” to JEDNO wystąpienie
+        // słowa „target” z liczbą 2 — oba sloty dzielą `targetWord` (wzorzec
+        // Dead Ringers: oba sloty `targetWord: 0`), inaczej oferta i walidacja
+        // przepuszczały ten sam obiekt dwukrotnie (pomiar PRZED: oferta cast
+        // [e2,e2] = 162).
+        { type: 'nonland_permanent', optional: true, targetWord: 'permanents' },
+        { type: 'nonland_permanent', optional: true, targetWord: 'permanents' },
       ],
       effects: [
         { type: 'bounce_permanent', targetIndex: 0 },

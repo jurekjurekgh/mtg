@@ -270,6 +270,8 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'fightTradeWorthWeight',    // fight (wymiana): waga różnicy ciał ofiary i walczącego (2p+t+mv)
   'fightTradeCardCost',       // fight (wymiana): koszt DODATKOWEJ karty (mojego stwora) w wymianie
   'fightWastedDeathExtra',    // fight: dodatkowa kara śmierci BEZ zabicia ofiary (musi przebić bazę)
+  'fightTradeDownPenalty',    // PMSSB-95/F-95/3: wymiana w dół przy zabiciu (ofiara tańsza od mojego ciała)
+  'landEtbPumpPerPoint',      // PMSSB-95/F-95/4: premia za punkt pumpa z ETB lądu (Sandstone Bridge)
   'fightLifelinkWeight',      // fight/bite: waga lifelinku obu stron (CR 701.14d — damage nie-bojowe)
   // PMSSB-17 (kradzież do końca tury — Act of Treason / Awaken / Insurrection):
   // czasowa zmiana kontroli (CR 110.2 właściciel ≠ kontroler; CR 514.2 — wraca
@@ -1162,6 +1164,12 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // Śmierć BEZ zabicia (mój stwór ginie, ich żyje) to najgorszy wariant —
   // dodatkowa kara musi przebić bazę czaru 50 już dla ciał 2/2+ (M167/F).
   fightWastedDeathExtra: 12,
+  fightTradeDownPenalty: 25,
+  // PMSSB-95/F-95/4: premia za PUNKT pumpa (+p/+t) z triggera wejścia lądu
+  // (Sandstone Bridge: +1/+1 + vigilance = 12; wystarcza, by ląd z upside
+  // przebił basic przy pokrywa 0, mimo −8 za wejście tapnięte). Mutacja
+  // grzechotki: 0 → ląd 82 < basic 90 (pomiar PRZED).
+  landEtbPumpPerPoint: 6,
   fightLifelinkWeight: 1,
   // PMSSB-17 kradzież do EOT: 5 + 2·moc + 4·min(luki,3) + eq(25+5·n);
   // cel własny/brak = −70 (M231 — przebija bazę 50 → poniżej passu).
