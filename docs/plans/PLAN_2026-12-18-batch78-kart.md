@@ -105,13 +105,22 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   zaktualizowani o listę w toku batcha 78 — fast 11042/11042 GREEN.
 - [x] Fast testy zielone; commit.
 
-### E1 — Karty na istniejących mechanikach: Hydrosurge, Russet Wolves, Prey Upon, Sigiled Paladin `[ ]`
+### E1 — Karty na istniejących mechanikach: Hydrosurge, Russet Wolves, Prey Upon, Sigiled Paladin `[x]` (commit E1)
 
-- [ ] Deskryptory + wpis w PMSSB-helpersach; exalted wg Akrasan Squire;
-  fight wg istniejącego efektu; rulingi jako piny w testach.
-- [ ] `test/real-cards-batch78-*.test.js`: scenariusz legalny + nielegalny
-  (playerView/execute), mutacja „usuń czytelnika → RED" tam, gdzie nowy klucz.
-- [ ] Etykiety PL dla nowych kafli (H10); fast + commit.
+- [x] Deskryptory 4 kart (katalog + MANA_COSTS); exalted wg Akrasan Squire;
+  fight wg istniejącego efektu (czytelnik już realizuje CR 701.14b); rulingi
+  jako piny w testach (Prey Upon: nielegalny cel → nikt nie zadaje).
+- [x] `test/real-cards-batch78-e1.test.js`: 7 testów — dane vs snapshot
+  (Oracle 1:1, plan 1:1, artId, MANA_COSTS, obraz), scenariusze legalne +
+  nielegalne (brak many / brak własnego stwora → brak oferty), exalted
+  z kontrolą ujemną (dwa atakujące → brak bonusu).
+- [x] Kolateral z talii i rejestrowych kotwic: generator talii (innistrad-brg
+  +2 karty i rebalans lasów 5→6, srodziemie +Paladin, worek-basni +Hydrosurge),
+  README (liczba kart 689→693, liczności 3 talii), kotwica L13 (290→293),
+  M228 (47→49), A47 wiersze, bug-A seed 30001→30003 (sonda 30001–30200,
+  kształt „cast_permanent" zachowany — Forge Devil), cytat CR 613.4c → 613.4b
+  (tabela CR 2026-11-06, narzędzie: WYNIK OK).
+- [x] Fast 11049/11049 GREEN; commit.
 
 ### E2 — Małe rozszerzenia deskryptorów: Surrakar Banisher, Quicksilver Geyser, Ultimate Price `[ ]`
 
@@ -171,3 +180,6 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   Scryfall 10/10 z rulingami (E0 cz. 1).
 - 2026-12-18 — E0: +10 wierszy CSV (artId 697–706), 5 strażników o listę
   w toku batcha 78, fast 11042/11042 GREEN, commit.
+- 2026-12-18 — E1: katalog +4 karty (701–704), testy 7/7, talie generator
+  (3 talie + rebalans), kotwice rejestrowe (L13, M228, README, A47, bug-A
+  seed, CR), fast 11049/11049 GREEN, commit.

@@ -16386,6 +16386,76 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     artId: 688, plan: 'Zendikar',
     support: { status: 'back', limitations: ['Tył karty dwustronnej (Drowner of Truth) — nie do talii ani kreatora; do gry trafia wyłącznie przez zagranie frontu jako lądu'] },
   }),
+
+  // ---- Batch 78 (kolekcja 697–706, właściciel 2026-12-18). Dane Oracle,
+  // rulingi i obrazy: docs/cards/scryfall-<slug>.json (E0). Plan = lista
+  // właściciela 1:1 (docs/plans/PLAN_2026-12-18-batch78-kart.md, bez
+  // kwestionowania transpozycji M15→Bloomburrow, ALA→Śródziemie, BFZ→TJ).
+
+  // Batch 78 / E1 — Hydrosurge (M15 #58) {U} Instant: −5/−0 do końca tury
+  // (rodzina pump ujemny po mocy, jak Fleeting Distraction −1/−0).
+  defineCard({
+    id: 'hydrosurge', name: 'Hydrosurge', set: 'M15',
+    types: ['Instant'], colors: ['U'], manaCost: 1,
+    oracleText: 'Target creature gets -5/-0 until end of turn.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/f/1fd4dacb-912e-4e54-ab60-16a5262d0fbb.jpg?1783939192',
+    spell: {
+      timing: 'instant',
+      targets: [{ type: 'creature' }],
+      effects: [{ type: 'pump', power: -5, toughness: 0 }],
+    },
+    artId: 701, plan: 'Bloomburrow',
+    support: { status: 'supported', limitations: [] },
+  }),
+  // Batch 78 / E1 — Russet Wolves (DKA #102) {3}{R} 3/3 Wolf — vanilla
+  // (oracle pusty, wzorzec kart `oracleText: ''`).
+  defineCard({
+    id: 'russet-wolves', name: 'Russet Wolves', set: 'DKA',
+    types: ['Creature'], subtypes: ['Wolf'], colors: ['R'],
+    power: 3, toughness: 3, manaCost: 4, oracleText: '',
+    imageUri: 'https://cards.scryfall.io/large/front/b/3/b3c7c972-5a11-4709-b3ef-e2acb3b51dd9.jpg?1783940814',
+    artId: 702, plan: 'Innistrad',
+    support: { status: 'supported', limitations: [] },
+  }),
+  // Batch 78 / E1 — Prey Upon (M13 #181) {G} Sorcery: fight (CR 701.14),
+  // dwa cele (własny stwór + stwór nie będący twoim) jak Malamet Battle Glyph.
+  defineCard({
+    id: 'prey-upon', name: 'Prey Upon', set: 'M13',
+    types: ['Sorcery'], colors: ['G'], manaCost: 1,
+    oracleText: "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+    imageUri: 'https://cards.scryfall.io/large/front/e/0/e074cc1d-8f94-4155-974e-574c1dd82e1f.jpg?1783940468',
+    spell: {
+      timing: 'sorcery',
+      targets: [
+        { type: 'creature_you_control' },
+        { type: 'creature_opponent_controls' },
+      ],
+      effects: [{ type: 'fight', targetIndexA: 0, targetIndexB: 1 }],
+    },
+    artId: 703, plan: 'Innistrad',
+    support: { status: 'supported', limitations: [] },
+    notes: ['ruling M13 2018-12-07: którykolwiek cel nielegalny przy rozstrzyganiu → NIKT nie zadaje i nie otrzymuje obrażeń (CR 701.14b, czytelnik effects.js)'],
+  }),
+  // Batch 78 / E1 — Sigiled Paladin (ALA #27) {W}{W} 2/2 Human Knight:
+  // first strike + exalted (wzorzec Akrasan Squire / Waveskimmer Aven; ruling
+  // ALA 2008-10-01: exalted liczy DEKLARACJĘ atakujących).
+  defineCard({
+    id: 'sigiled-paladin', name: 'Sigiled Paladin', set: 'ALA',
+    types: ['Creature'], subtypes: ['Human', 'Knight'], colors: ['W'],
+    power: 2, toughness: 2, manaCost: 2, keywords: ['exalted', 'first_strike'],
+    oracleText: 'First strike\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)',
+    imageUri: 'https://cards.scryfall.io/large/front/4/b/4b22520d-c495-4528-9b24-4aa19e046a9e.jpg?1783942579',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'attacks_alone' },
+        effect: { type: 'exalted_pump', power: 1, toughness: 1 },
+      }),
+    ],
+    artId: 704, plan: 'Śródziemie',
+    support: { status: 'supported', limitations: [] },
+    notes: ['exalted: bonus DLA ATAKUJĄCEGO, nie dla source (ruling ALA 2008-10-01); drugi stwór w ataku wyłącza wszystkie exalted'],
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

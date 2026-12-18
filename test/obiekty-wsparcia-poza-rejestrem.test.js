@@ -150,15 +150,12 @@ const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 77 (2026-12-05, E0): 10 snapshotów druków przed definicjami (plan
   // docs/plans/PLAN_2026-12-05-batch77-kart.md); etapy E1–E6 zdejmują swoje id.
   // Batch 78 (2026-12-18, E0): 10 snapshotów kart przed definicjami (plan
-  // docs/plans/PLAN_2026-12-18-batch78-kart.md); etapy E1–E5 zdejmują swoje id.
+  // docs/plans/PLAN_2026-12-18-batch78-kart.md); E1 zdejmie 701/702/703/704,
+  // E2–E5 kolejne — E8 sprawdza, że lista wróciła do zera.
   'circle-of-the-moon-druid',
   'huskburster-swarm',
-  'hydrosurge',
-  'prey-upon',
   'quicksilver-geyser',
-  'russet-wolves',
   'sandstone-bridge',
-  'sigiled-paladin',
   'surrakar-banisher',
   'ultimate-price',
 

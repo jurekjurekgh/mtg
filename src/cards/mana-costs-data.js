@@ -748,4 +748,9 @@ export const MANA_COSTS = {
   "time-wipe": "{2}{W}{W}{U}",
   "ogre-geargrabber": "{4}{R}{R}",
   "drowner-of-truth": "{5}{G/U}{G/U}",
+  // Batch 78 (kolekcja 697–706), E1: 701/702/703/704
+  "hydrosurge": "{U}",
+  "russet-wolves": "{3}{R}",
+  "prey-upon": "{G}",
+  "sigiled-paladin": "{W}{W}",
 };

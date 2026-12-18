@@ -5,6 +5,7 @@
 1x Brave-Kin Duo
 1x Clawing Torment
 1x High Stride
+1x Hydrosurge
 1x Open the Gates
 1x Dragon Fodder
 1x Kappa Tech-Wrecker
@@ -28,4 +29,4 @@
 1x Island
 2x Swamp
 2x Mountain
-3x Forest
+4x Forest

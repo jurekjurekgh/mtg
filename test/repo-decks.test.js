@@ -52,7 +52,8 @@ test('M228 (ADR 0024): Innistrad po podziale kolorystycznym — dwie talie ≥15
   // Batch 74 (Lambholt Harrier, plan Innistrad): +1 → 45.
   // Batch 77/E2 (Harvesttide Sentry, plan Innistrad): +1 → 46.
   // Batch 77/E3 (Aim for the Head, plan Innistrad): +1 → 47.
-  assert.equal(wu.spells + brg.spells, 47, 'suma nielandów obu połówek = 47 (po Batchu 77/E3)');
+  // Batch 78/E1 (Prey Upon, Russet Wolves, plan Innistrad): +2 → 49.
+  assert.equal(wu.spells + brg.spells, 49, 'suma nielandów obu połówek = 49 (po Batchu 78/E1)');
   assert.equal(wu.lands, Math.ceil(wu.spells / 2), 'wu: landy = ceil(nielandów/2)');
   assert.equal(brg.lands, Math.ceil(brg.spells / 2), 'brg: landy = ceil(nielandów/2)');
 });

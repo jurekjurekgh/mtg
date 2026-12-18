@@ -1,7 +1,7 @@
 # MTG Engine
 
 Silnik i stół do gry w **Magic: The Gathering** — partia człowiek contra bot
-w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 689 kart
+w przeglądarce albo bez interfejsu, z jawnym, testowanym zbiorem kart: 693 kart
 obsługiwanych, 58 tokenów i 11 tylnych stron kart dwustronnych
 (rośnie tylko o karty z kolekcji właściciela, [ADR 0029](docs/decisions/0029-catalog-grows-only-from-owner-collection.md)).
 
@@ -77,7 +77,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `final-fantasy` | Final Fantasy | WUBRG | 30 | 10 | 20 |
 | `forgotten-realms-br` | Forgotten Realms (BR) | BR | 24 | 8 | 16 |
 | `forgotten-realms-wug` | Forgotten Realms (WUG) | WUG | 24 | 8 | 16 |
-| `innistrad-brg` | Innistrad (BRG) | BRG | 35 | 12 | 23 |
+| `innistrad-brg` | Innistrad (BRG) | BRG | 38 | 13 | 25 |
 | `innistrad-wu` | Innistrad (WU) | WU | 36 | 12 | 24 |
 | `ixalan` | Ixalan | WUBRG | 32 | 11 | 21 |
 | `kaladesh` | Kaladesh | WUBRG | 33 | 11 | 22 |
@@ -87,7 +87,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `mirrodin-wu` | Mirrodin (WU) | WU | 35 | 12 | 23 |
 | `ravnica-bg` | Ravnica (BG) | WUBRG | 24 | 8 | 16 |
 | `ravnica-wur` | Ravnica (WUR) | WUR | 29 | 10 | 19 |
-| `srodziemie` | Śródziemie | WUBRG | 35 | 12 | 23 |
+| `srodziemie` | Śródziemie | WUBRG | 36 | 12 | 24 |
 | `tarkir-bg` | Tarkir (BG) | UBG | 41 | 14 | 27 |
 | `tarkir-wur` | Tarkir (WUR) | WUR | 48 | 16 | 32 |
 | `the-edge` | The Edge | WUBRG | 26 | 9 | 17 |
@@ -102,7 +102,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 ### Worki (małe plany — przejściowe, ADR 0023)
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
-| `worek-basni` | Worek: Baśnie | WUBRG | 36 | 12 | 24 |
+| `worek-basni` | Worek: Baśnie | WUBRG | 38 | 13 | 25 |
 | `worek-dziki` | Worek: Dzikie Światy | WUBRG | 30 | 10 | 20 |
 | `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
 | `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
