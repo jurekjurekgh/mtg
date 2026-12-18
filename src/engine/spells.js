@@ -600,6 +600,16 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
       if (hasHexproofAgainst(state, object, casterId)) throw new Error(`Nielegalny cel: ${targetId} (hexproof)`);
       return object;
     }
+    // Batch 78 (Ultimate Price, DTK): „Destroy target monocolored creature" —
+    // dokładnie JEDEN kolor efektywny; bezkolorowi (0 kolorów) i wielokolorowi
+    // (≥2) nie są monokolorowi (ruling DTK 2024-01-12). Kolory EFEKTYWNE
+    // (effectiveColors, CR 613) — spójnie z ofertą i rewalidacją (L48).
+    if (spec?.type === 'monocolored_creature') {
+      if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') throw new Error(`Nielegalny cel: ${targetId}`);
+      if (effectiveColors(object).length !== 1) throw new Error(`Nielegalny cel: ${targetId} (nie jest monokolorowy)`);
+      if (hasHexproofAgainst(state, object, casterId)) throw new Error(`Nielegalny cel: ${targetId} (hexproof)`);
+      return object;
+    }
     if (spec?.type === 'creature_opponent_damaged_this_turn') {
       if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') throw new Error(`Nielegalny cel: ${targetId}`);
       if (object.controllerId === casterId) throw new Error(`Nielegalny cel: ${targetId} (nie przeciwnik)`);
@@ -1874,6 +1884,17 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return false;
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return !effectiveColors(object).includes('B');
+      });
+    }
+    // Batch 78 (Ultimate Price): „target monocolored creature" — dokładnie
+    // JEDEN kolor efektywny (ruling DTK 2024-01-12: bezkolorowi nie są
+    // monokolorowi); to samo zawężenie co walidacja (L48).
+    case 'monocolored_creature': {
+      return state.zones.battlefield.filter((objectId) => {
+        const object = state.objects.get(objectId);
+        if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return false;
+        if (hasHexproofAgainst(state, object, playerId)) return false;
+        return effectiveColors(object).length === 1;
       });
     }
     // Batch 23: Expunge — nonartifact, nonblack creature (CR 205.1, 300.1).

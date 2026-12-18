@@ -16456,6 +16456,75 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     support: { status: 'supported', limitations: [] },
     notes: ['exalted: bonus DLA ATAKUJĄCEGO, nie dla source (ruling ALA 2008-10-01); drugi stwór w ataku wyłącza wszystkie exalted'],
   }),
+
+  // Batch 78 / E2 — Surrakar Banisher (WWK #39) {4}{U} 3/3 Surrakar: ETB
+  // „you may return target tapped creature to its owner's hand". Kompozycja
+  // istniejących elementów: typ `tapped_creature` (spells.js od Batcha 22,
+  // tu BEZ `opponentControls` — Oracle bez „an opponent controls") +
+  // `optional: true` („you may"; analogia Jill — czyste bounce_permanent).
+  defineCard({
+    id: 'surrakar-banisher', name: 'Surrakar Banisher', set: 'WWK',
+    types: ['Creature'], subtypes: ['Surrakar'], colors: ['U'],
+    power: 3, toughness: 3, manaCost: 5,
+    oracleText: "When this creature enters, you may return target tapped creature to its owner's hand.",
+    imageUri: 'https://cards.scryfall.io/large/front/8/8/88ec4dc0-09ae-437d-a7d6-cb27c2cb7590.jpg?1783942059',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        // `mayFire` (decyzja „may" przy rozstrzyganiu, wzorzec Mnemonic Wall):
+        // decline w modalu celu (allowNone), nie `optional` — strażnik FixA-T8
+        // klasyfikuje „you may ... target" właśnie po `mayFire`.
+        trigger: { event: 'enter_battlefield', mayFire: true, requiresTarget: { type: 'tapped_creature' } },
+        effect: [{ type: 'bounce_permanent' }],
+      }),
+    ],
+    artId: 699, plan: 'Zendikar',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel DOWOLNY tapnięty stwór (też własny); „you may" = mayFire (odmowa przy rozstrzyganiu, CR 603.3c); powrót do RĘKI WŁAŚCICIELA (CR 400.7, czytacz bounce)'],
+  }),
+  // Batch 78 / E2 — Quicksilver Geyser (MBS #30) {4}{U} Instant: „Return up
+  // to two target nonland permanents to their owners' hands". Wzorzec
+  // Urborg Uprising: dwa opcjonalne sloty („up to two"), efekty adresują
+  // sloty po indeksie (bounce czyta `targetIndex`, brak celu = no-op).
+  defineCard({
+    id: 'quicksilver-geyser', name: 'Quicksilver Geyser', set: 'MBS',
+    types: ['Instant'], colors: ['U'], manaCost: 5,
+    oracleText: "Return up to two target nonland permanents to their owners' hands.",
+    imageUri: 'https://cards.scryfall.io/large/front/f/b/fb209cf5-ac7b-4521-b488-ef72451e3a25.jpg?1783941387',
+    spell: {
+      timing: 'instant',
+      targets: [
+        { type: 'nonland_permanent', optional: true },
+        { type: 'nonland_permanent', optional: true },
+      ],
+      effects: [
+        { type: 'bounce_permanent', targetIndex: 0 },
+        { type: 'bounce_permanent', targetIndex: 1 },
+      ],
+    },
+    artId: 700, plan: 'Mirrodin',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel możesz wskazać ZERO, JEDEN albo DWA razy; zero celów = czar bez efektu („up to two"); powrót do rąk właścicieli (CR 400.7)'],
+  }),
+  // Batch 78 / E2 — Ultimate Price (DTK #124) {1}{B} Instant: „Destroy
+  // target monocolored creature". NOWY typ celu `monocolored_creature`
+  // (ADR 0002 — generyczny): dokładnie jeden kolor efektywny, bezkolorowi
+  // i wielokolorowi nie (ruling DTK 2024-01-12); gałęzie w OFERCIE i
+  // WALIDACJI spells.js (L48), etykieta PL w render.js.
+  defineCard({
+    id: 'ultimate-price', name: 'Ultimate Price', set: 'DTK',
+    types: ['Instant'], colors: ['B'], manaCost: 2,
+    oracleText: 'Destroy target monocolored creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/b/4/b41f7cf3-bd76-4184-b694-f565aa5cf3a4.jpg?1783938592',
+    spell: {
+      timing: 'instant',
+      targets: [{ type: 'monocolored_creature' }],
+      effects: [{ type: 'destroy_permanent' }],
+    },
+    artId: 705, plan: 'Tarkir',
+    support: { status: 'supported', limitations: [] },
+    notes: ['ruling DTK 2024-01-12: monokolor = DOKŁADNIE jeden kolor; bezkolorowi nie są monokolorowi; kolory EFEKTYWNE (CR 613, jak nonblack_creature)'],
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

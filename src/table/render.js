@@ -194,6 +194,9 @@ const TARGET_TYPE_LABELS = Object.freeze({
   other_nonland_permanent: 'inny permanent niebędący lądem',
   nonblack_creature: 'nieczarny stwór',
   nonartifact_nonblack_creature: 'stwór niebędący artefaktem ani czarnym',
+  // Batch 78 (Ultimate Price): „target monocolored creature" — dokładnie
+  // jeden kolor (ruling DTK 2024-01-12: bezkolorowi nie są monokolorowi).
+  monocolored_creature: 'stwór jednokolorowy',
   creature_you_control: 'twój stwór', creature_opponent_controls: 'stwór przeciwnika',
   creature_or_vehicle: 'stwór lub Vehicle',
   // Batch 51 (Skinbrand Goblin — Bloodrush): cel to ATAKUJĄCY stwór tej walki.
@@ -259,6 +262,9 @@ export const targetTypeLabel = (spec) => {
   // Batch 67 (Render Speechless): „Put two +1/+1 counters on up to one target
   // creature" — opcjonalna pozycja jednego stwora (bez ograniczenia kontroli).
   if (type === 'creature' && spec.optional) return `${base} (do jednego, opcjonalnie)`;
+  // Batch 78 (Quicksilver Geyser): „up to two target nonland permanents" —
+  // dwie opcjonalne pozycje; etykieta pozycji mówi „do jednego, opcjonalnie".
+  if (type === 'nonland_permanent' && spec.optional) return `${base} (do jednego, opcjonalnie)`;
   // Batch 67 (Spellkeeper Weird): „target instant or sorcery card from YOUR
   // graveyard" — parametr `controlledBy: 'controller'` mówi CZYJ grób
   // (ten sam parametr co Mystic Sanctuary w triggerach).

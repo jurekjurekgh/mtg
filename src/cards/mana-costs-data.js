@@ -753,4 +753,8 @@ export const MANA_COSTS = {
   "russet-wolves": "{3}{R}",
   "prey-upon": "{G}",
   "sigiled-paladin": "{W}{W}",
+  // E2: 699/700/705
+  "surrakar-banisher": "{4}{U}",
+  "quicksilver-geyser": "{4}{U}",
+  "ultimate-price": "{1}{B}",
 };

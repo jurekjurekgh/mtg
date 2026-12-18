@@ -97,6 +97,7 @@ export function splitPlanByColors(nonlandCards, colorsOf = defaultColorsOf, paym
   for (let mask = 1; mask < 31; mask += 1) {
     const assignedA = COLORS.filter((_, i) => mask & (1 << i));
     const setA = new Set(assignedA);
+    const assignedB = COLORS.filter((c) => !setA.has(c));
     const a = [];
     const b = [];
     let leak = 0;
@@ -121,19 +122,27 @@ export function splitPlanByColors(nonlandCards, colorsOf = defaultColorsOf, paym
     sizeA += addA;
     sizeB += addB;
     if (sizeA < MIN_NONLAND || sizeB < MIN_NONLAND) continue;
+    // Batch 78 (Surrakar Banisher, Zendikar 35 nielandów): minimum 15 liczone
+    // z alternatywnego dosypywania fillera było FAŁSZYWYM budżetem — prawdziwa
+    // dystrybucja (distributeColorless) kieruje wypełniacz po KOLORACH
+    // PŁATNOŚCI (Scion Summoner {G} → strona BRG), więc maska z hipotetycznym
+    // sizeA >= 15 mogła dać realną stronę 13 < 15 (deck_min_nonland). Maska
+    // jest kandydatem tylko, gdy wynik DYSTRYBUCJI spełnia minimum obu stron.
+    const real = distributeColorless(a, b, filler, assignedA, assignedB, paymentColorsOf);
+    if (real.a.length < MIN_NONLAND || real.b.length < MIN_NONLAND) continue;
 
     const imbalance = Math.abs(sizeA - sizeB);
     const cost = leak * 10 + imbalance;
     if (!best || cost < best.cost || (cost === best.cost && mask < best.mask)) {
       best = {
-        mask, cost, leak, imbalance, assignedA, coloredA: a, coloredB: b, addA, addB,
+        mask, cost, leak, imbalance, assignedA, assignedB, coloredA: a, coloredB: b, addA, addB,
       };
     }
   }
 
   if (!best) return null;
 
-  const assignedB = COLORS.filter((c) => !new Set(best.assignedA).has(c));
+  const assignedB = best.assignedB;
   const { a, b } = distributeColorless(
     best.coloredA, best.coloredB, filler, best.assignedA, assignedB, paymentColorsOf,
   );

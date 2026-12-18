@@ -122,13 +122,25 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   (tabela CR 2026-11-06, narzędzie: WYNIK OK).
 - [x] Fast 11049/11049 GREEN; commit.
 
-### E2 — Małe rozszerzenia deskryptorów: Surrakar Banisher, Quicksilver Geyser, Ultimate Price `[ ]`
+### E2 — Małe rozszerzenia deskryptorów: Surrakar Banisher, Quicksilver Geyser, Ultimate Price `[x]` (commit E2)
 
-- [ ] Bounce z qualifierem „tapped" (ETB optional); czar 2-celowy bounce
-  nonland; predykat „monocolored" (dokładnie 1 kolor; colorless nie — ruling
-  2024-01-12 jako pin testowy).
-- [ ] Wycena bota dla nowych efektów LUB `REVIEWED_UNVALUED` z uzasadnieniem (H15).
-- [ ] Etykiety PL; testy Oracle; fast + commit.
+- [x] NOWY typ celu `monocolored_creature` (ADR 0002 — generyczny): gałęzie
+  w OFERCIE i WALIDACJI spells.js (L48), etykieta PL w render.js (M73d),
+  test H1 z mutacją „usuń gałąź → RED" (skan kodu); ruling DTK 2024-01-12
+  jako pin (bezkolorowi i wielokolorowi nie są monokolorowi).
+- [x] Surrakar Banisher: trigger `mayFire` (wzorzec Mnemonic Wall; strażnik
+  FixA-T8) — decline w modalu celu; Quicksilver Geyser: dwa opcjonalne
+  sloty „up to two" (wzorzec Urborg Uprising; zero-celów = wektor
+  [null,null]).
+- [x] Generator talii: Zendikar (Surrakar → WU: 18/17 BRG), Tarkir (Ultimate
+  Price → BG), Mirrodin (+Geyser); **naprawa split-deck-colors.mjs**:
+  minimum 15 walidowane po DYSTRYBUCJI wypełniaczy (fałszywy budżet
+  naprzemienny przy 35 nielandach dawał stronę 13 → deck_min_nonland).
+- [x] Kotwice kolateralne: README liczności (mirrodin-wu/tarkir-bg/
+  zendikar-wu), kotwica Zendikar 34→35 (D/3), M138/Z5 gałąź
+  `nonland_permanent`+optional, bug-piny seedów (M257A1 6→2, B1/4 31→1 —
+  skany 1..30/1..60 z datą), L13 (293→297), spellTypes (37→38).
+- [x] Fast 11055/11055 GREEN; commit.
 
 ### E3 — Sandstone Bridge: kraina z ETB `[ ]`
 
@@ -183,3 +195,7 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
 - 2026-12-18 — E1: katalog +4 karty (701–704), testy 7/7, talie generator
   (3 talie + rebalans), kotwice rejestrowe (L13, M228, README, A47, bug-A
   seed, CR), fast 11049/11049 GREEN, commit.
+- 2026-12-18 — E2: katalog +3 karty (699/700/705), NOWY typ celu
+  monocolored_creature (oferta+walidacja+etykieta), testy 6/6, naprawa
+  split-deck-colors (walidacja minimum po dystrybucji), kotwice + 2 piny
+  seedów (M257A1, B1/4), fast 11055/11055 GREEN, commit.
