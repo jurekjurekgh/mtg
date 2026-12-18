@@ -10058,9 +10058,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // bo w klamrze ±14/25 ginęła i bot zagrywał ląd, który zaraz ginął.
     const upkeep = landEtbPayOrSacrifice(view, objectId);
     if (upkeep?.affordable) delta -= upkeep.amount * P.creatureManaCostWeight;
-    // Ląd z zdolnościa poza manową (cykl, token, tarcza) zyskuje, gdy manabaza
-    // jest juz wystarczajaca — wtedy liczy sie uzytecznosc, nie kolor.
-    if (a.pola.length >= 2 && a.dodatkowaZdolnosc) delta += 2;
+    // Ląd z zdolnością poza manową (cykl, token, tarcza) zyskuje, gdy manabaza
+    // jest już wystarczająca — wtedy liczy się użyteczność, nie kolor.
+    // REAUDYT batch 78 (grzechotka remisów, s4009 tarkir-bg|warhammer-ub t3):
+    // kishla-village (surveil {3}{G}) ex aequo 93 z basic-mountain przy 1 polu —
+    // bramka `pola >= 2` dusiła premię dokładnie tam, gdzie kolor NIE gra roli
+    // (pokrywa 0 po obu stronach: żadna barwa nie pokrywa zapotrzebowania ręki).
+    // Osąd pro-playera: gdy barwa jest obojętna dla tej decyzji, utility ląd ma
+    // WARTOŚĆ WZGLĘDNĄ nad basicem (upside bez kosztu) — premia widoczna także
+    // przy młodej manabazie, o ile ląd sam nie pokrywa potrzeb (pokrywa 0).
+    // Przy pokrywa > 0 stara bramka zostaje (pokrycie ma swój bonus, użyteczność
+    // nie dolewa się do niego przed 2 polami). Mutacja grzechotki: wyzerowanie
+    // `dodatkowaZdolnosc` w landAnaliza przywraca remis = RED.
+    if ((a.pola.length >= 2 || a.pokrywa === 0) && a.dodatkowaZdolnosc) delta += 2;
     // REAUDYT (batch 56, B6): wspólna klamra 16 zgrywała RÓŻNE sygnatury —
     // „pokrywa 3 + nowy kolor" (14+3) i „pokrywa 4 + nowy kolor" (15+3) obie
     // dobijały do 16, a audyt remisorów zgłosił to jako remis przy danych,

@@ -162,12 +162,12 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   z kwalifikatorami subtypów (Bear tylko w creatureTypes — runbook).
 - [x] Wycena bota / `REVIEWED_UNVALUED`; etykiety PL; testy Oracle; fast + commit.
 
-### E5 — Huskburster Swarm: redukcja kosztu od exile+graveyard `[ ]`
+### E5 — Huskburster Swarm: redukcja kosztu od exile+graveyard `[x]`
 
-- [ ] Nowe źródło zliczania (własne karty-stwory w exile + graveyard) na
+- [x] Nowe źródło zliczania (własne karty-stwory w exile + graveyard) na
   rodzinie per-zlicznik (affinity `amount`×liczba); czytelnik w silniku +
   test z mutacją (H1/H2); PMSSB-kroki 0–7 dla nowej mechaniki.
-- [ ] Testy Oracle: redukcja 0..N, granice (tylko KARTY-stwory, tylko własne);
+- [x] Testy Oracle: redukcja 0..N, granice (tylko KARTY-stwory, tylko własne);
   wycena bota; etykiety PL; fast + commit.
 
 ### E6 — Spójność katalogu i talii `[ ]`
@@ -216,3 +216,23 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   Hydrosurge daje −1, bez clampu); piny F-21/6 (19→20 kart, 22→23
   zdolności), CR 611.3c→611.3a i 613.4c→613.4b (tabela); generator
   forgotten-realms-br 26/9/17 (+Gond Gate); fast 11063/11063 GREEN, commit.
+- 2026-12-18 — E5: katalog +1 stwór (697), NOWE źródło zliczania
+  `affinityToOwnedCreaturesInExileAndGraveyard` (własne karty-stwory w exile
+  + grób ŁĄCZNIE; własność ≠ kontrola CR 108.3, tokeny nie są kartami CR 111.2)
+  na kształcie per-zlicznik affinity; lustrzany odczyt z widoku w bocie (L41);
+  testy 9/9 z pinami PRZED (płasko 78,3081) / PO (78,3081→85,5081) i mutacjami
+  czytelnika (H1/H2); generator worek-basni 39/13/26 (auto-awans Bloomburrow
+  NIE odpalił); PMSSB bliźniak PMSSB-60/F6 — pętla skrócona, pełna pętla = E7;
+  fast 11072/11072 GREEN, commit.
+- 2026-12-18 — naprawa CI (czerwone od E2): pełna bramka `all` pękła na 3
+  testach — golden-master (2) + grzechotka remisów (1). Root cause:
+  (a) golden-master 4/6 meczów zmieniło trajektorię po zmianach talii
+  E2–E5 (split-deck-colors, worek-dziki, worek-basni) — czysty dryf,
+  regeneracja `--write` z przeglądem diffu (hash bec1addd…→f44f318c…);
+  (b) grzechotka: NOWY rozróżnialny remis play_land (tarkir-bg|warhammer-ub
+  s4009 t3: kishla-village ze zdolnością surveil ex aequo 93 z basic-mountain
+  przy 1 polu — bramka `pola >= 2` dusiła premię `dodatkowaZdolnosc` dokładnie
+  tam, gdzie barwa nie gra roli, pokrywa 0 po obu stronach). Naprawa w
+  `landPlayDelta` (rodowód B6): premia widoczna także przy młodej manabazie,
+  gdy ląd nie pokrywa potrzeb; rozroznialne play_land → 0 (audyt CLI gry=2).
+  Pełna bramka `all` 11356/11356 GREEN, commit + push.
