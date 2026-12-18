@@ -16555,6 +16555,32 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     support: { status: 'supported', limitations: [] },
     notes: ['cel DOWOLNY stwór (też przeciwnika — pump ujemny nie istnieje, więc zwykle własny); ETB obowiązkowy: bez stwora na polu brak kandydatów = trigger zgaszony (CR 603.3c analogicznie); vigilance do EOT (M431 świeżość grantów w bocie)'],
   }),
+
+  // Batch 78 / E4 — Circle of the Moon Druid (AFR #177) {2}{G} 2/4 Human Elf
+  // Druid: Bear Form — „During your turn, this creature is a Bear with base
+  // power and toughness 4/2. (It loses all other creature types.)" NOWY kształt
+  // statyku warunkowego: `subtypesSet` (warstwa 4, CR 613.1d — traci pozostałe
+  // typy) + `basePT` (warstwa 7b, CR 613.4b) czytane W LOCIE z warunkiem
+  // `activePlayerIsController` (wzorzec Leonin Surveyor, CR 611.3a — efekt
+  // ciągły nie jest „zamrożony", warunek sprawdzany na bieżąco).
+  defineCard({
+    id: 'circle-of-the-moon-druid', name: 'Circle of the Moon Druid', set: 'AFR',
+    types: ['Creature'], subtypes: ['Human', 'Elf', 'Druid'], colors: ['G'],
+    power: 2, toughness: 4, manaCost: 3,
+    oracleText: 'Bear Form — During your turn, this creature is a Bear with base power and toughness 4/2. (It loses all other creature types.)',
+    imageUri: 'https://cards.scryfall.io/large/front/7/0/700c9ed8-6bfe-4f1e-855a-5f31e0d2fc9b.jpg?1783926466',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.static,
+        condition: { activePlayerIsController: true },
+        subtypesSet: ['Bear'],
+        basePT: { power: 4, toughness: 2 },
+      }),
+    ],
+    artId: 698, plan: 'Forgotten Realms',
+    support: { status: 'supported', limitations: [] },
+    notes: ['Bear Form (warstwa 4+7b): w twojej turze podtypy = [Bear] (traci Human/Elf/Druid) i bazowe P/T 4/2 — bufy i liczniki liczą się NA WIERZCHU (7c+); w turze przeciwnika drukowane 2/4 Human Elf Druid; czytane w locie, bez cleanupu'],
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

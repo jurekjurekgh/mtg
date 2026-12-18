@@ -759,4 +759,6 @@ export const MANA_COSTS = {
   "ultimate-price": "{1}{B}",
   // E3: 706 (kraina)
   "sandstone-bridge": "",
+  // E4: 698
+  "circle-of-the-moon-druid": "{2}{G}",
 };

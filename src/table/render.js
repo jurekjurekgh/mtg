@@ -2048,6 +2048,15 @@ function describeStatic(ability) {
     else if (scope === 'all_creatures_you_control') parts.push(`twoje stwory: ${pt}`);
     else parts.push(pt);
   }
+  // Batch 78 (Circle of the Moon Druid): statyk warunkowy nadpisujący bazowe
+  // P/T (CR 613.4b) i podtypy (CR 613.1d) — czytany w locie z deskryptora
+  // (permanents.baseStat/effectiveSubtypes), warunek z tabeli warunków niżej.
+  if (ability?.basePT && (ability.basePT.power != null || ability.basePT.toughness != null)) {
+    parts.push(`bazowe P/T ${ptPair(ability.basePT.power ?? 0, ability.basePT.toughness ?? 0)}`);
+  }
+  if (Array.isArray(ability?.subtypesSet) && ability.subtypesSet.length) {
+    parts.push(`podtyp: ${ability.subtypesSet.join(' / ')}`);
+  }
   // Keywordy zdolności STATYCZNEJ: pokazujemy tylko, gdy zdolność jest
   // SCOPOWANA na inne obiekty (Altar of the Goyf → Lhurgoyf trample, True
   // Conviction → other creatures). Dla zdolności SAMODZIAŁAJĄCEJ (brak

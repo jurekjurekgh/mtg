@@ -117,9 +117,9 @@ const OSIEROCONE_SNAPSHOTY = Object.freeze([
   // docs/plans/PLAN_2026-12-18-batch78-kart.md); etapy E1–E5 zdejmują swoje id.
   // Batch 78 E1 zdejmie 701/702/703/704 (hydrosurge, russet-wolves, prey-upon,
   // sigiled-paladin); E2 zdejmie 699/700/705 (surrakar-banisher,
-  // quicksilver-geyser, ultimate-price); E3 zdejmie 706 (sandstone-bridge) —
-  // zostają 2, dopóki nie wejdą definicje E4–E5 (circle, huskburster).
-  'circle-of-the-moon-druid',
+  // quicksilver-geyser, ultimate-price); E3 zdejmie 706 (sandstone-bridge);
+  // E4 zdejmie 698 (circle-of-the-moon-druid) — zostaje 1, dopóki nie wejdzie
+  // definicja E5 (huskburster-swarm).
   'huskburster-swarm',
   'undercity',
 ]);
@@ -262,8 +262,8 @@ test('pokrycie snapshotów katalogu jest jawne i dokładne', () => {
   // Batch 75 (grupa B, 2026-11-27): +3 definicje (670/671/675) → 733.
   // Batch 75 (grupa C, 2026-11-27): +3 definicje i +token Junk (669/672/674) → 737.
   // Batch 76: +10 → 747. Batch 77 E1: +3 (690/691/692) → 750; E2: +3 (686/693/696) → 753; E3: +1 (694) → 754; E4: +1 (695) → 755; E5: +1 (689) → 756; E6: +2 (front 687 + tył 688 MDFC) → 758.
-  // Batch 78 E1: +4 (701/702/703/704) → 762; E2: +3 (699/700/705) → 765; E3: +1 (706) → 766.
-  assert.equal(registry.all().length, 766, 'liczba definicji wymaga przeglądu po zmianie katalogu (Batch 78 E3: +1 kraina)');
+  // Batch 78 E1: +4 (701/702/703/704) → 762; E2: +3 (699/700/705) → 765; E3: +1 (706) → 766; E4: +1 (698) → 767.
+  assert.equal(registry.all().length, 767, 'liczba definicji wymaga przeglądu po zmianie katalogu (Batch 78 E4: +1 karta)');
   // Batch 67: 582 + 10 snapshotów nowego batcha (definicje wchodzą falami, E1–E6).
   // Batch 68: +10 snapshotów (docs/cards/scryfall-*.json) → 602.
   // Batch 69: +10 snapshotów (412–425) → 612.
@@ -289,8 +289,8 @@ test('pokrycie snapshotów katalogu jest jawne i dokładne', () => {
   // Batch 75 (grupa C): +3 pary (669/672/674) → 671 (672 snapshotów − 1
   // osierocony undercity). Token Junk bez osobnego pliku snapshotu.
   // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 (686/693/696) → 687; E3: +1 (694) → 688; E4: +1 (695) → 689; E5: +1 (689) → 690; E6: +1 (MDFC 687/688 — jeden plik, para z frontem) → 691.
-  // Batch 78 E1: +4 par (701/702/703/704) → 695; E2: +3 par (699/700/705) → 698; E3: +1 para (706) → 699 (702 plików − 3 osieroconych).
-  assert.equal(idsSnapshotow.length - osierocone.length, 699,
+  // Batch 78 E1: +4 par → 695; E2: +3 par → 698; E3: +1 para → 699; E4: +1 para (698) → 700 (702 plików − 2 osieroconych).
+  assert.equal(idsSnapshotow.length - osierocone.length, 700,
     'liczba dopasowanych snapshotów wymaga aktualizacji wraz z allowlistą');
 });
 
@@ -421,8 +421,8 @@ test('dane katalogu zgodne ze snapshotami Oracle (front face, coverage, keywords
   // Batch 71/B3: 621 + 10 par (625–634) → 631; Batch 72: +10 par → 641.
   // Batch 74 (Etap 3): +10 par (656–665) → 661. Batch 75 (fala B1): +4 pary → 665.
   // Batch 77 E1: +3 pary (690/691/692) → 684; E2: +3 → 687; E3: +1 → 688; E4: +1 → 689; E5: +1 → 690; E6: +1 (front MDFC) → 691.
-  // Batch 78 E1: +4 pary (701/702/703/704) → 695; E2: +3 pary (699/700/705) → 698; E3: +1 para (706) → 699.
-  assert.equal(porownano, 699, `zmieniła się liczba dopasowanych snapshotów: ${porownano}`);
+  // Batch 78 E1: +4 pary → 695; E2: +3 pary → 698; E3: +1 para → 699; E4: +1 para (698) → 700.
+  assert.equal(porownano, 700, `zmieniła się liczba dopasowanych snapshotów: ${porownano}`);
   // Batch 69: +token_heron_spirit (token bez pliku Scryfall) → 59.
   // Batch 71/B3: +1 token (Elf Warrior) → 60; Batch 72/B3: +1 Spirit token → 61.
   // Batch 74 (Etap 3): +3 tokeny Ról (bez plików Scryfall) → 65.
@@ -433,7 +433,7 @@ test('dane katalogu zgodne ze snapshotami Oracle (front face, coverage, keywords
   assert.equal(wielostronnych, 13, `zmieniła się liczba kart wielostronnych: ${wielostronnych}`);
   // Batch 77 E1: oczekiwanie w JEDNEJ stałej — komunikat liczył różnicę od
   // nieaktualnego 671 (dawał „-13 snapshotów" przy każdym rozjeździe).
-  const OCZEKIWANE_PARY = 699; // Batch 78 E1–E3: +8 par, zostają circle/huskburster (E4–E5)
+  const OCZEKIWANE_PARY = 700; // Batch 78 E1–E4: +9 par, zostaje huskburster (E5)
   assert.equal(frontTypePorownano, OCZEKIWANE_PARY, `typy/podtypy nie porównano dla ${OCZEKIWANE_PARY - frontTypePorownano} snapshotów`);
   assert.equal(frontOraclePorownano, OCZEKIWANE_PARY, `Oracle frontu nie porównano dla ${OCZEKIWANE_PARY - frontOraclePorownano} snapshotów`);
   // Batch 77 E6: +MDFC Drowner of Truth (Oracle tylko w card_faces) → 11.

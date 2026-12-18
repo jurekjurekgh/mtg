@@ -155,12 +155,12 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   pytania, {T}:{W}); cytat CR 305.7a→305.7 (tabela CR 2026-11-06);
   fast 11059/11059 GREEN; commit.
 
-### E4 — Circle of the Moon Druid: warunkowy override typu i bazowego P/T `[ ]`
+### E4 — Circle of the Moon Druid: warunkowy override typu i bazowego P/T `[x]`
 
-- [ ] „During your turn": Bear + bazowe P/T 4/2, traci pozostałe typy;
+- [x] „During your turn": Bear + bazowe P/T 4/2, traci pozostałe typy;
   kontrola ujemna (tura przeciwnika → 2/4 Human Elf Druid); interakcja
   z kwalifikatorami subtypów (Bear tylko w creatureTypes — runbook).
-- [ ] Wycena bota / `REVIEWED_UNVALUED`; etykiety PL; testy Oracle; fast + commit.
+- [x] Wycena bota / `REVIEWED_UNVALUED`; etykiety PL; testy Oracle; fast + commit.
 
 ### E5 — Huskburster Swarm: redukcja kosztu od exile+graveyard `[ ]`
 
@@ -209,3 +209,10 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
 - 2026-12-18 — E3: katalog +1 kraina (706), ETB celowany (auto/pytanie/
   fizzle), {T}:{W}, testy 4/4, worek-dziki +1, L13 298, fast
   11059/11059 GREEN, commit.
+- 2026-12-18 — E4: katalog +1 stwór (698), NOWE parametry createAbility
+  `subtypesSet` (warstwa 4) + `basePT` (warstwa 7b) czytane w locie ze
+  statykiem warunkowym `activePlayerIsController` (CR 611.3a/613.1d/613.4b);
+  testy 4/4 (bufy NA WIERZCHU bazowych 4/2; silnik liczy surowe sumy —
+  Hydrosurge daje −1, bez clampu); piny F-21/6 (19→20 kart, 22→23
+  zdolności), CR 611.3c→611.3a i 613.4c→613.4b (tabela); generator
+  forgotten-realms-br 26/9/17 (+Gond Gate); fast 11063/11063 GREEN, commit.

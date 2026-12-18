@@ -241,8 +241,8 @@ test('lokalny słownik (tools/collection-art-ids.csv) pokrywa karty z artId', ()
   // Batch 70 (426–624): +10 → 623; Batch 71 (625–634): +10 → 633.
   // Batch 74 (Etap 3, 656–665): +10 kart z artId → 664.
   // Batch 77 E1: +3 karty z artId (690/691/692) → 687; E2: +3 → 690; E3: +1 (694) → 691; E4: +1 (695) → 692; E5: +1 (689) → 693; E6: +2 (front 687 + tył 688 MDFC) → 695.
-  // Batch 78 E1: +4 (701/702/703/704) → 699; E2: +3 (699/700/705) → 702; E3: +1 (706) → 703.
-  assert.equal(withArt.length, 703, 'wszystkie realne karty i tyły DFC mają artId (Batch 78 E3)');
+  // Batch 78 E1: +4 → 699; E2: +3 → 702; E3: +1 → 703; E4: +1 (698) → 704.
+  assert.equal(withArt.length, 704, 'wszystkie realne karty i tyły DFC mają artId (Batch 78 E4)');
   const byName = artIdsBySetFromRows(parseCSV(fs.readFileSync('tools/collection-art-ids.csv', 'utf8')));
   for (const card of withArt) {
     const entries = byName.get(card.name.toLowerCase()) ?? [];

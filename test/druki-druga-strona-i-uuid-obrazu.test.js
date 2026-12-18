@@ -211,9 +211,8 @@ test('D/12 karty dwustronne: UUID obrazu z card_faces, a gdy twarzy bez obrazów
 // swoje id, E8 sprawdza, że lista wróciła do zera.
 const SNAPSHOTY_BATCH70_W_TOKU = Object.freeze([
   // Batch 78 — snapshoty czekające na wdrożenie kart (E1 zdjął 701–704; E2
-  // zdjął 699/700/705; E3 zdejmie 706; E4–E5 kolejne, E8 sprawdza, że lista
-  // wróciła do zera).
-  'circle-of-the-moon-druid',
+  // zdjął 699/700/705; E3 zdjął 706; E4 zdejmie 698; E5 ostatnie — E8 sprawdza,
+  // że lista wróciła do zera).
   'huskburster-swarm',
 
   // Batch 74 / Etap 3: katalog domknięty — wszystkie 10 snapshotów ma parę
