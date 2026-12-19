@@ -20200,5 +20200,5 @@ pin K/8 2/2 = 12 nietknięty), (B) `damageTargetValue` na własnym celu: płaski
 pin F/4 −90→−123. Bramy: fast 11103/11103, build 83 mod./6292.3 kB, tie-audit
 GROZY brak. Commity: `8452bd8` (plan/E0), `6d8ea75` (E1), `49dd02b`+`82a8187`
 (E2), `6b0776a`+`dd93d12` (E3). Otwarte: PMSSB-60, archiwalia TWP-03/K6/Q1/Q4/A5,
-Hobble (decyzja właściciela), odznaka CR, dalsze kind tie-audytu
+Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), odznaka CR, dalsze kind tie-audytu
 (`docs/setup/HANDOFF_2026-12-19-audyt-pr197.md`).

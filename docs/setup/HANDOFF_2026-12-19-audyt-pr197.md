@@ -46,13 +46,17 @@ w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
    „wycena z podłogą" — wymiar do zbadania tie-audytem/katalogiem decyzji.
 2. **Archiwalia:** TWP-03, K6, Q1/Q4, A5 (jak w handoffie 2026-12-18 —
    zamknięte z uzasadnieniem lub wznowione, do decyzji).
-3. **Hobble (PLS)** — blokuje tylko czarne blokery; silnik poprawny
-   (sprawdzone PRZED sesją 2026-12-18) — OTWARTA DECYZJA WŁAŚCICIELA
-   (dokleić kartę do kolekcji czy nie).
-4. Odznaka CR (ADR 0022/0030): polowanie na niezgodności innymi ścieżkami
+3. Odznaka CR (ADR 0022/0030): polowanie na niezgodności innymi ścieżkami
    niż poprzednia sesja (np. rulingi vs silnik dla starszych kart kolekcji).
-5. Kontynuacja pętli jakości: kolejne kind tie-audytu (`cast_spell` — 13
+4. Kontynuacja pętli jakości: kolejne kind tie-audytu (`cast_spell` — 13
    remisów „bez danych" historycznie; dziś pewnie mniej), `play_land`.
+
+## Zamknięte — nie wracać
+
+- **Hobble (PLS)** — ZAMKNIĘTE 2026-12-19 (oświadczenie właściciela): druk
+  warunkowy („can't block if it's black") jest zakodowany POPRAWNIE,
+  właściciel nie doczytał druku. Nie ma żadnej decyzji do podjęcia —
+  danych NIE zmieniamy, temat nie wraca.
 
 ## Czego NIE robić / na co uważać
 

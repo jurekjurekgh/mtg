@@ -4859,9 +4859,10 @@ Beastie (DSK) jest CZERWONY — per Oracle MOGŁ dalej blokować; silnik to
 potwierdza (`attachmentRestrictions` = `cantAttack:true,
 cantBlock:false`). W tamtym konkretnym stanie cel triggera nie był
 stracony — fala naprawia KLASĘ naprawdę inertnych stanów (czarny
-gospodarz, detain, tap, jawny zakaz z efektu). Ewentualne „Hobble
-bezwarunkowe" = zmiana danych W BREW druk — wyłącznie decyzją
-właściciela (OTWARTE poza zakresem tej pętli).
+gospodarz, detain, tap, jawny zakaz z efektu). ZAMKNIĘTE 2026-12-19
+(oświadczenie właściciela): druk warunkowy jest zakodowany POPRAWNIE,
+właściciel nie doczytał druku — żadnej decyzji do podjęcia nie ma,
+danych nie zmieniamy.
 
 **Testy:** `test/audyt-pmssb96-uwagi-wlasciciela.test.js` — 8 (piny GOR
 i JES + mutacje: pokrętła ×0 = PRZED, haste rejestrowo, tapnięty cel =
