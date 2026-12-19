@@ -216,7 +216,7 @@ export function effectiveAbilityManaCost(state, playerId, ability, sourceObject)
   return base;
 }
 
-export function createAbility({ type, cost = null, effect, trigger, keyword = null, targets = null, cycling = null, channel = null, reinforce = null, bloodrush = null, forecast = false, grantsExtraBlockWithCounter = null, condition = null, pump = null, keywords = null, timing = 'instant', oncePerTurn = false, mustAttack = false, cantBeBlocked = false, scope = null, costModifier = null, costReduction = null, fromHand = false, fromGraveyard = false, cantAttackAlone = false, cantBlockAlone = false, cantAttackUnlessDefenderHasFlying = false, cantAttackUnlessDefenderPoisoned = false, opponentChoosesTarget = null, faceDownEnterFlyingCounter = false, cantBeBlockedExceptByColors = null, cantBeBlockedBySubtypes = null, cantBeBlockedByKeywords = null, cantBeBlockedByTypes = null, cantBeBlockedByPower = null, canBlockOnlyKeywords = null, storied = false, onlyInStep = null, landwalk = null, onNthResolve = null, preventDamageByRemovingCounter = null, preventCombatDamageToController = null, entersUntapped = null, characteristicDefining = false }) {
+export function createAbility({ type, cost = null, effect, trigger, keyword = null, targets = null, cycling = null, channel = null, reinforce = null, bloodrush = null, forecast = false, grantsExtraBlockWithCounter = null, condition = null, pump = null, keywords = null, subtypesSet = null, basePT = null, timing = 'instant', oncePerTurn = false, mustAttack = false, cantBeBlocked = false, scope = null, costModifier = null, costReduction = null, fromHand = false, fromGraveyard = false, cantAttackAlone = false, cantBlockAlone = false, cantAttackUnlessDefenderHasFlying = false, cantAttackUnlessDefenderPoisoned = false, opponentChoosesTarget = null, faceDownEnterFlyingCounter = false, cantBeBlockedExceptByColors = null, cantBeBlockedBySubtypes = null, cantBeBlockedByKeywords = null, cantBeBlockedByTypes = null, cantBeBlockedByPower = null, canBlockOnlyKeywords = null, storied = false, onlyInStep = null, landwalk = null, onNthResolve = null, preventDamageByRemovingCounter = null, preventCombatDamageToController = null, entersUntapped = null, characteristicDefining = false }) {
   if (!Object.values(ABILITY_TYPE).includes(type)) throw new TypeError('Nieprawidłowy typ zdolności');
   if (!['instant', 'sorcery'].includes(timing)) throw new RangeError('Nieprawidłowa szybkość zdolności');
   const effects = Array.isArray(effect)
@@ -250,6 +250,12 @@ export function createAbility({ type, cost = null, effect, trigger, keyword = nu
     // `permanents.entersUntappedOverride` we wszystkich ścieżkach wejścia.
     entersUntapped: entersUntapped ? Object.freeze({ ...entersUntapped }) : null,
     pump: pump ? Object.freeze({ ...pump }) : null,
+    // Batch 78 (Circle of the Moon Druid): statyk WARUNKOWY nadpisujący
+    // podtypy („is a Bear", traci pozostałe — warstwa 4, CR 613.1d) i bazowe
+    // P/T („base power and toughness 4/2", warstwa 7b, CR 613.4b) — czytane
+    // w locie (permanents.effectiveSubtypes/baseStat), nie w cleanup.
+    subtypesSet: subtypesSet ? Object.freeze([...subtypesSet]) : null,
+    basePT: basePT ? Object.freeze({ ...basePT }) : null,
     // W-1 (D4b, CR 604.3 + 613.4a): zdolność DEFINIUJĄCA cechę (P/T
     // Tarmogoyfa) — warstwa 7a, nie modyfikator 7c. Pole tylko gdy prawda,
     // żeby kształt pozostałych zdolności się nie zmienił.

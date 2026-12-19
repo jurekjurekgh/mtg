@@ -63,9 +63,9 @@ describe('PMSSB-9 Wave-A: anticipacja-dies', () => {
     const s = mk(); put(s, 'pr', 'guildsworn-prowler');
     assert.equal(disp(decide(s), 'cast_permanent(pr'), 12.6);
   });
-  it('guard: bloodflies = 68.1 (Wave-B/F-T2 wylądowała: +1.8; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy −0.3)', () => {
+  it('guard: bloodflies = 66.3 (E7 audyt PR #195: bramka controlsCreatureWithCounter — scena bez stwora z licznikiem, noga +4→0.5→0.9 = −1.8; Wave-B/F-T2 było 68.1; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy −0.3)', () => {
     const s = mk(); fillLib(s); put(s, 'bf', 'delta-bloodflies');
-    assert.equal(disp(decide(s), 'cast_permanent(bf'), 68.1);
+    assert.equal(disp(decide(s), 'cast_permanent(bf'), 66.3);
   });
   it('guard: butcher/oryx = 58.5/64.8 (PMSSB-10/B1: leaves-risk −5.4!)', () => {
     const a = mk(); fillLib(a); put(a, 'fb', 'faceless-butcher');

@@ -20147,3 +20147,36 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   Po drodze: Creakwood (changeling w grobie), dwa błędy Żywego Testera,
   ucinanie JSON w potoku (L198). Liczby bram — HANDOFF
   `docs/setup/HANDOFF_2026-12-05.md`.
+
+- 2026-12-05c — PR #197, odtworzenie audytu scalonego PR #195 + pętla jakości
+  (poprzednia sesja, PR #196, nie wypchnęła commita). Raport
+  `docs/audits/AUDYT_PR195_2026-12-05c.md`: mechanizmy Batch 77 z cytatami
+  CR, ziarna/deskryptory ofert, dane vs snapshoty, narzędzia L198, werdykty
+  twierdzeń PR #196 (wszystkie potwierdzone). Dwa realne znaleziska
+  naprawione u źródła, wspólny wzorzec „warunek triggera bez bramki w
+  wycenie": ETB (Scouting Hawk — noga search +10 bez
+  `opponentControlsMoreLands`) i atak (Delta Bloodflies — noga lose_life +4
+  bez `controlsCreatureWithCounter`); oba z lustrami silnika (CR 603.4),
+  pomiarami PRZED/PO i strażnikami katalogowymi (inwentarz warunków ETB oraz
+  attacks/dies). Kosmetyka wcięcia game-state. Żywy Tester 3 partie, 0
+  zgłoszeń. npm test 11032/11032, build 83/6258.4 kB, benchmark bez dryfu
+  (89.4/80.7/98.2). Liczby bram — HANDOFF
+  `docs/setup/HANDOFF_2026-12-05c-audyt-pr195-petla-jakosci.md`.
+- 2026-12-18 — PR #197, Batch 78 (10 pozycji właściciela 697–706: Huskburster
+  Swarm, Circle of the Moon Druid, Surrakar Banisher, Quicksilver Geyser,
+  Hydrosurge, Russet Wolves, Prey Upon, Sigiled Paladin, Ultimate Price,
+  Sandstone Bridge). Roadmapa `docs/plans/PLAN_2026-12-18-batch78-kart.md`
+  (E0–E8, commit po etapie). Generyczne: NOWY typ celu `monocolored_creature`
+  (ruling DTK 2024-01-12), warunkowy statyk `activePlayerIsController` →
+  `subtypesSet`+`basePT` (Bear 4/2 w mojej turze), NOWE źródło zliczania
+  redukcji kosztu `affinityToOwnedCreaturesInExileAndGraveyard` (własność,
+  CR 108.3, exile+grób), ETB celowany na krainie (Sandstone Bridge). Naprawa
+  czerwonego CI od E2 (zgłoszenie właściciela): grzechotka landPlayDelta
+  (premia przy pokrywa === 0), golden `--write` po przeglądzie diffu
+  (`2136cb8`). PMSSB-95 (E7): 22 sceny, 4 findingi (CR 601.2c „up to two" —
+  `targetWord` w danych + walidator czytający wystąpienia z deskryptora;
+  bounce bez celów inert; `fightTradeDownPenalty`; `landEtbPumpPerPoint`),
+  SIG-02 odnotowane bez fixu (M429); raport `docs/PMSSB.md` §PMSSB-95.
+  npm test 11084/11084, all 11368/11368, build 83/6287,1 kB, quick
+  612/672 (91,1%), golden bitowo zgodny, CI success. Liczby bram — HANDOFF
+  `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`.

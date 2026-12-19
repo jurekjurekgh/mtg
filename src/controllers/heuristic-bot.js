@@ -1612,6 +1612,15 @@ function effectIsInertNow(view, effect, cmd) {
     // Generycznie po pustej liście celów komendy (ADR 0002), nie po nazwie.
     case 'apply_to_each_target':
       return (cmd?.targets ?? []).length === 0;
+    // PMSSB-95/F-95/2 (pomiar PRZED: Geyser [null,null] za 5 many = 50 > pass
+    // 0): czar „return up to two target …” z odmówionymi WSZYSTKIMI celami nie
+    // robi nic — pozycja opcjonalna to brak celu (CR 115.6), a efekt bounce
+    // bez celu nie ma skutku (CR 608.2b). Generycznie po deskryptorze
+    // (ADR 0002): inert, gdy cel TEGO efektu (targetIndex) jest pusty;
+    // `allEffectsInertNow` wymaga pustki na WSZYSTKICH efektach, więc
+    // [null, wrogi] wciąż wycenia się normalnie.
+    case 'bounce_permanent':
+      return (cmd?.targets ?? [])[effect.targetIndex ?? 0] == null;
     case 'reanimate_under_your_control': {
       // Puppeteer Clique: „put target creature card from an OPPONENT'S
       // graveyard onto the battlefield". Cel jawny w komendzie znaczy, że
@@ -1855,6 +1864,21 @@ function cardCostReductionForView(view, def) {
       return object ? object.controllerId !== view.playerId : true;
     }).length;
     return reduction.amount * attackers;
+  }
+  // Batch 78 (Huskburster Swarm): obniżka per ZLICZNIK własnych kart-stworów
+  // w exile + grobie (łącznie) — lustrzany odczyt silnikowego
+  // `affinityToOwnedCreaturesInExileAndGraveyard` (mana-cost.js). Obie strefy
+  // są publiczne (CR 400.2/406.3), a kontroler karty w grobie/exile to jej
+  // WŁAŚCICIEL (objects.js: controllerAfterMove) — więc `controllerId` z widoku
+  // jest dokładnie tym, po czym liczy silnik (CR 108.3). Tokeny nie są kartami
+  // (CR 111.2) — flaga `isToken` w widoku (audyt PR #153/F6) je wyklucza.
+  // Nieznany warunek dalej zwraca 0 (anty-over-fix M429).
+  if (reduction.condition?.affinityToOwnedCreaturesInExileAndGraveyard) {
+    const count = [...(view.zones.graveyard ?? []), ...(view.zones.exile ?? [])].filter((object) => object
+      && !object.isToken
+      && object.controllerId === view.playerId
+      && (object.kind === 'creature' || (object.types ?? []).includes('Creature'))).length;
+    return reduction.amount * count;
   }
   return 0;
 }
@@ -3733,6 +3757,18 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const cond = ability.trigger.condition ?? {};
       if (cond.wasKicked && !kicked) continue;
       if (cond.wasOffspring && !offspring) continue;
+      // E5 (audyt PR #195, Scouting Hawk/Keen Sight CLB): warunek triggera
+      // „if an opponent controls more lands than you” liczony z widoku —
+      // lustro silnika (triggers.js, CR 603.4), odczyt ten sam co silnik
+      // (landsControlledInView, L41; land-creature = land, CR 301.5c).
+      // Bez bramki noga ETB (searchToBattlefieldBase = +10) wchodziła także,
+      // gdy trigger NIE wyzwoli się (pomiar: sub+10 w obu stanach). Strażnik
+      // katalogowy: test/bot-scouting-hawk-keen-sight.test.js (test 2).
+      if (cond.opponentControlsMoreLands) {
+        const myLands = landsControlledInView(view, view.playerId);
+        if (!(view.players ?? []).some((p) => p.id !== view.playerId
+          && landsControlledInView(view, p.id) > myLands)) continue;
+      }
       if (cond.delirium || cond.descendedThisTurn || cond.controlsCreatureWithCounter) continue; // zbyt sytuacyjne — bez zmian
       if (ability.trigger.modes?.length) {
         total += P.modalEtbValueWeight * modalEnterBonusValue(view, def, ability.trigger.modes, reservedMana);
@@ -3835,6 +3871,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const ev = ability.trigger?.event;
       if (ev !== 'attacks' && ev !== 'attacks_alone') continue;
       if (ability.trigger?.payMana != null || (ability.trigger?.payColors?.length ?? 0) > 0) continue;
+      // E7 (audyt PR #195, Delta Bloodflies TDM): warunek triggera ataku
+      // „if you control a creature with a counter on it" liczony z widoku —
+      // lustro silnika (triggers.js:191, CR 603.4 — dosłowny cytat w
+      // docs/audits/BATCH77_ZRODLA_REGUL_2026-12-05.md). Pomiar PRZED
+      // (repro headless L11): rzut Bloodflies 68.1009 w OBU stanach
+      // (z licznikiem na polu i bez) — noga lose_life (+4) bez bramki.
+      // Warunki zależne od PRZYSZŁEGO kontekstu ataku (attackedWithGreater-
+      // Power, saddled, anotherOpponentExists) i od stanu śmierci (dies:
+      // notBlocking, noMinusCountersWhenDied) zostają przy likelihood-0.5
+      // — świadomy wybór, inwentarz: test/bot-atak-warunek-licznik.test.js.
+      const attackCond = ability.trigger.condition ?? {};
+      if (attackCond.controlsCreatureWithCounter
+        && !myCreatures(view).some((o) => Object.values(o.counters ?? {}).some((n) => n > 0))) continue;
       const req = ability.trigger.requiresTarget ?? null;
       const effs = unwrapConditionals(view, Array.isArray(ability.effect) ? ability.effect : [ability.effect]);
       for (const e of effs) {
@@ -9967,6 +10016,39 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
+   * PMSSB-95/F-95/4 (pomiar PRZED: Sandstone Bridge 82 < basic-mountain 90 —
+   * ETB „target creature gets +1/+1 and gains vigilance" lądu było niewycenione,
+   * więc land drop z upside przegrywał z basicem): wartość pumpa-EOT z triggera
+   * wejścia lądu, po deskryptorze (ADR 0002): triggered `enter_battlefield`
+   * z efektem `pump` o nieujemnych punktach. Premia tylko, gdy jest DOKIM
+   * własnym stworom (bez nich trigger gasi się — SAN-02, osąd „pusta plansza =
+   * bez straty"; sama plansza-wroga daje 0 — pomaganie przeciwnikowi to nie
+   * upside) i tylko w PRECOMBAT main (pump do EOT ma sens, gdy walka wciąż
+   * przed nami; po combacie znika w cleanupie CR 514.2). Vigilance pomijamy
+   * świadomie — to dopisek do pumpa, nie osobny sygnał (M429: najsłabszy
+   * realny wariant). Zwraca gotowe punkty delty (0 = brak).
+   */
+  function landEtbPumpGain(view, objectId, face = 'front') {
+    const karta = (view.zones?.hand ?? []).find((o) => o?.id === objectId);
+    if (!karta) return 0;
+    if (view.turn?.phase !== 'precombat_main') return 0;
+    const ownCreatures = (view.zones?.battlefield ?? []).filter((o) => o?.controllerId === view.playerId && o.kind === 'creature');
+    if (ownCreatures.length === 0) return 0;
+    const def = cardDef(face === 'back' ? karta.modalBack?.cardId : karta.cardId);
+    let punkty = 0;
+    for (const ab of def?.abilities ?? []) {
+      if (ab?.type !== 'triggered' || ab.trigger?.event !== 'enter_battlefield') continue;
+      const effects = Array.isArray(ab.effect) ? ab.effect : [ab.effect];
+      for (const e of effects) {
+        if (e?.type === 'pump' && Number.isInteger(e.power) && Number.isInteger(e.toughness)) {
+          punkty += Math.max(0, e.power) + Math.max(0, e.toughness);
+        }
+      }
+    }
+    return punkty * P.landEtbPumpPerPoint;
+  }
+
+  /**
    * Batch 77/E6 (MDFC, CR 712.9): koszt zagrania karty modalnej TYŁEM-lądem —
    * front (czar) przepada. Dwa niezależne fakty stanu, każdy z własną wagą
    * (bez porównywania wariantów): (1) w ręce jest ZWYKŁY ląd — land drop tej
@@ -10018,9 +10100,24 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // bo w klamrze ±14/25 ginęła i bot zagrywał ląd, który zaraz ginął.
     const upkeep = landEtbPayOrSacrifice(view, objectId);
     if (upkeep?.affordable) delta -= upkeep.amount * P.creatureManaCostWeight;
-    // Ląd z zdolnościa poza manową (cykl, token, tarcza) zyskuje, gdy manabaza
-    // jest juz wystarczajaca — wtedy liczy sie uzytecznosc, nie kolor.
-    if (a.pola.length >= 2 && a.dodatkowaZdolnosc) delta += 2;
+    // Ląd z zdolnością poza manową (cykl, token, tarcza) zyskuje, gdy manabaza
+    // jest już wystarczająca — wtedy liczy się użyteczność, nie kolor.
+    // REAUDYT batch 78 (grzechotka remisów, s4009 tarkir-bg|warhammer-ub t3):
+    // kishla-village (surveil {3}{G}) ex aequo 93 z basic-mountain przy 1 polu —
+    // bramka `pola >= 2` dusiła premię dokładnie tam, gdzie kolor NIE gra roli
+    // (pokrywa 0 po obu stronach: żadna barwa nie pokrywa zapotrzebowania ręki).
+    // Osąd pro-playera: gdy barwa jest obojętna dla tej decyzji, utility ląd ma
+    // WARTOŚĆ WZGLĘDNĄ nad basicem (upside bez kosztu) — premia widoczna także
+    // przy młodej manabazie, o ile ląd sam nie pokrywa potrzeb (pokrywa 0).
+    // Przy pokrywa > 0 stara bramka zostaje (pokrycie ma swój bonus, użyteczność
+    // nie dolewa się do niego przed 2 polami). Mutacja grzechotki: wyzerowanie
+    // `dodatkowaZdolnosc` w landAnaliza przywraca remis = RED.
+    if ((a.pola.length >= 2 || a.pokrywa === 0) && a.dodatkowaZdolnosc) delta += 2;
+    // PMSSB-95/F-95/4: ETB-pump lądu na własne stwory = realny upside land
+    // dropu (Sandstone Bridge). Człon PO klamrze pokrycia (jak „zdolność
+    // poza manową” i ETB-unlock) — siedzi nad sumą ≤25, ale nie przekracza
+    // klamry górnej z natury (pump +1/+1 → 12 przy punkcie 6).
+    delta += landEtbPumpGain(view, objectId, face);
     // REAUDYT (batch 56, B6): wspólna klamra 16 zgrywała RÓŻNE sygnatury —
     // „pokrywa 3 + nowy kolor" (14+3) i „pokrywa 4 + nowy kolor" (15+3) obie
     // dobijały do 16, a audyt remisorów zgłosił to jako remis przy danych,
@@ -11206,8 +11303,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // Wymiana (R4): różnica ciał ×waga − koszt dodatkowej karty; ginę BEZ
       // zabijania = najgorszy wariant — dodatkowa kara musi przebić bazę
       // czaru (konwencja M167/F dla efektów szkodliwych).
+      // PMSSB-95/F-95/3 (pomiar PRZED: Prey Upon — Deepwood 3/2 fight Piker
+      // 2/2 = 17 > pass 0): zabijam I ginę, ale ciało OFIARY jest tańsze niż
+      // moje — to wymiana W DÓŁ (drabina PMSSB-16 ma ją niżej od równej),
+      // a dokładam jeszcze kartę czaru. Dawna gałąź liczyła tu tę samą
+      // arytmetykę co wymiana równa (2×(v−d) − 25) i baza 50 przebijała
+      // ujemną różnicę ciał. Kara po KRYTERIUM (dealerWorth > victimWorth),
+      // nie po nazwie karty (ADR 0002) — wymiana w górę/równa nietknięta
+      // (mutacja: pokrętło 0 = dawny przebieg).
       value = P.fightTradeWorthWeight * ((kills ? victimWorth : 0) - dealerWorth)
-        - P.fightTradeCardCost - (kills ? 0 : P.fightWastedDeathExtra);
+        - P.fightTradeCardCost - (kills ? 0 : P.fightWastedDeathExtra)
+        - (kills && dealerWorth > victimWorth ? P.fightTradeDownPenalty : 0);
     } else {
       value = P.fightMissBase; // chip bez zabicia (stare 5)
     }
@@ -12129,16 +12235,77 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
 
   /**
-   * Kara za rzucenie czaru/zagranie permanentu, gdy kontroler ma na polu bitwy
-   * stwora z triggerem „when you cast a spell" (Illusory Demon — poświęcenie
-   * źródła). Wartość stracimy przy każdym czarze — generyczny deskryptor.
+   * Zgłoszenie właściciela (A, 2026-12-05, Illusory Demon ARB): trigger
+   * „When you cast a spell, sacrifice this creature" — generyczny deskryptor
+   * (`when_you_cast_spell` + noga `sacrifice_permanent`). Trzy reguły:
+   *  1. HOST + VETO (R2): własny stwór na polu z takim triggerem; rzut o
+   *     TMC ŚCIŚLE MNIEJSZE niż TMC nosiciela = NIGDY (pomiar PRZED: herald
+   *     50.40 > pass mimo dawnej kary 15 — demon ginie). TMC ≥ TMC
+   *     nosiciela = wymiana dozwolona: „coś większego" wg reguły właściciela
+   *     (zgłoszenie A), a PRZY RÓWNYM TMC decyduje pin M200/R
+   *     (test/m200-uwagi-wlasciciela.test.js, zgłoszenie R: Gray Slaad
+   *     {2}{B} = demon {1}{U}{B} — bot MA postawić stwora-blokera zamiast
+   *     passować; twardsze veto łamało ten pin: zmierzone 11034/11036).
+   *  2. KOLEJNOŚĆ (R1, demon-last): rzut karty, KTÓRA sama ma taki trigger,
+   *     jest karany o Σ przybliżonych wartości WSZYSTKICH innych legalnych
+   *     rzutów z ręki — demon wychodzi Z OSTATNICH. Doprecyzowanie z
+   *     testów właściciela (2026-12-05): przy 7 manach i 4-mana kreaturze
+   *     w ręce demon pierwszy też jest marnotrawstwem (pomiar PRZED
+   *     rozszerzeniem: demon 71.71 przed bladed-sentinel 66.60 — kreatura
+   *     potem zabija demona). Wszystkie inne rzuty kolidują z demonem:
+   *     mniejsze/równe są vetowane (R2), póki demon żyje, a większe
+   *     go zabijają — więc w obu kierunkach demon-first gubi wartość.
+   *  3. Beneficjalne triggery (goblin-battle-jester, molten-nursery,
+   *     kulrath-mystic, mister-gutsy, exterminator-magmarch) NIE są karane —
+   *     dawna `castSacrificePenalty` liczyła KAŻDY trigger
+   *     `when_you_cast_spell` jako poświęcenie (fałszywa kara + podwójne
+   *     liczenie z boardCastPayoffValue).
    */
-  function castSacrificePenalty(view) {
-    let penalty = 0;
+  function sacrificeOnCastHost(view) {
     for (const object of myCreatures(view)) {
       const def = cardDef(object.cardId);
-      const hasTrigger = (def?.abilities ?? []).some((a) => a?.trigger?.event === 'when_you_cast_spell');
-      if (hasTrigger) penalty += 4 + 2 * (object.power ?? 0) + (object.toughness ?? 0);
+      const sacrifices = (def?.abilities ?? []).some((a) => a?.type === 'triggered'
+        && a.trigger?.event === 'when_you_cast_spell'
+        && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+      if (sacrifices) return { object, def };
+    }
+    return null;
+  }
+
+  function castSacrificeVeto(view, castDef) {
+    if (!castDef) return false;
+    const host = sacrificeOnCastHost(view);
+    if (!host) return false;
+    // Ścisła nierówność: równe TMC = wymiana dozwolona (pin M200/R — patrz
+    // nagłówek powyżej).
+    return (castDef.manaCost ?? 0) < (host.def.manaCost ?? 0);
+  }
+
+  function castSelfSacrificeOrderPenalty(view, castDef, excludeObjectId) {
+    if (!castDef) return 0;
+    const selfSacs = (castDef.abilities ?? []).some((a) => a?.type === 'triggered'
+      && a.trigger?.event === 'when_you_cast_spell'
+      && (Array.isArray(a.effect) ? a.effect : [a.effect]).some((e) => e?.type === 'sacrifice_permanent'));
+    if (!selfSacs) return 0;
+    const legalCasts = new Set((view.legalCommands ?? [])
+      .filter((c) => c.type === 'cast_permanent' || c.type === 'cast_spell')
+      .map((c) => c.objectId));
+    let penalty = 0;
+    for (const o of view.zones.hand ?? []) {
+      if (o.id === excludeObjectId || !legalCasts.has(o.id)) continue;
+      const other = cardDef(o.cardId);
+      if (!other) continue;
+      // Bez filtra TMC: mniejsze/równe rzuty R2 vetuje póki demon żyje
+      // (demon-first = zmarnowane w tej turze), większe zabijają demona
+      // (demon-first = demon bez żadnej wartości). Demon ZAWSZE ostatni.
+      if ((other.types ?? []).includes('Creature')) {
+        penalty += P.creatureBase + (other.power ?? 0) * P.creaturePowerWeight
+          + (other.toughness ?? 0) * P.creatureToughnessWeight
+          - P.creatureManaCostWeight * (other.manaCost ?? 0)
+          + etbEnterBonusValue(view, other, { kicked: false, offspring: false, reservedMana: 0 });
+      } else {
+        penalty += P.spellBase + (other.manaCost ?? 0) * 2;
+      }
     }
     return penalty;
   }
@@ -14932,9 +15099,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         }
         // Rozwój do parytetu liczby stworów — obrona przed aggro.
         if (myCreatures(view).length < enemyCreatures(view).length) score += 4;
-        // Zagranie kolejnego permanentu poświęci własnego demona (Illusory
-        // Demon: „when you cast a spell" obejmuje też stwory) — kara.
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto rzutu o TMC ≤ TMC
+        // własnego demona-podsypki (R2) + kolejność demon-last (R1) —
+        // opis przy castSacrificeVeto.
+        if (castSacrificeVeto(view, def)) return finish(NEVER);
+        score -= castSelfSacrificeOrderPenalty(view, def, cmd.objectId);
         // PMSSB-36/C: wypłata triggerów-licznika na polu (artefakt wchodzi).
         score += boardCastPayoffValue(view, cmd, def, 'permanent');
         // Phyrexian mana (CR 118.9): każdy symbol opłacony życiem kosztuje
@@ -15331,7 +15500,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && (view.zones.stack ?? []).length === 0) {
           score -= P.isolatedCombatChipPenalty;
         }
-        score -= castSacrificePenalty(view);
+        // Zgłoszenie A (2026-12-05, Illusory Demon): veto TMC jak w gałęzi
+        // cast_permanent (R2); R1 martwe dla czarów (brak triggeru na karcie).
+        {
+          const spellDef = card?.cardId ? cardDef(card.cardId)
+            : (cmd.cardId ? cardDef(cmd.cardId) : null);
+          if (castSacrificeVeto(view, spellDef)) return finish(NEVER);
+        }
         // PMSSB-36/C: wypłata triggerów-licznika na polu (Opus: instant/sorcery).
         score += boardCastPayoffValue(view, cmd, cmd.type === 'cast_adventure'
           ? { types: ['Instant'] } : (card?.cardId ? cardDef(card.cardId) : undefined), 'spell');

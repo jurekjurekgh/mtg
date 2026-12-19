@@ -1,0 +1,26 @@
+{
+  "cmc": 3,
+  "collector_number": "177",
+  "colors": [
+    "G"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/7/0/700c9ed8-6bfe-4f1e-855a-5f31e0d2fc9b.jpg?1783926466",
+    "normal": "https://cards.scryfall.io/large/front/7/0/700c9ed8-6bfe-4f1e-855a-5f31e0d2fc9b.jpg?1783926466"
+  },
+  "mana_cost": "{2}{G}",
+  "name": "Circle of the Moon Druid",
+  "oracle_text": "Bear Form — During your turn, this creature is a Bear with base power and toughness 4/2. (It loses all other creature types.)",
+  "pobrano": "2026-12-18",
+  "power": "2",
+  "print": "afr",
+  "rarity": "common",
+  "rulings": [],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/afr/177/rulings",
+  "set": "afr",
+  "set_name": "Adventures in the Forgotten Realms",
+  "source": "https://api.scryfall.com/cards/named?exact=Circle+of+the+Moon+Druid&set=afr",
+  "toughness": "4",
+  "type_line": "Creature — Human Elf Druid"
+}

@@ -1,0 +1,26 @@
+{
+  "cmc": 4,
+  "collector_number": "102",
+  "colors": [
+    "R"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/b/3/b3c7c972-5a11-4709-b3ef-e2acb3b51dd9.jpg?1783940814",
+    "normal": "https://cards.scryfall.io/large/front/b/3/b3c7c972-5a11-4709-b3ef-e2acb3b51dd9.jpg?1783940814"
+  },
+  "mana_cost": "{3}{R}",
+  "name": "Russet Wolves",
+  "oracle_text": "",
+  "pobrano": "2026-12-18",
+  "power": "3",
+  "print": "dka",
+  "rarity": "common",
+  "rulings": [],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/dka/102/rulings",
+  "set": "dka",
+  "set_name": "Dark Ascension",
+  "source": "https://api.scryfall.com/cards/named?exact=Russet+Wolves&set=dka",
+  "toughness": "3",
+  "type_line": "Creature — Wolf"
+}

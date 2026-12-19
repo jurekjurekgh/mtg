@@ -748,4 +748,19 @@ export const MANA_COSTS = {
   "time-wipe": "{2}{W}{W}{U}",
   "ogre-geargrabber": "{4}{R}{R}",
   "drowner-of-truth": "{5}{G/U}{G/U}",
+  // Batch 78 (kolekcja 697–706), E1: 701/702/703/704
+  "hydrosurge": "{U}",
+  "russet-wolves": "{3}{R}",
+  "prey-upon": "{G}",
+  "sigiled-paladin": "{W}{W}",
+  // E2: 699/700/705
+  "surrakar-banisher": "{4}{U}",
+  "quicksilver-geyser": "{4}{U}",
+  "ultimate-price": "{1}{B}",
+  // E3: 706 (kraina)
+  "sandstone-bridge": "",
+  // E4: 698
+  "circle-of-the-moon-druid": "{2}{G}",
+  // E5: 697
+  "huskburster-swarm": "{7}{B}",
 };

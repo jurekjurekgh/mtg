@@ -118,8 +118,9 @@ test('Scion Summoner: koszt rzucenia {G} kieruje bezkolorowy wypełniacz do Zend
   // Batch 77 E1: +1 (Bone Splinters BFZ → BRG) → 33.
   // Batch 77 E6: +1 (Drowner of Truth — devoid, hybryda {G/U} liczona do U
   // w kolejności WUBRG, `coloredPips`) → WU → 34.
-  assert.equal(wuIds.length + rgIds.length, 34, 'żadna z 34 kart planu nie znika');
-  assert.equal(new Set([...wuIds, ...rgIds]).size, 34, 'każda karta planu pozostaje singletonem');
+  // Batch 78 E2: +1 (Surrakar Banisher → WU) → 35.
+  assert.equal(wuIds.length + rgIds.length, 35, 'żadna z 35 kart planu nie znika');
+  assert.equal(new Set([...wuIds, ...rgIds]).size, 35, 'każda karta planu pozostaje singletonem');
 });
 
 /**

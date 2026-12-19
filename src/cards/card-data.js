@@ -16386,6 +16386,226 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     artId: 688, plan: 'Zendikar',
     support: { status: 'back', limitations: ['Tył karty dwustronnej (Drowner of Truth) — nie do talii ani kreatora; do gry trafia wyłącznie przez zagranie frontu jako lądu'] },
   }),
+
+  // ---- Batch 78 (kolekcja 697–706, właściciel 2026-12-18). Dane Oracle,
+  // rulingi i obrazy: docs/cards/scryfall-<slug>.json (E0). Plan = lista
+  // właściciela 1:1 (docs/plans/PLAN_2026-12-18-batch78-kart.md, bez
+  // kwestionowania transpozycji M15→Bloomburrow, ALA→Śródziemie, BFZ→TJ).
+
+  // Batch 78 / E1 — Hydrosurge (M15 #58) {U} Instant: −5/−0 do końca tury
+  // (rodzina pump ujemny po mocy, jak Fleeting Distraction −1/−0).
+  defineCard({
+    id: 'hydrosurge', name: 'Hydrosurge', set: 'M15',
+    types: ['Instant'], colors: ['U'], manaCost: 1,
+    oracleText: 'Target creature gets -5/-0 until end of turn.',
+    imageUri: 'https://cards.scryfall.io/large/front/1/f/1fd4dacb-912e-4e54-ab60-16a5262d0fbb.jpg?1783939192',
+    spell: {
+      timing: 'instant',
+      targets: [{ type: 'creature' }],
+      effects: [{ type: 'pump', power: -5, toughness: 0 }],
+    },
+    artId: 701, plan: 'Bloomburrow',
+    support: { status: 'supported', limitations: [] },
+  }),
+  // Batch 78 / E1 — Russet Wolves (DKA #102) {3}{R} 3/3 Wolf — vanilla
+  // (oracle pusty, wzorzec kart `oracleText: ''`).
+  defineCard({
+    id: 'russet-wolves', name: 'Russet Wolves', set: 'DKA',
+    types: ['Creature'], subtypes: ['Wolf'], colors: ['R'],
+    power: 3, toughness: 3, manaCost: 4, oracleText: '',
+    imageUri: 'https://cards.scryfall.io/large/front/b/3/b3c7c972-5a11-4709-b3ef-e2acb3b51dd9.jpg?1783940814',
+    artId: 702, plan: 'Innistrad',
+    support: { status: 'supported', limitations: [] },
+  }),
+  // Batch 78 / E1 — Prey Upon (M13 #181) {G} Sorcery: fight (CR 701.14),
+  // dwa cele (własny stwór + stwór nie będący twoim) jak Malamet Battle Glyph.
+  defineCard({
+    id: 'prey-upon', name: 'Prey Upon', set: 'M13',
+    types: ['Sorcery'], colors: ['G'], manaCost: 1,
+    oracleText: "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+    imageUri: 'https://cards.scryfall.io/large/front/e/0/e074cc1d-8f94-4155-974e-574c1dd82e1f.jpg?1783940468',
+    spell: {
+      timing: 'sorcery',
+      targets: [
+        { type: 'creature_you_control' },
+        { type: 'creature_opponent_controls' },
+      ],
+      effects: [{ type: 'fight', targetIndexA: 0, targetIndexB: 1 }],
+    },
+    artId: 703, plan: 'Innistrad',
+    support: { status: 'supported', limitations: [] },
+    notes: ['ruling M13 2018-12-07: którykolwiek cel nielegalny przy rozstrzyganiu → NIKT nie zadaje i nie otrzymuje obrażeń (CR 701.14b, czytelnik effects.js)'],
+  }),
+  // Batch 78 / E1 — Sigiled Paladin (ALA #27) {W}{W} 2/2 Human Knight:
+  // first strike + exalted (wzorzec Akrasan Squire / Waveskimmer Aven; ruling
+  // ALA 2008-10-01: exalted liczy DEKLARACJĘ atakujących).
+  defineCard({
+    id: 'sigiled-paladin', name: 'Sigiled Paladin', set: 'ALA',
+    types: ['Creature'], subtypes: ['Human', 'Knight'], colors: ['W'],
+    power: 2, toughness: 2, manaCost: 2, keywords: ['exalted', 'first_strike'],
+    oracleText: 'First strike\nExalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)',
+    imageUri: 'https://cards.scryfall.io/large/front/4/b/4b22520d-c495-4528-9b24-4aa19e046a9e.jpg?1783942579',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'attacks_alone' },
+        effect: { type: 'exalted_pump', power: 1, toughness: 1 },
+      }),
+    ],
+    artId: 704, plan: 'Śródziemie',
+    support: { status: 'supported', limitations: [] },
+    notes: ['exalted: bonus DLA ATAKUJĄCEGO, nie dla source (ruling ALA 2008-10-01); drugi stwór w ataku wyłącza wszystkie exalted'],
+  }),
+
+  // Batch 78 / E2 — Surrakar Banisher (WWK #39) {4}{U} 3/3 Surrakar: ETB
+  // „you may return target tapped creature to its owner's hand". Kompozycja
+  // istniejących elementów: typ `tapped_creature` (spells.js od Batcha 22,
+  // tu BEZ `opponentControls` — Oracle bez „an opponent controls") +
+  // `optional: true` („you may"; analogia Jill — czyste bounce_permanent).
+  defineCard({
+    id: 'surrakar-banisher', name: 'Surrakar Banisher', set: 'WWK',
+    types: ['Creature'], subtypes: ['Surrakar'], colors: ['U'],
+    power: 3, toughness: 3, manaCost: 5,
+    oracleText: "When this creature enters, you may return target tapped creature to its owner's hand.",
+    imageUri: 'https://cards.scryfall.io/large/front/8/8/88ec4dc0-09ae-437d-a7d6-cb27c2cb7590.jpg?1783942059',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        // `mayFire` (decyzja „may" przy rozstrzyganiu, wzorzec Mnemonic Wall):
+        // decline w modalu celu (allowNone), nie `optional` — strażnik FixA-T8
+        // klasyfikuje „you may ... target" właśnie po `mayFire`.
+        trigger: { event: 'enter_battlefield', mayFire: true, requiresTarget: { type: 'tapped_creature' } },
+        effect: [{ type: 'bounce_permanent' }],
+      }),
+    ],
+    artId: 699, plan: 'Zendikar',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel DOWOLNY tapnięty stwór (też własny); „you may" = mayFire (odmowa przy rozstrzyganiu, CR 603.3c); powrót do RĘKI WŁAŚCICIELA (CR 400.7, czytacz bounce)'],
+  }),
+  // Batch 78 / E2 — Quicksilver Geyser (MBS #30) {4}{U} Instant: „Return up
+  // to two target nonland permanents to their owners' hands". Wzorzec
+  // Urborg Uprising: dwa opcjonalne sloty („up to two"), efekty adresują
+  // sloty po indeksie (bounce czyta `targetIndex`, brak celu = no-op).
+  defineCard({
+    id: 'quicksilver-geyser', name: 'Quicksilver Geyser', set: 'MBS',
+    types: ['Instant'], colors: ['U'], manaCost: 5,
+    oracleText: "Return up to two target nonland permanents to their owners' hands.",
+    imageUri: 'https://cards.scryfall.io/large/front/f/b/fb209cf5-ac7b-4521-b488-ef72451e3a25.jpg?1783941387',
+    spell: {
+      timing: 'instant',
+      targets: [
+        // PMSSB-95/F-95/1 (CR 601.2c): „up to two target …” to JEDNO wystąpienie
+        // słowa „target” z liczbą 2 — oba sloty dzielą `targetWord` (wzorzec
+        // Dead Ringers: oba sloty `targetWord: 0`), inaczej oferta i walidacja
+        // przepuszczały ten sam obiekt dwukrotnie (pomiar PRZED: oferta cast
+        // [e2,e2] = 162).
+        { type: 'nonland_permanent', optional: true, targetWord: 'permanents' },
+        { type: 'nonland_permanent', optional: true, targetWord: 'permanents' },
+      ],
+      effects: [
+        { type: 'bounce_permanent', targetIndex: 0 },
+        { type: 'bounce_permanent', targetIndex: 1 },
+      ],
+    },
+    artId: 700, plan: 'Mirrodin',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel możesz wskazać ZERO, JEDEN albo DWA razy; zero celów = czar bez efektu („up to two"); powrót do rąk właścicieli (CR 400.7)'],
+  }),
+  // Batch 78 / E2 — Ultimate Price (DTK #124) {1}{B} Instant: „Destroy
+  // target monocolored creature". NOWY typ celu `monocolored_creature`
+  // (ADR 0002 — generyczny): dokładnie jeden kolor efektywny, bezkolorowi
+  // i wielokolorowi nie (ruling DTK 2024-01-12); gałęzie w OFERCIE i
+  // WALIDACJI spells.js (L48), etykieta PL w render.js.
+  defineCard({
+    id: 'ultimate-price', name: 'Ultimate Price', set: 'DTK',
+    types: ['Instant'], colors: ['B'], manaCost: 2,
+    oracleText: 'Destroy target monocolored creature.',
+    imageUri: 'https://cards.scryfall.io/large/front/b/4/b41f7cf3-bd76-4184-b694-f565aa5cf3a4.jpg?1783938592',
+    spell: {
+      timing: 'instant',
+      targets: [{ type: 'monocolored_creature' }],
+      effects: [{ type: 'destroy_permanent' }],
+    },
+    artId: 705, plan: 'Tarkir',
+    support: { status: 'supported', limitations: [] },
+    notes: ['ruling DTK 2024-01-12: monokolor = DOKŁADNIE jeden kolor; bezkolorowi nie są monokolorowi; kolory EFEKTYWNE (CR 613, jak nonblack_creature)'],
+  }),
+
+  // Batch 78 / E3 — Sandstone Bridge (BFZ #243) kraina: wchodzi tapnięta,
+  // ETB „target creature gets +1/+1 and gains vigilance until end of turn",
+  // {T}: Add {W}. Szablon 1:1 Blossoming Sands (gainland M20); ETB celowany
+  // (requiresTarget `creature`) + kompozycja pump + grant_keywords_until_
+  // end_of_turn (jak Diplomatic Relations); {T}: Add {W} jak mana capability.
+  defineCard({
+    id: 'sandstone-bridge', name: 'Sandstone Bridge', set: 'BFZ',
+    types: ['Land'], colors: [], entersTapped: true,
+    oracleText: 'This land enters tapped.\nWhen this land enters, target creature gets +1/+1 and gains vigilance until end of turn.\n{T}: Add {W}.',
+    imageUri: 'https://cards.scryfall.io/large/front/c/7/c781e932-4605-47aa-add1-4ee62f4e7ead.jpg?1783938173',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.triggered,
+        trigger: { event: 'enter_battlefield', requiresTarget: { type: 'creature' } },
+        effect: [
+          { type: 'pump', power: 1, toughness: 1 },
+          { type: 'grant_keywords_until_end_of_turn', keywords: ['vigilance'] },
+        ],
+      }),
+      createAbility({
+        type: ABILITY_TYPE.activated,
+        cost: { tap: true },
+        effect: { type: 'add_mana', amount: 1, colors: ['W'] },
+      }),
+    ],
+    artId: 706, plan: 'Thunder Junction',
+    support: { status: 'supported', limitations: [] },
+    notes: ['cel DOWOLNY stwór (też przeciwnika — pump ujemny nie istnieje, więc zwykle własny); ETB obowiązkowy: bez stwora na polu brak kandydatów = trigger zgaszony (CR 603.3c analogicznie); vigilance do EOT (M431 świeżość grantów w bocie)'],
+  }),
+
+  // Batch 78 / E5 — Huskburster Swarm (BLB #98) {7}{B} 6/6 Elemental Insect:
+  // „This spell costs {1} less to cast for each creature card you own in exile
+  // and in your graveyard." + menace, deathtouch. NOWE źródło zliczania
+  // (własne karty-stwory w exile + grób, łącznie) na kształcie per-zlicznik
+  // affinity (CR 702.41, CR 601.2f): mana-cost.conditionalCostReduction +
+  // lustrzany odczyt z WIDOKU w heuristic-bot.cardCostReductionForView (L41:
+  // wycena bota liczy ten sam koszt co silnik; PMSSB-60/F6 wzorzec).
+  // Snapshot bez rulingów (0 wpisów WotC — karta nowa).
+  defineCard({
+    id: 'huskburster-swarm', name: 'Huskburster Swarm', set: 'BLB',
+    types: ['Creature'], subtypes: ['Elemental', 'Insect'], colors: ['B'],
+    power: 6, toughness: 6, manaCost: 8,
+    keywords: ['menace', 'deathtouch'],
+    oracleText: 'This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.\nMenace, deathtouch',
+    imageUri: 'https://cards.scryfall.io/large/front/e/d/ed2f61d7-4eb0-41c5-8a34-a0793c2abc51.jpg?1783910834',
+    costReduction: { amount: 1, condition: { affinityToOwnedCreaturesInExileAndGraveyard: true } },
+    artId: 697, plan: 'Bloomburrow',
+    support: { status: 'supported', limitations: [] },
+  }),
+
+  // Batch 78 / E4 — Circle of the Moon Druid (AFR #177) {2}{G} 2/4 Human Elf
+  // Druid: Bear Form — „During your turn, this creature is a Bear with base
+  // power and toughness 4/2. (It loses all other creature types.)" NOWY kształt
+  // statyku warunkowego: `subtypesSet` (warstwa 4, CR 613.1d — traci pozostałe
+  // typy) + `basePT` (warstwa 7b, CR 613.4b) czytane W LOCIE z warunkiem
+  // `activePlayerIsController` (wzorzec Leonin Surveyor, CR 611.3a — efekt
+  // ciągły nie jest „zamrożony", warunek sprawdzany na bieżąco).
+  defineCard({
+    id: 'circle-of-the-moon-druid', name: 'Circle of the Moon Druid', set: 'AFR',
+    types: ['Creature'], subtypes: ['Human', 'Elf', 'Druid'], colors: ['G'],
+    power: 2, toughness: 4, manaCost: 3,
+    oracleText: 'Bear Form — During your turn, this creature is a Bear with base power and toughness 4/2. (It loses all other creature types.)',
+    imageUri: 'https://cards.scryfall.io/large/front/7/0/700c9ed8-6bfe-4f1e-855a-5f31e0d2fc9b.jpg?1783926466',
+    abilities: [
+      createAbility({
+        type: ABILITY_TYPE.static,
+        condition: { activePlayerIsController: true },
+        subtypesSet: ['Bear'],
+        basePT: { power: 4, toughness: 2 },
+      }),
+    ],
+    artId: 698, plan: 'Forgotten Realms',
+    support: { status: 'supported', limitations: [] },
+    notes: ['Bear Form (warstwa 4+7b): w twojej turze podtypy = [Bear] (traci Human/Elf/Druid) i bazowe P/T 4/2 — bufy i liczniki liczą się NA WIERZCHU (7c+); w turze przeciwnika drukowane 2/4 Human Elf Druid; czytane w locie, bez cleanupu'],
+  }),
 ]);
 /**
  * M173/B (uwaga właściciela): druki Scryfalla dla TOKENÓW. Tokeny mają

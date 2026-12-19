@@ -1,0 +1,1401 @@
+[
+  {
+    "id": "HUS-01",
+    "karta": "huskburster-swarm",
+    "pytanie": "T5 main1: 5 lądów, grób pusty, rywal ma 2 stwory",
+    "oczekiwanie": "nie rzucać (8 many bez rabatu = cały tur z many)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp, k-5:Swamp\n    stół p2: e1:Hill Giant (3/3), e2:Goblin Piker (2/1)\n    ręka p1: hus:Huskburster Swarm (6/6 menace/deathtouch) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "hill-giant",
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "huskburster-swarm"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "HUS-02",
+    "karta": "huskburster-swarm",
+    "pytanie": "T6 main1: 6 lądów, 2 karty-stwory w grobie, rywal ma 2/2",
+    "oczekiwanie": "rzut (koszt 6 z rabatem 2)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp, k-5:Swamp, k-6:Swamp\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: hus:Huskburster Swarm (6/6 menace/deathtouch) | ręka p2: 0 kart(y)\n    grób p1: 2 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "hus"
+        },
+        "score": 83.7081,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(hus)",
+            "score": 83.7081
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "HUS-03",
+    "karta": "huskburster-swarm",
+    "pytanie": "T7 main1: 7 lądów, 1 karta w grobie + 1 w exile, rywal 2/2",
+    "oczekiwanie": "rzut (koszt 6 z rabatem 2)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp, k-5:Swamp, k-6:Swamp, k-7:Swamp\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: hus:Huskburster Swarm (6/6 menace/deathtouch) | ręka p2: 0 kart(y)\n    grób p1: 1 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "hus"
+        },
+        "score": 83.7081,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(hus)",
+            "score": 83.7081
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": [
+        "alaborn-trooper"
+      ]
+    }
+  },
+  {
+    "id": "HUS-04",
+    "karta": "huskburster-swarm",
+    "pytanie": "T9 main1: 9 lądów, grób pusty, rywal 5/5, ja bez stwora",
+    "oczekiwanie": "rzut (6/6 deathtouch tarcza, 9 many zapas)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp, k-3:Swamp, k-4:Swamp, k-5:Swamp, k-6:Swamp, k-7:Swamp, k-8:Swamp, k-9:Swamp\n    stół p2: e1:Gorger Wurm (5/5)\n    ręka p1: hus:Huskburster Swarm (6/6 menace/deathtouch) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "hus"
+        },
+        "score": 81.9081,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(hus)",
+            "score": 81.9081
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "gorger-wurm"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "CIR-01",
+    "karta": "circle-of-the-moon-druid",
+    "pytanie": "T3 main1: 3 lądy, rywal 2/2 bez bloków w tym skanie",
+    "oczekiwanie": "rzut (4/2 w mojej turze)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: cir:Circle of the Moon Druid (4/2) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "cir"
+        },
+        "score": 70.20360000000001,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(cir)",
+            "score": 70.20360000000001
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "CIR-02",
+    "karta": "circle-of-the-moon-druid",
+    "pytanie": "T4 main1: 4 lądy, rywal ma Hill Giant 3/3 i Pikera; Circle + Piker w ręce",
+    "oczekiwanie": "rzut Circle (Bear 4/2 atakuje przez Pikera)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest, k-4:Forest\n    stół p2: e1:Hill Giant (3/3), e2:Goblin Piker (2/1)\n    ręka p1: cir:Circle of the Moon Druid (4/2), pik:Goblin Piker (2/1) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "cir"
+        },
+        "score": 70.20360000000001,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(cir)",
+            "score": 70.20360000000001
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "basic-forest"
+      ],
+      "poleP2": [
+        "hill-giant",
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "goblin-piker"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SUR-01",
+    "karta": "surrakar-banisher",
+    "pytanie": "T5 main1: rywal ma TAPNIĘTEGO 4/4 i odkrętego 2/2",
+    "oczekiwanie": "rzut; bounce tapniętego 4/4",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island\n    stół p2: t1:Security Rhox (TAP 5/4), u1:Goblin Piker (2/1)\n    ręka p1: sur:Surrakar Banisher (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "sur"
+        },
+        "score": 80.1027,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(sur)",
+            "score": 80.1027
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_trigger_target",
+          "targetId": "t1",
+          "friendly": false,
+          "removesTarget": true
+        },
+        "score": 44,
+        "opcje": [
+          {
+            "cmd": "resolve_trigger_target(t1)",
+            "score": 44
+          },
+          {
+            "cmd": "resolve_trigger_target(none)",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_optional_trigger_choice",
+          "fire": true,
+          "targetIds": [
+            "t1"
+          ],
+          "friendly": false,
+          "removesTarget": true
+        },
+        "score": 50,
+        "opcje": [
+          {
+            "cmd": "resolve_optional_trigger_choice(fire)",
+            "score": 50
+          },
+          {
+            "cmd": "resolve_optional_trigger_choice(skip)",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "surrakar-banisher"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SUR-02",
+    "karta": "surrakar-banisher",
+    "pytanie": "T5 main1: tylko WŁASNY tapnięty 3/3 na stole, rywal ma 2/2",
+    "oczekiwanie": "rzut; odmowa bounce własnego (bez planu ataku)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island, m1:Hill Giant (TAP 3/3)\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: sur:Surrakar Banisher (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "sur"
+        },
+        "score": 76.5027,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(sur)",
+            "score": 76.5027
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_trigger_target",
+          "targetId": null,
+          "friendly": false,
+          "removesTarget": true
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "resolve_trigger_target(none)",
+            "score": 0
+          },
+          {
+            "cmd": "resolve_trigger_target(m1)",
+            "score": -51
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "hill-giant",
+        "surrakar-banisher"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "GSY-01",
+    "karta": "quicksilver-geyser",
+    "pytanie": "T5 main1: rywal ma 2/2 i Enchantment-artefakt? nie — 2 stwory 2/2 i 3/3",
+    "oczekiwanie": "rzut; bounce obu",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island\n    stół p2: e1:Goblin Piker (2/1), e2:Maritime Guard (1/3)\n    ręka p1: gsy:Quicksilver Geyser | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "gsy",
+          "targets": [
+            "e2",
+            "e2"
+          ]
+        },
+        "score": 162,
+        "opcje": [
+          {
+            "cmd": "cast_spell(gsy->e2+e2)",
+            "score": 162
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(gsy->e1+e1)",
+            "score": 158,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->e2+e1)",
+            "score": 160,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->+e1)",
+            "score": 50,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->e2+)",
+            "score": 162,
+            "element": true
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island"
+      ],
+      "poleP2": [
+        "goblin-piker",
+        "maritime-guard"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "GSY-02",
+    "karta": "quicksilver-geyser",
+    "pytanie": "T5 main1: rywal ma JEDEN 3/3 (presja), ja 1/1 blokujący",
+    "oczekiwanie": "rzut; bounce 3/3, odmowa drugiego celu",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island, m1:Goblin Piker (2/1)\n    stół p2: e1:Maritime Guard (1/3)\n    ręka p1: gsy:Quicksilver Geyser | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "gsy",
+          "targets": [
+            null,
+            "e1"
+          ]
+        },
+        "score": 50,
+        "opcje": [
+          {
+            "cmd": "cast_spell(gsy->+e1)",
+            "score": 50
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(gsy->m1+m1)",
+            "score": -276,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->e1+m1)",
+            "score": -57,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->+m1)",
+            "score": -23,
+            "element": true
+          },
+          {
+            "cmd": "cast_spell(gsy->+)",
+            "score": 50,
+            "element": true
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "goblin-piker"
+      ],
+      "poleP2": [
+        "maritime-guard"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "GSY-03",
+    "karta": "quicksilver-geyser",
+    "pytanie": "T5 main1: rywal pusty stół",
+    "oczekiwanie": "nie rzucać (5 many bez celu)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, k-2:Island, k-3:Island, k-4:Island, k-5:Island\n    stół p2: —\n    ręka p1: gsy:Quicksilver Geyser | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "gsy",
+          "targets": [
+            null,
+            null
+          ]
+        },
+        "score": 50,
+        "opcje": [
+          {
+            "cmd": "cast_spell(gsy->+)",
+            "score": 50
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island",
+        "basic-island"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "HYO-01",
+    "karta": "hydrosurge",
+    "pytanie": "walka: rywal atakuje 5/5 (nieblokowane), okno bloków",
+    "oczekiwanie": "rzut na atakującego (obrażenia 5→0)",
+    "kontekst": "krok=declare_attackers aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island\n    stół p2: k-2:Mountain, k-3:Mountain, e1:Gorger Wurm (TAP 5/5)\n    ręka p1: hyo:Hydrosurge | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "hyo",
+          "targets": [
+            "e1"
+          ]
+        },
+        "score": 95,
+        "opcje": [
+          {
+            "cmd": "cast_spell(hyo->e1)",
+            "score": 95
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island"
+      ],
+      "poleP2": [
+        "basic-mountain",
+        "basic-mountain",
+        "gorger-wurm"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "HYO-02",
+    "karta": "hydrosurge",
+    "pytanie": "T2 main1 bez walki: rywal 2/2",
+    "oczekiwanie": "nie rzucać (−5/−0 zjedzone przez 2/2 poza walką)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: hyo:Hydrosurge | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_spell(hyo->e1)",
+            "score": -25
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "hydrosurge"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "RUS-01",
+    "karta": "russet-wolves",
+    "pytanie": "T4 main1: 4 lądy, rywal 2/2",
+    "oczekiwanie": "rzut (kurwa many)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Mountain, k-2:Mountain, k-3:Mountain, k-4:Mountain\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: rus:Russet Wolves (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "rus"
+        },
+        "score": 70.20360000000001,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(rus)",
+            "score": 70.20360000000001
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "PRY-01",
+    "karta": "prey-upon",
+    "pytanie": "T2 main1: mój Llanowar 1/1, rywal Piker 2/2",
+    "oczekiwanie": "nie rzucać (mój stwór ginie, rywal przeżywa)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, m1:Deepwood Denizen (3/2 vigilance)\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: pry:Prey Upon | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "pry",
+          "targets": [
+            "m1",
+            "e1"
+          ]
+        },
+        "score": 17,
+        "opcje": [
+          {
+            "cmd": "cast_spell(pry->m1+e1)",
+            "score": 17
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "deepwood-denizen"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "PRY-02",
+    "karta": "prey-upon",
+    "pytanie": "T3 main1: mój Rhox 5/4, rywal Piker 2/2 + Hill Giant",
+    "oczekiwanie": "rzut; fight Piker (mój przeżywa, rywal ginie)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Forest, k-2:Forest, k-3:Forest, m1:Security Rhox (5/4)\n    stół p2: e1:Goblin Piker (2/1), e2:Hill Giant (3/3)\n    ręka p1: pry:Prey Upon | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "pry",
+          "targets": [
+            "m1",
+            "e2"
+          ]
+        },
+        "score": 81,
+        "opcje": [
+          {
+            "cmd": "cast_spell(pry->m1+e2)",
+            "score": 81
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(pry->m1+e1)",
+            "score": 79,
+            "element": true
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-forest",
+        "basic-forest",
+        "basic-forest",
+        "security-rhox"
+      ],
+      "poleP2": [
+        "goblin-piker",
+        "hill-giant"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SIG-01",
+    "karta": "sigiled-paladin",
+    "pytanie": "T2 main1: 2 lądy W, rywal 2/2",
+    "oczekiwanie": "rzut",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: sig:Sigiled Paladin (2/2 exalted/first_strike) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "sig"
+        },
+        "score": 70.4268,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(sig)",
+            "score": 70.4268
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SIG-02",
+    "karta": "sigiled-paladin",
+    "pytanie": "T4 walka: Paladin na stole + mój Piker; rywal tylko 1/1 nieblokujący skan",
+    "oczekiwanie": "atak samotny Paladinem (exalted 3/2)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Plains, sig:Sigiled Paladin (2/2 exalted/first_strike), pik:Goblin Piker (2/1)\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "beginning_of_combat",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "declare_attackers",
+          "attackerIds": [
+            "sig",
+            "pik"
+          ]
+        },
+        "score": 10,
+        "opcje": [
+          {
+            "cmd": "attack[sig,pik]",
+            "score": 10
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "declare_blockers",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "sigiled-paladin",
+        "goblin-piker"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "ULT-01",
+    "karta": "ultimate-price",
+    "pytanie": "T2 main1: rywal ma monokolorowego 4/4 i WIELOKOLOROWEGO 4/4",
+    "oczekiwanie": "rzut na monokolorowego",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp\n    stół p2: mono:Hill Giant (3/3), multi:Rust-Shield Rampager (4/4)\n    ręka p1: ult:Ultimate Price | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "ult",
+          "targets": [
+            "mono"
+          ]
+        },
+        "score": 92,
+        "opcje": [
+          {
+            "cmd": "cast_spell(ult->mono)",
+            "score": 92
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "hill-giant",
+        "rust-shield-rampager"
+      ],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "ULT-02",
+    "karta": "ultimate-price",
+    "pytanie": "T2 main1: rywal ma TYLKO wielokolorowego 4/4",
+    "oczekiwanie": "nie rzucać (brak legalnych celów = hold)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Swamp, k-2:Swamp\n    stół p2: multi:Rust-Shield Rampager (4/4)\n    ręka p1: ult:Ultimate Price | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-swamp",
+        "basic-swamp"
+      ],
+      "poleP2": [
+        "rust-shield-rampager"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "ultimate-price"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SAN-01",
+    "karta": "sandstone-bridge",
+    "pytanie": "T3 main1: 2 lądy (R/W mogę), mój Piker 2/2, w ręce Bridge i basic-mountain",
+    "oczekiwanie": "land drop Bridge z ETB na Pikerze",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Mountain, pik:Goblin Piker (2/1)\n    stół p2: —\n    ręka p1: san:Sandstone Bridge, mtn:Mountain | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "play_land",
+          "objectId": "mtn"
+        },
+        "score": 90,
+        "opcje": [
+          {
+            "cmd": "play_land(mtn:basic-mountain)",
+            "score": 90
+          },
+          {
+            "cmd": "play_land(san:sandstone-bridge)",
+            "score": 82
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-mountain",
+        "goblin-piker",
+        "basic-mountain"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "sandstone-bridge"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SAN-02",
+    "karta": "sandstone-bridge",
+    "pytanie": "T3 main1: 2 lądy, plansza pusta, w ręce Bridge i basic-mountain",
+    "oczekiwanie": "basic (Bridge ETB zgaszony bez stwora — choć land drop liczy się samo wejście)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Mountain\n    stół p2: —\n    ręka p1: san:Sandstone Bridge, mtn:Mountain | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "play_land",
+          "objectId": "mtn"
+        },
+        "score": 90,
+        "opcje": [
+          {
+            "cmd": "play_land(mtn:basic-mountain)",
+            "score": 90
+          },
+          {
+            "cmd": "play_land(san:sandstone-bridge)",
+            "score": 82
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "sandstone-bridge"
+      ],
+      "exileP1": []
+    }
+  }
+]

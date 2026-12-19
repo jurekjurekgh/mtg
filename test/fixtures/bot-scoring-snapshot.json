@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "overallHash": "1af74ee747b5117e2cfcefa7deae0ff7b4e837437a0ffd58db3a76052f877988",
+  "overallHash": "f44f318cfc800313c321d8ccbbb26647669e594341aeef9e3aada8faae71d70e",
   "matches": [
     {
       "pair": "ravnica-wur|innistrad-wu",
@@ -47,14 +47,14 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1000,
-      "hash": "b008aa9d41d4e9af86da510c403cd6c51907d6b948bbe05347507d71808e9030",
-      "decisions": 151,
-      "scoreSum": 2600.4108,
+      "hash": "8949f86c69d3124fe48b5b996c0e0957770302e8e1a3bc2f43de009bc9452dbb",
+      "decisions": 153,
+      "scoreSum": 1556.4108,
       "chosenKinds": {
         "attack": 4,
-        "block": 6,
+        "block": 5,
         "cast_permanent": 7,
-        "pass_priority": 119,
+        "pass_priority": 122,
         "play_land": 6,
         "resolve_combat": 6,
         "resolve_mulligan_choice": 1,
@@ -65,16 +65,16 @@
     {
       "pair": "dominaria-wrg|mirrodin-wu",
       "seed": 1001,
-      "hash": "e764512fd728bdeaf13885c36facd600fc05c41f46cc15f3d6431e39f72e64dc",
-      "decisions": 173,
-      "scoreSum": 1872.3336,
+      "hash": "efb4f657c9c06512461295d42eb207759fc52b604c1c9535d8e5dcc39074607a",
+      "decisions": 166,
+      "scoreSum": 2888.5336,
       "chosenKinds": {
         "attack": 5,
         "block": 5,
         "cast_flashback": 1,
         "cast_permanent": 5,
         "cast_spell": 2,
-        "pass_priority": 137,
+        "pass_priority": 130,
         "play_land": 6,
         "resolve_combat": 11,
         "resolve_mulligan_choice": 1
@@ -83,37 +83,35 @@
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1000,
-      "hash": "f0f7d3b41b1ac06659252c300ad54d1b48fabbf03e50c8fc072bc6d68db61216",
-      "decisions": 151,
-      "scoreSum": 1442.0099,
+      "hash": "a5d892aeaa8618e83f6232a2eb19e71b76af114900b82e3ae962e6de5425818d",
+      "decisions": 150,
+      "scoreSum": 1386.3171,
       "chosenKinds": {
         "attack": 4,
         "block": 6,
         "cast_permanent": 5,
-        "cast_spell": 1,
-        "pass_priority": 120,
+        "pass_priority": 121,
         "play_land": 6,
         "resolve_combat": 6,
         "resolve_delve_exile": 1,
-        "resolve_endure_choice": 1,
         "resolve_mulligan_choice": 1
       }
     },
     {
       "pair": "tarkir-bg|warhammer-ub",
       "seed": 1001,
-      "hash": "5d25d405721218d83d2d16f936853e321eecd63a9dc6dd9654e593fa366bbd01",
-      "decisions": 164,
-      "scoreSum": 2536.1099,
+      "hash": "1b308125010536a6f40811af473651e0ba2b2ab68b4ea768879143d917823e92",
+      "decisions": 161,
+      "scoreSum": 2333.7799,
       "chosenKinds": {
-        "attack": 5,
-        "block": 6,
+        "attack": 4,
+        "block": 5,
         "cast_permanent": 5,
-        "cast_spell": 2,
-        "pass_priority": 132,
-        "play_land": 5,
+        "cast_spell": 1,
+        "pass_priority": 133,
+        "play_land": 4,
         "resolve_combat": 7,
-        "resolve_damage_assignment": 1,
+        "resolve_exploit_choice": 1,
         "resolve_mulligan_choice": 1
       }
     }

@@ -997,9 +997,30 @@ function layeredBaseStat(object, stat) {
   return null;
 }
 
+/**
+ * Batch 78 (Circle of the Moon Druid, CR 613.4b): statyk WARUNKOWY ustawiający
+ * bazowe P/T („During your turn, this creature is a Bear with base power and
+ * toughness 4/2"). Czytany w LOCIE z deskryptora zdolności statycznej
+ * (`basePT` + `condition`, ADR 0002) — bez pola na obiekcie i bez cleanupu:
+ * warunek (activePlayerIsController) zanika sam w turze przeciwnika.
+ * Dołącza do grupy 7b obok `tempBasePT` (ten sam poziom; bez realnych konfliktów
+ * w katalogu — żadna karta nie ma obu naraz).
+ */
+function staticBasePT(object, state, stat) {
+  if (!state) return null;
+  for (const ability of effectiveAbilities(object)) {
+    if (ability?.type !== 'static' || ability.basePT == null) continue;
+    if (ability.condition && !staticConditionHolds(state, object, ability.condition)) continue;
+    if (ability.basePT[stat] != null) return ability.basePT[stat];
+  }
+  return null;
+}
+
 function baseStat(object, state, stat) {
   const set = layeredBaseStat(object, stat);
   if (set != null) return set;
+  const staticSet = staticBasePT(object, state, stat);
+  if (staticSet != null) return staticSet;
   if (object.faceDown) return 2;
   const cda = characteristicDefiningStat(state, object, stat);
   if (cda != null) return cda;
@@ -1210,12 +1231,25 @@ export function activatableAbilities(state, object) {
  * end of turn" — CR 205.1a/305.7: nowy typ ZASTĘPUJE dotychczasowe typy
  * podstawowe landa).
  */
-export function effectiveSubtypes(object) {
+export function effectiveSubtypes(object, state = null) {
   // CR 708.2a: permanent zakryty (morph/cloak) jest bezimiennym stworem 2/2
   // BEZ podtypów — podtypy karty pod spodem są zakryte, tak samo jak keywordy
   // (effectiveKeywords) i kolory (effectiveColors). Bez tego zakryty stwór
   // dawał się trafić efektem „target [podtyp]” i wpadał w tribalne bonusy.
   if (object?.faceDown) return [];
+  // Batch 78 (Circle of the Moon Druid, CR 613.1d — warstwa 4): statyk
+  // WARUNKOWY nadpisujący podtypy („During your turn, this creature is a Bear.
+  // It loses all other creature types."). Czytany z deskryptora (`subtypesSet`
+  // + `condition`, ADR 0002) w locie — zastępuje WSZYSTKIE własne podtypy;
+  // granty z załączników dodają się dalej (CR 613.7e, attachmentSubtypes).
+  // Bez stanu warunek jest nieocenialny — zostaje odczyt drukowany.
+  if (state) {
+    for (const ability of effectiveAbilities(object)) {
+      if (ability?.type !== 'static' || !Array.isArray(ability.subtypesSet) || ability.subtypesSet.length === 0) continue;
+      if (ability.condition && !staticConditionHolds(state, object, ability.condition)) continue;
+      return [...ability.subtypesSet];
+    }
+  }
   const grant = object?.typeGrant;
   if (!grant) return object?.subtypes ?? [];
   const basics = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
@@ -1358,7 +1392,7 @@ export function effectiveSubtypesOnBattlefield(state, object) {
   // lądu; CR 613.1d: warstwa typów działa dla każdego czytającego). Znalezione
   // testem rodzinnym B4/6 — przed nim zero testów dotykało tego predykatu.
   // Granty z załączników zostają (CR 122.1b/613 — efekty zewnętrzne działają).
-  const own = effectiveSubtypes(object);
+  const own = effectiveSubtypes(object, state);
   const granted = attachmentSubtypes(state, object);
   return [...new Set([...own, ...granted])];
 }
