@@ -4724,14 +4724,45 @@ Surrakar Banisher, Quicksilver Geyser, Hydrosurge, Russet Wolves, Prey Upon,
 Sigiled Paladin, Ultimate Price, Sandstone Bridge). Metoda M429: sonda →
 pomiar PRZED w repo → audyt → fale → piny RED→GREEN → pomiar PO → golden.
 
-**Sonda:** `tools/pmssb95-batch78-sonda.mjs` — 22 sceny (HUS/CIR/SUR/GSY/HYO/
-RUS/PRY/SIG/ULT/SAN), harness pmssb92 + `deklarujAtak` z
+**Sonda:** `tools/pmssb95-batch78-sonda.mjs` — 22 sceny pętli + 4 uzupełniające
+PMSSB-95/2 = 26 nagłówków (HUS/CIR/SUR/GSY/HYO/RUS/PRY/SIG/ULT/SAN), harness
+pmssb92 + `deklarujAtak` z
 `src/engine/combat.js` (sceny „rywal atakuje" NIE działają przez
 `az`/`poAz` — rywal w harness passuje; prawdziwa deklaracja +
 `priorityPlayerId='p1'`, wzorzec pmssb91). POMIAR PRZED zapisany w repo
 (`docs/audits/PMSSB95_POMIAR_PRZED_2026-12-18.{json,txt}`, commit `ec51dc7`)
 przed pierwszą zmianą wyceny. Wynik PRZED: 16 zgodnych z osądem pro-playera,
 4 findingi, 1 obserwacja.
+
+**Czym pętla JEST (definicja PMSSB-90, dosłownie):** weryfikacja z punktu
+widzenia pro-playera MtG, czy karta jest używana przez bota w OPTYMALNYM
+MOMENCIE (tura, faza), w OPTYMALNYM CELU, w KONTEKŚCIE stanu gry (stół, ręka,
+biblioteka, grób). Pętla NIE JEST strojeniem heurystycznym „liczenia wpływu
+pokręteł": pokrętła (`heuristic-params.js`) są wyłącznie NOŚNIKIEM LICZBOWYM
+osądu (M429: parametr = jedyne miejsce z wartością; mutacja 0 = odtwarza
+PRZED) — źródłem każdej zmiany jest osąd manualny, nie arytmetyka wag.
+
+**Pełny osąd manualny per karta (T/C/S/K — poniższa tabela jest częścią
+główną pętli; fale to konsekwencje wierszy „✗"):**
+
+| Karta | Moment | Cel | Kontekst (S) | Osąd pro-playera | Bot PRZED | Bot PO |
+|---|---|---|---|---|---|---|
+| 697 Huskburster | T5/T6/T7/T9 main1 | bez celu | lądy 5–9, grób 0/2/1+1, exile 1, stół rywala 2/2–5/5 | hold bez rabatu; rzut przy rabacie ≥2; przy 9 lądach tarcza 6/6 DT | ✓ hold 0; ✓ rzut 83,71/83,71/81,91 | bez zmian |
+| 698 Circle | T3/T4 main1 + tura p2 (blok) | perma; potem obrona | 3–4 lądy, rywal 2/2–4/4, ręka 1–2 | rzut przy 3 manie gdy jest co atakować; obronnie blokuje 2/4, NIE karmić wymianą 1-za-1 | ✓ rzut 70,20 (CIR-01/02); wymiar obronny NIEsondowany | ✓ rzut; ✓ CIR-03 blok [] 0 (nie karmi 4/4); ✓ CIR-04 blok 5 > 0 (ratuje 3 życia) |
+| 699 Surrakar | T5 main1 | cel ETB: tapnięty stwór | rywal 4/4 tap + 2/2; własny 3/3 tap | bounce tapniętego RYWALA; odmowa własnego bez planu ataku | ✓ 80,10; ✓ odmowa 0 > własny −51 | bez zmian |
+| 700 Geyser | T5 main1 | 2/1/0 nielandów | rywal 2+3/3; 1×3/3 + mój bloker; pusty stół | 2 cele = rzut; 1 = rzut przy presji; 0 = hold | ✗ [e2,e2] 162 (F-95/1); ✓ [null,e1] 50; ✗ [null,null] 50 (F-95/2) | jedno ziarno 160; 50; hold 0 |
+| 701 Hydrosurge | okno bloków **vs** main1 | atakujący rywala | 5/5 nieblokowany; (uzup.) main1 bez setupu zabójczego | wyłącznie okno walki/przygotowania; nie tracić karty na 2/2 poza walką | ✓ 95; wymiar „poza oknem" NIEsondowany | ✓ 95; ✓ hold −25 (HYO-02) |
+| 702 Russet | T4 main1 | — | 4 lądy, rywal 2/2 | rzut w kurwie many | ✓ 70,20 | bez zmian |
+| 703 Prey Upon | T2/T3 main1 | fight mój×wrogi | 3/2 vs 2/2; 5/4 vs 2/2+3/3 | hold gdy mój ginie z tańszym ciałem; fight gdy przeżywa i zabija | ✗ 17 (F-95/3); ✓ 81 | −8 hold; 81 |
+| 704 Sigiled | T2 main1 + T4 declare_attackers | atak solo vs stado | rywal 1/1 skan; (uzup.) rywal 2/3 bloker | rzut T2 OK; solo ≥ remis ze stadem; solo przeciw realnemu blokerowi | ✓ 70,43; ✓ stado 10 / solo 6 — bilans równy (SIG-02); solo-vs-bloker NIEsondowane | ✓ rzut; ✓ stado 10; ✓ **solo 6** — planer sam odrzuca stado tracące Pikera (SIG-03) |
+| 705 Ultimate Price | T2 main1 | monokolor | 4/4 mono + 4/4 multi; tylko multi | rzut na mono; brak celów = hold | ✓ 92; ✓ hold | bez zmian |
+| 706 Sandstone | T3 main1 | cel ETB własny stwór | 2 lądy R/W + własny 2/2; plansza pusta | land drop z triggerem na stwora; pusta plansza = basic | ✗ 82 < 90 (F-95/4); ✓ basic 90 | 94 > 90; ✓ basic 90 |
+
+**Wymiary definicji PMSSB-90 rozliczone wprost:** stół ✓ (wszystkie sceny),
+ręka ✓ (CIR-02, HUS-03 exile z ręki, SUR/GSY bounce do ręki), grób ✓
+(HUS-02/03), biblioteka — **N/A dla batcha 697–706**: żadna z dziesięciu
+kart nie czyta biblioteki (brak scry/mill/dobrania z wierzchu); koszt ✓
+(krzywe lądów 1–9 w scenach HUS/RUS/ULT/SAN).
 
 **Findingi (wszystkie generyczne, ADR 0002):**
 
@@ -4748,11 +4779,24 @@ bot buduje DEKLARACJĘ kryterium (`attackPlanIds`); atak stadem (Paladin+Piker,
 osąd planu „solo ≥ remis z atakiem stada" spełniony W SKUTKU — enumeracja
 podzbiorów ataku odrzucona jako ryzyko dla grzechotek bez zysku taktycznego.
 Kotwice w `test/real-cards-batch78-e7.test.js` (solo 6 > pass; stado 10).
+**Uzupełnienie (SIG-03):** w obecnym realnym blokerze (2/3) planer ataku sam
+ODRZUCA stado (solo 6 > stado; Piker 2/2 ginie w 2/3, exalted-Paladin 3/2
+zabija i przeżywa) — osąd „solo lepsze przy blokerze" jest spełniony, co
+potwierdza decyzję bez fixu.
 
-**OK bez zmian (16 scen):** HUS-01/02/03/04 (rabat exile+gY z E5), CIR-01/02,
-SUR-01/02 (bounce tapniętego / odmowa własnego), HYO-01 (pump −5/−0 w oknie
-walki, 95), RUS-01 (kurwa many), PRY-02 (kill-only 81), SIG-01, ULT-01/02
-(monokolor), GSY-02 ([null,e1] 50), SAN-02.
+**OK bez zmian (16 scen pętli + 4 sceny uzupełniające audyt manualny):**
+HUS-01/02/03/04 (rabat exile+gY z E5), CIR-01/02, SUR-01/02 (bounce
+tapniętego / odmowa własnego), HYO-01 (pump −5/−0 w oknie walki, 95),
+RUS-01 (kurwa many), PRY-02 (kill-only 81), SIG-01, ULT-01/02 (monokolor),
+GSY-02 ([null,e1] 50), SAN-02; uzupełnienie PMSSB-95/2 (2026-12-19, po
+recenzji właściciela metody): CIR-03/CIR-04 (wymiar obronny Circle — blok
+decyzyjny przez prawdziwą deklarację ataku rywala + jumpToStep
+declare_blockers), HYO-02 („nie tracić karty poza oknem walki" — hold −25),
+SIG-03 (solo przeciw realnemu blokerowi — atak[sig] 6, stado odrzucone).
+Wszystkie zgodne z osądem bez zmian kodu — brakujące wymiary osądu były w
+modelu spełnione, były niesondowane; sonda 22 → 26 scen
+(`POMIAR_PO` = 26 nagłówków; `POMIAR_PRZED` pozostaje 22 — niezmienna
+historia pętli).
 
 **Testy:** `test/real-cards-batch78-e7.test.js` — 12 testów (piny PO + mutacje
 „usuń czytelnika → RED" + 2 kotwice SIG-02); `test/audyt-pmssb16-walka.test.js`

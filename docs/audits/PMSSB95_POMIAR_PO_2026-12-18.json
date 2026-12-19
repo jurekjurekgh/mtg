@@ -307,6 +307,102 @@
     }
   },
   {
+    "id": "CIR-03",
+    "karta": "circle-of-the-moon-druid",
+    "pytanie": "tura p2: rywal atakuje 4/4, mój Circle 2/4 (bez Bear)",
+    "oczekiwanie": "NIE blokować (Circle ginie w 4/4, przeciwnik przeżywa — karmić wymianą 1-za-1)",
+    "kontekst": "krok=declare_blockers aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: cir:Circle of the Moon Druid (2/4)\n    stół p2: e1:Grizzled Outcasts (TAP 4/4 transform)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "declare_blockers",
+        "wybor": {
+          "type": "declare_blockers",
+          "assignments": {}
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "block[]",
+            "score": 0
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "circle-of-the-moon-druid"
+      ],
+      "poleP2": [
+        "grizzled-outcasts"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "CIR-04",
+    "karta": "circle-of-the-moon-druid",
+    "pytanie": "tura p2: rywal atakuje 3/3, mój Circle 2/4 (bez Bear)",
+    "oczekiwanie": "blokować (Circle PRZEŻYWA 3 obrażeń, ratuje 3 życia — rola obronna bez straty ciała)",
+    "kontekst": "krok=declare_blockers aktywny=p2 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: cir:Circle of the Moon Druid (2/4)\n    stół p2: e1:Hill Giant (TAP 3/3)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "declare_blockers",
+        "wybor": {
+          "type": "declare_blockers",
+          "assignments": {
+            "e1": [
+              "cir"
+            ]
+          }
+        },
+        "score": 5,
+        "opcje": [
+          {
+            "cmd": "block[e1<cir]",
+            "score": 5
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "circle-of-the-moon-druid"
+      ],
+      "poleP2": [
+        "hill-giant"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
     "id": "SUR-01",
     "karta": "surrakar-banisher",
     "pytanie": "T5 main1: rywal ma TAPNIĘTEGO 4/4 i odkrętego 2/2",
@@ -817,6 +913,63 @@
   {
     "id": "HYO-02",
     "karta": "hydrosurge",
+    "pytanie": "T3 main1: mój 1/1, rywal 2/2, żadnej walki w tym skanie",
+    "oczekiwanie": "nie rzucać (poza oknem walki, debuff bez setupu = karta i mana za nic)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island, m1:Soulmender (1/1)\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: hyo:Hydrosurge | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "activate_ability(m1#0)",
+            "score": -6
+          },
+          {
+            "cmd": "cast_spell(hyo->e1)",
+            "score": -25
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(hyo->m1)",
+            "score": -57,
+            "element": true
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-island",
+        "soulmender"
+      ],
+      "poleP2": [
+        "goblin-piker"
+      ],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "hydrosurge"
+      ],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "HYO-02",
+    "karta": "hydrosurge",
     "pytanie": "T2 main1 bez walki: rywal 2/2",
     "oczekiwanie": "nie rzucać (−5/−0 zjedzone przez 2/2 poza walką)",
     "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Island\n    stół p2: e1:Goblin Piker (2/1)\n    ręka p1: hyo:Hydrosurge | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
@@ -1179,6 +1332,59 @@
         "goblin-piker"
       ],
       "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [],
+      "exileP1": []
+    }
+  },
+  {
+    "id": "SIG-03",
+    "karta": "sigiled-paladin",
+    "pytanie": "T4 walka: Paladin + mój Piker; rywal ma 2/3 blokera",
+    "oczekiwanie": "atak samotny Paladinem (exalted 3/2 zabija 2/3 i przeżywa; stado traci Pikera bez zysku)",
+    "kontekst": "krok=declare_attackers aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: k-1:Plains, k-2:Plains, k-3:Plains, k-4:Plains, sig:Sigiled Paladin (2/2 exalted/first_strike), pik:Goblin Piker (2/1)\n    stół p2: e1:Alaborn Trooper (2/3)\n    ręka p1: — | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "declare_attackers",
+        "wybor": {
+          "type": "declare_attackers",
+          "attackerIds": [
+            "sig"
+          ]
+        },
+        "score": 6,
+        "opcje": [
+          {
+            "cmd": "attack[sig]",
+            "score": 6
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "basic-plains",
+        "sigiled-paladin",
+        "goblin-piker"
+      ],
+      "poleP2": [
+        "alaborn-trooper"
+      ],
+      "stos": 1,
       "zycie": [
         20,
         20

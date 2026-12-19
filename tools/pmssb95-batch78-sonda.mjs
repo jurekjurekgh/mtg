@@ -13,6 +13,7 @@
 import { pathToFileURL } from 'node:url';
 import { execute, playerView, moveObjectDirectly } from '../src/engine/game-state.js';
 import { declareAttackers, attackerDeclarationViolation } from '../src/engine/combat.js';
+import { jumpToStep } from '../src/engine/turn.js';
 import { stan, decyzja, opisStanu } from './pmssb92-batch75-sonda.mjs';
 
 const AKCJE = ['cast_spell', 'cast_permanent', 'activate_ability', 'play_land'];
@@ -48,6 +49,16 @@ const SCENY = [
   { id: 'CIR-02', karta: 'circle-of-the-moon-druid', pytanie: 'T4 main1: 4 lądy, rywal ma Hill Giant 3/3 i Pikera; Circle + Piker w ręce', oczekiwanie: 'rzut Circle (Bear 4/2 atakuje przez Pikera)',
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { forest: 4 }), { id: 'e1', karta: 'hill-giant', gracz: 'p2' }, { id: 'e2', karta: 'goblin-piker', gracz: 'p2' }], reka: [{ id: 'cir', karta: 'circle-of-the-moon-druid' }, { id: 'pik', karta: 'goblin-piker' }] }) },
 
+  // PMSSB-95/2 (uzupełnienie audytu manualnego): wymiar OBRONNY Circle — osąd
+  // planu „na turę przeciwnika blokuje 2/4 — nie karmić wymianą 1-za-1" nie
+  // był sondowany w E7. Blok decyzyjny: rywal deklaruje atak prawdziwym
+  // declareAttackers, potem jumpToStep declare_blockers z priorytetem p1
+  // (okno instanta przeskoczone = wprost decyzja bloku; wzorzec pmssb91).
+  { id: 'CIR-03', karta: 'circle-of-the-moon-druid', pytanie: 'tura p2: rywal atakuje 4/4, mój Circle 2/4 (bez Bear)', oczekiwanie: 'NIE blokować (Circle ginie w 4/4, przeciwnik przeżywa — karmić wymianą 1-za-1)',
+    setup: () => { const s = stan({ krok: 'declare_attackers', aktywny: 'p2', priorytet: 'p1', pole: [{ id: 'cir', karta: 'circle-of-the-moon-druid' }, { id: 'e1', karta: 'grizzled-outcasts', gracz: 'p2' }] }); deklarujAtak(s, 'p2', ['e1']); s.turn = jumpToStep(s.turn, 'declare_blockers', 'p1'); return s; } },
+  { id: 'CIR-04', karta: 'circle-of-the-moon-druid', pytanie: 'tura p2: rywal atakuje 3/3, mój Circle 2/4 (bez Bear)', oczekiwanie: 'blokować (Circle PRZEŻYWA 3 obrażeń, ratuje 3 życia — rola obronna bez straty ciała)',
+    setup: () => { const s = stan({ krok: 'declare_attackers', aktywny: 'p2', priorytet: 'p1', pole: [{ id: 'cir', karta: 'circle-of-the-moon-druid' }, { id: 'e1', karta: 'hill-giant', gracz: 'p2' }] }); deklarujAtak(s, 'p2', ['e1']); s.turn = jumpToStep(s.turn, 'declare_blockers', 'p1'); return s; } },
+
   // --- 699 Surrakar Banisher (ETB optional: bounce tapped) -----------------
   { id: 'SUR-01', karta: 'surrakar-banisher', pytanie: 'T5 main1: rywal ma TAPNIĘTEGO 4/4 i odkrętego 2/2', oczekiwanie: 'rzut; bounce tapniętego 4/4', kroki: 6,
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { island: 5 }), { id: 't1', karta: 'security-rhox', gracz: 'p2', tap: true }, { id: 'u1', karta: 'goblin-piker', gracz: 'p2' }], reka: [{ id: 'sur', karta: 'surrakar-banisher' }] }) },
@@ -67,6 +78,12 @@ const SCENY = [
   // dostaje okno odpowiedzi w declare_blockers.
   { id: 'HYO-01', karta: 'hydrosurge', pytanie: 'walka: rywal atakuje 5/5 (nieblokowane), okno bloków', oczekiwanie: 'rzut na atakującego (obrażenia 5→0)',
     setup: () => { const s = stan({ krok: 'declare_attackers', aktywny: 'p2', priorytet: 'p1', pole: [...lands('p1', { island: 1 }), ...lands('p2', { mountain: 2 }), { id: 'e1', karta: 'gorger-wurm', gracz: 'p2' }], reka: [{ id: 'hyo', karta: 'hydrosurge' }] }); deklarujAtak(s, 'p2', ['e1']); s.turn.priorityPlayerId = 'p1'; return s; } },
+
+  // PMSSB-95/2 (uzupełnienie audytu manualnego): osąd planu „nie tracić karty
+  // na 2/2 poza walką" — scena NIE ma okna walki ani setupu zabójczego
+  // (mój 1/1 nie dobije 0/2), więc debuff {U} robi nic w tej turze.
+  { id: 'HYO-02', karta: 'hydrosurge', pytanie: 'T3 main1: mój 1/1, rywal 2/2, żadnej walki w tym skanie', oczekiwanie: 'nie rzucać (poza oknem walki, debuff bez setupu = karta i mana za nic)',
+    setup: () => stan({ krok: 'main1', pole: [...lands('p1', { island: 1 }), { id: 'm1', karta: 'soulmender' }, { id: 'e1', karta: 'goblin-piker', gracz: 'p2' }], reka: [{ id: 'hyo', karta: 'hydrosurge' }] }) },
   { id: 'HYO-02', karta: 'hydrosurge', pytanie: 'T2 main1 bez walki: rywal 2/2', oczekiwanie: 'nie rzucać (−5/−0 zjedzone przez 2/2 poza walką)',
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { island: 1 }), { id: 'e1', karta: 'goblin-piker', gracz: 'p2' }], reka: [{ id: 'hyo', karta: 'hydrosurge' }] }) },
 
@@ -85,6 +102,13 @@ const SCENY = [
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { plains: 2 }), { id: 'e1', karta: 'goblin-piker', gracz: 'p2' }], reka: [{ id: 'sig', karta: 'sigiled-paladin' }] }) },
   { id: 'SIG-02', karta: 'sigiled-paladin', pytanie: 'T4 walka: Paladin na stole + mój Piker; rywal tylko 1/1 nieblokujący skan', oczekiwanie: 'atak samotny Paladinem (exalted 3/2)', az: 'declare_attackers', poAz: 2,
     setup: () => stan({ krok: 'main1', pole: [...lands('p1', { plains: 4 }), { id: 'sig', karta: 'sigiled-paladin' }, { id: 'pik', karta: 'goblin-piker' }, { id: 'e1', karta: 'goblin-piker', gracz: 'p2' }] }) },
+
+  // PMSSB-95/2 (uzupełnienie audytu manualnego): osąd „solo ≥ remis z atakiem
+  // stada" w OBECNOŚCI realnego blokera: solo-exalted 3/2 ZABIJA 2/3 i
+  // przeżywa (2 < 3), Piker w stadzie ginie w 2/3 (2 ≥ 2) — atak stadem to
+  // strata ciała przy mniejszym bilansie. Kotwica kontekstowa dla SIG-02.
+  { id: 'SIG-03', karta: 'sigiled-paladin', pytanie: 'T4 walka: Paladin + mój Piker; rywal ma 2/3 blokera', oczekiwanie: 'atak samotny Paladinem (exalted 3/2 zabija 2/3 i przeżywa; stado traci Pikera bez zysku)',
+    setup: () => stan({ krok: 'declare_attackers', priorytet: 'p1', pole: [...lands('p1', { plains: 4 }), { id: 'sig', karta: 'sigiled-paladin' }, { id: 'pik', karta: 'goblin-piker' }, { id: 'e1', karta: 'alaborn-trooper', gracz: 'p2' }] }) },
 
   // --- 705 Ultimate Price (destroy monocolored) ----------------------------
   { id: 'ULT-01', karta: 'ultimate-price', pytanie: 'T2 main1: rywal ma monokolorowego 4/4 i WIELOKOLOROWEGO 4/4', oczekiwanie: 'rzut na monokolorowego',

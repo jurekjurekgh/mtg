@@ -256,3 +256,11 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   handoff `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`, PROJECT_HISTORY;
   brama all 11368/11368, build 83/6287,1 kB, quick 612/672 (91,1%), push,
   CI success (`50326499362`).
+- 2026-12-19 — PMSSB-95/2 (uzupełnienie audytu manualnego po recenzji właściciela
+  metody): pętla = osąd pro-playera (moment/cel/kontekst), pokrętła tylko
+  nośnikiem liczbowym. Dopisane 4 sceny brakujących wymiarów osądu: CIR-03/
+  CIR-04 (obrona Circle: nie karmić 4/4 / blokować 3/3 przeżywając), HYO-02
+  (hold poza oknem walki −25), SIG-03 (solo przeciw realnemu blokerowi 6,
+  stado odrzucone) — wszystkie zgodne z osądem bez zmian kodu; sonda 22→26,
+  POMIAR_PO 26 nagłówków (PRZED 22 nietknięty), raport §PMSSB-95 z tabelą
+  T/C/S/K per karta.

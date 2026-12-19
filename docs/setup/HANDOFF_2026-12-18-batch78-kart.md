@@ -60,6 +60,14 @@ Testy: `test/real-cards-batch78-e7.test.js` (12 — piny PO + mutacje
 „usuń czytelnika → RED" + 2 kotwice), `test/audyt-pmssb16-walka.test.js`
 (2 piny z komentarzem PMSSB-95).
 
+**PMSSB-95/2 (2026-12-19, po recenzji właściciela metody):** pętla przeliczona
+jawnie jako osąd manualny (definicja PMSSB-90) — tabela T/C/S/K per karta
+w §PMSSB-95 jest teraz częścią główną, fale konsekwencją. 4 sceny
+uzupełniające brakujące wymiary (obrona Circle CIR-03/04, Hydrosurge poza
+oknem HYO-02, Sigiled solo-vs-bloker SIG-03) — wszystkie zgodne z osądem
+bez zmian kodu; sonda 22→26 scen, POMIAR_PO 26 nagłówków, PRZED 22
+(nietknięta historia). Wymiar „biblioteka” rozliczony wprost jako N/A dla
+batcha (żadna karta nie czyta biblioteki).
 ## Wpis właściciela dotrzymany
 
 „Zwróć uwagę, że od E2 na Githubie jest czerwony fail CI" (2026-12-18) —

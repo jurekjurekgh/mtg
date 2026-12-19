@@ -46,6 +46,22 @@
         -Infinity	concede
    po: p1=basic-forest,basic-forest,basic-forest,basic-forest | p2=hill-giant,goblin-piker | ręka p1=goblin-piker | exile p1= | życie 20/20 | stos 1
 
+## CIR-03 circle-of-the-moon-druid — tura p2: rywal atakuje 4/4, mój Circle 2/4 (bez Bear)
+   oczekiwanie: NIE blokować (Circle ginie w 4/4, przeciwnik przeżywa — karmić wymianą 1-za-1)
+   [declare_blockers] wybór: {"type":"declare_blockers","assignments":{}} score=0
+        0	block[]
+        0	pass_priority
+        -Infinity	concede
+   po: p1=circle-of-the-moon-druid | p2=grizzled-outcasts | ręka p1= | exile p1= | życie 20/20 | stos 0
+
+## CIR-04 circle-of-the-moon-druid — tura p2: rywal atakuje 3/3, mój Circle 2/4 (bez Bear)
+   oczekiwanie: blokować (Circle PRZEŻYWA 3 obrażeń, ratuje 3 życia — rola obronna bez straty ciała)
+   [declare_blockers] wybór: {"type":"declare_blockers","assignments":{"e1":["cir"]}} score=5
+        5	block[e1<cir]
+        0	pass_priority
+        -Infinity	concede
+   po: p1=circle-of-the-moon-druid | p2=hill-giant | ręka p1= | exile p1= | życie 20/20 | stos 0
+
 ## SUR-01 surrakar-banisher — T5 main1: rywal ma TAPNIĘTEGO 4/4 i odkrętego 2/2
    oczekiwanie: rzut; bounce tapniętego 4/4
    [main1] wybór: {"type":"cast_permanent","objectId":"sur"} score=80.1027
@@ -127,6 +143,16 @@
         -Infinity	concede
    po: p1=basic-island | p2=basic-mountain,basic-mountain,gorger-wurm | ręka p1= | exile p1= | życie 20/20 | stos 1
 
+## HYO-02 hydrosurge — T3 main1: mój 1/1, rywal 2/2, żadnej walki w tym skanie
+   oczekiwanie: nie rzucać (poza oknem walki, debuff bez setupu = karta i mana za nic)
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -6	activate_ability(m1#0)
+        -25	cast_spell(hyo->e1)
+        -Infinity	concede
+        -57	cast_spell(hyo->m1) (element)
+   po: p1=basic-island,soulmender | p2=goblin-piker | ręka p1=hydrosurge | exile p1= | życie 20/20 | stos 0
+
 ## HYO-02 hydrosurge — T2 main1 bez walki: rywal 2/2
    oczekiwanie: nie rzucać (−5/−0 zjedzone przez 2/2 poza walką)
    [main1] wybór: {"type":"pass_priority"} score=0
@@ -187,6 +213,14 @@
         0	pass_priority
         -Infinity	concede
    po: p1=basic-plains,basic-plains,basic-plains,basic-plains,sigiled-paladin,goblin-piker | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 0
+
+## SIG-03 sigiled-paladin — T4 walka: Paladin + mój Piker; rywal ma 2/3 blokera
+   oczekiwanie: atak samotny Paladinem (exalted 3/2 zabija 2/3 i przeżywa; stado traci Pikera bez zysku)
+   [declare_attackers] wybór: {"type":"declare_attackers","attackerIds":["sig"]} score=6
+        6	attack[sig]
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-plains,basic-plains,basic-plains,basic-plains,sigiled-paladin,goblin-piker | p2=alaborn-trooper | ręka p1= | exile p1= | życie 20/20 | stos 1
 
 ## ULT-01 ultimate-price — T2 main1: rywal ma monokolorowego 4/4 i WIELOKOLOROWEGO 4/4
    oczekiwanie: rzut na monokolorowego
