@@ -176,19 +176,23 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   auto-awans?); zapadnia druków; strażnik `surowy-slug-kafel-katalog`.
 - [x] Build + pełna lista kart planów; fast + commit.
 
-### E7 — PMSSB-95: pętla strojenia `[ ]`
+### E7 — PMSSB-95: pętla strojenia `[x]` (commity `9a7c4f7`, `ec51dc7`, `72a6e11`)
 
-- [ ] Osąd pro-playera T/C/S/K dla 10 pozycji; pomiar PRZED zapisany w repo
+- [x] Osąd pro-playera T/C/S/K dla 10 pozycji; pomiar PRZED zapisany w repo
   PRZED zmianami wyceny (H6); fixture'y sprawdzone ofertami silnika;
   anty-over-fix M429.
-- [ ] Ewentualne pokrętła `heuristic-params.js` + testy; fast + commit.
+- [x] Fale: F-95/1 (Geyser `targetWord` + walidator CR 601.2c), F-95/2
+  (bounce inert), F-95/3 (`fightTradeDownPenalty`), F-95/4
+  (`landEtbPumpPerPoint`); SIG-02 odnotowane bez fixu (M429); testy 12 + 2
+  piny PMSSB-16; fast 11084/11084; golden zgodny; raport §PMSSB-95.
 
-### E8 — Dokumentacja i bramy końcowe `[ ]`
+### E8 — Dokumentacja i bramy końcowe `[x]` (commit E8)
 
-- [ ] M470 w `ENGINE_MILESTONES` + wiersz rejestru PMSSB-95 (H9); handoff
-  `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`.
-- [ ] Pełna brama `node tools/run-tests.mjs all` (B78-3); `git fetch` +
-  `HEAD..FETCH_HEAD`; push; raport z liczbami i mianownikami (H17).
+- [x] M470 w `ENGINE_MILESTONES` + wiersz rejestru PMSSB-95 (H9); handoff
+  `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`; PROJECT_HISTORY.
+- [x] Pełna bramka `node tools/run-tests.mjs all` 11368/11368 (B78-3);
+  push; CI success (`50326499362`); raport z liczbami i mianownikami (H17)
+  w handoffie.
 
 ## 4. Dziennik etapów
 
@@ -242,3 +246,13 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   snapshotów-w-toku PUSTA od E5; strażnik `surowy-slug-kafel-katalog` 3/3;
   katalog-pole-plan + m197-plany-kolekcji + repo-decks GREEN (74 testy
   łącznie); build RC=0 (83 modułów / 6281,7 kB); commit.
+- 2026-12-18 — E7 (PMSSB-95): sonda 22 scen, pomiar PRZED w repo (`ec51dc7`),
+  4 findingi naprawione generycznie (F-95/1 CR 601.2c dane+walidator,
+  F-95/2 bounce inert, F-95/3 `fightTradeDownPenalty`, F-95/4
+  `landEtbPumpPerPoint`), SIG-02 odnotowane bez fixu (M429); piny PMSSB-16
+  −11→−36 / 14→−11; fast 11084/11084; golden bitowo zgodny; tie-audit profil
+  identyczny z PRZED; commit `72a6e11`.
+- 2026-12-18 — E8: M470 w ENGINE_MILESTONES, §PMSSB-95 + wiersz rejestru,
+  handoff `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`, PROJECT_HISTORY;
+  brama all 11368/11368, build 83/6287,1 kB, quick 612/672 (91,1%), push,
+  CI success (`50326499362`).
