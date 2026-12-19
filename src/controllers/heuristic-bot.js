@@ -7698,7 +7698,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const isLand = victim.kind === 'land' || (victim.types ?? []).includes('Land');
     const isCreature = victim.kind === 'creature' || (victim.types ?? []).includes('Creature');
     if (isLand || !isCreature || !victim.tapped) return -4;
-    const base = 8 + 2 * (victim.power ?? 0);
+    // E3 (audyt PR #199, GROZY resolve_trigger_target=6): waluta CIAŁA to
+    // 2P+T (L41 — jedno źródło prawdy z tieProjection i gałęzi celów), a ta
+    // baza gubiła TWARDOŚĆ (8 + 2·moc): stwory o równej mocy i różnej
+    // wytrzymałości (2/3 vs 2/2 vs 2/5; 5/3 vs 5/4 — pomierzone pary remisów
+    // @12/@18) remisowały, choć „odkręcenie przygotowuje blokerę na turę
+    // wroga" (M314) i lepszy bloker to większe przeżycie. Stała 8 z pinu K/8
+    // wchłonęła twardość pomiarowego 2/2 (6 + 2 = 8): dla 2/2 baza pozostaje
+    // DOKŁADNIE 12 (pin K/8 nietknięty), a różnice T wchodzą po raz pierwszy.
+    const base = 6 + 2 * (victim.power ?? 0) + (victim.toughness ?? 0);
     const combat = view.combat ?? null;
     const attackers = combat?.attackers ?? [];
     const kw = victim.keywords ?? [];
