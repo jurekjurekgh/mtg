@@ -182,7 +182,7 @@ export function isNoncreatureSpellOnStack(object) {
   return true;
 }
 export function validateTargets(state, targetSpec, chosen, casterId, sourceColors = null, sourceObject = null,
-  referenceChosen = chosen, words = null) {
+  referenceChosen = chosen) {
   return chosen.map((targetId, index) => {
     const spec = targetSpec[index];
     // PMSSB-95/F-95/1 (CR 601.2c): to samo słowo „target” nie może wskazać
@@ -194,7 +194,7 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
     // `collectLegalTargets` (CR 608.2b) waliduje po jednej pozycji i ma
     // krótszy `targetSpec` — tam pozycja została sprawdzona przy rzucie.
     // `null` to brak celu, nie obiekt (CR 115.6).
-    const occurrence = words ?? targetSpec.map((entry, i) => entry?.targetWord ?? i);
+    const occurrence = targetSpec.map((entry, i) => entry?.targetWord ?? i);
     if (targetId != null && targetSpec.length === referenceChosen.length) {
       for (let k = 0; k < index; k += 1) {
         if (referenceChosen[k] === targetId && occurrence[k] === occurrence[index]) {
