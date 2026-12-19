@@ -168,7 +168,12 @@ test('F/4: Reclusive Artificer bije WROGĄ 1/1, nie własną (lethal na własnym
     `własna 1/1 (${scores['resolve_trigger_target(my11)']}) gorzej niż nieletalny wrogi 2/4 (${scores['resolve_trigger_target(foe24)']})`);
   // V: własny stwór jako cel obrażeń = wspólny zakaz `damageTargetValue` (−90),
   // poniżej nawet nieletalnego chipu we wroga (−80).
-  assert.equal(scores['resolve_trigger_target(my11)'], -90);
+  // E3b (audyt PR #199, GROZY tie-audit, L181 — aktualizacja liczby na nową
+  // regułę orakla): zakaz NIE jest płaski — lethal dla własnego 1/1 niszczy
+  // kartę (jednostka 30 jak w auraStripDelta) i ciało (waluta 2P+T = 3):
+  // −90 − 30 − 3 = −123. Drabina z komentarza (własny < chip wroga −80)
+  // zachowana — sąd wyżej w teście nietknięty.
+  assert.equal(scores['resolve_trigger_target(my11)'], -123);
 });
 
 // =============================================================================

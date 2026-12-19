@@ -8955,7 +8955,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     const t = objectOnBoard(view, targetId);
     if (!t) return 0;
-    if (t.controllerId === view.playerId) return -90;       // WŁASNY stwór — zakaz
+    if (t.controllerId === view.playerId) {
+      // WŁASNY stwór — zakaz, ale zakaz NIE jest płaski (L169 — GROZY
+      // tie-audytu PR #199: 4 własne stwory @−90 przy wartościach 11/7/6/3,
+      // warhammer seed 4026 — wybór arbitralny). Brakowało DWÓCH wymiarów,
+      // które dane niosły: (1) ping bywa LETHAL dla mojego stwora (CR 704.5g
+      // — 1 obrażenie zabija 1/1) = tracę kartę i obecność na stole; stała 30
+      // to jednostka „karta" jak w auraStripDelta; (2) wartość ciała walutą
+      // 2P+T (L41) — słabsze ciało tańsze do osłabienia, jak w gałęzi debuff
+      // (−20−value). Drabina zachowana: własny ≤ −90 < chip wroga (−80, pin
+      // F/3) < twarz (−60−2·amt).
+      const value = (t.power ?? 0) * 2 + (t.toughness ?? 0);
+      const lethalSelf = damageIsLethal(view, targetId, amt, unpreventable);
+      return lethalSelf ? -90 - 30 - value : -90 - value;
+    }
     if (!unpreventable && (damageFullyPrevented(view, t) || (amt > 0 && shieldedAmount(view, t.id) >= amt))) return -70;
     // D (2026-10-27c): dobicie celu, który WŁAŚNIE ma rozstrzygnąć mój czar/
     // zdolność ze stosu (Time to Feed: „target creature ... fights that

@@ -139,3 +139,47 @@ test('A4: większa twardość = większa wartość blokera także dla 5/3 vs 5/4
   assert.equal(scores['resolve_trigger_target(c54)'], 20, '6 + 2×5 + 4');
   assert.equal(scores['resolve_trigger_target(c53)'], 19, '6 + 2×5 + 3');
 });
+
+// ---------------------------------------------------------------------------
+// B — damageTargetValue na własnym celu: wymiar STRATY (lethal + wartość ciała)
+// ---------------------------------------------------------------------------
+
+/** Forge Devil (ETB: 1 damage to target creature + 1 to you) + kandydaci. */
+function scenaForgeDevil({ own = [], enemy = [] } = {}) {
+  const s = game();
+  put(s, 'devil', 'forge-devil', 'p1', 'hand');
+  addMana(s, 'p1', 2);
+  for (const c of own) creature(s, c.id, 'p1', c.power, c.toughness, { ...READY });
+  for (const c of enemy) creature(s, c.id, 'p2', c.power, c.toughness, { ...READY });
+  return castToTriggerWindow(s, 'devil');
+}
+
+test('B1: ping na WŁASNYM nie jest płaski — bot wybiera najtańsze ciało, nigdy nie zabija własnego 1/1 (RED przed fixem: wszystko @−90)', () => {
+  const { cmd, scores } = decyzja(scenaForgeDevil({
+    own: [{ id: 'c11', power: 1, toughness: 1 }, { id: 'c22', power: 2, toughness: 2 },
+      { id: 'c43', power: 4, toughness: 3 }],
+  }));
+  assert.equal(cmd.type, 'resolve_trigger_target');
+  assert.equal(cmd.targetId, 'c22', `najtańsze nieletalne ciało (2/2); wybrał ${cmd.targetId}`);
+  assert.equal(scores['resolve_trigger_target(c11)'], -123, 'lethal-own: −90 − 30 (karta) − 3 (2P+T)');
+  assert.equal(scores['resolve_trigger_target(c22)'], -96, 'nieletalny own: −90 − 6');
+  assert.equal(scores['resolve_trigger_target(c43)'], -101, 'nieletalny own: −90 − 11');
+  assert.ok(scores['resolve_trigger_target(c11)'] < scores['resolve_trigger_target(c43)'],
+    'zabójstwo własnego 1/1 gorsze niż osłabienie 4/3 (L194: Δ ≥ 1)');
+});
+
+test('B2: drabina zachowana — własny cel nadal przegrywa z chipem wroga (anty-over-fix)', () => {
+  const { cmd, scores } = decyzja(scenaForgeDevil({
+    own: [{ id: 'c22', power: 2, toughness: 2 }],
+    enemy: [{ id: 'e24', power: 2, toughness: 4 }],
+  }));
+  assert.equal(cmd.targetId, 'e24', 'nieletalny chip wroga (−80) bije ping własnego (−96)');
+  assert.equal(scores['resolve_trigger_target(e24)'], -80, 'pin F/3: nieletalny chip poza walką = −80');
+});
+
+test('B3: devil nie strzela w siebie, gdy jest tańsze własne ciało (BUG1 anty-over-fix: auto zostaje dla jedynego kandydata)', () => {
+  const { cmd } = decyzja(scenaForgeDevil({
+    own: [{ id: 'c22', power: 2, toughness: 2 }],
+  }));
+  assert.equal(cmd.targetId, 'c22', 'jedyny realny kandydat poza self — 2/2 (devil 1/1 zginąłby)');
+});
