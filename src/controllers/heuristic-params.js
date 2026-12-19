@@ -272,6 +272,8 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'fightWastedDeathExtra',    // fight: dodatkowa kara śmierci BEZ zabicia ofiary (musi przebić bazę)
   'fightTradeDownPenalty',    // PMSSB-95/F-95/3: wymiana w dół przy zabiciu (ofiara tańsza od mojego ciała)
   'landEtbPumpPerPoint',      // PMSSB-95/F-95/4: premia za punkt pumpa z ETB lądu (Sandstone Bridge)
+  'bloodthirstMain2HoldPenalty', // PMSSB-96/F-96-1: trzymanie kreatury z Bloodthirst (bez haste) do main2
+  'cantBlockInertTargetPenalty', // PMSSB-96/F-96-2: cel triggera „can't block" już niemogący blokować
   'fightLifelinkWeight',      // fight/bite: waga lifelinku obu stron (CR 701.14d — damage nie-bojowe)
   // PMSSB-17 (kradzież do końca tury — Act of Treason / Awaken / Insurrection):
   // czasowa zmiana kontroli (CR 110.2 właściciel ≠ kontroler; CR 514.2 — wraca
@@ -1170,6 +1172,19 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // przebił basic przy pokrywa 0, mimo −8 za wejście tapnięte). Mutacja
   // grzechotki: 0 → ląd 82 < basic 90 (pomiar PRZED).
   landEtbPumpPerPoint: 6,
+  // PMSSB-96/F-96-1 (zgłoszenie właściciela z testów, Gorehorn Minotaurs):
+  // kreatura z Bloodthirst BEZ haste w main1 nic nie zyskuje (choroba
+  // przywołania wyłącza atak, blok w turze rywala dostępny też z main2),
+  // a main2 daje szansę na liczniki (CR 702.54a). Kara musze przebić wynik
+  // rzutu (pomiar PRZED: 65,70 > pass 0) — stąd skala jak M167/F.
+  bloodthirstMain2HoldPenalty: 80,
+  // PMSSB-96/F-96-2 (zgłoszenie właściciela z testów, Goblin Battle Jester):
+  // trigger „can't block this turn" na celu już niemogącym blokować (view
+  // cantBlock — aura/detain/druk/efekt EOT — albo tapniętym, CR 509.1b)
+  // to strata zdolności. Kara 60: żywy cel zawsze wygrywa z martwym, a
+  // martwy wróg (no-op) zostaje LEPSZY niż cel WE WŁASNYM rzędzie (−20−v)
+  // — przy braku żywego wroga no-op nie jest samookaleczeniem.
+  cantBlockInertTargetPenalty: 60,
   fightLifelinkWeight: 1,
   // PMSSB-17 kradzież do EOT: 5 + 2·moc + 4·min(luki,3) + eq(25+5·n);
   // cel własny/brak = −70 (M231 — przebija bazę 50 → poniżej passu).

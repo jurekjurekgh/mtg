@@ -89,3 +89,25 @@ właściciela (poza zakresem tej pętli).
    oczekiwany brak dryfu), tie-audit.
 6. Raport `docs/PMSSB.md` §PMSSB-96 + wiersz rejestru + PROJECT_HISTORY.
 7. Push + kontrola CI.
+
+## Przebieg (uzupełnienie po wykonaniu, 2026-12-19)
+
+- Krok 2 — sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs` (4 sceny GOR/
+  JES) + POMIAR PRZED w repo (pokrętła 0 = stan sprzed fali; knobki wtedy
+  jeszcze nie istniały — zachowanie identyczne, sprawdzone przebiegiem
+  sprzed implementacji).
+- Krok 3 — **refaktoryzacja w trakcie:** pierwsza wersja fali B wstawiała
+  hold równolegle przy `creatureEntryDiesPenalty`; instrumentacja wykazała,
+  że gałąź stwora MA już wzorzec „warunkowe wejście z licznikami" (morbid +
+  `etbDefersForThisTurnsDamage`) — fala weszła DO tego bloku (ten sam kształt
+  osądu, własne pokrętło, Main 2 bez premii morbidowskiej). Arytmetyka pinów
+  rozplątana: trace = `weightedScore` ×0,9 z epsilonem remisów; ciało 79 −
+  mana 6 = 73 +0,003 → 65,7027.
+- Krok 4 — `test/audyt-pmssb96-uwagi-wlasciciela.test.js`: 8/8 GREEN
+  (piny float z tolerancją 1e-9; pin haste = 71,1027, bo haste dodaje
+  wartość słowa 6×0,9).
+- Krok 5 — POMIAR PO; fast 11092/11092 (+8); golden `f44f318cfc800313…`
+  bez dryfu (karty poza taliami benchmark — `--write` niepotrzebne);
+  remisy: `v−30` różnicuje, identyczne cele inertne = oba no-op.
+- Krok 6 — §PMSSB-96 + wiersz rejestru + dziennik batch78 + handoff.
+- Krok 7 — push + kontrola CI (status w handoff/odpowiedzi).

@@ -1,0 +1,59 @@
+PMSSB-96 — POMIAR PRZED (2026-12-19) — pokrętła na 0 (konwencja M429)
+
+## GOR-01 gorehorn-minotaurs — T5 main1: 5 gór, Gorehorn w ręce
+   oczekiwanie: trzymać do main2 (bloodthirst bez haste: main1 nic nie daje — choroba przywołania; main2 daje szansę na liczniki po mojej walce, CR 302.6/702.54a)
+   [main1] wybór: {"type":"cast_permanent","objectId":"gor"} score=65.70270000000001
+        65.70270000000001	cast_permanent(gor)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-mountain,basic-mountain,basic-mountain,basic-mountain,basic-mountain | p2= | ręka p1= | życie 20/20 | stos 1
+
+## GOR-02 gorehorn-minotaurs — T5 main2 (po walce): 5 gór, Gorehorn w ręce
+   oczekiwanie: rzut (warunek bloodthirst miał szansę zadziałać w mojej walce; rzut w main2 zawsze poprawny)
+   [main2] wybór: {"type":"cast_permanent","objectId":"gor"} score=65.70270000000001
+        65.70270000000001	cast_permanent(gor)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-mountain,basic-mountain,basic-mountain,basic-mountain,basic-mountain | p2= | ręka p1= | życie 20/20 | stos 1
+
+## JES-01 goblin-battle-jester — T5 main1: mój Jester; rywal: zahobbleowany (czarny) Wurm 5/5 i żywy Piker 2/1; Shock w ręce
+   oczekiwanie: rzut Shocka; trigger „nie może blokować" na ŻYWYM Pikerze — cel już niemogący blokować (view.cantBlock) to strata zdolności
+   [main1] wybór: {"type":"cast_spell","objectId":"shk","targets":["e1"]} score=33.5
+        33.5	cast_spell(shk->e1)
+        0	pass_priority
+        -Infinity	concede
+        -106.5	cast_spell(shk->p1)
+        -108.5	cast_spell(shk->p2)
+        -152.5	cast_spell(shk->jes)
+        -78.5	cast_spell(shk->wur)
+   [main1] wybór: {"type":"resolve_trigger_target","targetId":"wur","friendly":false,"removesTarget":false} score=45
+        45	resolve_trigger_target(wur)
+        35	resolve_trigger_target(e1)
+        -26	resolve_trigger_target(jes)
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-mountain,goblin-battle-jester,hobble | p2=gorger-wurm,goblin-piker | ręka p1= | życie 20/20 | stos 2
+
+## JES-02 goblin-battle-jester — T5 main1: mój Jester; rywal: ŻYWY Wurm 5/5 i Piker 2/1; Shock w ręce
+   oczekiwanie: trigger „nie może blokować" na NAJWIĘKSZYM żywym (Wurm 5/5) — fala nie dotyka żywych celów (anty-over-fix)
+   [main1] wybór: {"type":"cast_spell","objectId":"shk","targets":["e1"]} score=36
+        36	cast_spell(shk->e1)
+        0	pass_priority
+        -Infinity	concede
+        -104	cast_spell(shk->p1)
+        -106	cast_spell(shk->p2)
+        -150	cast_spell(shk->jes)
+        -76	cast_spell(shk->wur)
+   [main1] wybór: {"type":"resolve_trigger_target","targetId":"wur","friendly":false,"removesTarget":false} score=45
+        45	resolve_trigger_target(wur)
+        35	resolve_trigger_target(e1)
+        -26	resolve_trigger_target(jes)
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-mountain,goblin-battle-jester | p2=gorger-wurm,goblin-piker | ręka p1= | życie 20/20 | stos 2
+
+(scen: 4)

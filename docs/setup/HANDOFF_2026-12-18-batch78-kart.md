@@ -102,3 +102,31 @@ landPlayDelta) — naprawione w `2136cb8`, bramka all 11356/11356, CI
 - Wycena bota przy flooredzie liczy 2 zamiast 1 (od PMSSB-60; dotyczy
   redukcji kosztu dokładnie = część generyczna) — odnotowane w E5 jako
   kandydat, poza zakresem batcha.
+
+## Dopisek 2026-12-19 (PMSSB-96 — uwagi właściciela z testów)
+
+- Po PMSSB-95/2 właściciel zgłosił z gier dwa findingi (seria B, C):
+  **F-96/1** — kreatura z Bloodthirst bez haste (nośnik: Gorehorn
+  Minotaurs, jedyna w katalogu; `bloodthirst` nie miała czytnika w bot)
+  ma wchodzić w Main 2, nie Main 1 (CR 302.6/702.54a); **F-96/2** — cel
+  triggera „can't block this turn" (nośnik: Goblin Battle Jester) ma mieć
+  wartość krańcową — nie wolno wskazać stwora już niemogącego blokować
+  (view `cantBlock`: aura/detain/druk/efekt EOT; albo tapniętego —
+  CR 509.1b).
+- Naprawa generyczna (ADR 0002): F-96/1 wpisany do ISTNIEJĄCEGO wzorca
+  „warunkowe wejście z licznikami" (morbid) w `cast_permanent`, pokrętło
+  `bloodthirstMain2HoldPenalty` (80), Main 2 bez premii morbidowskiej;
+  F-96/2 predykat `inertCantBlockDelta` w `resolve_trigger_target`
+  (single+multi), pokrętło `cantBlockInertTargetPenalty` (60) — 60 <
+  kara za cel własny (−20−v), więc przy braku żywego wroga no-op bije
+  samookaleczenie.
+- **Nota rzeczowa OTWARTE (decyzja właściciela):** druk Hobble (PLS)
+  odbiera blok TYLKO czarnym („can't block if it's black"); Bedhead
+  Beastie (DSK) jest czerwony — w stanie z logu per Oracle MOGŁ blokować
+  (silnik zgodny). Fala naprawia klasę naprawdę inertnych stanów;
+  bezwarunkowe Hobble = zmiana danych wbrew drukowi.
+- Kontrola: sonda 4 sceny + PRZED/PO w `docs/audits/PMSSB96_…`; testy 8
+  (mutacje ×0 = PRZED, haste rejestrowo, tapnięty cel); fast 11092/11092
+  (+8); golden `f44f318cfc800313…` bez dryfu (bez `--write`); plan pętli
+  `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md` (commit PRZED
+  kodem); raport §PMSSB-96 + wiersz rejestru w `docs/PMSSB.md`.

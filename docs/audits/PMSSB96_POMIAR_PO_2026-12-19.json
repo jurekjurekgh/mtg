@@ -1,0 +1,320 @@
+[
+  {
+    "id": "GOR-01",
+    "karta": "gorehorn-minotaurs",
+    "pytanie": "T5 main1: 5 gór, Gorehorn w ręce",
+    "oczekiwanie": "trzymać do main2 (bloodthirst bez haste: main1 nic nie daje — choroba przywołania; main2 daje szansę na liczniki po mojej walce, CR 302.6/702.54a)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: l1:Mountain, l2:Mountain, l3:Mountain, l4:Mountain, l5:Mountain\n    stół p2: —\n    ręka p1: gor:Gorehorn Minotaurs (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "cast_permanent(gor)",
+            "score": -6.2973
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "poleP2": [],
+      "stos": 0,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": [
+        "gorehorn-minotaurs"
+      ]
+    }
+  },
+  {
+    "id": "GOR-02",
+    "karta": "gorehorn-minotaurs",
+    "pytanie": "T5 main2 (po walce): 5 gór, Gorehorn w ręce",
+    "oczekiwanie": "rzut (warunek bloodthirst miał szansę zadziałać w mojej walce; rzut w main2 zawsze poprawny)",
+    "kontekst": "krok=main2 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: l1:Mountain, l2:Mountain, l3:Mountain, l4:Mountain, l5:Mountain\n    stół p2: —\n    ręka p1: gor:Gorehorn Minotaurs (3/3) | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main2",
+        "wybor": {
+          "type": "cast_permanent",
+          "objectId": "gor"
+        },
+        "score": 65.70270000000001,
+        "opcje": [
+          {
+            "cmd": "cast_permanent(gor)",
+            "score": 65.70270000000001
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain",
+        "basic-mountain"
+      ],
+      "poleP2": [],
+      "stos": 1,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "JES-01",
+    "karta": "goblin-battle-jester",
+    "pytanie": "T5 main1: mój Jester; rywal: zahobbleowany (czarny) Wurm 5/5 i żywy Piker 2/1; Shock w ręce",
+    "oczekiwanie": "rzut Shocka; trigger „nie może blokować\" na ŻYWYM Pikerze — cel już niemogący blokować (view.cantBlock) to strata zdolności",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: l1:Mountain, jes:Goblin Battle Jester (2/2), hob:Hobble (chory)\n    stół p2: wur:Gorger Wurm (5/5 załączone: Hobble), e1:Goblin Piker (2/1)\n    ręka p1: shk:Shock | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "shk",
+          "targets": [
+            "e1"
+          ]
+        },
+        "score": 33.5,
+        "opcje": [
+          {
+            "cmd": "cast_spell(shk->e1)",
+            "score": 33.5
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(shk->p1)",
+            "score": -106.5
+          },
+          {
+            "cmd": "cast_spell(shk->p2)",
+            "score": -108.5
+          },
+          {
+            "cmd": "cast_spell(shk->jes)",
+            "score": -152.5
+          },
+          {
+            "cmd": "cast_spell(shk->wur)",
+            "score": -78.5
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_trigger_target",
+          "targetId": "e1",
+          "friendly": false,
+          "removesTarget": false
+        },
+        "score": 35,
+        "opcje": [
+          {
+            "cmd": "resolve_trigger_target(e1)",
+            "score": 35
+          },
+          {
+            "cmd": "resolve_trigger_target(wur)",
+            "score": -15
+          },
+          {
+            "cmd": "resolve_trigger_target(jes)",
+            "score": -26
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "goblin-battle-jester",
+        "hobble"
+      ],
+      "poleP2": [
+        "gorger-wurm",
+        "goblin-piker"
+      ],
+      "stos": 2,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  },
+  {
+    "id": "JES-02",
+    "karta": "goblin-battle-jester",
+    "pytanie": "T5 main1: mój Jester; rywal: ŻYWY Wurm 5/5 i Piker 2/1; Shock w ręce",
+    "oczekiwanie": "trigger „nie może blokować\" na NAJWIĘKSZYM żywym (Wurm 5/5) — fala nie dotyka żywych celów (anty-over-fix)",
+    "kontekst": "krok=main1 aktywny=p1 priorytet=p1 tura=1\n    życie p1=20 p2=20 | mana p1=0 p2=0 | rad p1=0 p2=0 | attackedThisTurn p1=false p2=false\n    stół p1: l1:Mountain, jes:Goblin Battle Jester (2/2)\n    stół p2: wur:Gorger Wurm (5/5), e1:Goblin Piker (2/1)\n    ręka p1: shk:Shock | ręka p2: 0 kart(y)\n    grób p1: 0 | grób p2: 0 | biblioteka p1: 20",
+    "decyzje": [
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "cast_spell",
+          "objectId": "shk",
+          "targets": [
+            "e1"
+          ]
+        },
+        "score": 36,
+        "opcje": [
+          {
+            "cmd": "cast_spell(shk->e1)",
+            "score": 36
+          },
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          },
+          {
+            "cmd": "cast_spell(shk->p1)",
+            "score": -104
+          },
+          {
+            "cmd": "cast_spell(shk->p2)",
+            "score": -106
+          },
+          {
+            "cmd": "cast_spell(shk->jes)",
+            "score": -150
+          },
+          {
+            "cmd": "cast_spell(shk->wur)",
+            "score": -76
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "resolve_trigger_target",
+          "targetId": "wur",
+          "friendly": false,
+          "removesTarget": false
+        },
+        "score": 45,
+        "opcje": [
+          {
+            "cmd": "resolve_trigger_target(wur)",
+            "score": 45
+          },
+          {
+            "cmd": "resolve_trigger_target(e1)",
+            "score": 35
+          },
+          {
+            "cmd": "resolve_trigger_target(jes)",
+            "score": -26
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      },
+      {
+        "krok": "main1",
+        "wybor": {
+          "type": "pass_priority"
+        },
+        "score": 0,
+        "opcje": [
+          {
+            "cmd": "pass_priority",
+            "score": 0
+          },
+          {
+            "cmd": "concede",
+            "score": null
+          }
+        ]
+      }
+    ],
+    "po": {
+      "poleP1": [
+        "basic-mountain",
+        "goblin-battle-jester"
+      ],
+      "poleP2": [
+        "gorger-wurm",
+        "goblin-piker"
+      ],
+      "stos": 2,
+      "zycie": [
+        20,
+        20
+      ],
+      "rekaP1": []
+    }
+  }
+]

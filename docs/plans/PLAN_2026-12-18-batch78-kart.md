@@ -264,3 +264,13 @@ pełna brama `node tools/run-tests.mjs all` przed pushem zmian w `src/`.
   stado odrzucone) — wszystkie zgodne z osądem bez zmian kodu; sonda 22→26,
   POMIAR_PO 26 nagłówków (PRZED 22 nietknięty), raport §PMSSB-95 z tabelą
   T/C/S/K per karta.
+- 2026-12-19 — PMSSB-96 (uwagi właściciela z testów, poza kartami 697–706 —
+  nośniki w katalogu): F-96/1 Bloodthirst bez haste trzyma się do Main 2
+  (wpis do wzorca morbid, pokrętło `bloodthirstMain2HoldPenalty` 80; GOR-01
+  rzut 65,7027 → pass; GOR-02 nietknięty), F-96/2 trigger „can't block" nie
+  trafia w cel już niemogący blokować (view cantBlock/tapped; pokrętło
+  `cantBlockInertTargetPenalty` 60; JES-01 cel 45→35 na ŻYWYM). Nota: druk
+  Hobble odbiera blok TYLKO czarnym — czerwony Bedhead z logu per Oracle
+  mógł blokować; fala naprawia klasę inertnych stanów, „Hobble
+  bezwarunkowe" = decyzja właściciela (OTWARTE). Sonda 4 sceny, testy 8
+  (mutacje ×0/haste/tap), fast 11092/11092, golden bez dryfu.

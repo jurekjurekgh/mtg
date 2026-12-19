@@ -15209,12 +15209,29 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && (o.manaCost ?? 99) <= Math.max(0, dostepnaMana - kosztTej));
           if (czekaStwor) score += P.setupBeforePayoffBonus;
         }
-        if (def?.entersWithCountersIf?.morbid === true || etbDefersForThisTurnsDamage(view, def)) {
+        // PMSSB-96/F-96-1 (zgłoszenie właściciela z testów, Gorehorn
+        // Minotaurs): kreatura z Bloodthirst BEZ haste w Głównej 1 nic nie
+        // zyskuje — choroba przywołania (CR 302.6) i tak wyłącza atak, a
+        // blok w turze rywala dostępny jest też z rzutu w Głównej 2. Main 2
+        // daje SZANSĘ na liczniki: obrażenia rywalowi w mojej walce wchodzą
+        // w warunek „If an opponent was dealt damage this turn" (CR 702.54a,
+        // druk MM2 bez kwalifikatora źródła). Zgłoszenie kategoryczne
+        // („Każda") — bez wyjątku flash/planu ataku, który morbid ma dla
+        // swojego okna; w Głównej 2 BEZ premii morbidowskiej (rzut w main2
+        // to normalna gra, nie payoff). Wpis do ISTNIEJĄCEGO wzorca
+        // „warunkowe wejście z licznikami" (morbid + ETB zależne od stanu
+        // tury) — ten sam kształt osądu, własne pokrętło (M429).
+        const bloodthirstBody = cialo && !cmd.faceDown
+          && (def?.bloodthirst ?? 0) > 0
+          && !((def?.keywords ?? []).includes('haste') || Boolean(def?.haste));
+        if (def?.entersWithCountersIf?.morbid === true || etbDefersForThisTurnsDamage(view, def) || bloodthirstBody) {
           const poWalce = view.turn.phase === 'postcombat_main' && view.turn.step === 'main2';
           if (!myTurn(view)) {
             // okno przeciwnika — reguła nie dotyczy
           } else if (poWalce) {
-            score += P.morbidMain2Bonus;
+            if (!bloodthirstBody) score += P.morbidMain2Bonus;
+          } else if (bloodthirstBody) {
+            score -= P.bloodthirstMain2HoldPenalty;
           } else {
             const maFlash = (def?.keywords ?? []).includes('flash') || Boolean(def?.flash);
             if (!(maFlash && intendsToAttackThisTurn(view))) score -= P.morbidMain1Penalty;
@@ -20827,6 +20844,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const deadBefore = t.toughness <= 0 || (t.damage ?? 0) >= t.toughness;
           return deadAfter && !deadBefore;
         };
+        // PMSSB-96/F-96-2 (zgłoszenie właściciela z testów, Goblin Battle
+        // Jester): trigger „target creature can't block this turn" na celu,
+        // który I TAK nie może blokować w tej turze, to strata zdolności —
+        // wybór schodzi poniżej żywych kandydatów. Sygnały z WIDOKU
+        // (L1/ADR 0017): centralny odczyt `entry.cantBlock` (game-state.js,
+        // creatureCantBlock + restrykcje załączników typu Hobble + detain)
+        // oraz `tapped` (CR 509.1b: blokuje tylko odkręcony; predykat
+        // blokera combat.js czyta to samo). Kara 60 < kara za cel WE
+        // WŁASNYM rzędzie (−20−v): gdy żywego wroga brak, martwy wróg
+        // (no-op) zostaje lepszy niż samookaleczenie.
+        const inertCantBlockDelta = (t) => (t && t.controllerId !== view.playerId
+          && view.pendingTriggerTarget?.effectType === 'cant_block'
+          && (t.cantBlock === true || t.tapped === true)
+          ? -P.cantBlockInertTargetPenalty : 0);
         // F (zgłoszenie właściciela 2026-10-08, Warmaker Gunship): trigger
         // ZADAJĄCY obrażenia ma tę samą świadomość śmiertelności co czar
         // (wspólny predykat damageIsLethal, L41). Kwotę niesie komenda
@@ -20944,7 +20975,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               && attachTargetDisabled(view, t2);
             score += (cmd.friendly
               ? (t2.controllerId === view.playerId ? 30 + v2 + attackBonus2 : -20 - v2)
-              : (t2.controllerId === view.playerId ? (kill2 ? -60 - v2 + aura2 : -20 - v2 + aura2) : (kill2 ? 30 + v2 + 60 + aura2 : 30 + v2 + aura2 + landDenialDelta(t2))))
+              : (t2.controllerId === view.playerId ? (kill2 ? -60 - v2 + aura2 : -20 - v2 + aura2) : (kill2 ? 30 + v2 + 60 + aura2 : 30 + v2 + aura2 + landDenialDelta(t2) + inertCantBlockDelta(t2))))
               - (disabledFriendly2 ? P.disabledAttachTargetPenalty : 0);
           }
           // F-D (Inferno Titan, plan 2026-09-09): trigger wielocelowy z efektem
@@ -21114,7 +21145,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && !target.tapped) {
           tapLandDelta = 6 + Math.max(0, landDenialDelta(target));
         }
-        return finish(kill ? 30 + value + 60 + aura : 30 + value + aura + landDenialDelta(target) + bounceDelta + tapLandDelta);
+        return finish(kill ? 30 + value + 60 + aura : 30 + value + aura + landDenialDelta(target) + bounceDelta + tapLandDelta + inertCantBlockDelta(target));
       }
       case 'resolve_optional_trigger_choice': {
         // M167/B (Circle of the Land Druid): opcjonalny SELF-MILL tylko przy
