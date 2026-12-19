@@ -825,7 +825,25 @@ function buildChoiceRequestEntries(commands, view) {
     // własny request (zamiast fallbacku rzucającego pierwsze cele ziarna).
     // Dar (CR 702.174a) to osobna kontrolka tego samego kreatora (G/1), więc
     // nie rozbija grupy — `commandForSlots` dobiera ziarno po darze.
-    const roleAnnouncement = ({targets, modeIndex, targetChoice, gifted, giftRecipientId, ...rest}) => JSON.stringify(rest);
+    // Uwaga E (właściciel, 2026-12-19 — Severed Strands ×4): dodatkowy
+    // koszt „poświęć stwora” (`sacrificeTargetId`, CR 601.2h — wybierany
+    // „as you cast”) ma WŁASNĄ kontrolkę kreatora (`sacrificeCastPlanOf` —
+    // M257-r5/C + F1: wiersze „cel czaru” + „Poświęcenie (koszt)”), więc
+    // warianty ofiary jednego rzutu to TA JEDNA grupa — jak dar (G/1).
+    // Bez tego stripu oferty z `targetChoice` (S6, 2026-12-04) dostawały
+    // klucz `announced` per ofiara — panel pokazywał N identycznych wierszy
+    // „Cel czaru: <karta>” (po jednym na kandydata poświęcenia; klik wiersza
+    // i = poświęć m_i bez słowa w etykiecie), a kreator cel+poświęcenie
+    // nigdy nie dostawał grupy (klasa L169: regresja integracji S6 × F1).
+    // `payAltCost` (wariant „sacrifice OR pay {N}”) NIE jest strippowany —
+    // świadoma polityka S6 przypięta w modal-target-selection-problem
+    // („różne koszty/ogłoszenia nie sklejają się i nie gubią wyboru ról”):
+    // grupa mieszana padłaby w planach bez wymiaru zapłaty (np.
+    // chooseOneOrBothPlanOf → null → fallback permutacji). Wariant zapłaty
+    // dostaje WŁASNY wiersz oferty (M257-r5/C: „wariant, którego kreator by
+    // ukrył”), a kreator poświęcenia reprezentuje wymiar ofiar w swojej
+    // grupie — żaden wybór kosztu nie jest ukryty.
+    const roleAnnouncement = ({targets, modeIndex, targetChoice, gifted, giftRecipientId, sacrificeTargetId, ...rest}) => JSON.stringify(rest);
     const announced = baseKey ? `${baseKey}:${roleAnnouncement(command)}` : null;
     let key = baseKey && command.targetChoice ? announced : baseKey;
     // Tryby jednego rzutu (ziarno trybu celowanego + komenda trybu bez

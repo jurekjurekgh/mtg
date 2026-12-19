@@ -43,13 +43,23 @@ Stan: 4 własne stwory (m0–m3), 2 wrogie, Severed Strands w ręku, main1.
 
 ## Fix (root cause, minimalny, wzorzec DARU)
 
-`src/table/render.js` — `roleAnnouncement` stripuje **`sacrificeTargetId`
-i `payAltCost`** tak jak `gifted`/`giftRecipientId` (uzasadnienie identyczne
-jak w komentarzu G/1: decyzja wybierana „as you cast” — CR 601.2h dodatkowy
-koszt / wariant „sacrifice OR pay {N}”; kreator ma dla nich WŁASNE kontrolki:
-`sacrificeCastPlanOf` → wiersze „cel” + „Poświęcenie (koszt)” + „Zapłać {N}”).
-Po zmianie: 4 oferty Severed Strands → 1 grupa → `sacrificeCastPlanOf`
-dostaje całość → plan `sacrificeMode` (M257-r5/C/F1 domknięte w integracji).
+`src/table/render.js` — `roleAnnouncement` stripuje **`sacrificeTargetId`**
+(jak `gifted`/`giftRecipientId`; uzasadnienie G/1: decyzja wybierana
+„as you cast” — CR 601.2h; kreator ma dla niej WŁASNĄ kontrolkę
+`sacrificeCastPlanOf` → wiersze „cel czaru” + „Poświęcenie (koszt)”, M257-r5/C
++ F1). Po zmianie: 4 oferty Severed Strands → 1 grupa → `sacrificeCastPlanOf`
+dostaje całość → plan `sacrificeMode` (domknięcie integracji S6 × F1).
+
+**Korekta zakresu (w trakcie E1, L181):** `payAltCost` (wariant „sacrifice
+OR pay {N}”) **NIE jest strippowany** — pin `modal-target-selection-problem`
+(„różne koszty/ogłoszenia nie sklejają się i nie gubią wyboru ról”, ten sam
+batch `8bc0b33`) przypina politykę S6: grupa mieszana padłaby w planach bez
+wymiaru zapłaty (np. `chooseOneOrBothPlanOf` → null → fallback permutacji).
+Konsekwencja dla Lash of the Balrog: 2 wiersze — wiersz ofiar (kreator
+cel+poświęcenie, wymiar ofiar jawny) + własny wiersz „Zapłać {N}”
+(M257-r5/C: „wariant, którego kreator by ukrył”). Żaden wybór kosztu nie
+jest ukryty; kreator mieszany F1 (`altPay` w sekcji kosztu) zostaje ścieżką
+dla bezpośrednio karmionych grup (piny F1/1–F1/5 nietknięte).
 
 Bezpieczeństwo fallbacków (F1: „NAWET FALLBACKI”):
 - `singleTargetPlanOf` — już fail-closed (`singleTargetVariantKey` cytuje
@@ -73,8 +83,11 @@ Pełna ścieżka: `legalCommands` (playerView) → `buildActionEntries` →
   request.options = 4 (wszystkie ofiary), plan `sacrificeMode` z ofiarami
   m0–m3, tytuł z kosztem. RED przed fixem: 4 wiersze.
 - **E2 (M257-r5/C integracja):** Bone Splinters + 2 własne → 1 wiersz + plan.
-- **E3 (F1 integracja, mieszana):** Lash of the Balrog (2 ofiary + payAlt
-  {4}) przez PANEL → 1 wiersz, plan.altPay + altPayAmount. RED: 3 wiersze.
+- **E3 (rekoncyliacja z pinem S6):** Lash of the Balrog (2 ofiary + payAlt
+  {N}) przez PANEL → 2 wiersze: ofiary w kreatorze cel+poświęcenie (plan
+  `sacrificeMode`, ofiary jawne) + osobny wiersz zapłaty (`payAltCost`);
+  żadna grupa nie miesza wariantów kosztu (brak ukrytych wyborów, brak
+  permutacji). RED przed fixem: 3 wiersze (po jednym na ofiarę).
 - **E4 (anty-overfix):** Village Rites (bez celów) — bez zmian: 1 grupa,
   `sacrificeCastPlanOf` = null (brak celów), etykieta „Poświęć stwora”.
 - **E5 (anty-overfix):** wariant kicked zostaje osobną grupą (sufiks
