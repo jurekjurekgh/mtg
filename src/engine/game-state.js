@@ -2,7 +2,7 @@ import { discardChoiceSeed } from '../protocol/discard-choice.js';
 import { divisionChoiceAt } from '../protocol/division-choice.js';
 import { battleProtectorId } from './battles.js';
 import { chooseDestructionReplacement } from './destruction.js';
-import { blockingRequirementCount, combatDamageByToughness, effectiveSubtypes, hasCreatureType, hasFlashPermission, isUntapStepLocked, untapChoiceCandidates } from './permanents.js';
+import { blockingRequirementCount, combatDamageByToughness, effectiveSubtypes, effectiveSubtypesOnBattlefield, hasCreatureType, hasFlashPermission, isUntapStepLocked, untapChoiceCandidates } from './permanents.js';
 import { createGameObject, copyManaValueOf } from './identity.js';
 import { assertZone, ZONES, isCardObject } from './zones.js';
 import { command, event } from '../protocol/types.js';
@@ -7618,7 +7618,16 @@ export function playerView(state, playerId) {
             entry.grantedStatMechanics = granted.mechanics.map((m) => ({ ...m }));
           }
         }
-        if (object.subtypes?.length && !hiddenFromViewer) entry.subtypes = [...object.subtypes];
+        // Audyt PR #197 (W1, ADR 0017/L21): podtypy w widoku to wariant
+        // EFEKTYWNY — warunkowy statyk (subtypesSet, CR 613.1d), typeGrant
+        // i granty z załączników muszą widzieć WSZYSCY czytelnicy widoku
+        // tak samo jak silnik (L41). Mierzone PRZED naprawą: Circle of the
+        // Moon Druid w twojej turze niósł druk ['Human','Elf','Druid']
+        // zamiast ['Bear'] (efektywne P/T było już poprawne 4/2).
+        {
+          const effectiveSubtypesNow = effectiveSubtypesOnBattlefield(state, object);
+          if (effectiveSubtypesNow.length && !hiddenFromViewer) entry.subtypes = [...effectiveSubtypesNow];
+        }
         // M92 (audyt PlayerView): LINIA TYPÓW permanentu na polu bitwy jest
         // informacją publiczną (widnieje na karcie), a widok jej nie niósł —
         // kontroler nie mógł więc sprawdzić, czy obiekt podlega filtrowi

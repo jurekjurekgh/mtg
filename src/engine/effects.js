@@ -494,7 +494,7 @@ function countLandsWithSubtype(state, controllerId, subtype) {
     if (candidate.zone !== 'battlefield' || candidate.controllerId !== controllerId) continue;
     const isLand = candidate.kind === 'land' || (candidate.types ?? []).includes('Land');
     if (!isLand) continue;
-    if (effectiveSubtypes(candidate).includes(subtype)) count += 1;
+    if (effectiveSubtypes(candidate, state).includes(subtype)) count += 1;
   }
   return count;
 }
@@ -567,6 +567,7 @@ export function resolveDamageAmount(state, effect, sourceObject, targetId = null
     amount = basicLandTypeCount(
       state.zones.battlefield.map((id) => state.objects.get(id)),
       sourceObject?.controllerId,
+      state,
     );
   }
   // Batch 71 (Rumbling Rockslide): „deals damage to target creature equal to
