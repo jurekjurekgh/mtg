@@ -170,7 +170,7 @@ test('F-21/5: regresja — 11 dotychczasowych kluczy bez zmian (pomiar PRZED w .
   assert.match(kabira, /poziomy 5\+/, `próg otwarty: ${JSON.stringify(kabira)}`);
 });
 
-test('F-21/6: pomiar klasy — 19 kart / 22 zdolności / 17 kluczy `condition`', () => {
+test('F-21/6: pomiar klasy — 20 kart / 23 zdolności / 17 kluczy `condition`', () => {
   const karty = [];
   const zdolnosci = [];
   const klucze = new Set();
@@ -186,8 +186,10 @@ test('F-21/6: pomiar klasy — 19 kart / 22 zdolności / 17 kluczy `condition`',
   }
   // Pomiar PRZED (`.arena/probe-e3d-linie.mjs`, stan 48d0636): liczby są pinem
   // zakresu — nowy batch z nowym warunkiem musi świadomie zaktualizować test.
-  assert.equal(karty.length, 19, `karty ze statycznym warunkiem: ${JSON.stringify(karty)}`);
-  assert.equal(zdolnosci.length, 22, `zdolności statyczne z warunkiem: ${zdolnosci.length}`);
+  // Batch 78/E4: +circle-of-the-moon-druid (statyk `activePlayerIsController`,
+  // klucz już istniał — Leonin Surveyor), więc karty 19→20, zdolności 22→23.
+  assert.equal(karty.length, 20, `karty ze statycznym warunkiem: ${JSON.stringify(karty)}`);
+  assert.equal(zdolnosci.length, 23, `zdolności statyczne z warunkiem: ${zdolnosci.length}`);
   assert.equal(klucze.size, 17, `klucze condition: ${JSON.stringify([...klucze].sort())}`);
   assert.ok(karty.includes('leonin-lightbringer'), 'karta batcha 73 musi być w pomiarze klasy');
 });

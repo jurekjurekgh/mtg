@@ -9683,3 +9683,68 @@ slot wizard (same target twice, CR 115.3) and costed mana source (Mana
 Cylix), `bot-tie-audit --json` truncated at 128 KB in a pipe.
 
 **Gates:** see the final entry of the plan log (§4, E9) and the PR body.
+
+## M470 — Batch 78: ten real cards 697–706, conditional static type/P-T override, owned-creatures-in-exile-and-graveyard cost reduction, PMSSB-95 manual loop (2026-12-18, PR #197)
+
+**Scope:** owner collection 697–706 (Huskburster Swarm, Circle of the Moon
+Druid, Surrakar Banisher, Quicksilver Geyser, Hydrosurge, Russet Wolves,
+Prey Upon, Sigiled Paladin, Ultimate Price, Sandstone Bridge), roadmap
+`docs/plans/PLAN_2026-12-18-batch78-kart.md` (E0–E8, one commit per stage,
+same branch/PR as the 2026-12-05 sessions).
+
+**Engine (generic, ADR 0002):**
+- E1 — four cards on existing families: Hydrosurge negative pump (−5/−0),
+  Russet Wolves vanilla, Prey Upon fight (ruling 2018-12-07 pin: illegal
+  target → nobody deals damage), Sigiled Paladin exalted (ruling
+  2008-10-01: bonus for the ATTACKER on the declaration).
+- E2 — new target type `monocolored_creature` (exactly one effective color;
+  colorless and multicolored excluded — ruling DTK 2024-01-12) read in BOTH
+  the offer and the validator (L48); Surrakar Banisher optional ETB bounce
+  (`mayFire` pattern); Quicksilver Geyser two optional "up to two" slots;
+  split-deck-colors fix (minimum 15 validated AFTER filler distribution).
+- E3 — Sandstone Bridge: land with a TARGETED ETB trigger (one candidate =
+  auto-choice, several = `resolve_trigger_target`, mandatory = no decline)
+  plus `{T}: Add {W}` (Blossoming Sands pattern).
+- E4 — Circle of the Moon Druid: conditional STATIC layer keyed
+  `activePlayerIsController` applying `subtypesSet` (Bear, drops other
+  types) and `basePT` 4/2 on top of the printed 2/4 during its controller's
+  turn (CR 611.3a/613.1d/613.4b); effective P/T are raw sums, no clamp
+  (Hydrosurge −1 power stack).
+- E5 — Huskburster Swarm: NEW cost-reduction counting source
+  `affinityToOwnedCreaturesInExileAndGraveyard` (per-counter affinity shape,
+  counted by OWNERSHIP — CR 108.3 — across exile + graveyard); bot mirror
+  prices the discount (PRZED flat 78.3081 → PO 85.5081 @8).
+
+**PMSSB-95 (E7)** — manual pro-player loop over all ten cards, 22 scenes
+with real lands and true attacker declarations
+(`tools/pmssb95-batch78-sonda.mjs`; scenes where the RIVAL attacks must use
+`deklarujAtak` from `src/engine/combat.js`, not harness pass priorities).
+BEFORE measurement committed before any valuation change
+(`docs/audits/PMSSB95_POMIAR_PRZED_2026-12-18.{json,txt}`): 16 scenes
+agreeing, 4 findings, 1 observation. Fixes:
+- F-95/1 — CR 601.2c: "up to two target …" is ONE instance of the word
+  "target" with count 2; both Geyser slots now share `targetWord`, and
+  `validateTargets` reads target-word occurrences from the DESCRIPTOR
+  (`spec.targetWord ?? index`), so every cast path (hand, madness, X-cost,
+  free cast) matches the offer's dedup (L48); cross-occurrence repeats stay
+  legal (mutation test pins CR 115.3).
+- F-95/2 — `bounce_permanent` joined `effectIsInertNow`: a "up to two" cast
+  with ALL targets declined is now priced below pass (−70) instead of
+  drawing the 50-point spell base.
+- F-95/3 — new knob `fightTradeDownPenalty` (25): a fight that KILLS but
+  loses the more expensive body no longer stays above the 50-point base
+  (Prey Upon PRY-01: 17 → −8); PMSSB-16 pins updated −11 → −36 / 14 → −11
+  (hold verdicts unchanged).
+- F-95/4 — new knob `landEtbPumpPerPoint` (6/point) in `landPlayDelta`: a
+  land's ETB pump on own creatures is priced (Sandstone Bridge 94 > basic
+  90; empty board keeps zero bonus, SAN-02 unchanged).
+- SIG-02 — recorded, no fix (M429): herd attack 10 vs solo-exalted 6 with
+  IDENTICAL damage output (3) — the plan's "solo ≥ tie with the herd" holds
+  in outcome; subset enumeration of attacks rejected as grzechotka risk.
+
+**Gates:** fast 11084/11084, full `run-tests.mjs all` 11368/11368, build
+83 modules / 6287.1 kB, quick benchmark 612/672 (91.1%). Golden master
+bit-identical (`f44f318c…`, no regeneration); tie-audit profile identical
+to BEFORE (play_land distinct-ties 0, cast_spell none). Report
+`docs/PMSSB.md` §PMSSB-95 + registry row; handoff
+`docs/setup/HANDOFF_2026-12-18-batch78-kart.md`.

@@ -1,0 +1,24 @@
+{
+  "cmc": 1,
+  "collector_number": "58",
+  "colors": [
+    "U"
+  ],
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/1/f/1fd4dacb-912e-4e54-ab60-16a5262d0fbb.jpg?1783939192",
+    "normal": "https://cards.scryfall.io/large/front/1/f/1fd4dacb-912e-4e54-ab60-16a5262d0fbb.jpg?1783939192"
+  },
+  "mana_cost": "{U}",
+  "name": "Hydrosurge",
+  "oracle_text": "Target creature gets -5/-0 until end of turn.",
+  "pobrano": "2026-12-18",
+  "print": "m15",
+  "rarity": "common",
+  "rulings": [],
+  "rulingsPobrano": "2026-12-18",
+  "rulingsSource": "https://api.scryfall.com/cards/m15/58/rulings",
+  "set": "m15",
+  "set_name": "Magic 2015",
+  "source": "https://api.scryfall.com/cards/named?exact=Hydrosurge&set=m15",
+  "type_line": "Instant"
+}

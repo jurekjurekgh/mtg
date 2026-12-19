@@ -182,9 +182,26 @@ export function isNoncreatureSpellOnStack(object) {
   return true;
 }
 export function validateTargets(state, targetSpec, chosen, casterId, sourceColors = null, sourceObject = null,
-  referenceChosen = chosen) {
+  referenceChosen = chosen, words = null) {
   return chosen.map((targetId, index) => {
     const spec = targetSpec[index];
+    // PMSSB-95/F-95/1 (CR 601.2c): to samo słowo „target” nie może wskazać
+    // tego samego obiektu dwukrotnie. Numer wystąpienia per slot czytamy z
+    // DESKRYPTORA (`spec.targetWord`, ta sama konwencja co oferta w
+    // `legalTargetVectors`: brak = sloty różne) — wtedy wszystkie ścieżki
+    // rzutu (z ręki, madness, X-cost, bez kosztu) mają ten sam rachunek co
+    // oferta (L48/M82). Strażnik długości jak przy „another target”:
+    // `collectLegalTargets` (CR 608.2b) waliduje po jednej pozycji i ma
+    // krótszy `targetSpec` — tam pozycja została sprawdzona przy rzucie.
+    // `null` to brak celu, nie obiekt (CR 115.6).
+    const occurrence = words ?? targetSpec.map((entry, i) => entry?.targetWord ?? i);
+    if (targetId != null && targetSpec.length === referenceChosen.length) {
+      for (let k = 0; k < index; k += 1) {
+        if (referenceChosen[k] === targetId && occurrence[k] === occurrence[index]) {
+          throw new Error(`Nielegalny cel: ${targetId} (to samo wystąpienie słowa „target” wskazuje obiekt dwukrotnie — CR 601.2c)`);
+        }
+      }
+    }
     // Batch 70 (Jilt): „…deals 2 damage to ANOTHER target creature" — fraza
     // „another target” (CR 2026-09-25, 115.4) znaczy inny obiekt niż cel
     // wskazany na innej pozycji TEGO czaru. CR 601.2c zakazuje powtórzenia
@@ -597,6 +614,16 @@ export function validateTargets(state, targetSpec, chosen, casterId, sourceColor
       if (isArtifact) throw new Error(`Nielegalny cel: ${targetId} (artifact)`);
       const isBlack = (object.colors ?? []).includes('B');
       if (isBlack) throw new Error(`Nielegalny cel: ${targetId} (black)`);
+      if (hasHexproofAgainst(state, object, casterId)) throw new Error(`Nielegalny cel: ${targetId} (hexproof)`);
+      return object;
+    }
+    // Batch 78 (Ultimate Price, DTK): „Destroy target monocolored creature" —
+    // dokładnie JEDEN kolor efektywny; bezkolorowi (0 kolorów) i wielokolorowi
+    // (≥2) nie są monokolorowi (ruling DTK 2024-01-12). Kolory EFEKTYWNE
+    // (effectiveColors, CR 613) — spójnie z ofertą i rewalidacją (L48).
+    if (spec?.type === 'monocolored_creature') {
+      if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') throw new Error(`Nielegalny cel: ${targetId}`);
+      if (effectiveColors(object).length !== 1) throw new Error(`Nielegalny cel: ${targetId} (nie jest monokolorowy)`);
       if (hasHexproofAgainst(state, object, casterId)) throw new Error(`Nielegalny cel: ${targetId} (hexproof)`);
       return object;
     }
@@ -1874,6 +1901,17 @@ function targetCandidatesBySpec(state, playerId, spec, targetOrderPreference = n
         if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return false;
         if (hasHexproofAgainst(state, object, playerId)) return false;
         return !effectiveColors(object).includes('B');
+      });
+    }
+    // Batch 78 (Ultimate Price): „target monocolored creature" — dokładnie
+    // JEDEN kolor efektywny (ruling DTK 2024-01-12: bezkolorowi nie są
+    // monokolorowi); to samo zawężenie co walidacja (L48).
+    case 'monocolored_creature': {
+      return state.zones.battlefield.filter((objectId) => {
+        const object = state.objects.get(objectId);
+        if (!object || object.zone !== 'battlefield' || object.kind !== 'creature') return false;
+        if (hasHexproofAgainst(state, object, playerId)) return false;
+        return effectiveColors(object).length === 1;
       });
     }
     // Batch 23: Expunge — nonartifact, nonblack creature (CR 205.1, 300.1).

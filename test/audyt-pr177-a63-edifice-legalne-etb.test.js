@@ -7,6 +7,7 @@ import {createCardRegistry} from '../src/cards/card-data.js';
 import {createCardDeck} from '../src/cards/materialize.js';
 import {jumpToStep} from '../src/engine/turn.js';
 import {addMana} from '../src/engine/resources.js';
+import {addCounter} from '../src/engine/counters.js';
 import {createHeuristicBot} from '../src/controllers/heuristic-bot.js';
 const reg=createCardRegistry();
 function put(s,id,card,zone='battlefield',player='p1'){const [{objectId,...data}]=createCardDeck({cardIds:[card],ownerId:player,registry:reg});addObject(s,{...data,id,instanceId:`i-${id}`,zone,controllerId:player});}
@@ -37,7 +38,16 @@ for(const [color,expectTarget] of [['B',false],['W',true]]) test(`A63: rzeczywis
 });
 
 test('A63: ochrona celu zmienia rzeczywisty wybór bota między Edifice i Delta Bloodflies',()=>{
- const black=scene('B'),white=scene('W');put(black,'other','delta-bloodflies','hand');put(white,'other','delta-bloodflies','hand');
+ // E7 (audyt PR #195): Bloodflies ma warunek triggera ataku
+ // „if you control a creature with a counter on it" — od teraz lustrzany w
+ // wycenie (CR 603.4). Scena dostaje realnego nosiciela licznika (p1), więc
+ // wartość triggera wchodzi LEGALNIE (pomiar: 68.1009 z licznikiem vs
+ // 66.3009 bez; bez nosiciela porównanie Edifice/Bloodflies było zaburzone
+ // fantomem −1.8). Człon parytetu stworów uderza oba rzuty równo — relacja
+ // wygranej (ochrona → wybór) nietknięta.
+ const black=scene('B'),white=scene('W');put(black,'moj-nosiciel','goblin-piker','battlefield','p1');put(white,'moj-nosiciel','goblin-piker','battlefield','p1');
+ addCounter(black,'moj-nosiciel','+1/+1',1);addCounter(white,'moj-nosiciel','+1/+1',1);
+ put(black,'other','delta-bloodflies','hand');put(white,'other','delta-bloodflies','hand');
  const cb=bot(black),cw=bot(white);assert.equal(cb.c.objectId,'other',JSON.stringify(cb));assert.equal(cw.c.objectId,'edifice',JSON.stringify(cw));act(black,cb.c);until(black,()=>black.zones.stack.length===0);assert.equal([...black.objects.values()].find(o=>o.instanceId==='i-other').zone,'battlefield');assert.equal([...black.objects.values()].find(o=>o.instanceId==='i-edifice').zone,'hand');
 });
 

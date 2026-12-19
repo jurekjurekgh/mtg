@@ -45,10 +45,10 @@ function buildDecks() {
   return { registry, decks };
 }
 
-/** Rozgrywa otwarcie partii aż do głównej 1 tury 2 człowieka (seed 30001). */
+/** Rozgrywa otwarcie partii aż do głównej 1 tury 2 człowieka (seed 30003). */
 function openingToTurn2Main() {
   const { registry, decks } = buildDecks();
-  const session = createSession({ seed: 30001, registry, decks, pauseOnBotMoves: true });
+  const session = createSession({ seed: 30003, registry, decks, pauseOnBotMoves: true });
   const ack = () => { session.clearBotMoves(); session.continueBotPlay(); };
   session.apply(session.view().legalCommands.find((c) => c.type === 'resolve_mulligan_choice'));
   for (let i = 0; i < 8 && session.botPausePending; i += 1) ack();
@@ -74,6 +74,10 @@ test('A/1: rozstrzygnięcie WŁASNEGO czaru w auto-passie nie jest pauzą (szum)
   // Snarling Wolf), choć sedno zgłoszenia A nie zależy od karty. Bierzemy
   // więc PIERWSZĄ ofertę rzutu permanentu (kształt, nie nazwa — ADR 0002):
   // własny czar-permanent wchodzi na stos i rozstrzyga się po passie bota.
+  // Batch 78/E1 (Prey Upon + Russet Wolves wchodzą do innistrad-brg, generator
+  // rebalansuje landy): otwarcie seeda 30001 ma już tylko permanenty za ≥2
+  // mana — niedostępne przy jednym land dropie. Seed 30001 → 30003 (sonda
+  // 30001–30200: najbliższy seed z ofertą rzutu permanentu — Forge Devil {1}{R}).
   const torch = session.view().legalCommands.find((c) => c.type === 'cast_permanent');
   assert.ok(torch, 'setup: otwarcie ma ofertę rzutu permanentu');
   session.apply(torch);

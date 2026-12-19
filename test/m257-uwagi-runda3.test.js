@@ -266,7 +266,10 @@ test('M257A1: paylod onCast — rzut twarzą w dół niesie faceDown:true (wypł
   // Batch 69: podział Ravnicy/Zendikar (ravnica-rg/wub, zendikar-wu/rg) przesunął
   // przebieg; skan 1..30 (2026-10-20): pierwszy seed z rzutem morpha i zielonym
   // testem to 6 (seed 2 już nie rzuca morpha).
-  const { registry, session } = morphGameSession((p) => calls.push(p), { seed: 6 });
+  // Batch 78 (Ultimate Price → tarkir-bg + rebalans lasów 3→5/8→6): przebieg
+  // seeda 6 przesunął się poza rzut morpha w limicie 400 kroków; skan 1..30
+  // (2026-12-18): pierwszy seed z rzutem morpha twarzą w dół to znowu 2.
+  const { registry, session } = morphGameSession((p) => calls.push(p), { seed: 2 });
   // Oczekiwania per płytka: dla komend zagranych przez skrypt wiemy, czy
   // rzut był deklarowany twarzą w dół — to jest właściwy kontrakt tej
   // warstwy („payload zgodny z komendą”), niezależny od tego, JAK gra

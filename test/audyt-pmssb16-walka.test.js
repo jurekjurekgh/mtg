@@ -132,7 +132,9 @@ test('PMSSB-16/R2+R4: ich 1/1 DEATHTOUCH = realna wymiana w dół — NIE rzuca�
   const { choice, options } = decide(state);
   assert.equal(choice.type, 'pass_priority', 'wymiana 6/6 w ich 1/1-DT ma przegrywać z passem');
   // R4: wymiana = różnica ciał ×2 − koszt karty; kara musi przebić bazę (50).
-  assert.equal(optionScore(options, 'cast_spell(w->mine+foe)'), -11);
+  // PMSSB-95/F-95/3: dodatkowa kara wymiany w dół z zabiciem (fightTradeDown-
+  // Penalty 25) — pomiar PRZED: −11, PO: −36 (osąd hold bez zmian).
+  assert.equal(optionScore(options, 'cast_spell(w->mine+foe)'), -36);
 });
 
 // ---------------------------------------------------------------------------
@@ -200,9 +202,12 @@ test('PMSSB-16/pokrętła: fightTradeCardCost = 0 zdejmuje karę wymiany (jedyne
     foeExtra: { keywords: ['deathtouch'] },
   });
   const base1 = decide(build());
-  assert.equal(optionScore(base1.options, 'cast_spell(w->mine+foe)'), -11);
+  // PMSSB-95/F-95/3: wymiana w dół z zabiciem (6/6→1/1) dostała nową karę
+  // `fightTradeDownPenalty` (25) — pomiar PRZED: −11, PO: −36. Osąd bez zmian
+  // (hold), zgodnie z projektem PMSSB-16 „wymiana w dół musi przebić bazę”.
+  assert.equal(optionScore(base1.options, 'cast_spell(w->mine+foe)'), -36);
   const tweaked = decide(build(), { ...DEFAULT_HEURISTIC_PARAMS, fightTradeCardCost: 0 });
-  assert.equal(optionScore(tweaked.options, 'cast_spell(w->mine+foe)'), 14);
+  assert.equal(optionScore(tweaked.options, 'cast_spell(w->mine+foe)'), -11);
 });
 
 // ---------------------------------------------------------------------------

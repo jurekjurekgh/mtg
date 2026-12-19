@@ -1,0 +1,25 @@
+{
+  "source": "https://api.scryfall.com/cards/named?exact=Sandstone+Bridge&set=bfz",
+  "print": "bfz",
+  "name": "Sandstone Bridge",
+  "mana_cost": "",
+  "cmc": 0,
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\nWhen this land enters, target creature gets +1/+1 and gains vigilance until end of turn.\n{T}: Add {W}.",
+  "colors": [],
+  "color_identity": [
+    "W"
+  ],
+  "keywords": [],
+  "set": "bfz",
+  "set_name": "Battle for Zendikar",
+  "collector_number": "243",
+  "rarity": "common",
+  "image_uris": {
+    "large": "https://cards.scryfall.io/large/front/c/7/c781e932-4605-47aa-add1-4ee62f4e7ead.jpg?1783938173"
+  },
+  "pobrano": "2026-12-18",
+  "rulings": [],
+  "rulingsSource": "https://api.scryfall.com/cards/bfz/243/rulings",
+  "rulingsPobrano": "2026-12-18"
+}

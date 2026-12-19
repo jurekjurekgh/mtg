@@ -157,9 +157,17 @@ test('DESK-D: kotwice liczności (L13) — język deskryptorów rośnie z batcha
   // Batch 77 E3: +2 — Aim for the Head (tryb 1 `permanent_with_creature_type`,
   // tryb 2 `player` z `opponent`) → 289.
   // Batch 77 E5: +1 — Ogre Geargrabber (trigger ataku `equipment_opponent_controls`) → 290.
-  assert.equal(instances.length, 290, 'liczba deskryptorów celu w katalogu');
+  // Batch 78 E1: +3 — Hydrosurge (`{type:'creature'}`), Prey Upon
+  // (`creature_you_control` + `creature_opponent_controls`) → 293.
+  // Batch 78 E2: +4 — Surrakar Banisher (trigger `tapped_creature`),
+  // Quicksilver Geyser (2× `nonland_permanent`, „up to two"), Ultimate Price
+  // (`monocolored_creature`) → 297.
+  // Batch 78 E3: +1 — Sandstone Bridge (ETB krainy, trigger `creature`) → 298.
+  assert.equal(instances.length, 298, 'liczba deskryptorów celu w katalogu');
   // Batch 77 E3: +`permanent_with_creature_type` („target Zombie", CR 205.3m) → 37.
-  assert.equal(spellTypes.size, 37, 'typy celów czarów/zdolności aktywowanych');
+  // Batch 78 E2: +`monocolored_creature` (Ultimate Price; ruling DTK
+  // 2024-01-12: dokładnie jeden kolor, bezkolorowi nie) → 38.
+  assert.equal(spellTypes.size, 38, 'typy celów czarów/zdolności aktywowanych');
   // Batch 77 E5: +`equipment_opponent_controls` („target Equipment an opponent
   // controls", lustro `equipment_you_control`) → 31.
   assert.equal(triggerTypes.size, 31, 'typy celów triggerów');

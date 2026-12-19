@@ -57,7 +57,11 @@ test('B1/4 (E2E): rzut bota za X ląduje z wartością X w logu sesji', () => {
     [HUMAN_ID, parseDeckText(fs.readFileSync('decks/tarkir-bg.txt', 'utf8'), registry).cardIds],
     [BOT_ID, parseDeckText(fs.readFileSync('decks/ravnica-wur.txt', 'utf8'), registry).cardIds],
   ]);
-  const session = createSession({ seed: 31, registry, decks });
+  // Batch 78 (Ultimate Price → tarkir-bg): otwarcie seeda 31 zostawia
+  // niezamkniętą decyzję odrzucenia (pendingDiscardChoice), która blokuje
+  // rzut bramką „…_unresolved". Skan 1..60 (2026-12-18): seed 1 zamyka
+  // mulligan bez pendingów i przechodzi całą ścieżkę z X=6 w logu.
+  const session = createSession({ seed: 1, registry, decks });
   // Domknij decyzje mulliganu obu graczy (sesja zatrzymuje na nich grę).
   for (let i = 0; i < 4; i += 1) {
     const mulligan = session.view().legalCommands.find((c) => c.type === 'resolve_mulligan_choice');

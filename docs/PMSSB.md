@@ -148,6 +148,8 @@ teraz obowiązkowy, a nie zalecany.
 | Batch 75 — wyceny nowych mechanik (spellTypesInclude, counters_on_source, artifactOrAnother) bez nowych pokręteł dla 10 kart realnych 666–675 + token Junk | 10 | **DONE (2026-11-27)** | §PMSSB-92 niżej; `test/real-cards-batch75.test.js` (18); benchmark quick 672 meczów (0 niedokończonych, 90,5% ogółem / 83,9% vs aggro / 97,0% vs random); Żywy Tester 8 partii (0 detektorów) |
 | Batch 76 — pętla RĘCZNA (PMSSB-93) dla 10 kart realnych 676–685 (Tormenting Voice, Seven Dwarves, Keldon Halberdier, Jeskai Banner, Gravpack Monoist, Riverguard's Reflexes, Flames of the Firebrand, Fugitive Wizard, Pinecone Strike, Taigam's Scheming) | 10 | **MANUALNY OSĄD 10/10 ZAMKNIĘTY, F1–F16 (2026-11-27→12-02); korekta PR #193 — weto `combatTrickCastVeto` WYCOFANE decyzją właściciela** | wiersz dopisany retroaktywnie w PMSSB-94 (H9: brakowało go w rejestrze); osąd `docs/audits/PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md`, dziennik `docs/audits/PMSSB93_BATCH76_POMIAR_PRZED_2026-11-27.md`, korekta `docs/audits/PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`; testy `test/audyt-pmssb93-*.test.js`. Uczciwy status: osąd dotyczy zbadanych stanów, nie optymalnej gry we wszystkich pozycjach; macierz kontrastów i triage remisów NIE są wymagane (korekta właściciela) |
 | Batch 77 — pętla RĘCZNA (PMSSB-94) dla 11 pozycji 686–696 (10 kart + tył MDFC Drowned Jungle) | 11 | **DONE (2026-12-05)** — 29 scen, 6 findingów naprawionych (F1–F6), BSP-01 N/A (polityka ofiar 1/1) | §PMSSB-94 niżej; osąd `docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`; sonda `tools/pmssb94-batch77-sonda.mjs`, PRZED/PO `tools/pmssb94-batch77-{przed,po}.json`; `test/audyt-pmssb94-batch77.test.js` (18, RED na PRZED 13/18); pokrętła `colorlessCastRewardLeadOn`, `regenSacrificeSwapCapOn`, `graveyardReturnLastingOn`, `lethalDrainOverridesLibraryFloorOn`, `subtypeGraveyardConditionOn`, `wipeSaveEtbWeight`, `attackStealEquipmentPumpOn`; golden bitowo zgodny; lustro 12:12/24; benchmark identyczny z PRZED |
+| Batch 78 — pętla RĘCZNA (PMSSB-95) dla 10 kart realnych 697–706 (etap E7 roadmapy batch78) | 10 | **DONE (2026-12-18)** — 22 sceny, 4 findingi naprawione (F-95/1…4), SIG-02 odnotowane bez fixu | §PMSSB-95 niżej; plan `docs/plans/PLAN_2026-12-18-pmssb95-batch78.md`; sonda `tools/pmssb95-batch78-sonda.mjs`, PRZED/PO `docs/audits/PMSSB95_POMIAR_{PRZED,PO}_2026-12-18.{json,txt}`; `test/real-cards-batch78-e7.test.js` (12 pinów + 2 kotwice SIG-02), piny PMSSB-16 zaktualizowane (−11→−36); pokrętła `fightTradeDownPenalty` (nowe), `landEtbPumpPerPoint` (nowe), fix danych Geyser `targetWord` + walidator CR 601.2c, gałąź `bounce_permanent` w `effectIsInertNow`; golden master zgodny (bez `--write`); tie-audit bez nowych rozróżnialnych |
+| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead otwarta do decyzji właściciela (druk warunkowy) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4714,3 +4716,161 @@ ten sam cel dwa razy; kreator many: źródło z kosztem aktywacji) i ucinanie
 JSON `bot-tie-audit` w potoku. Tie-audit 144 partie bez triage (żaden
 przykład nie dotyczy kart batcha). Szczegóły i T/C/S/K per scena:
 `docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`.
+
+## PMSSB-95 — pętla RĘCZNA Batcha 78 (10 kart realnych 697–706) (2026-12-18) — DONE
+
+**Zakres:** plan `docs/plans/PLAN_2026-12-18-pmssb95-batch78.md` (etap E7
+roadmapy batch78, karty E1–E5: Huskburster Swarm, Circle of the Moon Druid,
+Surrakar Banisher, Quicksilver Geyser, Hydrosurge, Russet Wolves, Prey Upon,
+Sigiled Paladin, Ultimate Price, Sandstone Bridge). Metoda M429: sonda →
+pomiar PRZED w repo → audyt → fale → piny RED→GREEN → pomiar PO → golden.
+
+**Sonda:** `tools/pmssb95-batch78-sonda.mjs` — 22 sceny pętli + 4 uzupełniające
+PMSSB-95/2 = 26 nagłówków (HUS/CIR/SUR/GSY/HYO/RUS/PRY/SIG/ULT/SAN), harness
+pmssb92 + `deklarujAtak` z
+`src/engine/combat.js` (sceny „rywal atakuje" NIE działają przez
+`az`/`poAz` — rywal w harness passuje; prawdziwa deklaracja +
+`priorityPlayerId='p1'`, wzorzec pmssb91). POMIAR PRZED zapisany w repo
+(`docs/audits/PMSSB95_POMIAR_PRZED_2026-12-18.{json,txt}`, commit `ec51dc7`)
+przed pierwszą zmianą wyceny. Wynik PRZED: 16 zgodnych z osądem pro-playera,
+4 findingi, 1 obserwacja.
+
+**Czym pętla JEST (definicja PMSSB-90, dosłownie):** weryfikacja z punktu
+widzenia pro-playera MtG, czy karta jest używana przez bota w OPTYMALNYM
+MOMENCIE (tura, faza), w OPTYMALNYM CELU, w KONTEKŚCIE stanu gry (stół, ręka,
+biblioteka, grób). Pętla NIE JEST strojeniem heurystycznym „liczenia wpływu
+pokręteł": pokrętła (`heuristic-params.js`) są wyłącznie NOŚNIKIEM LICZBOWYM
+osądu (M429: parametr = jedyne miejsce z wartością; mutacja 0 = odtwarza
+PRZED) — źródłem każdej zmiany jest osąd manualny, nie arytmetyka wag.
+
+**Pełny osąd manualny per karta (T/C/S/K — poniższa tabela jest częścią
+główną pętli; fale to konsekwencje wierszy „✗"):**
+
+| Karta | Moment | Cel | Kontekst (S) | Osąd pro-playera | Bot PRZED | Bot PO |
+|---|---|---|---|---|---|---|
+| 697 Huskburster | T5/T6/T7/T9 main1 | bez celu | lądy 5–9, grób 0/2/1+1, exile 1, stół rywala 2/2–5/5 | hold bez rabatu; rzut przy rabacie ≥2; przy 9 lądach tarcza 6/6 DT | ✓ hold 0; ✓ rzut 83,71/83,71/81,91 | bez zmian |
+| 698 Circle | T3/T4 main1 + tura p2 (blok) | perma; potem obrona | 3–4 lądy, rywal 2/2–4/4, ręka 1–2 | rzut przy 3 manie gdy jest co atakować; obronnie blokuje 2/4, NIE karmić wymianą 1-za-1 | ✓ rzut 70,20 (CIR-01/02); wymiar obronny NIEsondowany | ✓ rzut; ✓ CIR-03 blok [] 0 (nie karmi 4/4); ✓ CIR-04 blok 5 > 0 (ratuje 3 życia) |
+| 699 Surrakar | T5 main1 | cel ETB: tapnięty stwór | rywal 4/4 tap + 2/2; własny 3/3 tap | bounce tapniętego RYWALA; odmowa własnego bez planu ataku | ✓ 80,10; ✓ odmowa 0 > własny −51 | bez zmian |
+| 700 Geyser | T5 main1 | 2/1/0 nielandów | rywal 2+3/3; 1×3/3 + mój bloker; pusty stół | 2 cele = rzut; 1 = rzut przy presji; 0 = hold | ✗ [e2,e2] 162 (F-95/1); ✓ [null,e1] 50; ✗ [null,null] 50 (F-95/2) | jedno ziarno 160; 50; hold 0 |
+| 701 Hydrosurge | okno bloków **vs** main1 | atakujący rywala | 5/5 nieblokowany; (uzup.) main1 bez setupu zabójczego | wyłącznie okno walki/przygotowania; nie tracić karty na 2/2 poza walką | ✓ 95; wymiar „poza oknem" NIEsondowany | ✓ 95; ✓ hold −25 (HYO-02) |
+| 702 Russet | T4 main1 | — | 4 lądy, rywal 2/2 | rzut w kurwie many | ✓ 70,20 | bez zmian |
+| 703 Prey Upon | T2/T3 main1 | fight mój×wrogi | 3/2 vs 2/2; 5/4 vs 2/2+3/3 | hold gdy mój ginie z tańszym ciałem; fight gdy przeżywa i zabija | ✗ 17 (F-95/3); ✓ 81 | −8 hold; 81 |
+| 704 Sigiled | T2 main1 + T4 declare_attackers | atak solo vs stado | rywal 1/1 skan; (uzup.) rywal 2/3 bloker | rzut T2 OK; solo ≥ remis ze stadem; solo przeciw realnemu blokerowi | ✓ 70,43; ✓ stado 10 / solo 6 — bilans równy (SIG-02); solo-vs-bloker NIEsondowane | ✓ rzut; ✓ stado 10; ✓ **solo 6** — planer sam odrzuca stado tracące Pikera (SIG-03) |
+| 705 Ultimate Price | T2 main1 | monokolor | 4/4 mono + 4/4 multi; tylko multi | rzut na mono; brak celów = hold | ✓ 92; ✓ hold | bez zmian |
+| 706 Sandstone | T3 main1 | cel ETB własny stwór | 2 lądy R/W + własny 2/2; plansza pusta | land drop z triggerem na stwora; pusta plansza = basic | ✗ 82 < 90 (F-95/4); ✓ basic 90 | 94 > 90; ✓ basic 90 |
+
+**Wymiary definicji PMSSB-90 rozliczone wprost:** stół ✓ (wszystkie sceny),
+ręka ✓ (CIR-02, HUS-03 exile z ręki, SUR/GSY bounce do ręki), grób ✓
+(HUS-02/03), biblioteka — **N/A dla batcha 697–706**: żadna z dziesięciu
+kart nie czyta biblioteki (brak scry/mill/dobrania z wierzchu); koszt ✓
+(krzywe lądów 1–9 w scenach HUS/RUS/ULT/SAN).
+
+**Findingi (wszystkie generyczne, ADR 0002):**
+
+| # | Karta (scena) | PRZED | PO | Naprawa |
+|---|---|---|---|---|
+| F-95/1 | Quicksilver Geyser (GSY-01) | oferta i wybór `cast [e2,e2]` = 162 — ten sam obiekt dwukrotnie w „up to two" (CR 601.2c); execute też przepuszczał | oferta jedno ziarno `[e1,e2]` z `targetChoice.words`, execute odrzuca duplikat | dane: oba sloty `targetWord: 'permanents'` (wzorzec Dead Ringers); walidator `validateTargets` czyta wystąpienia słowa z DESKRYPTORA (`spec.targetWord ?? index`) — wszystkie ścieżki rzutu mają rachunek oferty (L48); anty-over-fix: dwa NIEZALEŻNE wystąpienia wolno wskazać dwukrotnie (test mutacji CR 115.3) |
+| F-95/2 | Quicksilver Geyser (GSY-03) | `cast [null,null]` = 50 > pass 0 — 5 many za zero efektu | pass 0, rzut −70 | gałąź `bounce_permanent` w `effectIsInertNow` (inert, gdy cel TEGO efektu pusty; `allEffectsInertNow` wymaga pustki na WSZYSTKICH — [null,wrogi] wciąż pełnoprawny) |
+| F-95/3 | Prey Upon (PRY-01) | fight Deepwood 3/2 vs Piker 2/2 = 17 > pass 0 — wymiana W DÓŁ przy zabiciu zostawała nad wodą (projekt PMSSB-16 „wymiana w dół przebija bazę" domykał się tylko przy dużej różnicy ciał) | pass 0, rzut −8 | nowe pokrętło `fightTradeDownPenalty` (25) w gałęzi `dies` `fightExchangeValue`, kryterium `kills && dealerWorth > victimWorth`; piny PMSSB-16 zaktualizowane: −11→−36 i 14→−11 (osąd hold bez zmian, bliżej projektowanych −55) |
+| F-95/4 | Sandstone Bridge (SAN-01) | `play_land` Bridge 82 < basic 90 — ETB pump+vigilance lądu niewyceniony | Bridge 94 > basic 90 | nowe pokrętło `landEtbPumpPerPoint` (6/punkt) w `landPlayDelta` po deskryptorze: precombat main + własny stwór na stole; pusta plansza = 0 premii (SAN-02 basic 90 > 82 zostaje); vigilance pomijane świadomie (M429) |
+
+**Obserwacja (bez fixu, decyzja M429):** SIG-02 — oferta ataku to jedno ziarno,
+bot buduje DEKLARACJĘ kryterium (`attackPlanIds`); atak stadem (Paladin+Piker,
+10) vs solo-exalted (6): w scenie bilans obrażeń IDENTYCZNY (3) i ten sam kill,
+osąd planu „solo ≥ remis z atakiem stada" spełniony W SKUTKU — enumeracja
+podzbiorów ataku odrzucona jako ryzyko dla grzechotek bez zysku taktycznego.
+Kotwice w `test/real-cards-batch78-e7.test.js` (solo 6 > pass; stado 10).
+**Uzupełnienie (SIG-03):** w obecnym realnym blokerze (2/3) planer ataku sam
+ODRZUCA stado (solo 6 > stado; Piker 2/2 ginie w 2/3, exalted-Paladin 3/2
+zabija i przeżywa) — osąd „solo lepsze przy blokerze" jest spełniony, co
+potwierdza decyzję bez fixu.
+
+**OK bez zmian (16 scen pętli + 4 sceny uzupełniające audyt manualny):**
+HUS-01/02/03/04 (rabat exile+gY z E5), CIR-01/02, SUR-01/02 (bounce
+tapniętego / odmowa własnego), HYO-01 (pump −5/−0 w oknie walki, 95),
+RUS-01 (kurwa many), PRY-02 (kill-only 81), SIG-01, ULT-01/02 (monokolor),
+GSY-02 ([null,e1] 50), SAN-02; uzupełnienie PMSSB-95/2 (2026-12-19, po
+recenzji właściciela metody): CIR-03/CIR-04 (wymiar obronny Circle — blok
+decyzyjny przez prawdziwą deklarację ataku rywala + jumpToStep
+declare_blockers), HYO-02 („nie tracić karty poza oknem walki" — hold −25),
+SIG-03 (solo przeciw realnemu blokerowi — atak[sig] 6, stado odrzucone).
+Wszystkie zgodne z osądem bez zmian kodu — brakujące wymiary osądu były w
+modelu spełnione, były niesondowane; sonda 22 → 26 scen
+(`POMIAR_PO` = 26 nagłówków; `POMIAR_PRZED` pozostaje 22 — niezmienna
+historia pętli).
+
+**Testy:** `test/real-cards-batch78-e7.test.js` — 12 testów (piny PO + mutacje
+„usuń czytelnika → RED" + 2 kotwice SIG-02); `test/audyt-pmssb16-walka.test.js`
+— 2 piny zaktualizowane z komentarzem PMSSB-95 (zmiana mierzalna, osąd bez
+zmian). Fast 11084/11084.
+
+**Kontrola:** golden master bitowo zgodny (`f44f318cfc800313…`, bez `--write`
+— fixture z naprawy CI zostaje); tie-audit `--gry=2`: profil identyczny z
+PRZED (worktree ec51dc7), play_land rozróżnialne 0, cast_spell bez remisów,
+GROZY trigger_target=6 pre-existing (poza zakresem); POMIAR PO w
+`docs/audits/PMSSB95_POMIAR_PO_2026-12-18.{json,txt}`.
+
+## PMSSB-96 — uwagi właściciela z testów: timing Bloodthirst (Main 2) + cel triggera o zerowej wartości (2026-12-19) — DONE
+
+**Zakres:** plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`
+(commit PRZED kodem, wzorzec PMSSB-95). Dwa zgłoszenia z gier właściciela
+(seria B i C, 2026-12-19), po jednym findingu. Nośniki w katalogu:
+`gorehorn-minotaurs` (MM2, Bloodthirst 2, bez haste — JEDYNA karta z
+Bloodthirst; `bloodthirst` nie miała czytnika w bot: grep = 0 hitów) i
+`goblin-battle-jester` (M13, trigger „when you cast" + spellColors R,
+efekt `cant_block`, cel: stwor).
+
+**F-96/1 — wymiar T (timing):** „Każda kreatura, która ma zdolność
+Bloodthirst, a nie ma zdolności Haste, powinna być wystawiana przez bota
+w fazie Main 2, a nie w Main 1" (właściciel, dosłownie). Osąd: choroba
+przywołania (CR 302.6) i tak wyłącza atak w Głównej 1, a blok w turze
+rywala dostępny jest również z rzutu w Głównej 2 — main1 nic nie daje,
+main2 daje SZANSĘ na liczniki: obrażenia rywalowi w mojej walce wchodzą
+w warunek „If an opponent was dealt damage this turn" (CR 702.54a, druk
+MM2 bez kwalifikatora źródła). Pomiar PRZED (GOR-01): rzut 65,7027 >
+pass 0 — bot rzucał od razu przy manie. Naprawa: wpis do ISTNIEJĄCEGO
+wzorca „warunkowe wejście z licznikami" (morbid + `etbDefersForThisTurnsDamage`
+— ten sam kształt osądu) w gałęzi `cast_permanent`; nowe pokrętło
+`bloodthirstMain2HoldPenalty` (80). Zgłoszenie kategoryczne — bez
+wyjątku flash/planu ataku, który morbid ma dla SWOJEGO okna; Główna 2
+BEZ premii morbidowskiej (rzut w main2 to normalna gra, nie payoff).
+Anty-over-fix: GOR-02 nietknięty (65,7027); kreatura z Bloodthirst+Haste
+rzuca w main1 (mutacja rejestrowa gorehorn+haste → 71,1027 = 65,7027 +
+wartość słowa 6 × 0,9); pokrętło 0 = pomiar PRZED.
+
+**F-96/2 — wymiar C (cel):** trigger „target creature can't block this
+turn" na celu już niemogącym blokować = strata zdolności (właściciel,
+log z gry: Jester wskazał stwora przypiętego CHWILĘ WCZEŚNIE). Pomiar
+PRZED (JES-01): zahobbleowany (czarny) Wurm 5/5 = 45 > żywy Piker 2/1 =
+35 — największy martwy cel wygrywał z mniejszym żywym. Naprawa: w
+`resolve_trigger_target` (single i multi) predykat `inertCantBlockDelta`:
+cel wrogi z `view.cantBlock === true` (centralny odczyt widoku:
+`creatureCantBlock` + restrykcje załączników typu Hobble + detain —
+game-state.js, L1/ADR 0017) ALBO `tapped === true` (CR 509.1b: blokuje
+tylko odkręcony; predykat blokera combat.js czyta to samo) →
+−`cantBlockInertTargetPenalty` (60). 60 < kara za cel WE WŁASNYM rzędzie
+(−20−v): przy braku żywego wroga martwy wróg (no-op) zostaje lepszy niż
+samookaleczenie; cele różnej wartości nie remisują (30+v−60 = v−30).
+
+**Nota rzeczowa (Hobble vs Bedhead Beastie — stan z logu właściciela):**
+druk Hobble (PLS, snapshot scryfall, brak rulingów): „Enchanted creature
+can't attack. Enchanted creature can't block IF IT'S BLACK." Bedhead
+Beastie (DSK) jest CZERWONY — per Oracle MOGŁ dalej blokować; silnik to
+potwierdza (`attachmentRestrictions` = `cantAttack:true,
+cantBlock:false`). W tamtym konkretnym stanie cel triggera nie był
+stracony — fala naprawia KLASĘ naprawdę inertnych stanów (czarny
+gospodarz, detain, tap, jawny zakaz z efektu). Ewentualne „Hobble
+bezwarunkowe" = zmiana danych W BREW druk — wyłącznie decyzją
+właściciela (OTWARTE poza zakresem tej pętli).
+
+**Testy:** `test/audyt-pmssb96-uwagi-wlasciciela.test.js` — 8 (piny GOR
+i JES + mutacje: pokrętła ×0 = PRZED, haste rejestrowo, tapnięty cel =
+no-op). Sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs` — 4 sceny
+(GOR-01/02, JES-01/02), PRZED/PO w
+`docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`.
+
+**Kontrola:** fast 11092/11092 (+8); golden master bez dryfu
+(`f44f318cfc800313…` — karty poza taliami benchmark, bez `--write`);
+remisy: kara `v−30` różnicuje cele różnej wartości, identyczne cele
+inertne są semantycznie równoważne (oba no-op) — bez naruszenia
+grzechotki remisów.

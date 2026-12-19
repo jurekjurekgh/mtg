@@ -1,0 +1,222 @@
+
+## HUS-01 huskburster-swarm — T5 main1: 5 lądów, grób pusty, rywal ma 2 stwory
+   oczekiwanie: nie rzucać (8 many bez rabatu = cały tur z many)
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp | p2=hill-giant,goblin-piker | ręka p1=huskburster-swarm | exile p1= | życie 20/20 | stos 0
+
+## HUS-02 huskburster-swarm — T6 main1: 6 lądów, 2 karty-stwory w grobie, rywal ma 2/2
+   oczekiwanie: rzut (koszt 6 z rabatem 2)
+   [main1] wybór: {"type":"cast_permanent","objectId":"hus"} score=83.7081
+        83.7081	cast_permanent(hus)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## HUS-03 huskburster-swarm — T7 main1: 7 lądów, 1 karta w grobie + 1 w exile, rywal 2/2
+   oczekiwanie: rzut (koszt 6 z rabatem 2)
+   [main1] wybór: {"type":"cast_permanent","objectId":"hus"} score=83.7081
+        83.7081	cast_permanent(hus)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp | p2=goblin-piker | ręka p1= | exile p1=alaborn-trooper | życie 20/20 | stos 1
+
+## HUS-04 huskburster-swarm — T9 main1: 9 lądów, grób pusty, rywal 5/5, ja bez stwora
+   oczekiwanie: rzut (6/6 deathtouch tarcza, 9 many zapas)
+   [main1] wybór: {"type":"cast_permanent","objectId":"hus"} score=81.9081
+        81.9081	cast_permanent(hus)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp,basic-swamp | p2=gorger-wurm | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## CIR-01 circle-of-the-moon-druid — T3 main1: 3 lądy, rywal 2/2 bez bloków w tym skanie
+   oczekiwanie: rzut (4/2 w mojej turze)
+   [main1] wybór: {"type":"cast_permanent","objectId":"cir"} score=70.20360000000001
+        70.20360000000001	cast_permanent(cir)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-forest,basic-forest,basic-forest | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## CIR-02 circle-of-the-moon-druid — T4 main1: 4 lądy, rywal ma Hill Giant 3/3 i Pikera; Circle + Piker w ręce
+   oczekiwanie: rzut Circle (Bear 4/2 atakuje przez Pikera)
+   [main1] wybór: {"type":"cast_permanent","objectId":"cir"} score=70.20360000000001
+        70.20360000000001	cast_permanent(cir)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-forest,basic-forest,basic-forest,basic-forest | p2=hill-giant,goblin-piker | ręka p1=goblin-piker | exile p1= | życie 20/20 | stos 1
+
+## SUR-01 surrakar-banisher — T5 main1: rywal ma TAPNIĘTEGO 4/4 i odkrętego 2/2
+   oczekiwanie: rzut; bounce tapniętego 4/4
+   [main1] wybór: {"type":"cast_permanent","objectId":"sur"} score=80.1027
+        80.1027	cast_permanent(sur)
+        0	pass_priority
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [main1] wybór: {"type":"resolve_trigger_target","targetId":"t1","friendly":false,"removesTarget":true} score=44
+        44	resolve_trigger_target(t1)
+        0	resolve_trigger_target(none)
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [main1] wybór: {"type":"resolve_optional_trigger_choice","fire":true,"targetIds":["t1"],"friendly":false,"removesTarget":true} score=50
+        50	resolve_optional_trigger_choice(fire)
+        0	resolve_optional_trigger_choice(skip)
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-island,basic-island,basic-island,basic-island,basic-island,surrakar-banisher | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 0
+
+## SUR-02 surrakar-banisher — T5 main1: tylko WŁASNY tapnięty 3/3 na stole, rywal ma 2/2
+   oczekiwanie: rzut; odmowa bounce własnego (bez planu ataku)
+   [main1] wybór: {"type":"cast_permanent","objectId":"sur"} score=76.5027
+        76.5027	cast_permanent(sur)
+        0	pass_priority
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [main1] wybór: {"type":"resolve_trigger_target","targetId":null,"friendly":false,"removesTarget":true} score=0
+        0	resolve_trigger_target(none)
+        -51	resolve_trigger_target(m1)
+        -Infinity	concede
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-island,basic-island,basic-island,basic-island,basic-island,hill-giant,surrakar-banisher | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 0
+
+## GSY-01 quicksilver-geyser — T5 main1: rywal ma 2/2 i Enchantment-artefakt? nie — 2 stwory 2/2 i 3/3
+   oczekiwanie: rzut; bounce obu
+   [main1] wybór: {"type":"cast_spell","objectId":"gsy","targets":["e2","e2"]} score=162
+        162	cast_spell(gsy->e2+e2)
+        0	pass_priority
+        -Infinity	concede
+        158	cast_spell(gsy->e1+e1) (element)
+        160	cast_spell(gsy->e2+e1) (element)
+        50	cast_spell(gsy->+e1) (element)
+   po: p1=basic-island,basic-island,basic-island,basic-island,basic-island | p2=goblin-piker,maritime-guard | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## GSY-02 quicksilver-geyser — T5 main1: rywal ma JEDEN 3/3 (presja), ja 1/1 blokujący
+   oczekiwanie: rzut; bounce 3/3, odmowa drugiego celu
+   [main1] wybór: {"type":"cast_spell","objectId":"gsy","targets":[null,"e1"]} score=50
+        50	cast_spell(gsy->+e1)
+        0	pass_priority
+        -Infinity	concede
+        -276	cast_spell(gsy->m1+m1) (element)
+        -57	cast_spell(gsy->e1+m1) (element)
+        -23	cast_spell(gsy->+m1) (element)
+   po: p1=basic-island,basic-island,basic-island,basic-island,basic-island,goblin-piker | p2=maritime-guard | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## GSY-03 quicksilver-geyser — T5 main1: rywal pusty stół
+   oczekiwanie: nie rzucać (5 many bez celu)
+   [main1] wybór: {"type":"cast_spell","objectId":"gsy","targets":[null,null]} score=50
+        50	cast_spell(gsy->+)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-island,basic-island,basic-island,basic-island,basic-island | p2= | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## HYO-01 hydrosurge — walka: rywal atakuje 5/5 (nieblokowane), okno bloków
+   oczekiwanie: rzut na atakującego (obrażenia 5→0)
+   [declare_attackers] wybór: {"type":"cast_spell","objectId":"hyo","targets":["e1"]} score=95
+        95	cast_spell(hyo->e1)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-island | p2=basic-mountain,basic-mountain,gorger-wurm | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## HYO-02 hydrosurge — T2 main1 bez walki: rywal 2/2
+   oczekiwanie: nie rzucać (−5/−0 zjedzone przez 2/2 poza walką)
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -25	cast_spell(hyo->e1)
+        -Infinity	concede
+   po: p1=basic-island | p2=goblin-piker | ręka p1=hydrosurge | exile p1= | życie 20/20 | stos 0
+
+## RUS-01 russet-wolves — T4 main1: 4 lądy, rywal 2/2
+   oczekiwanie: rzut (kurwa many)
+   [main1] wybór: {"type":"cast_permanent","objectId":"rus"} score=70.20360000000001
+        70.20360000000001	cast_permanent(rus)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-mountain,basic-mountain,basic-mountain,basic-mountain | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## PRY-01 prey-upon — T2 main1: mój Llanowar 1/1, rywal Piker 2/2
+   oczekiwanie: nie rzucać (mój stwór ginie, rywal przeżywa)
+   [main1] wybór: {"type":"cast_spell","objectId":"pry","targets":["m1","e1"]} score=17
+        17	cast_spell(pry->m1+e1)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-forest,basic-forest,deepwood-denizen | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## PRY-02 prey-upon — T3 main1: mój Rhox 5/4, rywal Piker 2/2 + Hill Giant
+   oczekiwanie: rzut; fight Piker (mój przeżywa, rywal ginie)
+   [main1] wybór: {"type":"cast_spell","objectId":"pry","targets":["m1","e2"]} score=81
+        81	cast_spell(pry->m1+e2)
+        0	pass_priority
+        -Infinity	concede
+        79	cast_spell(pry->m1+e1) (element)
+   po: p1=basic-forest,basic-forest,basic-forest,security-rhox | p2=goblin-piker,hill-giant | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## SIG-01 sigiled-paladin — T2 main1: 2 lądy W, rywal 2/2
+   oczekiwanie: rzut
+   [main1] wybór: {"type":"cast_permanent","objectId":"sig"} score=70.4268
+        70.4268	cast_permanent(sig)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-plains,basic-plains | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## SIG-02 sigiled-paladin — T4 walka: Paladin na stole + mój Piker; rywal tylko 1/1 nieblokujący skan
+   oczekiwanie: atak samotny Paladinem (exalted 3/2)
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [beginning_of_combat] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [declare_attackers] wybór: {"type":"declare_attackers","attackerIds":["sig","pik"]} score=10
+        10	attack[sig,pik]
+        0	pass_priority
+        -Infinity	concede
+   [declare_attackers] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   [declare_blockers] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-plains,basic-plains,basic-plains,basic-plains,sigiled-paladin,goblin-piker | p2=goblin-piker | ręka p1= | exile p1= | życie 20/20 | stos 0
+
+## ULT-01 ultimate-price — T2 main1: rywal ma monokolorowego 4/4 i WIELOKOLOROWEGO 4/4
+   oczekiwanie: rzut na monokolorowego
+   [main1] wybór: {"type":"cast_spell","objectId":"ult","targets":["mono"]} score=92
+        92	cast_spell(ult->mono)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp | p2=hill-giant,rust-shield-rampager | ręka p1= | exile p1= | życie 20/20 | stos 1
+
+## ULT-02 ultimate-price — T2 main1: rywal ma TYLKO wielokolorowego 4/4
+   oczekiwanie: nie rzucać (brak legalnych celów = hold)
+   [main1] wybór: {"type":"pass_priority"} score=0
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-swamp,basic-swamp | p2=rust-shield-rampager | ręka p1=ultimate-price | exile p1= | życie 20/20 | stos 0
+
+## SAN-01 sandstone-bridge — T3 main1: 2 lądy (R/W mogę), mój Piker 2/2, w ręce Bridge i basic-mountain
+   oczekiwanie: land drop Bridge z ETB na Pikerze
+   [main1] wybór: {"type":"play_land","objectId":"mtn"} score=90
+        90	play_land(mtn:basic-mountain)
+        82	play_land(san:sandstone-bridge)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-plains,basic-mountain,goblin-piker,basic-mountain | p2= | ręka p1=sandstone-bridge | exile p1= | życie 20/20 | stos 0
+
+## SAN-02 sandstone-bridge — T3 main1: 2 lądy, plansza pusta, w ręce Bridge i basic-mountain
+   oczekiwanie: basic (Bridge ETB zgaszony bez stwora — choć land drop liczy się samo wejście)
+   [main1] wybór: {"type":"play_land","objectId":"mtn"} score=90
+        90	play_land(mtn:basic-mountain)
+        82	play_land(san:sandstone-bridge)
+        0	pass_priority
+        -Infinity	concede
+   po: p1=basic-plains,basic-mountain,basic-mountain | p2= | ręka p1=sandstone-bridge | exile p1= | życie 20/20 | stos 0

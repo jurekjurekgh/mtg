@@ -198,6 +198,23 @@ export function conditionalCostReduction(state, object) {
       .filter((c) => c.kind === 'enchantment' || (c.types ?? []).includes('Enchantment')).length;
     return enchantments * amount;
   }
+  // Batch 78 (Huskburster Swarm, BLB #98): „This spell costs {1} less to cast
+  // for each creature card you own in exile and in your graveyard." — kształt
+  // per-zlicznik jak affinity (CR 702.41), ale źródło zliczania NOWE:
+  // karty-stwory WŁASNE w exile + grób LICZONE ŁĄCZNIE. Własność ≠ kontrola
+  // (CR 108.3 — przejęcie kontroli nie zmienia właściciela), więc liczymy po
+  // `ownerId` (pad do controllerId dla atrap testowych). Obiekt w grobie/exile
+  // jest kontrolowany przez właściciela (objects.js: controllerAfterMove),
+  // więc w normalnym biegu to jedno i to samo — czytamy ownerId wprost dla
+  // precyzji. Tokeny nie są kartami (CR 111.2) — nie liczą się.
+  if (condition.affinityToOwnedCreaturesInExileAndGraveyard) {
+    const ownedCreatures = [...(state?.objects?.values?.() ?? [])]
+      .filter((candidate) => !candidate.isToken
+        && (candidate.zone === 'graveyard' || candidate.zone === 'exile')
+        && (candidate.kind === 'creature' || (candidate.types ?? []).includes('Creature'))
+        && (candidate.ownerId ?? candidate.controllerId) === object.controllerId).length;
+    return ownedCreatures * amount;
+  }
   // Batch 67 (Sentry Bot): „This spell costs {1} less to cast for each creature
   // attacking you." — obniżka PER stwór atakujący kontrolera czaru, liczona
   // w chwili rzucania (ruling PIP 2024-11-08: po ogłoszeniu rzutu nikt nie
