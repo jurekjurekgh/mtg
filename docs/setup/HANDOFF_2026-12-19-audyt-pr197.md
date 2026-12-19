@@ -22,7 +22,10 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
 | E5 | `c382c00` | zamknięcie tematu Hobble (PLS) na oświadczenie właściciela — nota w §PMSSB-96, PROJECT_HISTORY, opis PR #199 |
 | D-E0 | `96d6a3a` | roadmapa `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md` (uwaga D: auto-tap przepłaca many) |
 | D-E1 | `fc3db3a` | planer `planMinimalTapOrder` (DP po sumach, kryteria: min. suma + kolejność preferencji) w fazie SUMY `spendMana`; 5 pinów D1–D5 z mutacją planera; fast 11108/11108 |
-| D-E2 | ten commit | §PMSSB-97 + handoff + PROJECT_HISTORY + opis PR #199 |
+| D-E2 | `579146f` | §PMSSB-97 + handoff + PROJECT_HISTORY + opis PR #199 |
+| E-E0 | `7e0a663` | roadmapa `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md` (uwaga E: Severed Strands ×4 w panelu) |
+| E-E1 | `16beaf5` | strip `sacrificeTargetId` z `roleAnnouncement` (render.js) — warianty kosztu poświęcenia w jednej grupie; 6 pinów E1–E6 z mutacją; fast 11114/11114 |
+| E-E2 | ten commit | §PMSSB-98 + handoff + PROJECT_HISTORY + opis PR #199 |
 
 ## Ustalenia audytu PR #197 (E1) — w skrócie
 
@@ -51,6 +54,17 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   D1–D3 RED→GREEN, D4/D5 anty-overfix), mutacja planera potwierdzona.
 - **D2 — ZAMKNIĘTE, NIE NAPRAWIAĆ:** log „Forest → BB” jest POPRAWNY
   (grant enchantmenta produkuje 2 dowolnego koloru).
+
+## Uwaga E (PMSSB-98, naprawione)
+
+- **Severed Strands ×4 w „Twoje działania”** (warianty kosztu poświęcenia
+  rozbijane przez grupowanie po S6 — regresja integracji S6 × F1): fix =
+  strip `sacrificeTargetId` z `roleAnnouncement` (wzorzec daru G/1); kreator
+  „cel + poświęcenie” (M257-r5/C + F1) dostaje całą grupę. `payAltCost`
+  świadomie bez zmian (pin S6 „różne koszty/ogłoszenia nie sklejają się”):
+  Lash = wiersz kreatora ofiar + osobny wiersz „Zapłać {N}”. Piny:
+  `test/uwaga-e-severed-strands-panel.test.js` (6, E1–E3 RED→GREEN,
+  E4–E6 anty-overfix, mutacja stripu).
 
 ## Pętla jakości (E3) — GROZY tie-audit → BRAK
 
@@ -97,8 +111,8 @@ w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
 
 ## Bramy końcowe sesji
 
-fast 11108/11108 GREEN (log `.arena/test-d.log`, +5 pinów D), build 83 moduły /
-6296.5 kB RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
+fast 11114/11114 GREEN (log `.arena/test-e.log`, +6 pinów E), build 83 moduły /
+6297.8 kB RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
 (`.arena/tie-audit-po-b.log`), golden master bez dryfu (planer dla źródeł
 1-mandowych = stare zachowanie). Pełny B0 NIE wykonywany (ADR 0018 — tylko
 na polecenie właściciela).

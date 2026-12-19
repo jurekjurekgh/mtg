@@ -20213,3 +20213,14 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   M34. Fix: `planMinimalTapOrder` (DP — minimalny zbiór + kolejność
   preferencji), `fc3db3a` + plan `96d6a3a`, 5 pinów z mutacją. D2 (log
   „Forest → BB") zamknięte jako poprawne. fast 11108/11108, golden bez dryfu.
+
+## 2026-12-19 — uwaga E: Severed Strands ×4 w panelu (PMSSB-98) — warianty kosztu poświęcenia w jednej grupie
+
+- **F-98/1:** S6 (2026-12-04) rozbijało grupy wariantów kosztu poświęcenia
+  (`roleAnnouncement` zostawiał `sacrificeTargetId`; oferty z `targetChoice`
+  → klucz per ofiara) — panel „Twoje działania” pokazywał N identycznych
+  wierszy zamiast jednego kreatora „cel + poświęcenie” (M257-r5/C + F1).
+  Fix: strip `sacrificeTargetId` (wzorzec daru G/1), `16beaf5` + plan
+  `7e0a663`; 6 pinów z mutacją. `payAltCost` bez zmian (polityka S6
+  „różne koszty/ogłoszenia nie sklejają się” — pin modal-target-selection).
+  fast 11114/11114, build RC=0.

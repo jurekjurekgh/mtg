@@ -151,6 +151,7 @@ teraz obowiązkowy, a nie zalecany.
 | Batch 78 — pętla RĘCZNA (PMSSB-95) dla 10 kart realnych 697–706 (etap E7 roadmapy batch78) | 10 | **DONE (2026-12-18)** — 22 sceny, 4 findingi naprawione (F-95/1…4), SIG-02 odnotowane bez fixu | §PMSSB-95 niżej; plan `docs/plans/PLAN_2026-12-18-pmssb95-batch78.md`; sonda `tools/pmssb95-batch78-sonda.mjs`, PRZED/PO `docs/audits/PMSSB95_POMIAR_{PRZED,PO}_2026-12-18.{json,txt}`; `test/real-cards-batch78-e7.test.js` (12 pinów + 2 kotwice SIG-02), piny PMSSB-16 zaktualizowane (−11→−36); pokrętła `fightTradeDownPenalty` (nowe), `landEtbPumpPerPoint` (nowe), fix danych Geyser `targetWord` + walidator CR 601.2c, gałąź `bounce_permanent` w `effectIsInertNow`; golden master zgodny (bez `--write`); tie-audit bez nowych rozróżnialnych |
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead zamknięta 2026-12-19 (druk warunkowy zakodowany poprawnie — oświadczenie właściciela) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
+| Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4914,3 +4915,45 @@ zwraca []) → D1–D3 czerwone; przywrócenie → 5/5.
 
 **Kontrola:** fast 11108/11108 (+5); golden master bez dryfu (źródła
 1-mandowe w taliach benchmark — plan = stare zachowanie); build 83 moduły RC=0.
+
+## PMSSB-98 — uwaga E właściciela z testów: Severed Strands ×4 w „Twoje działania” (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** Severed Strands (GRN, {1}{B}, dodatkowy koszt
+„sacrifice a creature” + „Destroy target creature an opponent controls”)
+pojawia się w panelu „Twoje działania” **4 razy** — cztery identyczne wiersze
+„Cel czaru: Severed Strands (koszt {1}{B})” (zrzut + eksport partii, seed
+103207). Liczba wierszy = liczba stworów własnych do poświęcenia.
+
+**F-98/1 (root cause, klasa L169 — regresja integracji S6 × F1):** kreator
+„cel + poświęcenie” (M257-r5/C 2026-09-25 dla TEJ SAMEJ karty + F1
+2026-11-21 — `sacrificeCastPlanOf`, wiersze „cel czaru” + „Poświęcenie
+(koszt)”) istnieje i jest pinowany, ale testy F1 karmią go ofertami WPROST,
+omijając grupowanie panelu. S6 (2026-12-04, `8bc0b33`): silnik nie enumeruje
+krotek celów (jedno ziarno + `targetChoice`), a `roleAnnouncement`
+(grupowanie `buildChoiceRequestEntries`) zostawiał `sacrificeTargetId` —
+oferty z `targetChoice` dostawały klucz `announced` PER OFIARA → 1 grupa
+(wiersz) na kandydata poświęcenia, a kreator cel+poświęcenie nigdy nie
+dostawał grupy (klik wiersza i = poświęć m_i bez słowa w etykiecie — utajony
+wybór kosztu). Klasa: Bone Splinters, Lash of the Balrog (ofiary), każda
+karta „sacrifice a creature” z celem. Menu kontekstowe (klik kartą) grupowało
+po `spell:<id>` = 1 wpis — niespójność „Twoje działania vs klik kartą”.
+
+**Fix:** strip `sacrificeTargetId` z `roleAnnouncement` (render.js) — wzorzec
+daru G/1 (decyzja „as you cast”, CR 601.2h; warianty ofiary jednego rzutu =
+TA JEDNA grupa; `commandForSacrificeSelection` wraca do komendy z
+legalCommands, L48). **`payAltCost` świadomie NIE strippowany** (pin S6
+`modal-target-selection-problem`: „różne koszty/ogłoszenia nie sklejają się
+i nie gubią wyboru ról” — grupa mieszana padłaby w planach bez wymiaru
+zapłaty): Lash of the Balrog = wiersz kreatora ofiar + własny wiersz
+„Zapłać {N}” (M257-r5/C: „wariant, którego kreator by ukrył”). Żaden wybór
+kosztu nie jest ukryty; mieszany kreator F1 (`altPay` w sekcji kosztu)
+zostaje ścieżką dla grup karmionych wprost (piny F1/1–F1/5 nietknięte).
+
+**Testy:** `test/uwaga-e-severed-strands-panel.test.js` — 6 (E1 scenariusz
+właściciela: 4 ofiary → 1 wiersz + plan `sacrificeMode`; E2 Bone Splinters;
+E3 Lash: 2 wiersze bez ukrytych wyborów kosztu; E4–E6 anty-overfix: Village
+Rites, kicker/dar, 1 ofiara, klucze wyciszania `commandOptionKey`). Mutacja
+(bez stripu) → E1–E3 czerwone.
+
+**Kontrola:** fast 11114/11114 (+6; pin Pinecone nietknięty), build 83
+moduły / 6297.8 kB RC=0, pomiar reprodukcji: 4 wiersze → 1 z kreatorem.
