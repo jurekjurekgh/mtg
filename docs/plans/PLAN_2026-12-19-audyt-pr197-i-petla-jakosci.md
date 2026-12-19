@@ -68,3 +68,23 @@ scalonego PR, C: inkrementalne commity, D: bez force pusha).
 ## Podsumowanie wykonania
 
 (dopisywane na końcu sesji)
+
+## Podsumowanie wykonania (2026-12-19, koniec sesji)
+
+- **E0** — roadmapa w repo przed kodem (`8452bd8`); PR #199 otwarty przed kodowaniem.
+- **E1** — audyt PR #197 (`6d8ea75`, `docs/audits/AUDYT_PR197_2026-12-19.md`):
+  10/10 kart vs Oracle 1:1, 4 piny RED→GREEN mutacyjnie potwierdzone,
+  generyczność czysta; ustalenia W1 (L21 — `subtypesSet` nieprzeprowadzony
+  przez widok i 5 czytelników; ADR 0017, empirycznie Bear vs druk) i W2
+  (martwy parametr `words`).
+- **E2** — naprawy W1 (`49dd02b`: projekcja widoku przez
+  `effectiveSubtypesOnBattlefield` + forwarding `state` + strażnik call-site'ów
+  3 testy z mutacją RED) i W2 (`82a8187`); fast 11096/11096.
+- **E3** — pętla jakości: GROZY tie-audit `resolve_trigger_target=6`
+  (`6b0776a` + `dd93d12`): root cause A = baza odkręcania `8+2·moc` gubiła
+  twardość (waluta 2P+T; K/8 nietknięte), root cause B = płaskie −90 na
+  własnym celu `damageTargetValue` (lethal-own traci kartę = −30 + ciało);
+  7 pinów RED→GREEN z mutacjami; L181: pin F/4 −90→−123. Wynik: GROZY = BRAK
+  (decided 27→33), fast 11103/11103, build RC=0.
+- **E4** — zamknięcie: ten wpis, `docs/setup/HANDOFF_2026-12-19-audyt-pr197.md`,
+  `docs/PROJECT_HISTORY.md`, aktualizacja opisu PR #199.

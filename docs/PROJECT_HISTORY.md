@@ -20180,3 +20180,25 @@ z raportem PR. Naprawa W1: ten wpis + M467 w `docs/ENGINE_MILESTONES.md`.
   npm test 11084/11084, all 11368/11368, build 83/6287,1 kB, quick
   612/672 (91,1%), golden bitowo zgodny, CI success. Liczby bram — HANDOFF
   `docs/setup/HANDOFF_2026-12-18-batch78-kart.md`.
+
+## 2026-12-19 — Audyt PR #197 + naprawy W1/W2 + GROZY tie-audytu → 0 (PR #199)
+
+Sesja kontynuacji (ADR 0020/0021) na `arena/aacb5060-mtg` (PR #199). E1 —
+audyt PR #197 (Batch 78, d6614ec..8bc0b33): 10/10 kart vs Oracle 1:1, 4 piny
+RED→GREEN mutacyjnie, generyczność czysta (`docs/audits/AUDYT_PR197_2026-12-19.md`).
+Ustalenia: **W1** (klasa L21/ADR 0017) — `subtypesSet` nieprzeprowadzony przez
+playerView (widok niósł druk Human/Elf/Druid zamiast Bear — empirycznie) i 5
+czytelników strefowych; **W2** — martwy parametr `words` w validateTargets.
+E2 — naprawy u root cause: projekcja widoku `effectiveSubtypesOnBattlefield`
+(fixuje też typeGrant/attachment), forwarding `state`, `basicLandTypeCount(state)`,
+strażnik call-site'ów `test/effective-subtypes-stan-czytelnicy.test.js` (mutacja
+RED). E3 — pętla jakości: GROZY tie-audytu `resolve_trigger_target=6` → **0**:
+(A) `untapTargetValue` base `8+2·moc` → `6+2·moc+twardość` (waluta ciała 2P+T;
+pin K/8 2/2 = 12 nietknięty), (B) `damageTargetValue` na własnym celu: płaskie
+−90 → `−90−30−value` (lethal-own traci kartę — jednostka 30) / `−90−value`;
+7 pinów RED→GREEN z mutacjami (`test/audyt-pr199-grozy-remisow.test.js`), L181
+pin F/4 −90→−123. Bramy: fast 11103/11103, build 83 mod./6292.3 kB, tie-audit
+GROZY brak. Commity: `8452bd8` (plan/E0), `6d8ea75` (E1), `49dd02b`+`82a8187`
+(E2), `6b0776a`+`dd93d12` (E3). Otwarte: PMSSB-60, archiwalia TWP-03/K6/Q1/Q4/A5,
+Hobble (decyzja właściciela), odznaka CR, dalsze kind tie-audytu
+(`docs/setup/HANDOFF_2026-12-19-audyt-pr197.md`).

@@ -1,0 +1,75 @@
+# Przekazanie projektu — 2026-12-19, PR #199 (audyt PR #197 + naprawy + pętla jakości)
+
+## Co zrobiono
+
+Sesja kontynuacji (ADR 0020): PR #199 na gałęzi `arena/aacb5060-mtg`,
+audyt scalonego PR #197 PRZED kodowaniem, naprawy ustaleń u root cause
+(jeden krok zielony = jeden commit, push natychmiast), domyślna pętla
+jakości (ADR 0021) z otwartego tematu handoffu — GROZY tie-audytu.
+
+| Etap | Commit | Zakres |
+|---|---|---|
+| E0 | `8452bd8` | roadmapa `docs/plans/PLAN_2026-12-19-audyt-pr197-i-petla-jakosci.md` PRZED kodem; PR #199 otwarty PRZED kodowaniem; baseline fast 11092/11092, build 6290.3 kB |
+| E1 | `6d8ea75` | audyt PR #197 (`docs/audits/AUDYT_PR197_2026-12-19.md`): 10/10 kart vs Oracle 1:1, 4 piny RED→GREEN mutacyjnie, generyczność czysta; ustalenia W1 (L21/ADR 0017) + W2 |
+| E2 | `49dd02b` (W1), `82a8187` (W2) | W1: projekcja widoku przez `effectiveSubtypesOnBattlefield` + forwarding `state` w 5 czytelnikach + `basicLandTypeCount(state)` + strażnik call-site'ów (3 testy, mutacja RED); W2: martwy parametr `words`; fast 11096/11096 |
+| E3 | `6b0776a` (A), `dd93d12` (B) | GROZY tie-audit `resolve_trigger_target=6` → 0: (A) `untapTargetValue` base `8+2·moc` → `6+2·moc+twardość` (waluta 2P+T, pin K/8 = 12 nietknięty), (B) `damageTargetValue` własny cel: lethal-own −90−30−value, nieletalny −90−value; 7 pinów RED→GREEN z mutacjami; L181 pin F/4 −90→−123; fast 11103/11103 |
+| E4 | ten commit | handoff, PROJECT_HISTORY, podsumowanie planu, aktualizacja opisu PR #199 |
+
+## Ustalenia audytu PR #197 (E1) — w skrócie
+
+- **W1 (L21, ADR 0017 — naprawione w E2):** parametr `state` w
+  `effectiveSubtypes(object, state)` (Batch 78/E4, CR 613.1d) nie docierał
+  do wszystkich warstw: playerView (game-state.js) kopiował SUROWE
+  `object.subtypes` — mierzone: Circle of the Moon Druid w turze kontrolera
+  niósł druk `['Human','Elf','Druid']` zamiast `['Bear']` (efektywne P/T
+  było już poprawne). Klasa siostzana: `typeGrant` (Unstable Frontier) i
+  granty z załączników. Fix: projekcja widoku przez
+  `effectiveSubtypesOnBattlefield` + forwarding `state` (manaColorsIgnoringCosts,
+  colorsProducibleBySubtype, getSourceForObject, countLandsWithSubtype,
+  entersUntappedOverride) + `basicLandTypeCount(battlefield, controllerId,
+  state)`. **Nowy detektor:** `test/effective-subtypes-stan-czytelnicy.test.js`
+  — każde wywołanie `effectiveSubtypes(` w `src/` podaje stan albo jest na
+  liście wyjątków CR 611.3a z powodem (mutacja RED).
+- **W2 (drobiazg, naprawione):** martwy 8. parametr `words` w `validateTargets`.
+
+## Pętla jakości (E3) — GROZY tie-audit → BRAK
+
+Pomiar: `node tools/bot-tie-audit.mjs --gry=2 --kind=trigger_target`.
+PRZED: 6 rozróżnialnych (dane różne, punkty równe). PO: 0 rozróżnialnych,
+6 równoważnych (uczciwych) zostaje; decided 27→33. Root cause'y i piny —
+w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
+(7 testów A1–A4/B1–B3, obie mutacje RED→GREEN).
+
+## Otwarte tematy do przejęcia (kolejność propozycji)
+
+1. **PMSSB-60 (floored-valuation)** — archiwalny temat z handoffu 2026-12-18:
+   „wycena z podłogą" — wymiar do zbadania tie-audytem/katalogiem decyzji.
+2. **Archiwalia:** TWP-03, K6, Q1/Q4, A5 (jak w handoffie 2026-12-18 —
+   zamknięte z uzasadnieniem lub wznowione, do decyzji).
+3. **Hobble (PLS)** — blokuje tylko czarne blokery; silnik poprawny
+   (sprawdzone PRZED sesją 2026-12-18) — OTWARTA DECYZJA WŁAŚCICIELA
+   (dokleić kartę do kolekcji czy nie).
+4. Odznaka CR (ADR 0022/0030): polowanie na niezgodności innymi ścieżkami
+   niż poprzednia sesja (np. rulingi vs silnik dla starszych kart kolekcji).
+5. Kontynuacja pętli jakości: kolejne kind tie-audytu (`cast_spell` — 13
+   remisów „bez danych" historycznie; dziś pewnie mniej), `play_land`.
+
+## Czego NIE robić / na co uważać
+
+- **Nie mergować PR #199** — owner scala (ADR 0020 D). Gałąź sesyjna.
+- `/tmp` NIE jest przetrzymywane między snapshotami — kopie mutacji trzymać
+  w `.arena/` albo odtwarzać z HEAD (`git show <sha>:<plik>`).
+- `edit_file` z polskimi znakami może je uszkodzić — poprawki przez
+  `python3`/`write_file`.
+- Piny liczbowe wycen bota są DOKŁADNE (`assert.equal`) — zmiana formuły
+  wymaga uzasadnienia L181 + aktualizacji pinu (wzorzec F/4 w tym commicie).
+- `addObject` destrukturyzuje tylko znane pola (`tapped` ginie!) — stan
+  nakładać PO przez `state.objects.set(id, Object.freeze({...}))`
+  (wzorzec `put` w testach zgloszenie-f/audyt-pr199).
+
+## Bramy końcowe sesji
+
+fast 11103/11103 GREEN (log `.arena/test-e3b2.log`), build 83 moduły / 6292.3 kB
+RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
+(`.arena/tie-audit-po-b.log`). Pełny B0 NIE wykonywany (ADR 0018 — tylko
+na polecenie właściciela).
