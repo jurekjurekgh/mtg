@@ -15,6 +15,15 @@ jakości (ADR 0021) z otwartego tematu handoffu — GROZY tie-audytu.
 | E3 | `6b0776a` (A), `dd93d12` (B) | GROZY tie-audit `resolve_trigger_target=6` → 0: (A) `untapTargetValue` base `8+2·moc` → `6+2·moc+twardość` (waluta 2P+T, pin K/8 = 12 nietknięty), (B) `damageTargetValue` własny cel: lethal-own −90−30−value, nieletalny −90−value; 7 pinów RED→GREEN z mutacjami; L181 pin F/4 −90→−123; fast 11103/11103 |
 | E4 | ten commit | handoff, PROJECT_HISTORY, podsumowanie planu, aktualizacja opisu PR #199 |
 
+Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
+
+| Etap | Commit | Zakres |
+|---|---|---|
+| E5 | `c382c00` | zamknięcie tematu Hobble (PLS) na oświadczenie właściciela — nota w §PMSSB-96, PROJECT_HISTORY, opis PR #199 |
+| D-E0 | `96d6a3a` | roadmapa `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md` (uwaga D: auto-tap przepłaca many) |
+| D-E1 | `fc3db3a` | planer `planMinimalTapOrder` (DP po sumach, kryteria: min. suma + kolejność preferencji) w fazie SUMY `spendMana`; 5 pinów D1–D5 z mutacją planera; fast 11108/11108 |
+| D-E2 | ten commit | §PMSSB-97 + handoff + PROJECT_HISTORY + opis PR #199 |
+
 ## Ustalenia audytu PR #197 (E1) — w skrócie
 
 - **W1 (L21, ADR 0017 — naprawione w E2):** parametr `state` w
@@ -31,6 +40,17 @@ jakości (ADR 0021) z otwartego tematu handoffu — GROZY tie-audytu.
   — każde wywołanie `effectiveSubtypes(` w `src/` podaje stan albo jest na
   liście wyjątków CR 611.3a z powodem (mutacja RED).
 - **W2 (drobiazg, naprawione):** martwy 8. parametr `words` w `validateTargets`.
+
+## Uwagi właściciela z testów (D — PMSSB-97, naprawione)
+
+- **D1 (naprawione):** Nature's Embrace (grant 2 many na Forest) + 4 Swampy,
+  rzut {4}{B} — auto-tap płacił 6 many (5 lądów) zamiast 5. Root cause:
+  chciwa faza SUMY `spendMana` + źródła wielomandowe w ogonie (kontrakt M34).
+  Fix: `planMinimalTapOrder` — minimalny zbiór lądów (DP) + planowana
+  kolejność preferencji. Piny: `test/uwaga-d-autotap-minimum.test.js` (5,
+  D1–D3 RED→GREEN, D4/D5 anty-overfix), mutacja planera potwierdzona.
+- **D2 — ZAMKNIĘTE, NIE NAPRAWIAĆ:** log „Forest → BB” jest POPRAWNY
+  (grant enchantmenta produkuje 2 dowolnego koloru).
 
 ## Pętla jakości (E3) — GROZY tie-audit → BRAK
 
@@ -58,6 +78,10 @@ w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
   właściciel nie doczytał druku. Nie ma żadnej decyzji do podjęcia —
   danych NIE zmieniamy, temat nie wraca.
 
+- **Uwaga D2 (log „Forest → BB”) — ZAMKNIĘTE 2026-12-19 (oświadczenie
+  właściciela):** grant enchantmenta Nature's Embrace produkuje 2 dowolnego
+  koloru — log poprawny. Nie „naprawiać” loga ani zachowania.
+
 ## Czego NIE robić / na co uważać
 
 - **Nie mergować PR #199** — owner scala (ADR 0020 D). Gałąź sesyjna.
@@ -73,7 +97,8 @@ w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
 
 ## Bramy końcowe sesji
 
-fast 11103/11103 GREEN (log `.arena/test-e3b2.log`), build 83 moduły / 6292.3 kB
-RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
-(`.arena/tie-audit-po-b.log`). Pełny B0 NIE wykonywany (ADR 0018 — tylko
+fast 11108/11108 GREEN (log `.arena/test-d.log`, +5 pinów D), build 83 moduły /
+6296.5 kB RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
+(`.arena/tie-audit-po-b.log`), golden master bez dryfu (planer dla źródeł
+1-mandowych = stare zachowanie). Pełny B0 NIE wykonywany (ADR 0018 — tylko
 na polecenie właściciela).

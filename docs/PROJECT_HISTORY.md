@@ -20202,3 +20202,14 @@ GROZY brak. Commity: `8452bd8` (plan/E0), `6d8ea75` (E1), `49dd02b`+`82a8187`
 (E2), `6b0776a`+`dd93d12` (E3). Otwarte: PMSSB-60, archiwalia TWP-03/K6/Q1/Q4/A5,
 Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), odznaka CR, dalsze kind tie-audytu
 (`docs/setup/HANDOFF_2026-12-19-audyt-pr197.md`).
+
+## 2026-12-19 — fala uwag właściciela z testów: auto-tap płaci minimalnie (PMSSB-97) + zamknięcie Hobble
+
+- **Hobble (PLS) zamknięte** na oświadczenie właściciela (`c382c00`) — druk
+  warunkowy zakodowany poprawnie, temat nie wraca.
+- **Uwaga D (PMSSB-97):** auto-tap przepłacał many przy źródłach
+  wielomandowych (Nature's Embrace grant 2 na Forest + 4 Swampy przy {4}{B}:
+  6 zamiast 5). Root cause: chciwa faza SUMY `spendMana` łamiąca kontrakt
+  M34. Fix: `planMinimalTapOrder` (DP — minimalny zbiór + kolejność
+  preferencji), `fc3db3a` + plan `96d6a3a`, 5 pinów z mutacją. D2 (log
+  „Forest → BB") zamknięte jako poprawne. fast 11108/11108, golden bez dryfu.

@@ -149,7 +149,8 @@ teraz obowiązkowy, a nie zalecany.
 | Batch 76 — pętla RĘCZNA (PMSSB-93) dla 10 kart realnych 676–685 (Tormenting Voice, Seven Dwarves, Keldon Halberdier, Jeskai Banner, Gravpack Monoist, Riverguard's Reflexes, Flames of the Firebrand, Fugitive Wizard, Pinecone Strike, Taigam's Scheming) | 10 | **MANUALNY OSĄD 10/10 ZAMKNIĘTY, F1–F16 (2026-11-27→12-02); korekta PR #193 — weto `combatTrickCastVeto` WYCOFANE decyzją właściciela** | wiersz dopisany retroaktywnie w PMSSB-94 (H9: brakowało go w rejestrze); osąd `docs/audits/PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md`, dziennik `docs/audits/PMSSB93_BATCH76_POMIAR_PRZED_2026-11-27.md`, korekta `docs/audits/PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`; testy `test/audyt-pmssb93-*.test.js`. Uczciwy status: osąd dotyczy zbadanych stanów, nie optymalnej gry we wszystkich pozycjach; macierz kontrastów i triage remisów NIE są wymagane (korekta właściciela) |
 | Batch 77 — pętla RĘCZNA (PMSSB-94) dla 11 pozycji 686–696 (10 kart + tył MDFC Drowned Jungle) | 11 | **DONE (2026-12-05)** — 29 scen, 6 findingów naprawionych (F1–F6), BSP-01 N/A (polityka ofiar 1/1) | §PMSSB-94 niżej; osąd `docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`; sonda `tools/pmssb94-batch77-sonda.mjs`, PRZED/PO `tools/pmssb94-batch77-{przed,po}.json`; `test/audyt-pmssb94-batch77.test.js` (18, RED na PRZED 13/18); pokrętła `colorlessCastRewardLeadOn`, `regenSacrificeSwapCapOn`, `graveyardReturnLastingOn`, `lethalDrainOverridesLibraryFloorOn`, `subtypeGraveyardConditionOn`, `wipeSaveEtbWeight`, `attackStealEquipmentPumpOn`; golden bitowo zgodny; lustro 12:12/24; benchmark identyczny z PRZED |
 | Batch 78 — pętla RĘCZNA (PMSSB-95) dla 10 kart realnych 697–706 (etap E7 roadmapy batch78) | 10 | **DONE (2026-12-18)** — 22 sceny, 4 findingi naprawione (F-95/1…4), SIG-02 odnotowane bez fixu | §PMSSB-95 niżej; plan `docs/plans/PLAN_2026-12-18-pmssb95-batch78.md`; sonda `tools/pmssb95-batch78-sonda.mjs`, PRZED/PO `docs/audits/PMSSB95_POMIAR_{PRZED,PO}_2026-12-18.{json,txt}`; `test/real-cards-batch78-e7.test.js` (12 pinów + 2 kotwice SIG-02), piny PMSSB-16 zaktualizowane (−11→−36); pokrętła `fightTradeDownPenalty` (nowe), `landEtbPumpPerPoint` (nowe), fix danych Geyser `targetWord` + walidator CR 601.2c, gałąź `bounce_permanent` w `effectIsInertNow`; golden master zgodny (bez `--write`); tie-audit bez nowych rozróżnialnych |
-| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead otwarta do decyzji właściciela (druk warunkowy) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
+| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead zamknięta 2026-12-19 (druk warunkowy zakodowany poprawnie — oświadczenie właściciela) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
+| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4875,3 +4876,41 @@ no-op). Sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs` — 4 sceny
 remisy: kara `v−30` różnicuje cele różnej wartości, identyczne cele
 inertne są semantycznie równoważne (oba no-op) — bez naruszenia
 grzechotki remisów.
+
+## PMSSB-97 — uwagi właściciela z testów: auto-tap płaci minimalnie (uwaga D) (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** Nature's Embrace (VOW, `aura.grantMana: { amount: 2 }`
+— „{T}: Add two mana of any one color") na Forest; 4 Swampy + 1 Forest. Rzut
+Polluted Dead ({4}{B}): auto-tap zapłacił **6 many (wszystkie 5 lądów) zamiast 5**
+— mógł Forest(grant BB) + 3 Swampy = 5 dokładnie i zostawić 1 Swamp nietknięty.
+Bez mana wizarda (płatność jednoznaczna). **D2 zamknięte bez zmian** („Forest → BB”
+w logu poprawne — grant enchantmenta produkuje 2 dowolnego koloru).
+
+**F-97/1 (root cause, klasa L169):** kontrakt M34 (solver wizarda
+`countPaymentVariants`: „nad-tapnięcia nigdy nie są wymagane — auto-tap płaci
+minimalnie") łamany przez silnikowy `spendMana` (resources.js, faza SUMY):
+chciwa pętla tapowała w kolejności preferencji aż do pokrycia — źródło
+wielomandowe (grant aury ≥ 2, wolne „Add {C}{C}") tapowane w OGONIE zawsze
+przestrzeliwało (4 Swampy + Forest-grant przy {4}{B} = 6 zamiast 5). Przy
+samych źródłach 1-mandowych chciwość jest minimalna (tapuje dokładnie N) —
+stąd klasa buga = źródła wielomandowe.
+
+**Fix:** `planMinimalTapOrder` (resources.js) — planer minimalnego podzbioru
+dla fazy SUMY (lądy + wolne w jednym kandydowaniu): DP po sumach
+`0..target+maxAmount` (minimalne przekroczenie ≤ maxAmount−1), kryterium
+(1) minimalna suma ≥ target, (2) leksykograficznie najwcześniejsza lista rang
+wg ISTNIEJĄCEGO komparatora preferencji (bezpieczne kolory 2026-11-11 >
+pokrycie pipów > brak milowania > kolejność stołu) — dla źródeł 1-mandowych
+plan = pierwsze N wg komparatora = zachowanie dotychczasowe DOKŁADNIE.
+Faza SUMY tapuje plan (wspólne strażniki `rezerwaFinansowaniaPozwala` +
+`tapnijLad`), dotychczasowa chciwość zostaje ogonem (strażnicy rezerwy mogą
+pominąć planowany zasób). Świadomie poza zakresem: faza pipów (1 źródło na
+pip — brak klasy), Skarby i źródła kosztowe (M311) jako ogon.
+
+**Testy:** `test/uwaga-d-autotap-minimum.test.js` — 5 (D1 scenariusz
+właściciela: 4 lądy + 1 Swamp wolny + produkcja 5; D2 middle-coin; D3 cost-1;
+D4 anty-overfix kolorów 2026-11-11; D5 anty-overfix mills). Mutacja (planer
+zwraca []) → D1–D3 czerwone; przywrócenie → 5/5.
+
+**Kontrola:** fast 11108/11108 (+5); golden master bez dryfu (źródła
+1-mandowe w taliach benchmark — plan = stare zachowanie); build 83 moduły RC=0.
