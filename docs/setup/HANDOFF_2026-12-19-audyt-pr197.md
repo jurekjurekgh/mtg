@@ -80,6 +80,34 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   F3–F5 anty-overfix, mutacja guarda). Świadomie: rider ETB tap bez
   wartości w wycenie przyjaznej (niedoszacowanie, nie celowanie).
 
+## Uwaga G (PMSSB-100, naprawione)
+
+- **Zgłoszenie (SUPERSEDED: pierwsza wersja „po atakujących, przed
+  blokującymi" nie obowiązuje — liczy się druga, pełna deklaracja bloków)**:
+  flash-aura +2/+2 (Feral Invocation, THS) jako sztuczka bojowa „dokładnie tak
+  jak kreatury z Flash": (a) własne atakowanie PO blokach (lethal blokującemu /
+  więcej obrażeń w twarz nieblokowanemu), (b) atak wroga PO atakujących
+  i blokujących (lethal atakującemu moim blokującym), (c) fallback: faza
+  końcowa tury wroga (darmowy czar z lądów, które zaraz się odtapują),
+  (d) nie rzucać za wcześnie (np. Głównej 1).
+- **Root cause:** reguła K = tylko kreatury z flash; M235 = tylko aury
+  ochronne — pump-aura z flash bez ŻADNEJ reguły okna (pomiar: bot rzucał
+  zawsze, we wszystkich 5 momentach).
+- **Fix (`4aaa131`):** `flashAuraCastReady` (okna (a)/(b) = krok
+  `combat_damage` + `combatTrickWindow` + M218/2 `pumpChangesOutcome`;
+  fallback (c) = `end`/`cleanup` wroga; wyjątek many jak w K) + kara
+  `P.flashAuraOffWindowPenalty` (120) poza oknem (schodzi POD pass). Klasa:
+  też Silken Strength (flash +1/+2).
+- **Piny:** `test/uwaga-g-feral-invocation-flash-aura.test.js` G1–G8
+  (4 okna + 2 trzymania + M218/2 + klasa; RED przed fixem G4/G5/G7 →
+  GREEN 8/8; mutacja bramki → RED). Bramki: fast 11127/11127,
+  build 83/6301.2 kB RC=0. Uwaga: pin C/2 („zatap-*") skanuje też komentarze
+  src — cytaty właściciela parafrazowane.
+- **Świadomie poza zakresem:** `deckMechanicScore` (M218/3), aury wrogie
+  (Capture Sphere — ścieżka F), main2 wroga (fallback literalnie „faza
+  końcowa").
+- **Plan:** `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md` (`59c517d`).
+
 ## Pętla jakości (E3) — GROZY tie-audit → BRAK
 
 Pomiar: `node tools/bot-tie-audit.mjs --gry=2 --kind=trigger_target`.

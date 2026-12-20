@@ -153,6 +153,7 @@ teraz obowiązkowy, a nie zalecany.
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
 | Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
 | Uwaga F właściciela z testów — pętla RĘCZNA (PMSSB-99): Glaring Aegis zakładana na kreaturę przeciwnika (klasyfikacja wrogości aury) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-99/1, klasa L50: liczył się typ efektu, nie adresat) | §PMSSB-99 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md`; `test/uwaga-f-glaring-aegis-host.test.js` (5, mutacja guarda); guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js); golden bez dryfu |
+| Uwaga G właściciela z testów — pętla RĘCZNA (PMSSB-100): Feral Invocation jako combat trick (okno flash-pump-aur) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-100/1, klasa L41: reguła okna pomijała pump-aurę z flash) | §PMSSB-100 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md`; `test/uwaga-g-feral-invocation-flash-aura.test.js` (8, mutacja bramki); `flashAuraCastReady` + `P.flashAuraOffWindowPenalty` (heuristic-bot.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -5000,3 +5001,47 @@ master bez dryfu (benchmarki bez Glaring Aegis w taliach).
 przyjaznej (`anticipatedTailValue` nie zna `enter_battlefield`) — to
 niedoszacowanie wartości, nie błędne celowanie; zgłoszenie dotyczyło
 wyboru gospodarza.
+
+## PMSSB-100 — uwaga G właściciela z testów: Feral Invocation jako combat trick (2026-12-19) — DONE
+
+**Zgłoszenie (SUPERSEDED: pierwsza wersja „po atakujących, przed blokującymi"
+nie obowiązuje — liczy się druga, pełna deklaracja bloków):** flash-aura +2/+2
+(Feral Invocation, THS, {2}{G}, Aura z flash) ma działać jako combat trick
+„dokładnie tak jak kreatury z Flash": (a) własna faza ataku PO zadeklarowaniu
+blokerów — pump własnego atakującego na niespodziewany lethal blokującemu
+albo więcej obrażeń w twarz, jeśli nieblokowany; (b) faza ataku przeciwnika PO
+zadeklarowaniu atakujących i blokujących — pump własnego blokującego na
+niespodziewany lethal atakującemu; (c) ostateczność: faza końcowa tury
+przeciwnika za manę z lądów, które zaraz się odtapują (darmowy czar);
+(d) NIE rzucać za wcześnie (np. Głównej 1).
+
+**Pomiar PRZED** (`.arena/repro-g.mjs`, 5 momentów): bot rzucał w KAŻDYM
+(Główna 1, deklaracja atakujących wroga, oba okna, end wroga) — timing nie
+istniał.
+
+**Root cause (klasa reguły okna sztuczki):** reguła K
+(`flashCreatureCastTooEarly`) obejmuje wyłącznie kreatury z flash („aur mają
+własną regułę okna"), a M235 (`flashProtectionAuraOffWindowPenalty`) wyłącznie
+aury ochronne — pump-aura z flash nie miała ŻADNEJ reguły okna; friendly pump
+path liczył wartość statyczną w każdym momencie.
+
+**Fix (E1, `4aaa131`):** helper `flashAuraCastReady` — okna (a)/(b) = krok
+`combat_damage` (M172/C: deklaracja bloków wchodzi tu z priorytetem obrońcy =
+„po blokach, przed obrażeniami") + `combatTrickWindow` (atakujący/zadeklarowany
+bloker) + M218/2 `pumpChangesOutcome` (pump, który nie zmienia wyniku wymiany
+(1/1 vs 5/5), to nie sztuczka — czeka na fallback); fallback (c) = `end`/
+`cleanup` tury przeciwnika; wyjątek many jak w K (koszt niezapłacalny samymi
+lądami → rzuć teraz). Kara poza oknem `P.flashAuraOffWindowPenalty` (120) —
+wariant schodzi POD „pass" (konwencja „trzymaj flash-a na okno"). Klasa, nie
+nazwa (ADR 0002): Silken Strength (MH2, flash +1/+2) też naprawiony.
+
+**Piny:** `test/uwaga-g-feral-invocation-flash-aura.test.js` G1–G8 (okna
+(a)/(a-obrażenia)/(b)/(c) + trzymania Główna 1/przed blokami + M218/2
++ klasa). RED przed fixem (G4/G5/G7) → GREEN 8/8; mutacja bramki → G4/G5/G7
+RED → przywrócona. Bramki: fast 11127/11127, build 83/6301.2 kB RC=0,
+bench szybki RC=0. Pin C/2 (terminologia „zatap-*") egzekwowany też
+w komentarzach src — cytat właściciela parafrazowany.
+
+**Świadomie poza zakresem:** gałąź `deckMechanicScore` (aura z ability-words —
+M218/3), aury wrogie (Capture Sphere — ścieżka 'f'/F), main2 przeciwnika
+(fallback literalnie „faza końcowa" — wąsko = bliżej zgłoszenia).

@@ -20235,3 +20235,20 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   gospodarza (klasa L50), `0d9c748` + plan `d731f3a`; 5 pinów z mutacją
   (anty-overfix: Capture Sphere / Spectral Prison / Chronic Flooding).
   fast 11119/11119, build RC=0.
+
+## 2026-12-19 — uwaga G: Feral Invocation jako combat trick (PMSSB-100) — okno flash-pump-aur
+
+- **F-100/1:** flash-aura z pumpem (+2/+2, THS) nie miała ŻADNEJ reguły
+  okna — reguła K (flash = sztuczka bojowa) obejmuje wyłącznie kreatury,
+  M235 wyłącznie aury ochronne, więc friendly pump path rzucał kartę w każdym
+  momencie (pomiar: Główna 1, przed blokami, okna, end wroga — zawsze).
+  Akceptacja właściciela (druga wersja zgłoszenia; pierwsza SUPERSEDED):
+  (a) własne atakowanie PO blokach — lethal blokującemu / więcej obrażeń
+  w twarz nieblokowanemu, (b) atak wroga PO atakujących i blokujących —
+  lethal atakującemu moim blokującym, (c) fallback faza końcowa tury wroga,
+  (d) nie za wcześnie. Fix: `flashAuraCastReady` (okna (a)/(b) = krok
+  `combat_damage` (M172/C) + `combatTrickWindow` + M218/2
+  `pumpChangesOutcome`; fallback (c) `end`/`cleanup` wroga; wyjątek many
+  jak w K) + `P.flashAuraOffWindowPenalty` (120) — poza oknem pod „pass”.
+  Klasa, nie nazwa: Silken Strength też. `59c517d` (plan) + `4aaa131`
+  (fix + 8 pinów G1–G8 z mutacją bramki). fast 11127/11127, build RC=0.
