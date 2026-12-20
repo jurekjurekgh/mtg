@@ -25,7 +25,10 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
 | D-E2 | `579146f` | §PMSSB-97 + handoff + PROJECT_HISTORY + opis PR #199 |
 | E-E0 | `7e0a663` | roadmapa `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md` (uwaga E: Severed Strands ×4 w panelu) |
 | E-E1 | `16beaf5` | strip `sacrificeTargetId` z `roleAnnouncement` (render.js) — warianty kosztu poświęcenia w jednej grupie; 6 pinów E1–E6 z mutacją; fast 11114/11114 |
-| E-E2 | ten commit | §PMSSB-98 + handoff + PROJECT_HISTORY + opis PR #199 |
+| E-E2 | `7979632` | §PMSSB-98 + handoff + PROJECT_HISTORY + opis PR #199 |
+| F-E0 | `d731f3a` | roadmapa `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md` (uwaga F: Glaring Aegis na cudzym stworze) |
+| F-E1 | `0d9c748` | guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js) — ETB we własny cel triggera ≠ wrogość gospodarza; 5 pinów F1–F5 z mutacją; fast 11119/11119 |
+| F-E2 | ten commit | §PMSSB-99 + handoff + PROJECT_HISTORY + opis PR #199 |
 
 ## Ustalenia audytu PR #197 (E1) — w skrócie
 
@@ -65,6 +68,17 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   Lash = wiersz kreatora ofiar + osobny wiersz „Zapłać {N}”. Piny:
   `test/uwaga-e-severed-strands-panel.test.js` (6, E1–E3 RED→GREEN,
   E4–E6 anty-overfix, mutacja stripu).
+
+## Uwaga F (PMSSB-99, naprawione)
+
+- **Glaring Aegis zakładana na kreaturę przeciwnika** (+1/+3 dla wroga):
+  `auraIsHostile` liczyło typ efektu ETB bez adresata — `tap_permanent`
+  z własnym celem triggera (`requiresTarget`) uderza w ten cel, nie w
+  gospodarza. Fix: guard `requiresTarget` (klasa L50: adresat, nie typ);
+  Capture Sphere / Spectral Prison / Chronic Flooding (M206) nietknięte.
+  Piny: `test/uwaga-f-glaring-aegis-host.test.js` (5, F1/F2 RED→GREEN,
+  F3–F5 anty-overfix, mutacja guarda). Świadomie: rider ETB tap bez
+  wartości w wycenie przyjaznej (niedoszacowanie, nie celowanie).
 
 ## Pętla jakości (E3) — GROZY tie-audit → BRAK
 
@@ -111,8 +125,8 @@ w commitach `6b0776a`/`dd93d12` oraz `test/audyt-pr199-grozy-remisow.test.js`
 
 ## Bramy końcowe sesji
 
-fast 11114/11114 GREEN (log `.arena/test-e.log`, +6 pinów E), build 83 moduły /
-6297.8 kB RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
+fast 11119/11119 GREEN (log `.arena/test-f.log`, +5 pinów F), build 83 moduły /
+6298.5 kB RC=0, tie-audit `--gry=2 --kind=trigger_target`: GROZY brak
 (`.arena/tie-audit-po-b.log`), golden master bez dryfu (planer dla źródeł
 1-mandowych = stare zachowanie). Pełny B0 NIE wykonywany (ADR 0018 — tylko
 na polecenie właściciela).

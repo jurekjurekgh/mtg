@@ -152,6 +152,7 @@ teraz obowiązkowy, a nie zalecany.
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead zamknięta 2026-12-19 (druk warunkowy zakodowany poprawnie — oświadczenie właściciela) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
 | Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
+| Uwaga F właściciela z testów — pętla RĘCZNA (PMSSB-99): Glaring Aegis zakładana na kreaturę przeciwnika (klasyfikacja wrogości aury) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-99/1, klasa L50: liczył się typ efektu, nie adresat) | §PMSSB-99 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md`; `test/uwaga-f-glaring-aegis-host.test.js` (5, mutacja guarda); guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4957,3 +4958,45 @@ Rites, kicker/dar, 1 ofiara, klucze wyciszania `commandOptionKey`). Mutacja
 
 **Kontrola:** fast 11114/11114 (+6; pin Pinecone nietknięty), build 83
 moduły / 6297.8 kB RC=0, pomiar reprodukcji: 4 wiersze → 1 z kreatorem.
+
+## PMSSB-99 — uwaga F właściciela z testów: Glaring Aegis na kreaturze przeciwnika (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** „Karta Glaring Aegis. Bot rzuca ją... NA
+KREATURĘ PRZECIWNIKA. Buffuje ją. Co za bezsens.” Glaring Aegis (M20, {W}):
+„Enchant creature. When this Aura enters, tap target creature an opponent
+controls. Enchanted creature gets +1/+3.” Naturalne zagranie: aura na
+SWOIM stworze (+1/+3) + ETB tapuje ODDZIELNY cel wroga.
+
+**F-99/1 (root cause, klasa L50):** `auraIsHostile` (heuristic-bot.js,
+gałąź „wrogość zapisana w TRIGGERZE wejścia” — Spectral Prison `lock_untap`)
+liczyła TYPY efektów z `HOSTILE_PERMANENT_EFFECTS` **bez adresata** —
+`tap_permanent` (45) z WŁASNYM celem triggera (`requiresTarget:
+creature_opponent_controls`) uderza w TEN cel, nie w gospodarza. Aura
+klasyfikowana jako kotwica (Pacifism-like) → bot cenił ją jako miękki
+removal na cudzym stworze (`auraHostileEnemyBase + …`) i kładł na wrogu —
++1/+3 gratis dla przeciwnika. Pomiar PRZED: `cast_permanent foe`.
+
+**Fix (po kształcie triggera, ADR 0002):** trigger ETB z `requiresTarget`
+ma własny adresat → nie jest wrogością względem gospodarza (`return false`
+przed tabelą efektów; liczy się ADRESAT efektu, nie sam typ). Nietknięte:
+deskryptor (`doesntUntap`, pompa ujemna, `losesKeywords`, cantAttack/
+cantBlock), gałąź M206 (triggery późniejsze z `applyTo: enchanted_controller`
+— Chronic Flooding), `tap_enchanted_permanent` bez własnego celu (Capture
+Sphere — efekt w gospodarza). Efekt: Glaring Aegis → przyjazna → na własnym
+(+1/+3 skaluje się ciałem gospodarza), cudzy odrzucony
+(`-auraNoTargetPenalty`).
+
+**Testy:** `test/uwaga-f-glaring-aegis-host.test.js` — 5 (F1 scenariusz
+właściciela: own 2/2 vs foe 3/3 → wybór `own`; F2 brak własnego celu = nie
+rzuca na wroga; F3–F5 anty-overfix: Capture Sphere / Spectral Prison /
+Chronic Flooding dalej na wroga). Mutacja (bez guarda `requiresTarget`) →
+F1/F2 czerwone.
+
+**Kontrola:** fast 11119/11119 (+5), build 83 moduły / 6298.5 kB RC=0,
+pomiar reprodukcji: `cast_permanent foe` → `cast_permanent own`; golden
+master bez dryfu (benchmarki bez Glaring Aegis w taliach).
+
+**Poza zakresem (świadomie):** rider ETB tap nie jest doliczany do wyceny
+przyjaznej (`anticipatedTailValue` nie zna `enter_battlefield`) — to
+niedoszacowanie wartości, nie błędne celowanie; zgłoszenie dotyczyło
+wyboru gospodarza.

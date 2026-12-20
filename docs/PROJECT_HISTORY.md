@@ -20224,3 +20224,14 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   `7e0a663`; 6 pinów z mutacją. `payAltCost` bez zmian (polityka S6
   „różne koszty/ogłoszenia nie sklejają się” — pin modal-target-selection).
   fast 11114/11114, build RC=0.
+
+## 2026-12-19 — uwaga F: Glaring Aegis na cudzym stworze (PMSSB-99) — adresat efektu, nie typ
+
+- **F-99/1:** `auraIsHostile` klasyfikowało Glaring Aegis jako kotwicę
+  (ETB `tap_permanent` liczony po typie z `HOSTILE_PERMANENT_EFFECTS`),
+  choć trigger ma własny cel (`requiresTarget: creature_opponent_controls`)
+  i tapuje ODDZIELNEGO stwora — bot kładł aurę +1/+3 na kreaturze
+  przeciwnika. Fix: trigger z `requiresTarget` ≠ wrogość względem
+  gospodarza (klasa L50), `0d9c748` + plan `d731f3a`; 5 pinów z mutacją
+  (anty-overfix: Capture Sphere / Spectral Prison / Chronic Flooding).
+  fast 11119/11119, build RC=0.
