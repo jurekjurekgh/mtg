@@ -153,6 +153,7 @@ teraz obowiązkowy, a nie zalecany.
 | Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
 | Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
 | Uwaga F właściciela z testów — pętla RĘCZNA (PMSSB-99): Glaring Aegis zakładana na kreaturę przeciwnika (klasyfikacja wrogości aury) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-99/1, klasa L50: liczył się typ efektu, nie adresat) | §PMSSB-99 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md`; `test/uwaga-f-glaring-aegis-host.test.js` (5, mutacja guarda); guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js); golden bez dryfu |
+| Usunięcie golden-mastera (decyzja właściciela, PMSSB-101): czerwone CI od `6b0776a` — bit-w-bit fixture wycen hashował oferty niewybrane | 1 | **DONE (2026-12-19)** — 1 finding infrastrukturalny (F-101/1, klasa: bezsensowne odwołania do golden standard) | §PMSSB-101 niżej; plan `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md`; usunięte `test/bot-scoring-snapshot.test.js` + fixture + `tools/bot-scoring-snapshot.mjs` + wpis `slow`; bramka CI 11407/11407 RC=0 |
 | Uwaga G właściciela z testów — pętla RĘCZNA (PMSSB-100): Feral Invocation jako combat trick (okno flash-pump-aur) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-100/1, klasa L41: reguła okna pomijała pump-aurę z flash) | §PMSSB-100 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md`; `test/uwaga-g-feral-invocation-flash-aura.test.js` (8, mutacja bramki); `flashAuraCastReady` + `P.flashAuraOffWindowPenalty` (heuristic-bot.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
@@ -5045,3 +5046,41 @@ w komentarzach src — cytat właściciela parafrazowany.
 **Świadomie poza zakresem:** gałąź `deckMechanicScore` (aura z ability-words —
 M218/3), aury wrogie (Capture Sphere — ścieżka 'f'/F), main2 przeciwnika
 (fallback literalnie „faza końcowa" — wąsko = bliżej zgłoszenia).
+
+## PMSSB-101 — usunięcie golden-mastera: czerwone CI od `6b0776a` (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Zajrzałem na GH i niestety od 6b0776a jest
+tam czerwony fail CI. Chciałbym, żebyś znalazł przyczynę i jeśli to jest
+przyczyna wynikająca z błędnego seeda albo jakichś bezsensownych odwołań do
+golden standard to usunąć tego typu testy slow bo one nic nie wnoszą poza
+zjadaniem tokenów."
+
+**Diagnoza:** job „test" w CI = `node tools/run-tests.mjs all` (pełny pakiet);
+lokalne `npm test` = tryb `fast`, który pomija manifest `slow` — fail nigdy nie
+wychodził lokalnie. Reprodukcja dokładną komendą CI: 2 faily, oba
+w `test/bot-scoring-snapshot.test.js` (golden-master bit-w-bit). Szczegół:
+`ravnica-wur|innistrad-wu@1000` — decyzje 463 vs 463 i scoreSum 2680.4244 vs
+2680.4244 IDENTYCZNE; różni się wyłącznie hash kryjący wyceny wariantów
+NIEWYBRANYCH. Seedy stałe [1000, 1001], determinizm ADR 0005 — to NIE był
+błąd seeda.
+
+**Root cause (klasa: bezsensowne odwołania do golden standard):** hash
+fixture obejmował pełne listy ofert — każda ŚWIADOMA zmiana wycen (E3a/E3b
+untap/dmg od `6b0776a`, potem fale D/E/F/G) przesuwała hash przy niezmienionej
+grze bota. Własny docstring: „Hash i agregaty nie dowodzą jakości gry ani
+przyczyny dryfu”; rejestr świadomych regeneracji = 10+ ręcznych przemrożeń
+(`--write`) z forenztyką per partia — ceremonia bez wartości.
+
+**Decyzja (zakres):** usunięta cała rodzina — `test/bot-scoring-snapshot.test.js`,
+`test/fixtures/bot-scoring-snapshot.json`, `tools/bot-scoring-snapshot.mjs`
+(jedyny konsument = ten test), wpis w `tools/test-manifest.json` (`slow`),
+żywe wzmianki (`AGENTS.md`, komentarz `test/bot-params.test.js`). Świadomie
+nietknięte: `test/bot-benchmark.test.js` (miernik jakości z progami),
+`test/audyt-bot-walka-remisy.test.js` (piny behawioralne), historia
+w `docs/audits/`/`LESSONS*` (muzeum, norma #5).
+
+**Bramka:** `node tools/run-tests.mjs all` (dokładna komenda CI) **11407/11407
+RC=0** (przed: 11409 + 2 faile). Jakość dalej pilnują ~11,4 tys. pinów
+behawioralnych + progi `bot-benchmark` + `benchmark`/tie-audit na żądanie.
+
+**Plany:** `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` (`d822ad3`).

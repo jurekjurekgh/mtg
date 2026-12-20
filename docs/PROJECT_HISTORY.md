@@ -20252,3 +20252,16 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   jak w K) + `P.flashAuraOffWindowPenalty` (120) — poza oknem pod „pass”.
   Klasa, nie nazwa: Silken Strength też. `59c517d` (plan) + `4aaa131`
   (fix + 8 pinów G1–G8 z mutacją bramki). fast 11127/11127, build RC=0.
+## 2026-12-19 — usunięcie golden-mastera (PMSSB-101) — czerwone CI od 6b0776a
+
+- **F-101/1 (decyzja właściciela):** CI czerwone od `6b0776a` —
+  `test/bot-scoring-snapshot.test.js` (golden-master bit-w-bit) hashował
+  pełne listy ofert ŁĄCZNIE z wycenami wariantów niewybranych, więc każda
+  świadoma zmiana wycen (E3a/E3b, fale D/E/F/G) przesuwała hash przy
+  identycznych decyzjach (463/463) i scoreSum wybranej ścieżki; seedy stałe
+  (nie problem seeda). Lokalne `npm test` (fast) pomija manifest `slow`, więc
+  fail nie wychodził lokalnie. Usunięta cała rodzina (test + fixture +
+  `tools/bot-scoring-snapshot.mjs` + wpis `slow` + wzmianki żywe); bot-benchmark
+  (progi jakości) i piny behawioralne nietknięte. `d822ad3` (plan) +
+  `b8bf988` (usunięcie). Bramka CI: `run-tests.mjs all` 11407/11407 RC=0.
+

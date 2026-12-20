@@ -108,6 +108,25 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   końcowa").
 - **Plan:** `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md` (`59c517d`).
 
+## Usunięcie golden-mastera (PMSSB-101, decyzja właściciela, 2026-12-19)
+
+- **Zlecenie (cytat):** „od 6b0776a jest tam czerwony fail CI… jeśli to jest
+  przyczyna wynikająca z błędnego seeda albo jakichś bezsensownych odwołań do
+  golden standard to usunąć tego typu testy slow bo one nic nie wnoszą poza
+  zjadaniem tokenów."
+- **Diagnoza:** CI = `node tools/run-tests.mjs all`; lokalne `npm test` = fast
+  (pomija `slow`) — fail niewidoczny lokalnie. 2 faily = golden-master
+  bit-w-bit (`test/bot-scoring-snapshot.test.js`): hash obejmował wyceny
+  wariantów NIEWYBRANYCH — decyzje 463/463 i scoreSum IDENTYCZNE, hash inny.
+  Seedy stałe — NIE błąd seeda. Przyczona = bezsensowne odwołania do golden
+  standard (10+ przemrożeń w rejestrze, ceremonia przy każdej zmianie wycen).
+- **Usunięte (`b8bf988`):** test + `test/fixtures/bot-scoring-snapshot.json`
+  + `tools/bot-scoring-snapshot.mjs` + wpis `slow` + wzmianki żywe
+  (AGENTS.md, bot-params.test.js). **Nietknięte:** `bot-benchmark.test.js`
+  (progi jakości), audyty behawioralne, muzeum docs/.
+- **Bramka:** `run-tests.mjs all` 11407/11407 RC=0 (przed: 11409 + 2 fail).
+- **Plan:** `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` (`d822ad3`).
+
 ## Pętla jakości (E3) — GROZY tie-audit → BRAK
 
 Pomiar: `node tools/bot-tie-audit.mjs --gry=2 --kind=trigger_target`.
