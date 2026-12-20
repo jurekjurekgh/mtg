@@ -16,8 +16,9 @@ const registry = createCardRegistry();
 /**
  * B6 T1 — parametry deskryptorowe wyceny (rodzina „wyceny bazowe").
  * Sprawdza walidację modułu ORAZ że niedomyślny parametr REALNIE przepływa
- * do wyceny (pokrętło nie jest atrapą). Golden-master
- * (bot-scoring-snapshot.test.js) pilnuje odwrotności: defaulty == dawne stałe.
+ * do wyceny (pokrętło nie jest atrapą). Defaulty == dawne stałe pilnuje pin
+ * niżej; golden-master (bot-scoring-snapshot) usunięty decyzją właściciela
+ * 2026-12-19 (docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md).
  */
 
 test('params: wartości domyślne są dokładnie dawnymi stałymi', () => {

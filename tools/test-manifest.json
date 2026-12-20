@@ -9,7 +9,6 @@
     "bot-lookahead.test.js",
     "bot-mirror-eval.test.js",
     "bot-proxy-benchmark.test.js",
-    "bot-scoring-snapshot.test.js",
     "bot-spell-resolution-in-modal.test.js",
     "cr-numery-mechanik-straznik.test.js",
     "heuristic-bot.test.js",
