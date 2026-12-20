@@ -11840,6 +11840,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (abilities.some((ability) => {
       if (ability?.type !== 'triggered') return false;
       if (ability.trigger?.event !== 'enter_battlefield') return false;
+      // Uwaga F (właściciel, 2026-12-19 — Glaring Aegis): trigger z WŁASNYM
+      // celem (`requiresTarget`) uderza w TEN cel, nie w gospodarza —
+      // „When this Aura enters, tap target creature an opponent controls.”
+      // Taki efekt nie jest wrogością WZGLĘDEM GOSPODARZA: karta bywa
+      // prezentem (+1/+3 na swoim) z osobnym tapem przeciwnika. Zliczanie
+      // `tap_permanent` z listy HOSTILE_PERMANENT_EFFECTS bez adresata
+      // kazało bocie klasyfikować ją jako kotwicę i kłaść na cudzym stworze
+      // (buff gratis dla wroga). Klasa L50: liczy się ADRESAT efektu, nie
+      // sam typ (ADR 0002 — po kształcie triggera).
+      if (ability.trigger?.requiresTarget) return false;
       const effs = Array.isArray(ability.effect) ? ability.effect : [ability.effect];
       return effs.some((e) => e?.type && HOSTILE_PERMANENT_EFFECTS.has(e.type));
     })) return true;
