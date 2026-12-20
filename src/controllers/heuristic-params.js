@@ -350,6 +350,7 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // M235: Benevolent Blessing uses this as a hold score when no lethal-damage
   // threat exists; a Main 1 or combat step alone does not open its window.
   // Static-quality protection Auras retain the existing timing-penalty path.
+  'flashAuraOffWindowPenalty', // kara: flash-aura pump poza oknem sztuczki bojowej (uwaga G)
   'flashProtectionAuraOffWindowPenalty', // kara, gdy wybrana ochrona nie zatrzymuje lethal
   // K (zgłoszenie właściciela 2026-10-08, Village Bell-Ringer): kara za rzut
   // kreatury z flash ZA WCZEŚNIE (we własnej turze albo w turze przeciwnika
@@ -1241,6 +1242,7 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   // M235: this also pushes Benevolent Blessing below pass without a lethal
   // source. Other flash protection Auras retain the legacy off-window penalty;
   // it must exceed their base value so the bot holds them until that window.
+  flashAuraOffWindowPenalty: 120, // uwaga G: trzymaj flash-aurę na okno sztuczki
   flashProtectionAuraOffWindowPenalty: 120,
   // K: margines, o który wariant „teraz” schodzi PONIŻEJ passu. Wycena karty
   // (ciało + ETB) jest wyzerowana, a epsilon nadal różnicuje karty z flash —

@@ -13230,6 +13230,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   };
 
   /**
+   * Uwaga G (właściciel, 2026-12-19 — Feral Invocation, THS, {2}{G}, Aura z
+   * flash, +2/+2): flash-aura nieochronna to SZTUCZKA BOJOWA „dokładnie tak jak
+   * kreatury z Flash". Jej okna (akceptacja właściciela):
+   *  - (a) własna faza ataku PO zadeklarowaniu blokerów: pump własnego
+   *    atakującego na niespodziewany lethal blokującemu albo więcej obrażeń
+   *    w twarz, jeśli nieblokowany;
+   *  - (b) faza ataku przeciwnika PO zadeklarowaniu atakujących i blokujących:
+   *    pump własnego blokującego na niespodziewany lethal atakującemu;
+   *  - (c) ostateczność: faza końcowa tury przeciwnika za manę z lądów, które
+   *    za chwilę i tak się odtapują („za chwilę te lądy i tak się odtapują" =
+   *    darmowy czar).
+   * Za wcześnie (np. Główna 1 swojej tury) = trzymamy kartę na okno — jak K dla
+   * kreatur z flash i M235 dla aur ochronnych. Reguła istniała wyłącznie dla
+   * tamtych dwóch rodzin — pump-aura z flash nie miała ŻADNEJ reguły okna
+   * (pomiar `.arena/repro-g.mjs`: bot rzucał we wszystkich momentach). Okna
+   * (a)/(b) = krok `combat_damage`: M172/C (CR 509.2) ustawia go ZARAZ po
+   * deklaracji bloków z priorytetem obrońcy, więc „po blokach, przed
+   * obrażeniami" to dokładnie ten krok. Kryterium sztuczki = M218/2
+   * (`pumpChangesOutcome`): +2/+2, które nie zmienia wyniku ŻADNEJ wymiany
+   * (1/1 vs 5/5), to nie sztuczka — czekamy na fallback. Wyjątek many jak
+   * w K: kosztu nie da się zapłacić samymi lądami → rzuć teraz (karta
+   * zablokowałaby się na amen). Zero nazw kart (ADR 0002), wyłącznie
+   * PlayerView (ADR 0017).
+   */
+  function flashAuraCastReady(view, card, target, delta) {
+    if (!canCastWithUnits(manaUnitsOfView(view, { landsOnly: true }), card)) return true;
+    if (view.turn.step === 'combat_damage' && view.combat != null
+      && combatTrickWindow(view, target) && pumpChangesOutcome(view, target, delta)) return true;
+    return !myTurn(view) && (view.turn.step === 'end' || view.turn.step === 'cleanup');
+  }
+
+  /**
    * K (zgłoszenie właściciela 2026-10-08, Village Bell-Ringer i inne kreatury z
    * flash): kreatura z flash to SZTUCZKA BOJOWA — jej wartość siedzi w ZASKOCZENIU,
    * nie w ciele na stole. Właściciel: „bot ma w swojej turze manę na rzucenie kreatury z
@@ -14793,11 +14825,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // trzy warianty = identyczne 72,9, wiec decydowala kolejnosc enumeracji).
           // PMSSB-10/F-O (curiosity/flooding!): aura-beneficial niesie też
           // anticipację-ogona (trigger-gospodarza!).
-          return finish(P.auraBase + P.auraBuffWorthWeight * ((target.power ?? 0) + pump.power) + ((target.toughness ?? 0) + pump.toughness)
+          // Uwaga G (właściciel, 2026-12-19 — Feral Invocation): flash-aura
+          // nieochronna to sztuczka bojowa trzymana na okno — `flashAuraCastReady`
+          // (okna (a)/(b) krok `combat_damage` + M218/2 `pumpChangesOutcome`,
+          // fallback (c) `end`/`cleanup` tury przeciwnika). Poza oknem wariant
+          // schodzi POD „pass" (konwencja „trzymaj flash-a na okno" jak K/M235).
+          const flashAuraScore = P.auraBase + P.auraBuffWorthWeight * ((target.power ?? 0) + pump.power) + ((target.toughness ?? 0) + pump.toughness)
             + auraKeywordValue(view, descriptor, target)
             + auraStaticAbilityValue(view, cardDef(card?.cardId), target, pump)
             - offWindowFlashProtectionPenalty
-            + anticipatedTailValue(view, cardDef(card?.cardId), cmd));
+            + anticipatedTailValue(view, cardDef(card?.cardId), cmd);
+          return finish(cardIsFlash && !isProtectionTrick && !flashAuraCastReady(view, card, target, pumpDesc)
+            ? flashAuraScore - P.flashAuraOffWindowPenalty
+            : flashAuraScore);
         }
         const def = card ? cardDef(card.cardId) : undefined;
         // Batch 70 (X w koszcie permanentu, CR 107.3a): X jest częścią komendy,
