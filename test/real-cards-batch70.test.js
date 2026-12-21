@@ -23,6 +23,7 @@ import { applyEnterCounters } from '../src/engine/effects.js';
 import { effectivePower } from '../src/engine/permanents.js';
 import { processTriggers } from '../src/engine/triggers.js';
 import { withTarget } from './helpers/target-offer.js';
+import { waitingPlans } from '../tools/generate-plan-decks.mjs';
 
 const registry = createCardRegistry();
 
@@ -253,7 +254,7 @@ test('E4/sanity: 10 kart jest `supported`, bez ograniczeń, z planem 1:1 i artId
   assert.equal(BATCH70.length, 10, 'lista partii to 10 kart');
 });
 
-test('E4/sanity: każda z 10 kart jest w dokładnie jednej talii generatora (ADR 0023)', () => {
+test('E4/sanity: każda z 10 kart jest w talii generatora — albo czeka poza taliami (ADR 0033)', () => {
   const wTaliach = new Map();
   for (const plik of fs.readdirSync('decks').filter((f) => f.endsWith('.txt'))) {
     const ids = parseDeckText(fs.readFileSync(`decks/${plik}`, 'utf8'), registry).cardIds;
@@ -262,9 +263,15 @@ test('E4/sanity: każda z 10 kart jest w dokładnie jednej talii generatora (ADR
       wTaliach.get(id).push(plik);
     }
   }
+  // Rewolucja worków (ADR 0033): plan poniżej progu 15 czeka — jego karty
+  // są w ŻADNEJ talii; plan z talią trzyma karty w dokładnie jednej.
+  const czekajace = new Set(waitingPlans(registry).map((w) => w.plan));
   for (const wiersz of BATCH70) {
-    assert.equal((wTaliach.get(wiersz.slug) ?? []).length, 1,
-      `${wiersz.slug}: dokładnie jedna talia (jest: ${JSON.stringify(wTaliach.get(wiersz.slug))})`);
+    const plan = registry.get(wiersz.slug).plan;
+    const ile = czekajace.has(plan) ? 0 : 1;
+    assert.equal((wTaliach.get(wiersz.slug) ?? []).length, ile,
+      `${wiersz.slug} (plan ${plan}): ${ile === 0 ? 'plan czeka — karta poza taliami' : 'dokładnie jedna talia'}` +
+      ` (jest: ${JSON.stringify(wTaliach.get(wiersz.slug))})`);
   }
 });
 

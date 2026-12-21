@@ -158,7 +158,11 @@ test('690 Skeletal Kathari: bez stwora do poświęcenia… jest sam Kathari; bez
 
 test('Batch77/E1: talie z generatora zawierają nowe karty w planach właściciela', () => {
   const deck = (name) => fs.readFileSync(`decks/${name}.txt`, 'utf8');
-  assert.match(deck('worek-dziki'), /^1x Oscorp Research Team$/m, 'Marvel → worek-dziki (generator)');
+  // Rewolucja worków (ADR 0033): „Super Robot Wars Multiverse" ma 9 kart —
+  // plan poniżej progu, więc Oscorp czeka na próg POZA taliami (generator).
+  const oscorpW = fs.readdirSync('decks').filter((f) => f.endsWith('.txt'))
+    .filter((f) => new RegExp('^1x Oscorp Research Team$', 'm').test(deck(f.replace(/\.txt$/, ''))));
+  assert.deepEqual(oscorpW, [], 'SRW poniżej progu — Oscorp w żadnej talii');
   assert.match(deck('zendikar-brg'), /^1x Bone Splinters \(BFZ\)$/m, 'Zendikar: druk BFZ z dopiskiem setu');
   assert.match(deck('alara'), /^1x Bone Splinters \(ALA\)$/m, 'Alara: druk ALA z dopiskiem setu (duplikat nazwy)');
   assert.match(deck('alara'), /^1x Skeletal Kathari$/m);

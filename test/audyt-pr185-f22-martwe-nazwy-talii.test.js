@@ -54,7 +54,7 @@ test('F-22/2: domyślne pary audytu znają talie, którymi gra test bramkowy (je
   const jawneWBramce = [
     'ravnica-wur', 'innistrad-wu', 'dominaria-wrg', 'mirrodin-wu', 'tarkir-bg',
     'warhammer-ub', 'wiedzmin-bg', 'srodziemie', 'theros', 'kaladesh',
-    'zendikar-wu', 'dominaria-ub', 'worek-mroczny',
+    'zendikar-wu', 'dominaria-ub', 'final-fantasy',
   ];
   const domyslne = new Set(AUDIT_PAIRS.flat());
   const poza = jawneWBramce.filter((n) => !domyslne.has(n));
@@ -71,12 +71,13 @@ test('F-22/3: nakładanie audytu na próbkę benchmarkową jest ZMIERZONE i nie 
   // nazwy Dominarii). Pin pilnuje, by nie urosło bez świadomej decyzji.
   const bench = new Set(BENCH_DECKS);
   const nakladanie = [...new Set(AUDIT_PAIRS.flat())].filter((n) => bench.has(n)).sort();
-  // Batch 74/Etap 3: generator przeliczył podział Dominarii (Memorial to Genius
-  // wszedł do `dominaria-wu`) — talie połówkowe zmieniły nazwy na
-  // `dominaria-wu` / `dominaria-brg`, więc lista jest sortowana alfabetycznie,
-  // a liczność (3) zostaje bez zmian: nakładanie nie urosło.
-  assert.deepEqual(nakladanie, ['dominaria-ub', 'dominaria-wrg', 'forgotten-realms-br'],
-    `nakładanie AUDIT_PAIRS na BENCH_DECKS (${BENCH_DECKS.join(', ')}) — pre-existing 3, jest ${nakladanie.length}`);
+  // Rewolucja worków (2026-12-19, ADR 0033): pary z worek-* przepięte na
+  // talie planów (eldraine, final-fantasy, ixalan, lorwyn). Zmiana jest
+  // ŚWIADOMA: eldraine/final-fantasy siedzą w automatycznej próbce
+  // BENCH_DECKS, więc nakładanie urosło 3 → 5 — pin pilnuje, by NIE rosło
+  // dalej bez świadomej decyzji.
+  assert.deepEqual(nakladanie, ['dominaria-ub', 'dominaria-wrg', 'eldraine', 'final-fantasy', 'forgotten-realms-br'],
+    `nakładanie AUDIT_PAIRS na BENCH_DECKS (${BENCH_DECKS.join(', ')}) — po rewolucji worków 5, jest ${nakladanie.length}`);
 });
 
 test('F-22/4: listy `deckFiles` w testach batchy nie mają martwych nazw ani cichego pominięcia (L21)', () => {

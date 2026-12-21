@@ -51,5 +51,6 @@ Decyzje nieobowiązujące, po przeniesieniu żywych zasad do następcy. Nie są 
 | ADR | Tytuł | Zastąpiona przez | Gdzie żyją jej zasady |
 |---|---|---|---|
 | [0008](archive/0008-plain-javascript-esm-no-build.md) | Czysty JavaScript (ESM) bez kroku budowania | [0011](0011-modular-sources-single-file-artifact.md) | ADR 0011 pkt 6 + „Czego świadomie nie dostajemy" |
+| [0033](0033-decks-only-for-plans-above-threshold.md) | Talie tylko dla planów z progiem 15 kart — koniec worków | Zaakceptowana |
 
 **Zasada archiwizacji:** do archiwum trafia wyłącznie dokument o statusie „Zastąpiona"/„Wycofana", po przeniesieniu wszystkich wciąż obowiązujących ustaleń do następcy.

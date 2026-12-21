@@ -1,9 +1,11 @@
 # ADR 0033: Talie tylko dla planów z progiem 15 kart — koniec worków
 
-Data: 2026-12-19 · Status: **obowiązuje** · Zastępuje mechanikę worków z
-[ADR 0023](0023-decks-per-plan-and-benchmark-sample.md) (§ „Worki dla małych
-planów"; § talii per plan i próg oraz [ADR 0024](0024-deck-split-by-colors-and-rotating-benchmark.md)
-pozostają w mocy).
+- **Status:** Zaakceptowana
+- **Data:** 2026-12-19
+
+Zastępuje mechanikę worków z [ADR 0023](0023-decks-per-plan-and-benchmark-sample.md)
+(§ „Worki dla małych planów"; § talii per plan i próg oraz
+[ADR 0024](0024-deck-split-by-colors-and-rotating-benchmark.md) pozostają w mocy).
 
 ## Krótko
 

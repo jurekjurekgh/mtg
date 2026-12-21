@@ -64,14 +64,17 @@ export function mirrorEval({
   seedBase = 3000,
   maxCommands = 8000,
   decksDir = 'decks',
+  deckFiles = undefined,
   registry = undefined,
 } = {}) {
   if (!Array.isArray(decks) || decks.length === 0 || !Number.isSafeInteger(seedsCount) || seedsCount < 1
     || !Number.isSafeInteger(maxCommands) || maxCommands < 1) throw new Error('Lustro wymaga niepustej próby i dodatnich limitów');
   const reg = registry ?? createCardRegistry();
+  // `deckFiles`: nazwa → ścieżka pliku (np. snapshoty w test/fixtures/decks —
+  // ADR 0033: worki skasowane, historyczne scenariusze żyją w snapshotach).
   const deckLists = new Map(decks.map((name) => [
     name,
-    parseDeckText(fs.readFileSync(path.join(decksDir, `${name}.txt`), 'utf8'), reg).cardIds,
+    parseDeckText(fs.readFileSync(deckFiles?.[name] ?? path.join(decksDir, `${name}.txt`), 'utf8'), reg).cardIds,
   ]));
   let winsA = 0; let winsB = 0; let unfinished = 0; let games = 0;
   for (const deckName of decks) {

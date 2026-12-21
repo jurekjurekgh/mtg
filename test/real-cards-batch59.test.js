@@ -856,7 +856,7 @@ function matchWithBird() {
   const state = setupCardMatch({
     seed: 59,
     players: [{ id: 'p1' }, { id: 'p2' }],
-    decks: new Map([['p1', deck('decks/eldraine.txt')], ['p2', deck('decks/worek-dziki.txt')]]),
+    decks: new Map([['p1', deck('decks/eldraine.txt')], ['p2', deck('decks/alara.txt')]]),
     registry,
   });
   state.pendingMulligans = []; // testy mechaniczne: bez kolejki mulliganów

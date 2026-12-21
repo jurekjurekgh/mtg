@@ -32,6 +32,6 @@ test('A55: limit dokładny i przekroczony jest odróżnialny',()=>{
  assert.equal(actionLabelForLog('  Gila\n Courser \t Saddle  '),'Gila Courser Saddle');
 });
 
-test('A55: benchmark wybiera z katalogu talie jednoplanowe bez worków',()=>{
- const all=listRepoDeckNames();const eligible=benchmarkDecks();assert.ok(all.some(n=>n.startsWith('worek')));assert.ok(eligible.length>0);assert.deepEqual(eligible,all.filter(n=>!n.startsWith('worek')));
+test('A55: benchmark wybiera z katalogu talie planowe — worki usunięte (ADR 0033)',()=>{
+ const all=listRepoDeckNames();const eligible=benchmarkDecks();assert.ok(!all.some(n=>n.startsWith('worek')),'worek-* nie jest legalną nazwą talii (ADR 0033)');assert.ok(eligible.length>0);assert.deepEqual(eligible,all);
 });

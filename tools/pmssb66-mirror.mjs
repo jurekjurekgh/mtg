@@ -6,7 +6,14 @@
 import { mirrorEval } from './mirror-eval.mjs';
 import { normalizeHeuristicParams } from '../src/controllers/heuristic-params.js';
 
-const DECKS = ['worek-mroczny', 'worek-legend', 'lorwyn', 'mirrodin-brg'];
+// Rewolucja worków (ADR 0033): worek-mroczny/worek-legend skasowane z decks/ —
+// ich karty (mechanika okna many) czekają na próg w planach bez talii, więc
+// pomiar żyje w snapshotach test/fixtures/decks (dokładna treść dawnych worków).
+const DECKS = ['pmssb66-mirror-3035', 'pmssb66-mirror-legend', 'lorwyn', 'mirrodin-brg'];
+const deckFiles = {
+  'pmssb66-mirror-3035': 'test/fixtures/decks/pmssb66-mirror-3035.txt',
+  'pmssb66-mirror-legend': 'test/fixtures/decks/pmssb66-mirror-legend.txt',
+};
 const seeds = Number(process.argv[2] ?? 40);
 const seedBase = Number(process.argv[3] ?? 3000);
 const t = Date.now();
@@ -14,6 +21,7 @@ const r = mirrorEval({
   paramsA: normalizeHeuristicParams(),
   paramsB: normalizeHeuristicParams({ lastingManaWindowOn: 0 }),
   decks: DECKS,
+  deckFiles,
   seedsCount: seeds,
   seedBase,
 });
