@@ -103,9 +103,9 @@ zgodnie z konwencją generatora i strażnika liczności.
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
 | `worek-basni` | Worek: Baśnie | WUBRG | 39 | 13 | 26 |
-| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 32 | 11 | 21 |
-| `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
-| `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
+| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 33 | 11 | 22 |
+| `worek-legend` | Worek: Legendy | WUBRG | 33 | 11 | 22 |
+| `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 30 | 10 | 20 |
 
 Szczegóły formatu i manabazy: [`decks/README.md`](decks/README.md).
 

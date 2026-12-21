@@ -150,7 +150,7 @@ test('B63/239: Dig Site Inventory — bez własnego stwora NIE MA oferty rzutu',
 // ---- B63/241: News Helicopter (SPM #169, plan Marvel) -----------------------
 
 test('B63/241: News Helicopter — dane Oracle, 1/1 Construct z lataniem za {3}', () => {
-  const def = sanity('news-helicopter', { set: 'SPM', plan: 'Marvel', artId: 241 });
+  const def = sanity('news-helicopter', { set: 'SPM', plan: 'Super Robot Wars Multiverse', artId: 241 });
   assert.deepEqual(def.types, ['Artifact', 'Creature']);
   assert.deepEqual(def.subtypes, ['Construct']);
   assert.deepEqual(def.colors, []);

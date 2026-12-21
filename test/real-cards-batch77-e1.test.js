@@ -44,7 +44,7 @@ const inGraveyard = (s, cardId) => [...s.objects.values()].filter((o) => o.cardI
 
 test('Batch77/E1: dane trzech kart zgodne z drukiem (snapshot) i pole plan 1:1 z listy właściciela', () => {
   const expected = [
-    ['oscorp-research-team', 'spm', '40', 'Marvel', 692, '{3}{U}'],
+    ['oscorp-research-team', 'spm', '40', 'Super Robot Wars Multiverse', 692, '{3}{U}'],
     ['bone-splinters-bfz', 'bfz', '105', 'Zendikar', 691, '{B}'],
     ['skeletal-kathari', 'ala', '88', 'Alara', 690, '{4}{B}'],
   ];

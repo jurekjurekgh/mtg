@@ -107,7 +107,7 @@ test('Batch 74: wszystkie dziesięć wpisów zgadza się ze snapshotami Oracle i
     ['loxodon-partisan', 662, 'MBS', 'Mirrodin'],
     ['temur-banner', 663, 'KTK', 'Tarkir'],
     ['frilled-sea-serpent', 664, 'M20', 'Forgotten Realms'],
-    ['mirelurk-queen', 665, 'PIP', 'Teenage Mutant Ninja Turtles'],
+    ['mirelurk-queen', 665, 'PIP', 'Super Robot Wars Multiverse'],
   ];
   assert.equal(expected.length, 10, 'kolekcja 656–665 to dziesięć pozycji');
   for (const [id, artId, set, plan] of expected) {

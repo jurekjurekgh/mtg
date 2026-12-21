@@ -326,7 +326,7 @@ test('B59/G1.6: Slithering Cryptid — dane Oracle, pip hybrydowy {2}{G/U}', () 
   assert.equal(def.toughness, 3);
   assert.equal(def.manaCost, 3);
   assert.equal(def.set, 'TMT');
-  assert.equal(def.plan, 'Teenage Mutant Ninja Turtles');
+  assert.equal(def.plan, 'Duskmourn');
   assert.equal(def.artId, 139);
   assert.equal(def.support.status, 'supported');
   assert.deepEqual(def.support.limitations, []);

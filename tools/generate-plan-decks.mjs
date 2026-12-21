@@ -208,12 +208,19 @@ export const WOREK_DECKS = Object.freeze({
   // TMNT 3), baśnie 18 (Kamigawa 10, Bloomburrow 8).
   Lorwyn: 'worek-legend', Arcavios: 'worek-legend', Amonkhet: 'worek-legend',
   Duskmourn: 'worek-mroczny',
-  'Teenage Mutant Ninja Turtles': 'worek-dziki',
+  // Rewolucja planów 2026-12-19 (właściciel, PLAN_2026-12-19-plany-srw):
+  // quasi-plany TMNT/Marvel/Star Wars ROZEBRANE — ich 11 kart idzie do nowego
+  // quasi-planu „Super Robot Wars Multiverse” (SRW — jak Wiedźmin/Star Wars,
+  // poza natywnym MtG; 9 kart) i „Duskmourn” (2 karty). Wpisy TMNT/Marvel/
+  // Star Wars USUNIĘTE (0 kart — „w mapie nie ma planów bez kart”, precedens
+  // Fiora/Ikoria). SRW (9 < progu 15) mieszka w worku-dzikim: ADR 0023 §4
+  // (motyw mecha/roboty — dom „ulic poza prawem” po TMNT/Marvel) + bilans
+  // nielandowych: bez SRW worek-dziki spada do 12 (20−8), poniżej minimum 15.
+  'Super Robot Wars Multiverse': 'worek-dziki',
   // Batch 63/T2 (2026-10-04): nowy plan właściciela „Marvel” (karta 241 News
   // Helicopter, set SPM) — miejskie ulice i superbohaterowie, motyw spójny
   // z TMNT („ulice poza prawem”), więc worek-dziki. Worek ma 15 kart
   // nielandowych, +1 nie narusza minimum walidatora (ADR 0023 §4).
-  Marvel: 'worek-dziki',
   // Batch 67 / fala F (2026-10-14): nowy plan właściciela „Star Wars”
   // (karta 378 Sentry Bot, set PIP) — droidy, energia i artefakty, motyw
   // spójny z cyberpunkową Kamigawą („Neon Dynasty”) w worku-baśni, który
@@ -221,7 +228,6 @@ export const WOREK_DECKS = Object.freeze({
   // + najmniejsza talia). Jedna karta — próg awansu (15) daleko.
   // Batch 71: Star Wars przenosi się z worka-baśni do legend (legendarna saga
   // rodu) — baśnie bez tej zmiany spadłyby z progu, a legenda go nie miała.
-  'Star Wars': 'worek-legend',
 });
 
 export const WOREK_NAMES = Object.freeze({

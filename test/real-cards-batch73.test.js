@@ -82,7 +82,7 @@ const eventTypes = (state) => state.events.map((e) => e.type);
 
 test('Batch 73: wszystkie jedenaście wpisów zgadza się ze snapshotami Oracle i arkuszem kolekcji', () => {
   const expected = [
-    ['might-beyond-reason', 645, 'SOI', 'Teenage Mutant Ninja Turtles', 'supported'],
+    ['might-beyond-reason', 645, 'SOI', 'Super Robot Wars Multiverse', 'supported'],
     ['messengers-speed', 646, 'THS', 'Theros', 'supported'],
     ['get-the-point', 647, 'RNA', 'Ravnica', 'supported'],
     ['setons-desire', 648, 'DMR', 'Dominaria', 'supported'],

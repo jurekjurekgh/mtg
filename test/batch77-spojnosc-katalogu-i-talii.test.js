@@ -24,7 +24,7 @@ const BATCH77 = [
   ['689SOM', 'Ogre Geargrabber', 'Mirrodin', 'ogre-geargrabber'],
   ['690ALA', 'Skeletal Kathari', 'Alara', 'skeletal-kathari'],
   ['691BFZ', 'Bone Splinters', 'Zendikar', 'bone-splinters-bfz'],
-  ['692SPM', 'Oscorp Research Team', 'Marvel', 'oscorp-research-team'],
+  ['692SPM', 'Oscorp Research Team', 'Super Robot Wars Multiverse', 'oscorp-research-team'],
   ['693MH3', 'Retrofitted Transmogrant', 'Dominaria', 'retrofitted-transmogrant'],
   ['694VOW', 'Aim for the Head', 'Innistrad', 'aim-for-the-head'],
   ['695TDC', 'Time Wipe', 'Ravnica', 'time-wipe'],
