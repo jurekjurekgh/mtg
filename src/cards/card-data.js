@@ -4266,7 +4266,7 @@ export const REAL_CARDS = Object.freeze([
         },
       }),
     ],
-    artId: 139, plan: 'Teenage Mutant Ninja Turtles',
+    artId: 139, plan: 'Duskmourn',
     support: { status: 'supported', limitations: [] },
     notes: ['pip hybrydowy `{G/U}` — opłacalny maną {G} ALBO {U} (parser mana-cost.js, CR 107.4e); zdolność Mutagenu tylko jak sorcery (CR 602.5d/ruling TMT 2026-01-27)'],
   }),
@@ -5170,7 +5170,7 @@ export const REAL_CARDS = Object.freeze([
         { type: 'add_counter', counter: '+1/+1', amount: 1, condition: { delirium: true } },
       ],
     },
-    plan: 'Teenage Mutant Ninja Turtles',
+    plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
   }),
 
@@ -12563,7 +12563,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         effect: [{ type: 'tap_enchanted_permanent' }],
       }),
     ],
-    artId: 30, plan: 'Teenage Mutant Ninja Turtles', support: { status: 'supported', limitations: [] },
+    artId: 30, plan: 'Super Robot Wars Multiverse', support: { status: 'supported', limitations: [] },
   }),
 
   defineCard({
@@ -13981,7 +13981,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         }],
       }),
     ],
-    artId: 241, plan: 'Marvel',
+    artId: 241, plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
   }),
 
@@ -15104,7 +15104,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         },
       }),
     ],
-    artId: 378, plan: 'Star Wars',
+    artId: 378, plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
     notes: [
       'obniżka kosztu nie zmienia mana value (ruling PIP 2024-11-08) — karta zawsze ma MV 5 dla efektów liczących koszt',
@@ -15156,7 +15156,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         effect: [{ type: 'mill_cards', amount: 2, applyTo: 'enchanted_player' }],
       }),
     ],
-    artId: 626, plan: 'Marvel',
+    artId: 626, plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
     notes: ['mieli ZACZAROWANY gracz (CR 303.4b), nie kontroler aury (CR 109.5); biblioteka krótsza niż 2 karty — mieli tyle, ile jest (ruling ISD)'],
   }),
@@ -15279,7 +15279,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
       targets: [],
       effects: [{ type: 'look_top_put_one_hand_rest_bottom', amount: 3 }],
     },
-    artId: 632, plan: 'Star Wars',
+    artId: 632, plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
     notes: ['„in any order" na spodzie: kolejność ustala decydent (opcjonalna bottomOrder na komendzie, jak scry)'],
   }),
@@ -15320,7 +15320,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         },
       ],
     },
-    artId: 634, plan: 'Teenage Mutant Ninja Turtles',
+    artId: 634, plan: 'Duskmourn',
     support: { status: 'supported', limitations: [] },
     notes: ['delirium to słowo zdolności (CR 207.2c): warunek bramkuje WYŁĄCZNIE drugie zdanie, pierwsze działa zawsze; próg liczony przy rozstrzygnięciu (CR 608.2)'],
   }),
@@ -15764,7 +15764,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         ],
       }),
     ],
-    plan: 'Teenage Mutant Ninja Turtles',
+    plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
     notes: [
       'liczniki radiacji są licznikami GRACZA (CR 729.1) — panel stołu `renderRadPanel`, nie badge na kaflu',
@@ -16063,7 +16063,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
         }],
       }),
     ],
-    artId: 674, plan: 'Star Wars',
+    artId: 674, plan: 'Super Robot Wars Multiverse',
     support: { status: 'supported', limitations: [] },
     notes: ['wyzwalacz = JEDNA zdolność z warunkiem spellTypesInclude (Aura/Equipment — podtypy linii typów); Junk = token_junk z katalogu; X z liczników źródła (LKI formerCounters przy śmierci)'],
   }),
@@ -16186,7 +16186,7 @@ export const VIRTUAL_BASIC_LANDS = Object.freeze([
     abilities: [
       createAbility({ type: ABILITY_TYPE.activated, cost: { mana: 7, colors: ['U'] }, effect: { type: 'draw_cards', amount: 2 } }),
     ],
-    artId: 692, plan: 'Marvel', support: { status: 'supported', limitations: [] },
+    artId: 692, plan: 'Super Robot Wars Multiverse', support: { status: 'supported', limitations: [] },
   }),
   // Drugi druk Bone Splinters (BFZ #105, plan Zendikar) — osobny wpis jak
   // `curate-stx`/`negate-m15`; deskryptor identyczny z drukiem ALA

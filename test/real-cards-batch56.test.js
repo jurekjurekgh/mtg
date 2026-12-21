@@ -272,7 +272,7 @@ test('B56/B2: 34 Volcanic Submersion — cycling {2} z ręki: odrzucenie i dobra
 // ---------------------------------------------------------------------------
 
 sanity('bonds-of-faith', 25, 'ISD', 'Innistrad');
-sanity('containment-protocol', 30, 'TMC', 'Teenage Mutant Ninja Turtles');
+sanity('containment-protocol', 30, 'TMC', 'Super Robot Wars Multiverse');
 
 /** Rzut aury na wskazanego stwora (cast_permanent/cast_spell) i rozstrzygnięcie. */
 function castAura(s, auraId, hostId) {

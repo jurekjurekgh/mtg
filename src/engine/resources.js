@@ -763,6 +763,62 @@ export function koloryNastepnegoCzaru(state, playerId, paying = null, reservedAm
 }
 
 /**
+ * M34 (uwaga D z testów właściciela 2026-12-19, Nature's Embrace): planer
+ * MINIMALNEGO podzbioru tapnięć dla fazy SUMY. Kontrakt auto-tapu (solver
+ * wizarda `countPaymentVariants`: „nad-tapnięcia nigdy nie są wymagane —
+ * auto-tap płaci minimalnie") łamał silnikowy zbiór: chciwa pętla tapowała
+ * w kolejności preferencji aż do pokrycia, więc źródło wielomandowe (grant
+ * aury ≥ 2, wolne „Add {C}{C}") tapowane w OGONIE zawsze przestrzeliwało
+ * (4 Swampy + Forest-grant(2) przy {4}{B} = 6 many zamiast 5; pomierzone
+ * w scenariuszu właściciela).
+ *
+ * Kryterium wyboru: (1) minimalna suma produkcji ≥ target; (2) leksykograficznie
+ * najwcześniejsza lista rang — ranga = pozycja w ISTNIEJĄCYM komparatorze
+ * preferencji (bezpieczne kolory 2026-11-11 > pokrycie pipów > brak milowania
+ * > kolejność stołu), więc dla źródeł 1-mandowych plan = pierwsze `target`
+ * wg komparatora = zachowanie dotychczasowe DOKŁADNIE (golden bez dryfu na
+ * talii bez źródeł wielomandowych).
+ *
+ * DP po sumach 0..target+maxAmount: minimalne przekroczenie optymalnego
+ * zbioru ≤ maxAmount−1 (sumy częściowe rosną o ≤ maxAmount, pierwsza suma
+ * ≥ target przekracza o < maxAmount; jej podzbiór też wystarcza). Kolejność
+ * zwrconych kandydatów = kolejność tapnięcia (rosnące rangi). Determinizm
+ * ADR 0005: ścisłe „lepszy zastępuje" przy iteracji w kolejności wejściowej.
+ */
+function planMinimalTapOrder(candidates, target) {
+  if (!Number.isFinite(target) || target <= 0 || candidates.length === 0) return [];
+  const amounts = candidates.map((c) => Math.max(1, Math.trunc(c.amount) || 0));
+  const maxAmount = Math.max(1, ...amounts);
+  const maxSum = Math.min(target + maxAmount, candidates.reduce((a, c) => a + Math.max(1, Math.trunc(c.amount) || 0), 0));
+  // dp[sum] = lista rang lepsza leksykograficznie (rosnąca) dla zbioru o sumie DOKŁADNIE `sum`.
+  const dp = new Array(maxSum + 1).fill(null);
+  dp[0] = [];
+  // Lepszy = leksykograficznie wcześniejszy: pierwsza różnica niższa;
+  // przy wspólnym prefiksie krótszy = mniej tapnięć.
+  const lexWczesniejszy = (a, b) => {
+    for (let k = 0; k < Math.min(a.length, b.length); k += 1) {
+      if (a[k] < b[k]) return true;
+      if (a[k] > b[k]) return false;
+    }
+    return a.length < b.length;
+  };
+  for (let i = 0; i < candidates.length; i += 1) {
+    const amount = amounts[i];
+    for (let sum = maxSum - amount; sum >= 0; sum -= 1) {
+      const cur = dp[sum];
+      if (!cur) continue;
+      const next = [...cur, i];
+      const slot = dp[sum + amount];
+      if (!slot || lexWczesniejszy(next, slot)) dp[sum + amount] = next;
+    }
+  }
+  for (let sum = target; sum <= maxSum; sum += 1) {
+    if (dp[sum]) return dp[sum].map((i) => candidates[i]);
+  }
+  return []; // brak pokrycia planem — ogon zachłanny domyka (strażnik oferty gwarantuje wykonalność)
+}
+
+/**
  * `purpose` opisuje, NA CO idzie mana (M201, znalezisko #3). Domyślnie pusty =
  * płatność NIE jest rzutem czaru, więc mana ograniczona drukiem jest dostępna
  * (M202/N1 — wcześniej domyślnie blokowaliśmy ją dla każdej płatności).
@@ -1008,16 +1064,49 @@ export function spendMana(state, playerId, amount, requirements = [], purpose = 
       // nie miele biblioteki kontrolera (wybór źródła jest dowolny, CR 601.2h).
       return (millsLibraryOnTap(state, a) ? 1 : 0) - (millsLibraryOnTap(state, b) ? 1 : 0);
     });
+    // M34 (uwaga D z testów właściciela 2026-12-19): najpierw PLAN minimalnego
+    // podzbioru (lądy + wolne — wspólne kandydatowanie, żeby wielomandowe
+    // źródło nie przestrzeliwało w ogonie warstwy), potem dotychczasowe ogony
+    // (strażnicy rezerwy mogą pominąć planowany zasób — chciwość domyka).
+    const need = [...reqColors].find((c) => ['W', 'U', 'B', 'R', 'G'].includes(c));
+    const tapnijLad = (source) => {
+      const grant = grantManaOnLand(state, source.id);
+      const srcColors = getSourceForObject(source, state)?.colors ?? [];
+      const grantColor = grant > 0 ? (need ?? srcColors[0] ?? 'G') : null;
+      tapLandForMana(state, playerId, source.id, { grantColor });
+    };
+    // A: rezerwa jak w dotychczasowej petli (wariant sumowy): swieze tapniecia
+    // nie moga zjesc bazy pod koszty netto-dodatnich zrod kosztowych
+    // (Apprentice); inaczej re-bramka wpada w tryb scisly, kosztowe jest
+    // pomijane, a konsumpcja cicho zjada za malo (korupcja M201, test A/9).
+    const rezerwaFinansowaniaPozwala = (koszt) => {
+      const freshSumNow = freshManaSum(state, playerId, purpose);
+      if (((player.mana ?? 0) - restrictedInPool) + freshSumNow >= amount) return true;
+      return freshSumNow - koszt >= untappedCostedTotal(state, playerId, purpose, true);
+    };
+    const wolneZrodla = untappedFreeManaSources(state, playerId, null, purpose);
+    const planKandydatow = [
+      ...sources.map((source) => {
+        const grant = grantManaOnLand(state, source.id);
+        return { kind: 'land', ref: source, amount: grant > 0 ? grant : 1 };
+      }),
+      ...wolneZrodla.map((entry) => ({ kind: 'free', ref: entry, amount: entry.amount })),
+    ].filter((c) => Number.isFinite(c.amount) && c.amount > 0);
+    for (const item of planMinimalTapOrder(planKandydatow,
+      amount - ((player.mana ?? 0) - restrictedInPool))) {
+      // M215: przerwanie liczy WYŁĄCZNIE manę dostępną dla tego celu.
+      if (((player.mana ?? 0) - restrictedInPool) >= amount) break;
+      if (!rezerwaFinansowaniaPozwala(item.amount)) continue;
+      if (item.kind === 'land') tapnijLad(item.ref);
+      else tapFreeManaSource(state, playerId, item.ref);
+    }
     for (const source of sources) {
-      // A: rezerwa jak w pipach (wariant sumowy): świeże tapnięcia nie mogą
-      // zjeść bazy pod koszty netto-dodatnich źródeł kosztowych (Apprentice);
-      // inaczej re-bramka wpada w tryb ścisły, kosztowe jest pomijane, a
-      // konsumpcja cicho zjada za mało (korupcja M201, test A/9).
-      if (((player.mana ?? 0) - restrictedInPool) + freshManaSum(state, playerId, purpose) < amount) {
-        const grantHere = grantManaOnLand(state, source.id);
-        const freshAfter = freshManaSum(state, playerId, purpose) - (grantHere > 0 ? grantHere : 1);
-        if (freshAfter < untappedCostedTotal(state, playerId, purpose, true)) continue;
-      }
+      // Ogon: plan już tapnął — pominięcie (obrona w głąb; snapshot sprzed
+      // planu nie widzi `tapped`, pytamy stan).
+      if (state.objects.get(source.id)?.tapped) continue;
+      // A: rezerwa jak w pipach (wariant sumowy) — wspólny strażnik `rezerwaFinansowaniaPozwala`.
+      const grantHere = grantManaOnLand(state, source.id);
+      if (!rezerwaFinansowaniaPozwala(grantHere > 0 ? grantHere : 1)) continue;
       // M215 (root cause CI na M214): warunek przerwania musi liczyć WYŁĄCZNIE
       // manę dostępną dla tego celu. `player.mana` to SUMA pul (wolnej
       // i ograniczonej drukiem), więc przy czarze nie-artefaktowym porównanie
@@ -1026,20 +1115,14 @@ export function spendMana(state, playerId, amount, requirements = [], purpose = 
       // księgowanie puli się rozjeżdżało (mana → 0 mimo niedostępnej jednostki
       // Powerstone w restrictedPool; kolejna oferta i płatność liczyły inaczej).
       if (((player.mana ?? 0) - restrictedInPool) >= amount) break;
-      const grant = grantManaOnLand(state, source.id);
-      const need = [...reqColors].find((c) => ['W', 'U', 'B', 'R', 'G'].includes(c));
-      const srcColors = getSourceForObject(source, state)?.colors ?? [];
-      const grantColor = grant > 0 ? (need ?? srcColors[0] ?? 'G') : null;
-      tapLandForMana(state, playerId, source.id, { grantColor });
+      tapnijLad(source);
     }
     // M179/D: landy nie starczyły — dopłacamy z nielandowych źródeł
     // czystej many (producibleMana je liczy, więc oferta = płatność, L48).
     for (const entry of untappedFreeManaSources(state, playerId, null, purpose)) {
       if (((player.mana ?? 0) - restrictedInPool) >= amount) break;
-      // A: rezerwa jak lądy wyżej.
-      const freshSumNow = freshManaSum(state, playerId, purpose);
-      if (((player.mana ?? 0) - restrictedInPool) + freshSumNow < amount
-        && freshSumNow - entry.amount < untappedCostedTotal(state, playerId, purpose, true)) continue;
+      // A: rezerwa jak lądy wyżej — wspólny strażnik `rezerwaFinansowaniaPozwala`.
+      if (!rezerwaFinansowaniaPozwala(entry.amount)) continue;
       tapFreeManaSource(state, playerId, entry);
     }
     // M179/E: Treasure — auto-tap na sumę (po wolnych, przed kosztowymi).

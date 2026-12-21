@@ -102,14 +102,33 @@ export function splitColorsOf(card) {
 /**
  * M181 (ADR 0023 §2/§4, zlecenie właściciela): slug pliku talii z nazwy
  * planu — małe litery, bez diakrytyków, spacje/apostrofy → myślniki.
- * Używany przy AUTOMATYCZNYM awansie planu z worka (≥15 kart = własna
- * talia bez ręcznej edycji map).
+ * Używany przy AUTOMATYCZNYM powstaniu talii planu, który dobija do 15 kart
+ * (ADR 0033: poniżej progu plan czeka poza taliami — nie ma worków).
  */
 export function slugifyPlan(plan) {
   const folded = String(plan)
     .replaceAll('ł', 'l').replaceAll('Ł', 'L')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return folded.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Plany czekające na próg (ADR 0033): 0 < liczba kart nielandowych
+ * < SINGLE_PLAN_MIN i bez ręcznego nadpisania w SINGLE_PLAN_DECKS.
+ * Karty tych planów nie trafiają do żadnej talii.
+ */
+export function waitingPlans(registry = createCardRegistry()) {
+  const supported = registry.all()
+    .filter((c) => c.support?.status === 'supported' && !c.id.startsWith('basic-'));
+  const perPlan = new Map();
+  for (const card of supported) {
+    if (!card.plan) continue;
+    perPlan.set(card.plan, (perPlan.get(card.plan) ?? 0) + 1);
+  }
+  return [...perPlan.entries()]
+    .filter(([plan, count]) => count < SINGLE_PLAN_MIN && !SINGLE_PLAN_DECKS[plan])
+    .map(([plan, count]) => ({ plan, count }))
+    .sort((a, b) => b.count - a.count || a.plan.localeCompare(b.plan));
 }
 
 /** Talie jednoplanowe: plan → (plik, nazwa). Wiedźmin wchłania Świat Wiedźmina. */
@@ -125,110 +144,6 @@ export const SINGLE_PLAN_DECKS = Object.freeze({
   'Forgotten Realms': { file: 'forgotten-realms', name: 'Forgotten Realms' },
   Zendikar: { file: 'zendikar', name: 'Zendikar' },
   Ravnica: { file: 'ravnica', name: 'Ravnica' },
-});
-
-/** Worki: plan → plik. NOWY PLAN dopisz tutaj (motyw + najmniejsza talia). */
-export const WOREK_DECKS = Object.freeze({
-  // Batch 49: Final Fantasy dobiło do 15 wspieranych kart i WYSZŁO z worka
-  // jako własna talia (auto-awans M181) — worek-mroczny spadł do 11 kart
-  // nielandowych, poniżej minimum walidatora. Lorwyn przechodzi z worka-baśni
-  // do mrocznego (ADR 0023 §4): motyw pasuje — nowy set to „Lorwyn Eclipsed”,
-  // mroczna strona planu (Shadowmoor). Bilans: baśnie 17, mroczny 20.
-  Eldraine: 'worek-basni', Bloomburrow: 'worek-basni',
-  Kamigawa: 'worek-basni', Moag: 'worek-basni', Core: 'worek-basni',
-  Commander: 'worek-basni', 'Modern Horizons': 'worek-basni',
-  // M202/A (zlecenie właściciela 2026-08-24): rezygnacja z niszowych planów
-  // na rzecz popularniejszych przesunęła 6 kart między planami. Skutek: Theros
-  // i Śródziemie dobiły do progu 15 wspieranych kart i WYSZŁY z worka jako
-  // własne talie (auto-awans M181), a worek-legend został z 5 kartami —
-  // poniżej minimum walidatora. Przesunięcie „The Edge” i „Thunder Junction”
-  // z worka-dzikiego domyka bilans (ADR 0023 §4): legend 21, dzikie 24.
-  // Wpisy Theros/Śródziemie usunięte — były martwe po awansie.
-  // Theros i Śródziemie są PO AWANSIE (mają własne talie) — wpisy zostają
-  // jako MARTWE, bo test m181-auto-awans.test.js dokumentuje na nich mechanizm
-  // auto-awansu, a generator i tak sprawdza próg przed mapą worków.
-  Theros: 'worek-legend', 'Śródziemie': 'worek-legend',
-  // Amonkhet przeszedł do worka-mrocznego (Batch 62/T2, patrz niżej).
-  Shandalar: 'worek-legend', Rabiah: 'worek-legend',
-  Rath: 'worek-legend',
-  'The Edge': 'worek-legend',
-  // Transpozycja 2026-09-13 (zlecenie właściciela): Fiora i Ikoria USUNIĘTE
-  // (Vow of Flight → Eldraine, Unbreakable Bond → Ixalan, Tiller of Flesh
-  // → Mirrodin) — w mapie nie ma planów bez kart.
-  // Batch 52: Kaladesh dobiło do 15 wspieranych kart (+Fourth Bridge Prowler)
-  // i WYSZŁO z worka jako własna talia (auto-awans M181) — worek-dziki spadł
-  // do 11 kart nielandowych, poniżej minimum walidatora. Thunder Junction
-  // (pogranicze/„dziki zachód") wraca z legend do dzikich (ADR 0023 §4).
-  // Bilans: legendy 18, dzikie 17. Wpis Kaladesh zostaje jako MARTWY po awansie.
-  'Thunder Junction': 'worek-dziki',
-  Ixalan: 'worek-dziki', Kaladesh: 'worek-dziki', Muraganda: 'worek-dziki',
-  // Batch 56 (B6, karta 28 Kraken's Eye, plan Ixalan): Ixalan dobił do 15
-  // wspieranych kart i AWANSUJE do własnej talii „ixalan" (M181) — razem
-  // z wcześniejszym awansem Kaladesh (B52) worek-dziki spada do 6 kart
-  // nielandowych (Thunder Junction), poniżej minimum walidatora.
-  // Przetasowanie mapy (ADR 0023 §4, liczby nielandowe po komplecie kart B6):
-  // do worka-dzikiego wchodzą Kaldheim (2 — nordyckie krainy dzikie),
-  // Duskmourn (5 — pełzający dom grozy, przetrwanie w dziczy) i Arcavios (2
-  // — dzika magia Snarls poza murami Strixhaven). Bilans po B6: baśnie 21,
-  // legendy 15, dzikie 15, mroczny 27.
-  // Batch 68 (2026-10-17): plan „Lorwyn” (karta 400 Kulrath Zealot) dobił do 15
-  // kart nielandowych i AWANSUJE do własnej talii „lorwyn” (M181) — worek-legend
-  // spadł do 6 kart (sam Arcavios), poniżej minimum walidatora. Przetasowanie
-  // (ADR 0023 §4), nielandowych po komplecie kart B68: Kaldheim → legendy (sagi
-  // i legendarne opowieści nordyckie: legend 6+11 = 17), Duskmourn → dzikie
-  // (przetrwanie w dziczy, jak w batchu 6: dzikie 12+6 = 18, mroczny 21−6 = 15).
-  // Baśnie 18 bez zmian. Wpisy Lorwyn/Theros/Śródziemie/The Edge są martwe po awansie.
-  Kaldheim: 'worek-legend',
-  'Final Fantasy': 'worek-mroczny',
-  'New Capenna': 'worek-mroczny',
-  // Batch 56 (2026-09-17): nowy plan właściciela „Teenage Mutant Ninja Turtles”
-  // (karta 30 Containment Protocol) — motyw miejsko-mroczny, spójny z New
-  // Capenna i Duskmourn, więc worek-mroczny (nie ma jeszcze progu 15 kart).
-  Phyrexia: 'worek-mroczny',
-  // Batch 62 / T2 (karty 178 Oreplate Pangolin i 192 Crumbling Vestige, plan
-  // „The Edge”): „The Edge” dobił do 15 kart i AWANSUJE do własnej talii
-  // (M181), więc worek-legend spadł do 5 kart nielandowych. Przy 61 kartach
-  // nielandowych w planach workowych cztery worki po ≥15 dają tylko jeden
-  // podział z zapasem 1 karty (Lorwyn 12 + Arcavios 4 = 16; reszta po
-  // dokładnie 15). Przetasowanie (ADR 0023 §4), nielandowych po komplecie
-  // kart: baśnie 15 (Kamigawa 8, Bloomburrow 7 — bez zmian), legendy 16
-  // (Lorwyn 12 + Arcavios 4: kroniki światów z „Eclipsed” i uczelni magii),
-  // mroczny 15 (New Capenna 5, Duskmourn 5, Amonkhet 5: noir, dom grozy,
-  // kraina umarłych), dzikie 15 (Thunder Junction 7, Kaldheim 6, TMNT 2:
-  // pogranicze, Północ i ulice poza prawem). Wpisy Eldraine/Kaladesh/Ixalan/
-  // Theros/Śródziemie/Final Fantasy/The Edge są martwe po awansach.
-  // Batch 71 (2026-11-01): karty 628 (Śródziemie) i 630 (Kaldheim) dobiły
-  // swoje plany do progu 15 → AUTO-AWANS (M181), a worek-legend został
-  // z samym Arcavios (10 kart nielandowych) — poniżej minimum walidatora.
-  // Przetasowanie (ADR 0023 §4: motyw + najmniejsza talia), NIELANDOWYCH po
-  // komplecie kart B71 (suma 64 bez zmian): legendy 16 (Arcavios 7 —
-  // uczelnia magii, Amonkhet 7 — mitologia krainy umarłych jak Theros,
-  // Star Wars 2 — legendarna saga rodu), mroczny 15 (New Capenna 8 — noir,
-  // Duskmourn 7 — dom grozy), dzikie 15 (Thunder Junction 10, Marvel 2,
-  // TMNT 3), baśnie 18 (Kamigawa 10, Bloomburrow 8).
-  Lorwyn: 'worek-legend', Arcavios: 'worek-legend', Amonkhet: 'worek-legend',
-  Duskmourn: 'worek-mroczny',
-  'Teenage Mutant Ninja Turtles': 'worek-dziki',
-  // Batch 63/T2 (2026-10-04): nowy plan właściciela „Marvel” (karta 241 News
-  // Helicopter, set SPM) — miejskie ulice i superbohaterowie, motyw spójny
-  // z TMNT („ulice poza prawem”), więc worek-dziki. Worek ma 15 kart
-  // nielandowych, +1 nie narusza minimum walidatora (ADR 0023 §4).
-  Marvel: 'worek-dziki',
-  // Batch 67 / fala F (2026-10-14): nowy plan właściciela „Star Wars”
-  // (karta 378 Sentry Bot, set PIP) — droidy, energia i artefakty, motyw
-  // spójny z cyberpunkową Kamigawą („Neon Dynasty”) w worku-baśni, który
-  // jest też NAJMNIEJSZYM workiem (19 kart nie-basic; ADR 0023 §4: motyw
-  // + najmniejsza talia). Jedna karta — próg awansu (15) daleko.
-  // Batch 71: Star Wars przenosi się z worka-baśni do legend (legendarna saga
-  // rodu) — baśnie bez tej zmiany spadłyby z progu, a legenda go nie miała.
-  'Star Wars': 'worek-legend',
-});
-
-export const WOREK_NAMES = Object.freeze({
-  'worek-basni': 'Worek: Baśnie',
-  'worek-legend': 'Worek: Legendy',
-  'worek-dziki': 'Worek: Dzikie Światy',
-  'worek-mroczny': 'Worek: Mroczne Światy',
 });
 
 const BASIC_BY_COLOR = Object.freeze({ W: 'basic-plains', U: 'basic-island', B: 'basic-swamp', R: 'basic-mountain', G: 'basic-forest' });
@@ -362,8 +277,14 @@ export function buildDecks(registry = createCardRegistry()) {
   const perPlan = new Map();
   for (const card of supported) perPlan.set(card.plan, (perPlan.get(card.plan) ?? 0) + 1);
 
+  // Rewolucja worków (właściciel 2026-12-19, ADR 0033): talie budują
+  // wyłącznie plany łapiące się na limity (≥ SINGLE_PLAN_MIN kart
+  // nielandowych; scalone plany przez SINGLE_PLAN_DECKS). Karty planów
+  // poniżej progu NIE trafiają do żadnej talii — czekają na przekroczenie
+  // progu; raport `waitingPlans` (wyjście generatora) to ich widoczny ślad,
+  // nie cichy no-op. Próg → automatyczna talia (M181): nie ma worków,
+  // z których plan mógłby „awansować".
   const decks = new Map(); // file -> { name, cards: [] }
-  const promoted = [];
   for (const card of supported) {
     const plan = card.plan;
     if (!plan) throw new Error(`Karta bez planu: ${card.id} — uzupełnij plan w card-data`);
@@ -373,42 +294,19 @@ export function buildDecks(registry = createCardRegistry()) {
       // Wiedźmina) mają pierwszeństwo przed automatem.
       ({ file, name } = SINGLE_PLAN_DECKS[plan]);
     } else if ((perPlan.get(plan) ?? 0) >= SINGLE_PLAN_MIN) {
-      // M181: AUTO-AWANS — plan dobił do progu, wychodzi z worka jako
-      // własna talia (nawet jeśli WOREK_DECKS wciąż go wymienia); wpis
-      // w mapie worka staje się martwy i można go sprzątnąć przy okazji.
+      // M181: plan dobił do progu — automatyczna talia slugiem planu.
       file = slugifyPlan(plan);
       name = plan;
-      if (!promoted.includes(plan)) promoted.push(plan);
-    } else if (WOREK_DECKS[plan]) {
-      file = WOREK_DECKS[plan];
-      name = WOREK_NAMES[file];
     } else {
-      throw new Error(`Plan bez przydziału talii: „${plan}” (${card.id}) — dopisz do WOREK_DECKS (ADR 0023)`);
+      continue; // plan czeka na próg (ADR 0033) — karta poza taliami
     }
     if (!decks.has(file)) decks.set(file, { name, cards: [] });
     decks.get(file).cards.push(card);
   }
-  for (const plan of promoted) {
-    if (WOREK_DECKS[plan]) {
-      console.warn(`[generator] AUTO-AWANS: plan „${plan}” (${perPlan.get(plan)} kart) wychodzi z worka `
-        + `„${WOREK_DECKS[plan]}” do talii „${slugifyPlan(plan)}” (ADR 0023 §4) — wpis w WOREK_DECKS jest już martwy.`);
-    }
-  }
-  // Worek po awansach nie może spaść poniżej minimum walidatora — to
-  // sygnał do Świadomego przetasowania mapy WOREK_DECKS (nie automat).
-  for (const [file, { cards }] of decks) {
-    const nonland = cards.filter((card) => !(card.types ?? []).includes('Land')).length;
-    if (file.startsWith('worek') && nonland < SINGLE_PLAN_MIN) {
-      throw new Error(`Worek „${file}” ma po awansach tylko ${nonland} kart nielandowych `
-        + `(minimum ${SINGLE_PLAN_MIN}) — przetasuj plany w WOREK_DECKS (ADR 0023 §4).`);
-    }
-  }
 
-  // M228 (ADR 0024): OBOWIĄZKOWY podział kolorystyczny talii jednoplanowej,
+  // M228 (ADR 0024): OBOWIĄZKOWY podział kolorystyczny talii planu,
   // która osiągnęła próg (>= SPLIT_THRESHOLD kart nielandowych, tzn. poza
-  // basic-landami). Worki są przejściowe (ADR 0023) — ich nie dzielimy;
-  // zamiast tego plan awansuje z worka do własnej talii i DOPIERO wtedy może
-  // podlegać podziałowi. „Nieland" = wszystko poza basic-landami (spójnie
+  // basic-landami). „Nieland" = wszystko poza basic-landami (spójnie
   // z validateDeck: karty utility-land liczą się do progu i minimum 15).
   const splitDecks = new Map();
   for (const [file, entry] of decks) {
@@ -456,5 +354,10 @@ if (isMain) {
     if (!files.has(old.replace(/\.txt$/, ''))) fs.unlinkSync(`decks/${old}`);
   }
   for (const [file, text] of files) fs.writeFileSync(`decks/${file}.txt`, text);
+  const waiting = waitingPlans();
+  if (waiting.length) {
+    console.log(`[generator] Poza taliami (plan < ${SINGLE_PLAN_MIN} nielandowych — czekają na próg, ADR 0033):`,
+      waiting.map((w) => `${w.plan} (${w.count})`).join(', '));
+  }
   console.log(`Zapisano ${files.size} talii:`, [...files.keys()].join(', '));
 }

@@ -5,7 +5,7 @@ import { parseDeckText, writeDeckText } from '../src/cards/deck-text.js';
 import { validateDeck } from '../src/cards/deck-validation.js';
 import { summarizeDeck } from '../src/cards/deck-summary.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
-import { buildDecks } from '../tools/generate-plan-decks.mjs';
+import { buildDecks, waitingPlans } from '../tools/generate-plan-decks.mjs';
 
 /**
  * Strażnik ADR 0011/0012: każda talia wersjonowana w decks/ musi parsować się
@@ -74,8 +74,12 @@ test('M178 (ADR 0023): każda wspierana karta jest w DOKŁADNIE jednej talii', (
   const dupes = [...seen.entries()].filter(([, files]) => files.length > 1)
     .map(([id, files]) => `${id}: ${files.join(', ')}`);
   assert.deepEqual(dupes, [], `karty w wielu taliach:\n${dupes.join('\n')}`);
+  // Rewolucja worków (ADR 0033): plan poniżej progu czeka — jego karty
+  // NIE mają talii i to jest stan docelowy, nie brak.
+  const czekajace = new Set(waitingPlans(registry).map((w) => w.plan));
   const missing = registry.all()
-    .filter((card) => card.support?.status === 'supported' && !card.id.startsWith('basic-') && !seen.has(card.id))
+    .filter((card) => card.support?.status === 'supported' && !card.id.startsWith('basic-') && !seen.has(card.id)
+      && !czekajace.has(card.plan))
     .map((card) => card.id);
   assert.deepEqual(missing, [], `wspierane karty bez talii: ${missing.join(', ')}`);
 });
@@ -108,11 +112,13 @@ test('każda wspierana karta nielandowa jest w którejś talii (konwencja M33+)'
     const deck = parseDeckText(fs.readFileSync(`decks/${file}`, 'utf8'), registry);
     for (const id of deck.cardIds) idsInDecks.add(id);
   }
+  // ADR 0033: karty planów czekających na próg leżą z boku (bez talii).
+  const czekajace = new Set(waitingPlans(registry).map((w) => w.plan));
   const missing = [];
   for (const card of registry.all()) {
     if (card.support?.status !== 'supported') continue;
     if ((card.types ?? []).includes('Land')) continue;
-    if (!idsInDecks.has(card.id)) missing.push(`${card.name} (${card.set ?? '?'})`);
+    if (!idsInDecks.has(card.id) && !czekajace.has(card.plan)) missing.push(`${card.name} (${card.set ?? '?'})`);
   }
   assert.deepEqual(missing, [], `karty bez talii: ${missing.join(', ')}`);
 });

@@ -97,7 +97,7 @@ export const BENCH_SAMPLE_SIZE = 6;
 /** Talie dopuszczone do benchmarku: jednoplanowe, BEZ worków (ADR 0023 §5). */
 export function benchmarkDecks(decksDir = 'decks') {
   return listRepoDeckNames(decksDir)
-    .filter((name) => !name.startsWith('worek'))
+
     .sort();
 }
 

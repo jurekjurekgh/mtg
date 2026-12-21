@@ -121,12 +121,15 @@ test('profil regresji zostaje bez zmian: 6 talii, 8 seedów, 672 mecze', () => {
   assert.equal(shape.deckPairs.length * shape.seedsCount * 2 * REGRESSION_CONFIG.pairs.length, 672);
 });
 
-test('worki nie wchodzą do macierzy (ADR 0023 §5) — ani do pełnej, ani do szybkiej', () => {
+test('worki nie wchodzą do macierzy — w katalogu już ich nie ma (ADR 0033)', () => {
   const wszystkie = listRepoDeckNames();
   const dopuszczone = benchmarkDecks();
 
   assert.ok(dopuszczone.length > 0, 'benchmark musi mieć talie');
-  assert.ok(dopuszczone.length < wszystkie.length, 'co najmniej jeden worek został odsiany');
+  // Rewolucja worków (ADR 0033): worek-* zniknął z katalogu — nie ma czego
+  // odsiewać, ale strażnik pilnuje, żeby żaden nie wrócił do macierzy.
+  assert.deepEqual([...dopuszczone].sort(), [...wszystkie].sort(),
+    'wszystkie talie katalogu są taliami planów (worek-* nie wraca, ADR 0033)');
   for (const name of dopuszczone) {
     assert.ok(!name.startsWith('worek'), `${name} to worek — nie wolno go mierzyć (ADR 0023 §5)`);
   }

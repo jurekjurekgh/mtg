@@ -99,13 +99,9 @@ zgodnie z konwencją generatora i strażnika liczności.
 | `zendikar-brg` | Zendikar (BRG) | BRG | 26 | 9 | 17 |
 | `zendikar-wu` | Zendikar (WU) | WU | 27 | 9 | 18 |
 
-### Worki (małe plany — przejściowe, ADR 0023)
-
-| Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
-| `worek-basni` | Worek: Baśnie | WUBRG | 39 | 13 | 26 |
-| `worek-dziki` | Worek: Dzikie Światy | WUBRG | 32 | 11 | 21 |
-| `worek-legend` | Worek: Legendy | WUBRG | 38 | 13 | 25 |
-| `worek-mroczny` | Worek: Mroczne Światy | WUBRG | 27 | 9 | 18 |
+Talie budują wyłącznie plany łapiące się na limity (≥ 15 wspieranych kart
+nielandowych; [ADR 0033](docs/decisions/0033-decks-only-for-plans-above-threshold.md)).
+Karty planów poniżej progu czekają poza taliami na przekroczenie progu.
 
 Szczegóły formatu i manabazy: [`decks/README.md`](decks/README.md).
 

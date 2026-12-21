@@ -54,8 +54,7 @@ przy każdym batchu kart). Nieistniejąca nazwa to jawny błąd z listą
 dostępnych — tester nie gra już „czymkolwiek" (M203).
 
 Przykłady kombinacji do audytu: `dominaria vs ravnica-wur`, `innistrad vs
-wiedzmin` (wilkołaki i transformy), `tarkir vs mirrodin`, `worek-dziki vs
-worek-mroczny`.
+wiedzmin` (wilkołaki i transformy), `tarkir vs mirrodin`, `eldraine vs ixalan`.
 
 ### Priorytet doboru talii (decyzja właściciela, 2026-08-26)
 
@@ -183,7 +182,7 @@ auto-passu" — sprawdza oś 3 w ruchu (czy wyciszenie faktycznie przewija okna)
 Przykład szerokiego audytu:
 
 ```bash
-node run-game.mjs --human worek-legend --bot theros --seed 5 --profile explorer \
+node run-game.mjs --human lorwyn --bot theros --seed 5 --profile explorer \
   --policy-seed 3 --tick-rate 0.25 --steps 400 --out audyt.txt
 ```
 

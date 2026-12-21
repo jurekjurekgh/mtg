@@ -43,7 +43,7 @@ test('B47/A2: Negate M15 i Negate M20 to DWA egzemplarze o zgodnych regułach', 
   assert.deepEqual(m15.spell.targets, m20.spell.targets);
 });
 
-test('B47/A3: każdy egzemplarz trafia do talii SWOJEGO planu', () => {
+test('B47/A3: każdy egzemplarz trafia do talii SWOJEGO planu (albo czeka poza taliami)', () => {
   // Sedno zlecenia: „będą dwie takie karty, jedna w jednej talii, druga
   // w drugiej". Bez rozróżnienia egzemplarzy (M194/K1) obie linie talii
   // rozwiązałyby się na ten sam cardId.
@@ -53,16 +53,19 @@ test('B47/A3: każdy egzemplarz trafia do talii SWOJEGO planu', () => {
     .filter((f) => deckOf(f).includes(cardId));
   for (const [cardId, oczekiwane] of [
     ['curate', 'forgotten-realms-wug.txt'],
-    // Batch 56 (B6): Arcavios przeszedł z worka-legend do worka-dziki przy
-    // przetasowaniu po awansie Ixalanu (ADR 0023 §4, generator WOREK_DECKS).
-    // Batch 62 (T2): Arcavios przeszedł z worka-dziki do worka-legend przy
-    // przetasowaniu po awansie „The Edge" (ADR 0023 §4).
-    ['curate-stx', 'worek-legend.txt'],
+    // Rewolucja worków (ADR 0033): Arcavios ma 13 wspieranych kart — plan
+    // poniżej progu 15, więc curate-stx czeka na próg POZA taliami.
+    ['curate-stx', null],
     ['negate', 'wiedzmin-wur.txt'],
     ['negate-m15', 'warhammer-ub.txt'],
   ]) {
-    assert.deepEqual(gdzie(cardId), [oczekiwane],
-      `${cardId} ma być w DOKŁADNIE jednej talii: ${oczekiwane}`);
+    if (oczekiwane === null) {
+      assert.deepEqual(gdzie(cardId), [],
+        `${cardId}: plan poniżej progu 15 kart — karta czeka poza taliami (ADR 0033)`);
+    } else {
+      assert.deepEqual(gdzie(cardId), [oczekiwane],
+        `${cardId} ma być w DOKŁADNIE jednej talii: ${oczekiwane}`);
+    }
   }
 });
 

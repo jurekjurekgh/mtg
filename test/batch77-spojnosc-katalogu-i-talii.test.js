@@ -4,15 +4,16 @@
 // (`node tools/generate-plan-decks.mjs`, ADR 0023/0024). Ten strażnik pilnuje
 // trzech rzeczy naraz, żeby audytor nie musiał ich składać z rozproszonych
 // kotwic (lekcja H12): (1) wiersz CSV == pole `plan`/`artId` definicji,
-// (2) karta `supported` siedzi w DOKŁADNIE jednej talii, i to talii swojego
-// planu (osobna/podzielona — nagłówek „# <Plan>…”; worek — `WOREK_DECKS`),
-// (3) tył MDFC nie wchodzi do żadnej talii, a pliki talii == wyjście generatora.
+// (2) karta `supported` siedzi w talii swojego planu (osobna/podzielona —
+// nagłówek „# <Plan>…”) albo — plan poniżej progu 15 kart (ADR 0033, koniec
+// worków) — w ŻADNEJ talii i czeka na próg; (3) tył MDFC nie wchodzi do
+// żadnej talii, a pliki talii == wyjście generatora.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { parseDeckText } from '../src/cards/deck-text.js';
-import { buildDecks, WOREK_DECKS } from '../tools/generate-plan-decks.mjs';
+import { buildDecks, waitingPlans, SINGLE_PLAN_DECKS } from '../tools/generate-plan-decks.mjs';
 
 const registry = createCardRegistry();
 
@@ -24,7 +25,7 @@ const BATCH77 = [
   ['689SOM', 'Ogre Geargrabber', 'Mirrodin', 'ogre-geargrabber'],
   ['690ALA', 'Skeletal Kathari', 'Alara', 'skeletal-kathari'],
   ['691BFZ', 'Bone Splinters', 'Zendikar', 'bone-splinters-bfz'],
-  ['692SPM', 'Oscorp Research Team', 'Marvel', 'oscorp-research-team'],
+  ['692SPM', 'Oscorp Research Team', 'Super Robot Wars Multiverse', 'oscorp-research-team'],
   ['693MH3', 'Retrofitted Transmogrant', 'Dominaria', 'retrofitted-transmogrant'],
   ['694VOW', 'Aim for the Head', 'Innistrad', 'aim-for-the-head'],
   ['695TDC', 'Time Wipe', 'Ravnica', 'time-wipe'],
@@ -50,7 +51,8 @@ test('E7/1: wiersz CSV == lista właściciela == definicja (artId, set, nazwa, p
   }
 });
 
-test('E7/2: każda karta supported batcha w dokładnie jednej talii — talii swojego planu', () => {
+test('E7/2: karta supported — w talii swojego planu; plan poniżej progu czeka poza taliami', () => {
+  const czeka = new Set(waitingPlans(registry).map((w) => w.plan));
   for (const [, , plan, id] of BATCH77) {
     const def = registry.get(id);
     const decks = [...DECKS].filter(([, d]) => d.cardIds.includes(id)).map(([name]) => name);
@@ -59,13 +61,19 @@ test('E7/2: każda karta supported batcha w dokładnie jednej talii — talii sw
       continue;
     }
     assert.equal(def.support.status, 'supported', id);
+    if (czeka.has(plan)) {
+      // Rewolucja worków (ADR 0033): plan < 15 kart nie ma talii — jego
+      // karty leżą z boku i czekają na przekroczenie progu (M181).
+      assert.deepEqual(decks, [], `${id}: plan ${plan} poniżej progu — karta czeka poza taliami`);
+      continue;
+    }
     assert.equal(decks.length, 1, `${id}: dokładnie jedna talia (${decks.join(', ')})`);
     const [deck] = decks;
-    // Plan z własną talią (osobna albo podzielona; AUTO-AWANS z worka, ADR
-    // 0023 §4 — wpis WOREK_DECKS bywa wtedy martwy) ma nagłówek „# <Plan>…”;
-    // plan bez własnej talii siedzi w worku z `WOREK_DECKS`.
-    if (DECKS.get(deck).header.startsWith(`# ${plan}`)) continue;
-    assert.equal(deck, WOREK_DECKS[plan], `${id}: plan ${plan} bez własnej talii → worek`);
+    // Plan z własną talią (osobna albo podzielona) ma nagłówek „# <Plan>…”
+    // (scalone plany — nazwa ze SINGLE_PLAN_DECKS).
+    const nazwaPlanu = SINGLE_PLAN_DECKS[plan]?.name ?? plan;
+    assert.ok(DECKS.get(deck).header.startsWith(`# ${nazwaPlanu}`),
+      `${id}: talia ${deck} ma być talia planu ${plan} (nagłówek „# ${nazwaPlanu}…)`);
   }
 });
 

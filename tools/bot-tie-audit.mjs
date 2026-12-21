@@ -58,9 +58,9 @@ const REPO = path.resolve(import.meta.dirname, '..');
  */
 export const AUDIT_PAIRS = Object.freeze([
   ['ravnica-wur', 'innistrad-wu'], ['dominaria-wrg', 'mirrodin-wu'], ['tarkir-bg', 'warhammer-ub'],
-  ['wiedzmin-bg', 'tarkir-bg'], ['worek-legend', 'wiedzmin-bg'], ['srodziemie', 'theros'],
-  ['kaladesh', 'zendikar-wu'], ['warhammer-wrg', 'innistrad-brg'], ['dominaria-ub', 'worek-mroczny'],
-  ['forgotten-realms-br', 'worek-dziki'], ['tarkir-wur', 'wiedzmin-bg'], ['worek-basni', 'mirrodin-brg'],
+  ['wiedzmin-bg', 'tarkir-bg'], ['eldraine', 'wiedzmin-bg'], ['srodziemie', 'theros'],
+  ['kaladesh', 'zendikar-wu'], ['warhammer-wrg', 'innistrad-brg'], ['dominaria-ub', 'final-fantasy'],
+  ['forgotten-realms-br', 'ixalan'], ['tarkir-wur', 'wiedzmin-bg'], ['lorwyn', 'mirrodin-brg'],
 ].map((p) => Object.freeze(p)));
 
 const registry = createCardRegistry();

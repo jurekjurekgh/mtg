@@ -2,6 +2,7 @@
 
 1x Raucous Carnival
 1x Enter the Enigma
+1x Violent Urge
 1x Creeping Peeper
 1x Halo Scarab
 1x Manifest Dread
@@ -10,6 +11,7 @@
 1x Crew Captain
 1x Hired Blade
 1x Mobile Garrison
+1x Slithering Cryptid
 1x Spineseeker Centipede
 1x Security Rhox
 1x Swooping Protector
@@ -19,7 +21,7 @@
 1x Fear of Abduction
 1x Fear of Burning Alive
 2x Plains
-1x Island
+2x Island
 2x Swamp
 2x Mountain
 2x Forest

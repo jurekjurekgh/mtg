@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
+import { waitingPlans } from '../tools/generate-plan-decks.mjs';
 import { createCardDeck } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
@@ -107,7 +108,7 @@ test('Batch 74: wszystkie dziesięć wpisów zgadza się ze snapshotami Oracle i
     ['loxodon-partisan', 662, 'MBS', 'Mirrodin'],
     ['temur-banner', 663, 'KTK', 'Tarkir'],
     ['frilled-sea-serpent', 664, 'M20', 'Forgotten Realms'],
-    ['mirelurk-queen', 665, 'PIP', 'Teenage Mutant Ninja Turtles'],
+    ['mirelurk-queen', 665, 'PIP', 'Super Robot Wars Multiverse'],
   ];
   assert.equal(expected.length, 10, 'kolekcja 656–665 to dziesięć pozycji');
   for (const [id, artId, set, plan] of expected) {
@@ -555,14 +556,18 @@ test('Batch 74: dowiązania L84 — etykiety PL, bot, talie i panel rad', async 
   const render = fs.readFileSync('src/table/render.js', 'utf8');
   assert.match(render, /renderRadPanel/, 'panel radiacji w renderze');
   assert.match(render, /0886657d-afb0-4f1f-9af7-960724793077/, 'marker Radiation tpip/22 ze Scryfalla');
-  // 3. Każda karta jest w DOKŁADNIE jednej talii (generator, ADR 0023).
+  // 3. Każda karta jest w talii swojego planu — albo (plan poniżej progu,
+  // ADR 0033) czeka poza taliami. Nielandowe i tak nie trafiają do talii.
   const talie = fs.readdirSync('decks').filter((f) => f.endsWith('.txt'));
+  const czekajace = new Set(waitingPlans(registry).map((w) => w.plan));
   for (const [id] of [['grollub'], ['saltfield-recluse'], ['memorial-to-genius'],
     ['gylwain-casting-director'], ['lambholt-harrier'], ['arrow-storm'], ['loxodon-partisan'],
     ['temur-banner'], ['frilled-sea-serpent'], ['mirelurk-queen']]) {
     const pliki = talie.filter((f) => fs.readFileSync(`decks/${f}`, 'utf8')
       .split('\n').some((line) => line.trim() === `1x ${definition(id).name}`));
-    assert.equal(pliki.length, 1, `${id}: dokładnie jedna talia (jest: ${pliki.join(', ') || 'brak'})`);
+    const ile = czekajace.has(definition(id).plan) ? 0 : 1;
+    assert.equal(pliki.length, ile,
+      `${id} (plan ${definition(id).plan}): ${ile === 0 ? 'plan czeka — karta poza taliami' : 'dokładnie jedna talia'} (jest: ${pliki.join(', ') || 'brak'})`);
   }
   // 4. Bot potrafi wybrać komendę w partii z nowymi kartami (wycena istnieje).
   const state = game();

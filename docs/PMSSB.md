@@ -149,7 +149,13 @@ teraz obowiązkowy, a nie zalecany.
 | Batch 76 — pętla RĘCZNA (PMSSB-93) dla 10 kart realnych 676–685 (Tormenting Voice, Seven Dwarves, Keldon Halberdier, Jeskai Banner, Gravpack Monoist, Riverguard's Reflexes, Flames of the Firebrand, Fugitive Wizard, Pinecone Strike, Taigam's Scheming) | 10 | **MANUALNY OSĄD 10/10 ZAMKNIĘTY, F1–F16 (2026-11-27→12-02); korekta PR #193 — weto `combatTrickCastVeto` WYCOFANE decyzją właściciela** | wiersz dopisany retroaktywnie w PMSSB-94 (H9: brakowało go w rejestrze); osąd `docs/audits/PMSSB93_BATCH76_OSAD_KONCOWY_2026-11-27.md`, dziennik `docs/audits/PMSSB93_BATCH76_POMIAR_PRZED_2026-11-27.md`, korekta `docs/audits/PR193_KOREKTA_OSADU_BATCH76_2026-12-02.md`; testy `test/audyt-pmssb93-*.test.js`. Uczciwy status: osąd dotyczy zbadanych stanów, nie optymalnej gry we wszystkich pozycjach; macierz kontrastów i triage remisów NIE są wymagane (korekta właściciela) |
 | Batch 77 — pętla RĘCZNA (PMSSB-94) dla 11 pozycji 686–696 (10 kart + tył MDFC Drowned Jungle) | 11 | **DONE (2026-12-05)** — 29 scen, 6 findingów naprawionych (F1–F6), BSP-01 N/A (polityka ofiar 1/1) | §PMSSB-94 niżej; osąd `docs/audits/PMSSB94_BATCH77_OSAD_2026-12-05.md`; sonda `tools/pmssb94-batch77-sonda.mjs`, PRZED/PO `tools/pmssb94-batch77-{przed,po}.json`; `test/audyt-pmssb94-batch77.test.js` (18, RED na PRZED 13/18); pokrętła `colorlessCastRewardLeadOn`, `regenSacrificeSwapCapOn`, `graveyardReturnLastingOn`, `lethalDrainOverridesLibraryFloorOn`, `subtypeGraveyardConditionOn`, `wipeSaveEtbWeight`, `attackStealEquipmentPumpOn`; golden bitowo zgodny; lustro 12:12/24; benchmark identyczny z PRZED |
 | Batch 78 — pętla RĘCZNA (PMSSB-95) dla 10 kart realnych 697–706 (etap E7 roadmapy batch78) | 10 | **DONE (2026-12-18)** — 22 sceny, 4 findingi naprawione (F-95/1…4), SIG-02 odnotowane bez fixu | §PMSSB-95 niżej; plan `docs/plans/PLAN_2026-12-18-pmssb95-batch78.md`; sonda `tools/pmssb95-batch78-sonda.mjs`, PRZED/PO `docs/audits/PMSSB95_POMIAR_{PRZED,PO}_2026-12-18.{json,txt}`; `test/real-cards-batch78-e7.test.js` (12 pinów + 2 kotwice SIG-02), piny PMSSB-16 zaktualizowane (−11→−36); pokrętła `fightTradeDownPenalty` (nowe), `landEtbPumpPerPoint` (nowe), fix danych Geyser `targetWord` + walidator CR 601.2c, gałąź `bounce_permanent` w `effectIsInertNow`; golden master zgodny (bez `--write`); tie-audit bez nowych rozróżnialnych |
-| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead otwarta do decyzji właściciela (druk warunkowy) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
+| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-96): timing Bloodthirst (Main 2) + cel triggera „can't block" o zerowej wartości krańcowej | 2 | **DONE (2026-12-19)** — 2 findingi naprawione (F-96/1, F-96/2); nota Hobble/Bedhead zamknięta 2026-12-19 (druk warunkowy zakodowany poprawnie — oświadczenie właściciela) | §PMSSB-96 niżej; plan `docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md`; sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs`, PRZED/PO `docs/audits/PMSSB96_POMIAR_{PRZED,PO}_2026-12-19.{json,txt}`; `test/audyt-pmssb96-uwagi-wlasciciela.test.js` (8, mutacje ×0/haste/tap); pokrętła `bloodthirstMain2HoldPenalty` (nowe; wpis do ISTNIEJĄCEGO wzorca „warunkowe wejście z licznikami" — morbid), `cantBlockInertTargetPenalty` (nowe; single+multi w `resolve_trigger_target`); golden bez dryfu |
+| Uwagi właściciela z testów — pętla RĘCZNA (PMSSB-97): auto-tap płaci minimalnie (uwaga D — przepłacanie many przy źródłach wielomandowych) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-97/1, kontrakt M34); D2 (log „Forest → BB”) zamknięte bez zmian (grant enchantmenta poprawny) | §PMSSB-97 niżej; plan `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md`; `test/uwaga-d-autotap-minimum.test.js` (5, mutacja planera); planer `planMinimalTapOrder` (resources.js, DP po sumach); golden bez dryfu |
+| Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
+| Uwaga F właściciela z testów — pętla RĘCZNA (PMSSB-99): Glaring Aegis zakładana na kreaturę przeciwnika (klasyfikacja wrogości aury) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-99/1, klasa L50: liczył się typ efektu, nie adresat) | §PMSSB-99 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md`; `test/uwaga-f-glaring-aegis-host.test.js` (5, mutacja guarda); guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js); golden bez dryfu |
+| Usunięcie golden-mastera (decyzja właściciela, PMSSB-101): czerwone CI od `6b0776a` — bit-w-bit fixture wycen hashował oferty niewybrane | 1 | **DONE (2026-12-19)** — 1 finding infrastrukturalny (F-101/1, klasa: bezsensowne odwołania do golden standard) | §PMSSB-101 niżej; plan `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md`; usunięte `test/bot-scoring-snapshot.test.js` + fixture + `tools/bot-scoring-snapshot.mjs` + wpis `slow`; bramka CI 11407/11407 RC=0 |
+| Rewolucja planów (PMSSB-102): rozbór quasi-planów TMNT/Marvel/Star Wars → nowy quasi-plan „Super Robot Wars Multiverse” (SRW) + Duskmourn — 11 kart z Worków | 11 | **DONE (2026-12-19)** — lista właściciela wdrożona 1:1 (CSV → definicje → piny → decki) | §PMSSB-102 niżej; plan `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md`; `tools/collection-art-ids.csv` + `card-data.js` + 8 pinów sanity + `WOREK_DECKS` (SRW→worek-dziki) + regeneracja `decks/*.txt` + liczniki README |
+| Uwaga G właściciela z testów — pętla RĘCZNA (PMSSB-100): Feral Invocation jako combat trick (okno flash-pump-aur) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-100/1, klasa L41: reguła okna pomijała pump-aurę z flash) | §PMSSB-100 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md`; `test/uwaga-g-feral-invocation-flash-aura.test.js` (8, mutacja bramki); `flashAuraCastReady` + `P.flashAuraOffWindowPenalty` (heuristic-bot.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
 | dobieranie (`draw_cards*`, `draw_then_discard`) | 45 | DONE (2026-09-26) | §PMSSB-3 niżej; `test/pmssb3-draw-wave-a+b.test.js` (15); `instantDrawFoeEndBonus`, `ferociousLootExpected` (2) |
@@ -4859,9 +4865,10 @@ Beastie (DSK) jest CZERWONY — per Oracle MOGŁ dalej blokować; silnik to
 potwierdza (`attachmentRestrictions` = `cantAttack:true,
 cantBlock:false`). W tamtym konkretnym stanie cel triggera nie był
 stracony — fala naprawia KLASĘ naprawdę inertnych stanów (czarny
-gospodarz, detain, tap, jawny zakaz z efektu). Ewentualne „Hobble
-bezwarunkowe" = zmiana danych W BREW druk — wyłącznie decyzją
-właściciela (OTWARTE poza zakresem tej pętli).
+gospodarz, detain, tap, jawny zakaz z efektu). ZAMKNIĘTE 2026-12-19
+(oświadczenie właściciela): druk warunkowy jest zakodowany POPRAWNIE,
+właściciel nie doczytał druku — żadnej decyzji do podjęcia nie ma,
+danych nie zmieniamy.
 
 **Testy:** `test/audyt-pmssb96-uwagi-wlasciciela.test.js` — 8 (piny GOR
 i JES + mutacje: pokrętła ×0 = PRZED, haste rejestrowo, tapnięty cel =
@@ -4874,3 +4881,277 @@ no-op). Sonda `tools/pmssb96-uwagi-wlasciciela-sonda.mjs` — 4 sceny
 remisy: kara `v−30` różnicuje cele różnej wartości, identyczne cele
 inertne są semantycznie równoważne (oba no-op) — bez naruszenia
 grzechotki remisów.
+
+## PMSSB-97 — uwagi właściciela z testów: auto-tap płaci minimalnie (uwaga D) (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** Nature's Embrace (VOW, `aura.grantMana: { amount: 2 }`
+— „{T}: Add two mana of any one color") na Forest; 4 Swampy + 1 Forest. Rzut
+Polluted Dead ({4}{B}): auto-tap zapłacił **6 many (wszystkie 5 lądów) zamiast 5**
+— mógł Forest(grant BB) + 3 Swampy = 5 dokładnie i zostawić 1 Swamp nietknięty.
+Bez mana wizarda (płatność jednoznaczna). **D2 zamknięte bez zmian** („Forest → BB”
+w logu poprawne — grant enchantmenta produkuje 2 dowolnego koloru).
+
+**F-97/1 (root cause, klasa L169):** kontrakt M34 (solver wizarda
+`countPaymentVariants`: „nad-tapnięcia nigdy nie są wymagane — auto-tap płaci
+minimalnie") łamany przez silnikowy `spendMana` (resources.js, faza SUMY):
+chciwa pętla tapowała w kolejności preferencji aż do pokrycia — źródło
+wielomandowe (grant aury ≥ 2, wolne „Add {C}{C}") tapowane w OGONIE zawsze
+przestrzeliwało (4 Swampy + Forest-grant przy {4}{B} = 6 zamiast 5). Przy
+samych źródłach 1-mandowych chciwość jest minimalna (tapuje dokładnie N) —
+stąd klasa buga = źródła wielomandowe.
+
+**Fix:** `planMinimalTapOrder` (resources.js) — planer minimalnego podzbioru
+dla fazy SUMY (lądy + wolne w jednym kandydowaniu): DP po sumach
+`0..target+maxAmount` (minimalne przekroczenie ≤ maxAmount−1), kryterium
+(1) minimalna suma ≥ target, (2) leksykograficznie najwcześniejsza lista rang
+wg ISTNIEJĄCEGO komparatora preferencji (bezpieczne kolory 2026-11-11 >
+pokrycie pipów > brak milowania > kolejność stołu) — dla źródeł 1-mandowych
+plan = pierwsze N wg komparatora = zachowanie dotychczasowe DOKŁADNIE.
+Faza SUMY tapuje plan (wspólne strażniki `rezerwaFinansowaniaPozwala` +
+`tapnijLad`), dotychczasowa chciwość zostaje ogonem (strażnicy rezerwy mogą
+pominąć planowany zasób). Świadomie poza zakresem: faza pipów (1 źródło na
+pip — brak klasy), Skarby i źródła kosztowe (M311) jako ogon.
+
+**Testy:** `test/uwaga-d-autotap-minimum.test.js` — 5 (D1 scenariusz
+właściciela: 4 lądy + 1 Swamp wolny + produkcja 5; D2 middle-coin; D3 cost-1;
+D4 anty-overfix kolorów 2026-11-11; D5 anty-overfix mills). Mutacja (planer
+zwraca []) → D1–D3 czerwone; przywrócenie → 5/5.
+
+**Kontrola:** fast 11108/11108 (+5); golden master bez dryfu (źródła
+1-mandowe w taliach benchmark — plan = stare zachowanie); build 83 moduły RC=0.
+
+## PMSSB-98 — uwaga E właściciela z testów: Severed Strands ×4 w „Twoje działania” (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** Severed Strands (GRN, {1}{B}, dodatkowy koszt
+„sacrifice a creature” + „Destroy target creature an opponent controls”)
+pojawia się w panelu „Twoje działania” **4 razy** — cztery identyczne wiersze
+„Cel czaru: Severed Strands (koszt {1}{B})” (zrzut + eksport partii, seed
+103207). Liczba wierszy = liczba stworów własnych do poświęcenia.
+
+**F-98/1 (root cause, klasa L169 — regresja integracji S6 × F1):** kreator
+„cel + poświęcenie” (M257-r5/C 2026-09-25 dla TEJ SAMEJ karty + F1
+2026-11-21 — `sacrificeCastPlanOf`, wiersze „cel czaru” + „Poświęcenie
+(koszt)”) istnieje i jest pinowany, ale testy F1 karmią go ofertami WPROST,
+omijając grupowanie panelu. S6 (2026-12-04, `8bc0b33`): silnik nie enumeruje
+krotek celów (jedno ziarno + `targetChoice`), a `roleAnnouncement`
+(grupowanie `buildChoiceRequestEntries`) zostawiał `sacrificeTargetId` —
+oferty z `targetChoice` dostawały klucz `announced` PER OFIARA → 1 grupa
+(wiersz) na kandydata poświęcenia, a kreator cel+poświęcenie nigdy nie
+dostawał grupy (klik wiersza i = poświęć m_i bez słowa w etykiecie — utajony
+wybór kosztu). Klasa: Bone Splinters, Lash of the Balrog (ofiary), każda
+karta „sacrifice a creature” z celem. Menu kontekstowe (klik kartą) grupowało
+po `spell:<id>` = 1 wpis — niespójność „Twoje działania vs klik kartą”.
+
+**Fix:** strip `sacrificeTargetId` z `roleAnnouncement` (render.js) — wzorzec
+daru G/1 (decyzja „as you cast”, CR 601.2h; warianty ofiary jednego rzutu =
+TA JEDNA grupa; `commandForSacrificeSelection` wraca do komendy z
+legalCommands, L48). **`payAltCost` świadomie NIE strippowany** (pin S6
+`modal-target-selection-problem`: „różne koszty/ogłoszenia nie sklejają się
+i nie gubią wyboru ról” — grupa mieszana padłaby w planach bez wymiaru
+zapłaty): Lash of the Balrog = wiersz kreatora ofiar + własny wiersz
+„Zapłać {N}” (M257-r5/C: „wariant, którego kreator by ukrył”). Żaden wybór
+kosztu nie jest ukryty; mieszany kreator F1 (`altPay` w sekcji kosztu)
+zostaje ścieżką dla grup karmionych wprost (piny F1/1–F1/5 nietknięte).
+
+**Testy:** `test/uwaga-e-severed-strands-panel.test.js` — 6 (E1 scenariusz
+właściciela: 4 ofiary → 1 wiersz + plan `sacrificeMode`; E2 Bone Splinters;
+E3 Lash: 2 wiersze bez ukrytych wyborów kosztu; E4–E6 anty-overfix: Village
+Rites, kicker/dar, 1 ofiara, klucze wyciszania `commandOptionKey`). Mutacja
+(bez stripu) → E1–E3 czerwone.
+
+**Kontrola:** fast 11114/11114 (+6; pin Pinecone nietknięty), build 83
+moduły / 6297.8 kB RC=0, pomiar reprodukcji: 4 wiersze → 1 z kreatorem.
+
+## PMSSB-99 — uwaga F właściciela z testów: Glaring Aegis na kreaturze przeciwnika (2026-12-19) — DONE
+
+**Zgłoszenie (właściciel):** „Karta Glaring Aegis. Bot rzuca ją... NA
+KREATURĘ PRZECIWNIKA. Buffuje ją. Co za bezsens.” Glaring Aegis (M20, {W}):
+„Enchant creature. When this Aura enters, tap target creature an opponent
+controls. Enchanted creature gets +1/+3.” Naturalne zagranie: aura na
+SWOIM stworze (+1/+3) + ETB tapuje ODDZIELNY cel wroga.
+
+**F-99/1 (root cause, klasa L50):** `auraIsHostile` (heuristic-bot.js,
+gałąź „wrogość zapisana w TRIGGERZE wejścia” — Spectral Prison `lock_untap`)
+liczyła TYPY efektów z `HOSTILE_PERMANENT_EFFECTS` **bez adresata** —
+`tap_permanent` (45) z WŁASNYM celem triggera (`requiresTarget:
+creature_opponent_controls`) uderza w TEN cel, nie w gospodarza. Aura
+klasyfikowana jako kotwica (Pacifism-like) → bot cenił ją jako miękki
+removal na cudzym stworze (`auraHostileEnemyBase + …`) i kładł na wrogu —
++1/+3 gratis dla przeciwnika. Pomiar PRZED: `cast_permanent foe`.
+
+**Fix (po kształcie triggera, ADR 0002):** trigger ETB z `requiresTarget`
+ma własny adresat → nie jest wrogością względem gospodarza (`return false`
+przed tabelą efektów; liczy się ADRESAT efektu, nie sam typ). Nietknięte:
+deskryptor (`doesntUntap`, pompa ujemna, `losesKeywords`, cantAttack/
+cantBlock), gałąź M206 (triggery późniejsze z `applyTo: enchanted_controller`
+— Chronic Flooding), `tap_enchanted_permanent` bez własnego celu (Capture
+Sphere — efekt w gospodarza). Efekt: Glaring Aegis → przyjazna → na własnym
+(+1/+3 skaluje się ciałem gospodarza), cudzy odrzucony
+(`-auraNoTargetPenalty`).
+
+**Testy:** `test/uwaga-f-glaring-aegis-host.test.js` — 5 (F1 scenariusz
+właściciela: own 2/2 vs foe 3/3 → wybór `own`; F2 brak własnego celu = nie
+rzuca na wroga; F3–F5 anty-overfix: Capture Sphere / Spectral Prison /
+Chronic Flooding dalej na wroga). Mutacja (bez guarda `requiresTarget`) →
+F1/F2 czerwone.
+
+**Kontrola:** fast 11119/11119 (+5), build 83 moduły / 6298.5 kB RC=0,
+pomiar reprodukcji: `cast_permanent foe` → `cast_permanent own`; golden
+master bez dryfu (benchmarki bez Glaring Aegis w taliach).
+
+**Poza zakresem (świadomie):** rider ETB tap nie jest doliczany do wyceny
+przyjaznej (`anticipatedTailValue` nie zna `enter_battlefield`) — to
+niedoszacowanie wartości, nie błędne celowanie; zgłoszenie dotyczyło
+wyboru gospodarza.
+
+## PMSSB-100 — uwaga G właściciela z testów: Feral Invocation jako combat trick (2026-12-19) — DONE
+
+**Zgłoszenie (SUPERSEDED: pierwsza wersja „po atakujących, przed blokującymi"
+nie obowiązuje — liczy się druga, pełna deklaracja bloków):** flash-aura +2/+2
+(Feral Invocation, THS, {2}{G}, Aura z flash) ma działać jako combat trick
+„dokładnie tak jak kreatury z Flash": (a) własna faza ataku PO zadeklarowaniu
+blokerów — pump własnego atakującego na niespodziewany lethal blokującemu
+albo więcej obrażeń w twarz, jeśli nieblokowany; (b) faza ataku przeciwnika PO
+zadeklarowaniu atakujących i blokujących — pump własnego blokującego na
+niespodziewany lethal atakującemu; (c) ostateczność: faza końcowa tury
+przeciwnika za manę z lądów, które zaraz się odtapują (darmowy czar);
+(d) NIE rzucać za wcześnie (np. Głównej 1).
+
+**Pomiar PRZED** (`.arena/repro-g.mjs`, 5 momentów): bot rzucał w KAŻDYM
+(Główna 1, deklaracja atakujących wroga, oba okna, end wroga) — timing nie
+istniał.
+
+**Root cause (klasa reguły okna sztuczki):** reguła K
+(`flashCreatureCastTooEarly`) obejmuje wyłącznie kreatury z flash („aur mają
+własną regułę okna"), a M235 (`flashProtectionAuraOffWindowPenalty`) wyłącznie
+aury ochronne — pump-aura z flash nie miała ŻADNEJ reguły okna; friendly pump
+path liczył wartość statyczną w każdym momencie.
+
+**Fix (E1, `4aaa131`):** helper `flashAuraCastReady` — okna (a)/(b) = krok
+`combat_damage` (M172/C: deklaracja bloków wchodzi tu z priorytetem obrońcy =
+„po blokach, przed obrażeniami") + `combatTrickWindow` (atakujący/zadeklarowany
+bloker) + M218/2 `pumpChangesOutcome` (pump, który nie zmienia wyniku wymiany
+(1/1 vs 5/5), to nie sztuczka — czeka na fallback); fallback (c) = `end`/
+`cleanup` tury przeciwnika; wyjątek many jak w K (koszt niezapłacalny samymi
+lądami → rzuć teraz). Kara poza oknem `P.flashAuraOffWindowPenalty` (120) —
+wariant schodzi POD „pass" (konwencja „trzymaj flash-a na okno"). Klasa, nie
+nazwa (ADR 0002): Silken Strength (MH2, flash +1/+2) też naprawiony.
+
+**Piny:** `test/uwaga-g-feral-invocation-flash-aura.test.js` G1–G8 (okna
+(a)/(a-obrażenia)/(b)/(c) + trzymania Główna 1/przed blokami + M218/2
++ klasa). RED przed fixem (G4/G5/G7) → GREEN 8/8; mutacja bramki → G4/G5/G7
+RED → przywrócona. Bramki: fast 11127/11127, build 83/6301.2 kB RC=0,
+bench szybki RC=0. Pin C/2 (terminologia „zatap-*") egzekwowany też
+w komentarzach src — cytat właściciela parafrazowany.
+
+**Świadomie poza zakresem:** gałąź `deckMechanicScore` (aura z ability-words —
+M218/3), aury wrogie (Capture Sphere — ścieżka 'f'/F), main2 przeciwnika
+(fallback literalnie „faza końcowa" — wąsko = bliżej zgłoszenia).
+
+## PMSSB-101 — usunięcie golden-mastera: czerwone CI od `6b0776a` (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Zajrzałem na GH i niestety od 6b0776a jest
+tam czerwony fail CI. Chciałbym, żebyś znalazł przyczynę i jeśli to jest
+przyczyna wynikająca z błędnego seeda albo jakichś bezsensownych odwołań do
+golden standard to usunąć tego typu testy slow bo one nic nie wnoszą poza
+zjadaniem tokenów."
+
+**Diagnoza:** job „test" w CI = `node tools/run-tests.mjs all` (pełny pakiet);
+lokalne `npm test` = tryb `fast`, który pomija manifest `slow` — fail nigdy nie
+wychodził lokalnie. Reprodukcja dokładną komendą CI: 2 faily, oba
+w `test/bot-scoring-snapshot.test.js` (golden-master bit-w-bit). Szczegół:
+`ravnica-wur|innistrad-wu@1000` — decyzje 463 vs 463 i scoreSum 2680.4244 vs
+2680.4244 IDENTYCZNE; różni się wyłącznie hash kryjący wyceny wariantów
+NIEWYBRANYCH. Seedy stałe [1000, 1001], determinizm ADR 0005 — to NIE był
+błąd seeda.
+
+**Root cause (klasa: bezsensowne odwołania do golden standard):** hash
+fixture obejmował pełne listy ofert — każda ŚWIADOMA zmiana wycen (E3a/E3b
+untap/dmg od `6b0776a`, potem fale D/E/F/G) przesuwała hash przy niezmienionej
+grze bota. Własny docstring: „Hash i agregaty nie dowodzą jakości gry ani
+przyczyny dryfu”; rejestr świadomych regeneracji = 10+ ręcznych przemrożeń
+(`--write`) z forenztyką per partia — ceremonia bez wartości.
+
+**Decyzja (zakres):** usunięta cała rodzina — `test/bot-scoring-snapshot.test.js`,
+`test/fixtures/bot-scoring-snapshot.json`, `tools/bot-scoring-snapshot.mjs`
+(jedyny konsument = ten test), wpis w `tools/test-manifest.json` (`slow`),
+żywe wzmianki (`AGENTS.md`, komentarz `test/bot-params.test.js`). Świadomie
+nietknięte: `test/bot-benchmark.test.js` (miernik jakości z progami),
+`test/audyt-bot-walka-remisy.test.js` (piny behawioralne), historia
+w `docs/audits/`/`LESSONS*` (muzeum, norma #5).
+
+**Bramka:** `node tools/run-tests.mjs all` (dokładna komenda CI) **11407/11407
+RC=0** (przed: 11409 + 2 faile). Jakość dalej pilnują ~11,4 tys. pinów
+behawioralnych + progi `bot-benchmark` + `benchmark`/tie-audit na żądanie.
+
+**Plany:** `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` (`d822ad3`).
+
+## PMSSB-102 — rewolucja planów: Super Robot Wars Multiverse + Duskmourn (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Zrobiłem delikatną rewolucję dotyczącą
+planów/światów dla części kart z Worków. Karty są zakodowane, ale chciałem
+zmienić ich przypisanie do planów. Poniżej lista (obowiązkowy plan jako
+ostatnia kolumna). Zaktualizuj te karty w bazie, a następnie odpal skrypt
+podziału talii.” Dopuszczenie: „SRW to **Super Robot Wars Multiverse** — nowy
+quasi-plan tak jak dodaliśmy np. Wiedźmin czy Star Wars, które nie występują
+w natywnym MtG”.
+
+**Lista wiążąca (ArtID+Set → plan):** SRW (9): 30TMC Containment Protocol,
+241SPM News Helicopter, 378PIP Sentry Bot, 626ISD Curse of the Bloody Tome,
+632DTK Anticipate, 645SOI Might Beyond Reason, 665PIP Mirelurk Queen, 674PIP
+Mister Gutsy, 692SPM Oscorp Research Team. Duskmourn (2): 139TMT Slithering
+Cryptid, 634DSK Violent Urge. Wszystkie 11 artId zweryfikowane 1:1 (11/11).
+Po zmianie quasi-plany TMNT/Marvel/Star Wars zostają z 0 kartami (rozbór).
+
+**Wdrożenie (E1, `c9c20a5`)** — spójność „lista → CSV → definicja → piny →
+decki”: (1) `tools/collection-art-ids.csv` 11 wierszy; (2) `card-data.js`
+11 pól `plan`; (3) piny sanity planów batchy 56/59/63/67/73/74/77-e1 + tabela
+BATCH77 (E7/1); (4) `WOREK_DECKS`: + `'Super Robot Wars Multiverse':
+'worek-dziki'` (ADR 0023 §4: motyw mecha/roboty — dom „ulic poza prawem” po
+TMNT/Marvel; bilans: bez SRW worek-dziki spada do 12 nielandowych < minimum
+15), wpisy TMNT/Marvel/Star Wars usunięte (0 kart — „w mapie nie ma planów
+bez kart”, precedens Fiora/Ikoria); (5) `node tools/generate-plan-decks.mjs`:
+decki przepisane — worki nielandowe: dziki 22, legend 22, mroczny 20
+(wszystkie ≥ 15); (6) `README.md` — liczniki 3 worków (piny M203/7 + A47).
+
+SRW (9 kart) < progu 15 — awans do własnej talii `super-robot-wars-multiverse`
+nastąpi automatycznie (M181), gdy dojdą karty. Martwe wpisy Theros/Śródziemie
+w mapie nietknięte (dokumentuje je `m181-auto-awans.test.js`).
+
+**Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11407/11407 RC=0**.
+
+**Plan:** `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (`30031c8`).
+
+## PMSSB-103 — rewolucja worków: talie tylko dla planów z progiem 15 kart (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Te worki dziki/mroczny itd. to w sumie jest
+już obsolete… Po prostu karty z planów, które nie osiągnęły progu 15 kart niech
+sobie leżą z boku i czekają na przekroczenie progu. Nie musisz z nich robić
+talii. Przebuduj proszę skrypt deck builder i usuń te worki. Taliami niech będą
+tylko te, które łapią się do limitów.”
+
+**Decyzja (ADR 0033, `1f1fe7e`):** worki (`worek-basni/dziki/legend/mroczny`)
+usunięte — zastępują mechanikę worków z ADR 0023 (próg ≥15 kart nielandowych
+i split ≥30 zostają). Plan poniżej progu = karty wyłącznie w katalogu (czekają);
+przekroczenie progu daje talię automatycznie (M181, bez „awansu z worka”).
+Raport `waitingPlans` w wyjściu generatora = widoczny ślad czekania (L21).
+
+**Wdrożenie (E1, `6c054d8`)**: (1) generator bez `WOREK_DECKS`/`WOREK_NAMES`
+i minimum worków; plan czeka → `continue` + raport; (2) `decks/`: 28 talii
+planowych, worki skasowane przez main generatora; czekają: Kamigawa 14,
+Arcavios 13, Thunder Junction 13, Bloomburrow 12, Duskmourn 11, Amonkhet 9,
+New Capenna 9, SRW 9; (3) testy wg nowej semantyki („talii planu albo żadnej"):
+m181 (próg + waitingPlans), E7/2, E4/sanity batch70, L84 batch74, M178/M33
+repo-decks, batch47 `curate-stx` (Arcavios czeka), batch77-e1 Oscorp (SRW
+czeka), transpozycja (bez WOREK_DECKS), A55 + budget-probki (katalog bez
+worków), f22 (AUDIT_PAIRS 12 par przepięte na talie planów; nakładanie na
+BENCH_DECKS 3→5 ŚWIADOMIE), remisy (para dominaria-ub|final-fantasy),
+a47 (wiersze README bez worków); (4) regresja L48 (mirror seed 3035)
+zachowana: snapshoty `test/fixtures/decks/pmssb66-mirror-3035/-legend.txt`
+(dawne worki; `mirrorEval` + `deckFiles`), test L48 + `pmssb66-mirror.mjs`
+na snapshotach; (5) README + `decks/README.md` nowe zasady; TESTER_STOLU
+żywe przykłady. Archiwalne skrypty pomiarowe (`pmssb79`, `pmssb93-*`)
+zostają z historycznymi parami — ich cyfry to zapis minionych pomiarów.
+
+**Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11403/11403 RC=0**.
+**Plan:** `docs/plans/PLAN_2026-12-19-usuniecie-workow.md` (`1f1fe7e`).

@@ -129,3 +129,20 @@ test('698 Circle of the Moon Druid: NOWY deskryptor ma czytelnik w silniku (H1 �
   assert.match(render, /bazowe P \$\{|\$\{ptPair\(ability\.basePT\.power/, 'etykieta PL bazowego P/T (M73d)');
   assert.match(render, /podtyp: \$\{ability\.subtypesSet\.join/, 'etykieta PL podtypu Bear');
 });
+
+test('W1 (audyt PR #197): widok niesie EFEKTYWNE podtypy — Bear w twojej turze (ADR 0017, L21)', () => {
+  // Pin naprawy W1: playerView projektuje podtypy przez
+  // effectiveSubtypesOnBattlefield (subtypesSet statyku + typeGrant + granty
+  // z załączników) — PRZED naprawą widok niósł druk ['Human','Elf','Druid']
+  // w turze kontrolera (linia typów jest informacją publiczną, M92).
+  const s = game('p1');
+  put(s, 'druid', 'circle-of-the-moon-druid');
+  const widz = (st, who) => playerView(st, who).zones.battlefield.find((o) => o.id === 'druid');
+  assert.deepEqual(widz(s, 'p1').subtypes, ['Bear'], 'mój turn: widok = Bear (nie druk Human/Elf/Druid)');
+  assert.deepEqual(widz(s, 'p2').subtypes, ['Bear'], 'widok przeciwnika też widzi Bear (informacja publiczna)');
+  assert.equal(widz(s, 'p1').power, 4); assert.equal(widz(s, 'p1').toughness, 2);
+  const s2 = game('p2');
+  put(s2, 'druid', 'circle-of-the-moon-druid');
+  assert.deepEqual(widz(s2, 'p2').subtypes, ['Human', 'Elf', 'Druid'], 'tura przeciwnika: druk wraca (warunek nieaktywny)');
+  assert.equal(widz(s2, 'p2').power, 2); assert.equal(widz(s2, 'p2').toughness, 4);
+});

@@ -134,7 +134,7 @@ function manaColorsIgnoringCosts(gameObject, state = null) {
   if (hasManaAbility && gameObject.chosenColor) push(gameObject.chosenColor);
   const isLand = gameObject.kind === 'land' || (gameObject.types ?? []).includes('Land');
   if (isLand && !gameObject.abilitiesStripped) {
-    for (const subtype of effectiveSubtypes(gameObject)) push(BASIC_SUBTYPE_COLORS[subtype]);
+    for (const subtype of effectiveSubtypes(gameObject, state)) push(BASIC_SUBTYPE_COLORS[subtype]);
   }
   // Punkt 4 tylko dla obiektów BEZ deskryptora many — inaczej `getSourceForObject`
   // wszedłby z powrotem w `colorsProducibleBySubtype` (rekurencja).
@@ -172,7 +172,7 @@ export function colorsProducibleBySubtype(state, playerId, subtype, { excludeId 
     const object = state.objects.get(id);
     if (!object || object.zone !== 'battlefield' || object.controllerId !== playerId) continue;
     if (excludeId != null && object.id === excludeId) continue;
-    if (!effectiveSubtypes(object).includes(subtype)) continue;
+    if (!effectiveSubtypes(object, state).includes(subtype)) continue;
     for (const color of manaColorsIgnoringCosts(object, state)) {
       if (!colors.includes(color)) colors.push(color);
     }
@@ -334,7 +334,7 @@ export function getSourceForObject(gameObject, state = null) {
   // a nie mapa kart — land zmieniony na Forest (Unstable Frontier) produkuje {G}.
   const subtypeColors = [];
   if (isLand && !gameObject.abilitiesStripped) {
-    for (const subtype of effectiveSubtypes(gameObject)) {
+    for (const subtype of effectiveSubtypes(gameObject, state)) {
       const color = BASIC_SUBTYPE_COLORS[subtype];
       if (color && !subtypeColors.includes(color)) subtypeColors.push(color);
     }

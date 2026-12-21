@@ -60,12 +60,16 @@ test('L48 seed 3035: wyspa z nadanym {T}: R/G/W + Skarb + równina — zapłata 
   assert.equal(state.players.find((p) => p.id === 'p2').mana, 0, 'pula po zapłacie RGW pusta');
 });
 
-test('L48 seed 3035: partia worek-mroczny (lustro, obie nogi) kończy się bez wyjątku', () => {
-  // Dokładnie ustawienia `tools/pmssb66-mirror.mjs` (A = domyślne, B = okno wyłączone).
+test('L48 seed 3035: partia lustrzana (snapshot worek-mroczny) kończy się bez wyjątku', () => {
+  // Dokładnie ustawienia `tools/pmssb66-mirror.mjs` (A = domyślne, B = okno
+  // wyłączone). Rewolucja worków (ADR 0033) skasowała decks/worek-mroczny.txt —
+  // scenariusz L48 żyje w snapshocie test/fixtures/decks/pmssb66-mirror-3035.txt
+  // (kopia ostatniego worka; seed 3035 odtwarza dokładnie tamtą partię).
   const r = mirrorEval({
     paramsA: normalizeHeuristicParams(),
     paramsB: normalizeHeuristicParams({ lastingManaWindowOn: 0 }),
-    decks: ['worek-mroczny'],
+    decks: ['pmssb66-mirror-3035'],
+    decksDir: 'test/fixtures/decks',
     seedsCount: 1,
     seedBase: 3035,
     maxCommands: 8000,

@@ -144,7 +144,7 @@ test('grzechotka audytu: remisy rozstrzygalne nie rosną ponad stan przejrzany',
   const { global, rows } = audytRemisow({ pary: [
     ['ravnica-wur', 'innistrad-wu'], ['dominaria-wrg', 'mirrodin-wu'], ['tarkir-bg', 'warhammer-ub'],
     ['wiedzmin-bg', 'tarkir-bg'], ['srodziemie', 'theros'], ['kaladesh', 'zendikar-wu'],
-    ['dominaria-ub', 'worek-mroczny'],
+    ['dominaria-ub', 'final-fantasy'],
   ], gry: 1 });
   const dla = (k) => rows.find((r) => r.kind === k) ?? { rozroznialne: 0, akcyjne: 0, noOp: 0 };
   const lad = dla('play_land'); const atak = dla('attack'); const blok = dla('block');

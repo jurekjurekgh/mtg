@@ -27,10 +27,9 @@ Walidację wymusza `validateDeck` (`src/cards/deck-validation.js`) — domyślni
 
 ## Bieżące talie
 
-> Liczb nie powtarzamy w nagłówku (dryfują przy każdym batchu kart — audyt PR #74;
-> przy okazji sesji #126 było tu „22 pliki”, gdy w `decks/` jest ich **25**: 21 talii
-> jednoplanowych + 4 worki). Stan bieżący wypisuje generator po zapisie, tabela
-> w [głównym README](../README.md) (sekcja „Talie”) i `run-game.mjs --list-decks`.
+> Liczb nie powtarzamy w nagłówku (dryfują przy każdym batchu kart — audyt PR #74).
+> Stan bieżący wypisuje generator po zapisie (w tym plany czekające na próg), tabela
+> w [głównym README](../README.md) (sekcja Talie) i `run-game.mjs --list-decks`.
 
 Talie **buduje generator** `tools/generate-plan-decks.mjs` — on jest źródłem
 prawdy przydziału karty do talii, a `test/repo-decks.test.js` pilnuje, że pliki
@@ -45,15 +44,15 @@ Zasady przydziału ([ADR 0023](../docs/decisions/0023-decks-per-plan-and-benchma
   [ADR 0024](../docs/decisions/0024-deck-split-by-colors-and-rotating-benchmark.md).
   Aktualna lista wszystkich talii (nazwa, kolory, liczność) jest utrzymywana
   w sekcji „Talie” głównego [README](../README.md) (na życzenie właściciela);
-- **mniejsze plany trafiają do jednego z 4 worków** (mapa `WOREK_DECKS`
-  w generatorze): `worek-basni`, `worek-dziki`, `worek-legend`,
-  `worek-mroczny`;
-- **awans z worka jest automatyczny**: gdy plan dobije do 15 kart, generator
-  przy najbliższym uruchomieniu daje mu własną talię i ostrzega o martwym
-  wpisie w mapie (M181). Gdyby worek spadł przez to poniżej minimum
-  walidatora, generator zatrzymuje się czytelnym błędem — przetasowanie planów
-  między workami to świadoma decyzja w mapie, nie automat;
-- **testy i benchmark używają wyłącznie talii jednoplanowych**; szybka próbka
+- **plan poniżej 15 wspieranych kart NIE ma talii** ([ADR 0033](../docs/decisions/0033-decks-only-for-plans-above-threshold.md)
+  — rewolucja worków, właściciel 2026-12-19): jego karty leżą z boku
+  w katalogu i czekają na przekroczenie progu;
+- **przekroczenie progu jest automatyczne** (M181): gdy plan dobije do 15 kart,
+  generator przy najbliższym uruchomieniu daje mu własną talię; plany czekające
+  wypisuje raport `waitingPlans` w wyjściu generatora (widoczny ślad, nie cichy
+  no-op);
+- **testy i benchmark używają wyłącznie talii planowych** (worki usunięte);
+  szybka próbka
   benchmarku to `BENCH_DECKS` w `tools/benchmark.mjs` — od ADR 0024 to ROTUJĄCA
   auto-próbka (`selectBenchDecks`: 6 pierwszych talii jednoplanowych), więc
   podział talii z próbki wymaga jednorazowej rekalibracji progów.

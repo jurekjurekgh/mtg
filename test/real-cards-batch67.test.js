@@ -777,7 +777,7 @@ function atakNaP1(state, attackerIds, attackerId = 'p2') {
 }
 
 test('B67/378: Sentry Bot — dane Oracle PIP, flash i trzy zdolności', () => {
-  const def = sanity('sentry-bot', { set: 'PIP', plan: 'Star Wars', artId: 378 });
+  const def = sanity('sentry-bot', { set: 'PIP', plan: 'Super Robot Wars Multiverse', artId: 378 });
   assert.deepEqual(def.types, ['Artifact', 'Creature']);
   assert.deepEqual(def.subtypes, ['Robot']);
   assert.deepEqual(def.colors, ['W']);

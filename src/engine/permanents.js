@@ -22,13 +22,13 @@ export function isPlaneswalker(object) {
 /** Domain: wejście to publiczne permanenty pola bitwy (stan albo PlayerView).
  * CR 305.6 / ruling CON: liczymy odrębne podstawowe PODTYPY, nie supertyp Basic.
  */
-export function basicLandTypeCount(battlefield, controllerId) {
+export function basicLandTypeCount(battlefield, controllerId, state = null) {
   const basics = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']);
   const found = new Set();
   for (const object of battlefield) {
     if (!object || object.controllerId !== controllerId
         || !(object.kind === 'land' || (object.types ?? []).includes('Land'))) continue;
-    for (const subtype of effectiveSubtypes(object)) if (basics.has(subtype)) found.add(subtype);
+    for (const subtype of effectiveSubtypes(object, state)) if (basics.has(subtype)) found.add(subtype);
   }
   return found.size;
 }
@@ -1110,7 +1110,7 @@ export function entersUntappedOverride(state, object, { enteringId = null } = {}
       if (ability?.type !== 'static' || !ability.entersUntapped) continue;
       const subtype = ability.entersUntapped.subtype;
       if (!subtype) continue;
-      if (effectiveSubtypes(object).includes(subtype)) return true;
+      if (effectiveSubtypes(object, state).includes(subtype)) return true;
     }
   }
   return false;

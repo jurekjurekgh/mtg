@@ -1,12 +1,14 @@
-// M181 (ADR 0023 §2/§4, zlecenie właściciela): plan w worku, który osiągnie
-// 15 kart, AUTOMATYCZNIE wychodzi z worka jako własna talia — generator
-// przelicza całość (landy, składy) bez ręcznej edycji map.
+// M181 (ADR 0023 §2/§4, ADR 0033 — rewolucja worków 2026-12-19, właściciel):
+// plan, który dobija do 15 wspieranych kart nielandowych, AUTOMATYCZNIE
+// dostaje własną talię (slug z nazwy planu) — bez ręcznej edycji map.
+// Plan poniżej progu NIE ma talii: jego karty leżą z boku (katalog) i czekają
+// na przekroczenie progu. Worki usunięte — nie ma z czego „awansować".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDecks, slugifyPlan, WOREK_DECKS } from '../tools/generate-plan-decks.mjs';
+import { buildDecks, slugifyPlan, waitingPlans, SINGLE_PLAN_DECKS } from '../tools/generate-plan-decks.mjs';
 import { createCardRegistry } from '../src/cards/card-data.js';
 
-/** Minimalny rejestr syntetyczny (API: all/get) do symulacji awansu. */
+/** Minimalny rejestr syntetyczny (API: all/get) do symulacji progu. */
 function syntheticRegistry(planCounts) {
   const cards = [];
   const COLORS = ['W', 'U', 'B', 'R', 'G'];
@@ -33,28 +35,34 @@ function syntheticRegistry(planCounts) {
   return { all: () => cards, get: (id) => byId.get(id) };
 }
 
-test('M181/a: plan workowy dobity do 15 kart AUTOMATYCZNIE dostaje własną talię', () => {
-  // Theros jest w WOREK_DECKS (worek-legend); przy 15 kartach generator ma
-  // go awansować bez edycji map — wpis w worku staje się martwy.
-  assert.equal(WOREK_DECKS.Theros, 'worek-legend', 'założenie: Theros mieszka w worku');
-  // Batch 62/T2: wypełniacz „Rabiah" zamiast Amonkheta — Amonkhet przeszedł
-  // do worka-mrocznego (przetasowanie WOREK_DECKS), a test potrzebuje planów
-  // mieszkających w worku-legend.
-  const registry = syntheticRegistry({
-    Theros: 15, 'Śródziemie': 11, Rabiah: 3, Shandalar: 3, Rath: 2,
-  });
-  const files = buildDecks(registry);
-  assert.ok(files.has('theros'), 'nowa talia theros (auto-awans, slug z nazwy planu)');
-  const theros = files.get('theros');
-  assert.equal((theros.match(/^1x Syn Theros /gm) ?? []).length, 15, '15 kart planu w nowej talii');
-  const worek = files.get('worek-legend');
-  assert.ok(worek, 'worek-legend istnieje dalej (19 pozostałych kart: Śródziemie 11, Rabiah 3, Shandalar 3, Rath 2)');
-  assert.ok(!/Syn Theros /.test(worek), 'karty Theros WYJĘTE z worka');
+test('M181/a: próg 15 kart = automatyczna talia; poniżej progu plan CZKA (karty poza taliami)', () => {
+  // 14 kart — plan czeka: brak talii, karty w żadnym pliku.
+  const przed = buildDecks(syntheticRegistry({ Theros: 14, Rabiah: 3 }));
+  assert.ok(!przed.has('theros'), '14 kart — plan czeka na próg, brak talii');
+  for (const [file, text] of przed) {
+    assert.ok(!/Syn Theros /.test(text), `karty Theros poza talią ${file}`);
+  }
+  // 15 kart — plan dobija do progu i DOSTAJE talię automatycznie (M181).
+  const po = buildDecks(syntheticRegistry({ Theros: 15, Rabiah: 3 }));
+  assert.ok(po.has('theros'), '15 kart — automatyczna talia theros (slug z nazwy planu)');
+  assert.equal((po.get('theros').match(/^1x Syn Theros /gm) ?? []).length, 15, '15 kart planu w nowej talii');
+  for (const [file, text] of po) {
+    if (file === 'theros') continue;
+    assert.ok(!/Syn Theros /.test(text), `karty Theros tylko w talii planu, nie w ${file}`);
+  }
 });
 
-test('M181/b: worek poniżej minimum po awansie = CZYTELNY błąd (świadome przetasowanie)', () => {
-  const registry = syntheticRegistry({ Theros: 15, Rabiah: 3, Rath: 2 });
-  assert.throws(() => buildDecks(registry), /worek-legend.*przetasuj plany w WOREK_DECKS/s);
+test('M181/b: plan poniżej progu to nie błąd ani cichy no-op — raportuje go waitingPlans', () => {
+  const registry = syntheticRegistry({ Theros: 15, Rabiah: 3, Shandalar: 2 });
+  const files = buildDecks(registry); // nie rzuca — karty małych planów po prostu czekają
+  assert.ok(files.has('theros'));
+  const czekajace = waitingPlans(registry);
+  assert.deepEqual(czekajace.map((w) => w.plan), ['Rabiah', 'Shandalar'],
+    'widoczny ślad czekania: plany z liczbą kart poniżej progu');
+  assert.deepEqual(czekajace.map((w) => w.count), [3, 2]);
+  for (const [file, text] of files) {
+    assert.ok(!/Syn Rabiah |Syn Shandalar /.test(text), `karty czekające poza talią ${file}`);
+  }
 });
 
 test('M181/c: slugifyPlan — diakrytyki i spacje', () => {
@@ -64,7 +72,7 @@ test('M181/c: slugifyPlan — diakrytyki i spacje', () => {
   assert.equal(slugifyPlan('Thunder Junction'), 'thunder-junction');
 });
 
-test('M181/d: realny katalog — żaden plan workowy nie siedzi w worku mając 15+ kart', () => {
+test('M181/d: realny katalog — plan z 15+ kartami ma talię; plan czekający nie ma żadnej', () => {
   const registry = createCardRegistry();
   const perPlan = new Map();
   for (const c of registry.all()) {
@@ -72,10 +80,18 @@ test('M181/d: realny katalog — żaden plan workowy nie siedzi w worku mając 1
     perPlan.set(c.plan, (perPlan.get(c.plan) ?? 0) + 1);
   }
   const files = buildDecks(registry);
+  const czekajace = new Set(waitingPlans(registry).map((w) => w.plan));
   for (const [plan, count] of perPlan) {
-    if (count < 15 || !WOREK_DECKS[plan]) continue;
-    // Plan z 15+ kartami wymieniony w mapie worka: generator MUSI go
-    // awansować — talia o slugu planu istnieje, worek bez jego kart.
-    assert.ok(files.has(slugifyPlan(plan)), `plan ${plan} (${count} kart) nie został awansowany z worka`);
+    if (!plan) continue;
+    if (SINGLE_PLAN_DECKS[plan]) continue; // jawne scalenia/nazwy (np. Świat Wiedźmina → Wiedźmin)
+    const slug = slugifyPlan(plan);
+    const maTalie = [...files.keys()].some((f) => f === slug || f.startsWith(`${slug}-`));
+    if (count >= 15) {
+      assert.ok(maTalie, `plan ${plan} (${count} kart) ma mieć talię „${slug}" lub split „${slug}-*"`);
+      assert.ok(!czekajace.has(plan), `plan ${plan} nie może figurować jako czekający`);
+    } else {
+      assert.ok(!maTalie, `plan ${plan} (${count} < 15) czeka — NIE może mieć talii`);
+      assert.ok(czekajace.has(plan), `plan ${plan} ma figurować w waitingPlans`);
+    }
   }
 });

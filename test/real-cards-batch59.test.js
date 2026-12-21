@@ -326,7 +326,7 @@ test('B59/G1.6: Slithering Cryptid — dane Oracle, pip hybrydowy {2}{G/U}', () 
   assert.equal(def.toughness, 3);
   assert.equal(def.manaCost, 3);
   assert.equal(def.set, 'TMT');
-  assert.equal(def.plan, 'Teenage Mutant Ninja Turtles');
+  assert.equal(def.plan, 'Duskmourn');
   assert.equal(def.artId, 139);
   assert.equal(def.support.status, 'supported');
   assert.deepEqual(def.support.limitations, []);
@@ -856,7 +856,7 @@ function matchWithBird() {
   const state = setupCardMatch({
     seed: 59,
     players: [{ id: 'p1' }, { id: 'p2' }],
-    decks: new Map([['p1', deck('decks/eldraine.txt')], ['p2', deck('decks/worek-dziki.txt')]]),
+    decks: new Map([['p1', deck('decks/eldraine.txt')], ['p2', deck('decks/alara.txt')]]),
     registry,
   });
   state.pendingMulligans = []; // testy mechaniczne: bez kolejki mulliganów

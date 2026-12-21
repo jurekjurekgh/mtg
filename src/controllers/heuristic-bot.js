@@ -7698,7 +7698,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const isLand = victim.kind === 'land' || (victim.types ?? []).includes('Land');
     const isCreature = victim.kind === 'creature' || (victim.types ?? []).includes('Creature');
     if (isLand || !isCreature || !victim.tapped) return -4;
-    const base = 8 + 2 * (victim.power ?? 0);
+    // E3 (audyt PR #199, GROZY resolve_trigger_target=6): waluta CIAŁA to
+    // 2P+T (L41 — jedno źródło prawdy z tieProjection i gałęzi celów), a ta
+    // baza gubiła TWARDOŚĆ (8 + 2·moc): stwory o równej mocy i różnej
+    // wytrzymałości (2/3 vs 2/2 vs 2/5; 5/3 vs 5/4 — pomierzone pary remisów
+    // @12/@18) remisowały, choć „odkręcenie przygotowuje blokerę na turę
+    // wroga" (M314) i lepszy bloker to większe przeżycie. Stała 8 z pinu K/8
+    // wchłonęła twardość pomiarowego 2/2 (6 + 2 = 8): dla 2/2 baza pozostaje
+    // DOKŁADNIE 12 (pin K/8 nietknięty), a różnice T wchodzą po raz pierwszy.
+    const base = 6 + 2 * (victim.power ?? 0) + (victim.toughness ?? 0);
     const combat = view.combat ?? null;
     const attackers = combat?.attackers ?? [];
     const kw = victim.keywords ?? [];
@@ -8947,7 +8955,20 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     }
     const t = objectOnBoard(view, targetId);
     if (!t) return 0;
-    if (t.controllerId === view.playerId) return -90;       // WŁASNY stwór — zakaz
+    if (t.controllerId === view.playerId) {
+      // WŁASNY stwór — zakaz, ale zakaz NIE jest płaski (L169 — GROZY
+      // tie-audytu PR #199: 4 własne stwory @−90 przy wartościach 11/7/6/3,
+      // warhammer seed 4026 — wybór arbitralny). Brakowało DWÓCH wymiarów,
+      // które dane niosły: (1) ping bywa LETHAL dla mojego stwora (CR 704.5g
+      // — 1 obrażenie zabija 1/1) = tracę kartę i obecność na stole; stała 30
+      // to jednostka „karta" jak w auraStripDelta; (2) wartość ciała walutą
+      // 2P+T (L41) — słabsze ciało tańsze do osłabienia, jak w gałęzi debuff
+      // (−20−value). Drabina zachowana: własny ≤ −90 < chip wroga (−80, pin
+      // F/3) < twarz (−60−2·amt).
+      const value = (t.power ?? 0) * 2 + (t.toughness ?? 0);
+      const lethalSelf = damageIsLethal(view, targetId, amt, unpreventable);
+      return lethalSelf ? -90 - 30 - value : -90 - value;
+    }
     if (!unpreventable && (damageFullyPrevented(view, t) || (amt > 0 && shieldedAmount(view, t.id) >= amt))) return -70;
     // D (2026-10-27c): dobicie celu, który WŁAŚNIE ma rozstrzygnąć mój czar/
     // zdolność ze stosu (Time to Feed: „target creature ... fights that
@@ -11819,6 +11840,16 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (abilities.some((ability) => {
       if (ability?.type !== 'triggered') return false;
       if (ability.trigger?.event !== 'enter_battlefield') return false;
+      // Uwaga F (właściciel, 2026-12-19 — Glaring Aegis): trigger z WŁASNYM
+      // celem (`requiresTarget`) uderza w TEN cel, nie w gospodarza —
+      // „When this Aura enters, tap target creature an opponent controls.”
+      // Taki efekt nie jest wrogością WZGLĘDEM GOSPODARZA: karta bywa
+      // prezentem (+1/+3 na swoim) z osobnym tapem przeciwnika. Zliczanie
+      // `tap_permanent` z listy HOSTILE_PERMANENT_EFFECTS bez adresata
+      // kazało bocie klasyfikować ją jako kotwicę i kłaść na cudzym stworze
+      // (buff gratis dla wroga). Klasa L50: liczy się ADRESAT efektu, nie
+      // sam typ (ADR 0002 — po kształcie triggera).
+      if (ability.trigger?.requiresTarget) return false;
       const effs = Array.isArray(ability.effect) ? ability.effect : [ability.effect];
       return effs.some((e) => e?.type && HOSTILE_PERMANENT_EFFECTS.has(e.type));
     })) return true;
@@ -13197,6 +13228,38 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (type === 'declare_blockers') return 'block';
     return null;
   };
+
+  /**
+   * Uwaga G (właściciel, 2026-12-19 — Feral Invocation, THS, {2}{G}, Aura z
+   * flash, +2/+2): flash-aura nieochronna to SZTUCZKA BOJOWA „dokładnie tak jak
+   * kreatury z Flash". Jej okna (akceptacja właściciela):
+   *  - (a) własna faza ataku PO zadeklarowaniu blokerów: pump własnego
+   *    atakującego na niespodziewany lethal blokującemu albo więcej obrażeń
+   *    w twarz, jeśli nieblokowany;
+   *  - (b) faza ataku przeciwnika PO zadeklarowaniu atakujących i blokujących:
+   *    pump własnego blokującego na niespodziewany lethal atakującemu;
+   *  - (c) ostateczność: faza końcowa tury przeciwnika za manę z lądów, które
+   *    za chwilę i tak się odtapują („za chwilę te lądy i tak się odtapują" =
+   *    darmowy czar).
+   * Za wcześnie (np. Główna 1 swojej tury) = trzymamy kartę na okno — jak K dla
+   * kreatur z flash i M235 dla aur ochronnych. Reguła istniała wyłącznie dla
+   * tamtych dwóch rodzin — pump-aura z flash nie miała ŻADNEJ reguły okna
+   * (pomiar `.arena/repro-g.mjs`: bot rzucał we wszystkich momentach). Okna
+   * (a)/(b) = krok `combat_damage`: M172/C (CR 509.2) ustawia go ZARAZ po
+   * deklaracji bloków z priorytetem obrońcy, więc „po blokach, przed
+   * obrażeniami" to dokładnie ten krok. Kryterium sztuczki = M218/2
+   * (`pumpChangesOutcome`): +2/+2, które nie zmienia wyniku ŻADNEJ wymiany
+   * (1/1 vs 5/5), to nie sztuczka — czekamy na fallback. Wyjątek many jak
+   * w K: kosztu nie da się zapłacić samymi lądami → rzuć teraz (karta
+   * zablokowałaby się na amen). Zero nazw kart (ADR 0002), wyłącznie
+   * PlayerView (ADR 0017).
+   */
+  function flashAuraCastReady(view, card, target, delta) {
+    if (!canCastWithUnits(manaUnitsOfView(view, { landsOnly: true }), card)) return true;
+    if (view.turn.step === 'combat_damage' && view.combat != null
+      && combatTrickWindow(view, target) && pumpChangesOutcome(view, target, delta)) return true;
+    return !myTurn(view) && (view.turn.step === 'end' || view.turn.step === 'cleanup');
+  }
 
   /**
    * K (zgłoszenie właściciela 2026-10-08, Village Bell-Ringer i inne kreatury z
@@ -14762,11 +14825,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // trzy warianty = identyczne 72,9, wiec decydowala kolejnosc enumeracji).
           // PMSSB-10/F-O (curiosity/flooding!): aura-beneficial niesie też
           // anticipację-ogona (trigger-gospodarza!).
-          return finish(P.auraBase + P.auraBuffWorthWeight * ((target.power ?? 0) + pump.power) + ((target.toughness ?? 0) + pump.toughness)
+          // Uwaga G (właściciel, 2026-12-19 — Feral Invocation): flash-aura
+          // nieochronna to sztuczka bojowa trzymana na okno — `flashAuraCastReady`
+          // (okna (a)/(b) krok `combat_damage` + M218/2 `pumpChangesOutcome`,
+          // fallback (c) `end`/`cleanup` tury przeciwnika). Poza oknem wariant
+          // schodzi POD „pass" (konwencja „trzymaj flash-a na okno" jak K/M235).
+          const flashAuraScore = P.auraBase + P.auraBuffWorthWeight * ((target.power ?? 0) + pump.power) + ((target.toughness ?? 0) + pump.toughness)
             + auraKeywordValue(view, descriptor, target)
             + auraStaticAbilityValue(view, cardDef(card?.cardId), target, pump)
             - offWindowFlashProtectionPenalty
-            + anticipatedTailValue(view, cardDef(card?.cardId), cmd));
+            + anticipatedTailValue(view, cardDef(card?.cardId), cmd);
+          return finish(cardIsFlash && !isProtectionTrick && !flashAuraCastReady(view, card, target, pumpDesc)
+            ? flashAuraScore - P.flashAuraOffWindowPenalty
+            : flashAuraScore);
         }
         const def = card ? cardDef(card.cardId) : undefined;
         // Batch 70 (X w koszcie permanentu, CR 107.3a): X jest częścią komendy,

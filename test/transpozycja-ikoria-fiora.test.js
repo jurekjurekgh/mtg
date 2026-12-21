@@ -12,7 +12,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { parseDeckText } from '../src/cards/deck-text.js';
-import { WOREK_DECKS } from '../tools/generate-plan-decks.mjs';
 
 const REGISTRY = createCardRegistry();
 
@@ -44,10 +43,8 @@ test('transpozycja: każda z 3 kart w DOKŁADNIE jednej (nowej) talii', () => {
   }
 });
 
-test('transpozycja: Ikoria i Fiora nie istnieją w danych ani w mapie worków', () => {
+test('transpozycja: Ikoria i Fiora nie istnieją w danych katalogu', () => {
   const plans = new Set(REGISTRY.all().map((c) => c.plan).filter(Boolean));
   assert.equal(plans.has('Ikoria'), false);
   assert.equal(plans.has('Fiora'), false);
-  assert.equal(WOREK_DECKS.Ikoria, undefined);
-  assert.equal(WOREK_DECKS.Fiora, undefined);
 });

@@ -262,9 +262,14 @@ Te reguły obowiązują każdego agenta bez wyjątku (szczegóły: `docs/WORKFLO
   (Etap B6). Osobny typ zadania: podczas gdy Żywy Tester szuka BŁĘDÓW
   poprawności, Strojenie Bota szuka lepszych WYCEN zagrań (bot ma grać mądrzej).
   Parametry deskryptorowe (ADR 0002), determinizm (ADR 0005), zero zależności ML
-  (ADR 0011: czysty JS, brak `node_modules` w środowisku uruchomieniowym). Golden-master `test/bot-scoring-snapshot.test.js` pilnuje, że
-  refaktor przy domyślnych parametrach nie zmienia zachowania bota bit w bit;
-  przyjęcie nowych wartości WYMAGA pełnego benchmarku (jak B4).
+  (ADR 0011: czysty JS, brak `node_modules` w środowisku uruchomieniowym). Golden-master
+  (bit-w-bit fixture wycen) usunięty decyzją właściciela (2026-12-19,
+  `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md`): hash obejmował
+  wyceny wariantów NIEWYBRANYCH, więc każda świadoma zmiana wycen generowała
+  czerwień i ceremonię przemrażania (10+ regeneracji) przy niezmienionej
+  grze bota — jakość pilnują piny behawioralne + progi
+  `test/bot-benchmark.test.js`; przyjęcie nowych wartości WYMAGA pełnego
+  benchmarku (jak B4).
 
 ## Jak dokumentować pracę
 
