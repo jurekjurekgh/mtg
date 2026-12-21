@@ -123,6 +123,34 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   wszystkie ≥ 15. SRW (9 < 15) awansuje automatycznie (M181) po dodaniu kart.
 - **Bramka:** `run-tests.mjs all` 11407/11407 RC=0.
 - **Plan:** `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (`30031c8`).
+- **UWAGA (2026-12-19, wieczorem — PMSSB-103):** worki USUNIĘTE; powyższy bilans
+  worków i mapa `WOREK_DECKS` są już nieaktualne. SRW (9 kart) i pozostałe plany
+  poniżej progu czekają POZA taliami — patrz sekcja niżej.
+
+## Rewolucja worków: koniec worków, próg 15 kart (PMSSB-103, 2026-12-19)
+
+- **Zlecenie (cytat):** „Te worki dziki/mroczny itd. to w sumie jest już
+  obsolete… karty z planów, które nie osiągnęły progu 15 kart niech sobie leżą
+  z boku i czekają na przekroczenie progu. Nie musisz z nich robić talii.
+  Przebuduj proszę skrypt deck builder i usuń te worki. Taliami niech będą
+  tylko te, które łapią się do limitów.”
+- **Decyzja (ADR 0033, `1f1fe7e`):** talie wyłącznie dla planów ≥ 15
+  wspieranych kart nielandowych (split ≥30 zostaje, ADR 0024); plan poniżej
+  progu = karty w katalogu, w ŻADNEJ talii; próg daje talię automatycznie
+  (M181); raport `waitingPlans` = widoczny ślad czekania.
+- **Wdrożone (E1, `6c054d8`):** generator bez `WOREK_DECKS`/`WOREK_NAMES`;
+  `decks/` = 28 talii planowych (worki skasowane); czekają: Kamigawa 14,
+  Arcavios 13, Thunder Junction 13, Bloomburrow 12, Duskmourn 11, Amonkhet 9,
+  New Capenna 9, SRW 9. Piny/„talii planu albo żadnej": m181, E7/2, batch70
+  E4/sanity, batch74 L84, repo-decks M178/M33, batch47 curate-stx, batch77-e1
+  Oscorp, transpozycja, A55, budget-probki, f22 (AUDIT_PAIRS 12 par przepięte;
+  nakładanie na BENCH_DECKS 3→5 świadomie), remisy (dominaria-ub|final-fantasy),
+  a47. Regresja L48 (mirror 3035) w snapshotach `test/fixtures/decks/`
+  (pmssb66-mirror-3035/-legend; `mirrorEval`+`deckFiles`). README +
+  `decks/README.md` nowe zasady; TESTER_STOLU żywe przykłady. `pmssb79`/
+  `pmssb93-*` zostają archiwalnie z historycznymi parami pomiarów.
+- **Bramka:** `run-tests.mjs all` 11403/11403 RC=0.
+- **Plan:** `docs/plans/PLAN_2026-12-19-usuniecie-workow.md` (`1f1fe7e`).
 
 ## Usunięcie golden-mastera (PMSSB-101, decyzja właściciela, 2026-12-19)
 

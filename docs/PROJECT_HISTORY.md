@@ -20279,4 +20279,22 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   nielandowe: dziki 22, legend 22, mroczny 20) → liczniki README (M203/7,
   A47). `30031c8` (plan) + `c9c20a5` (wdrożenie). Bramka CI: 11407/11407.
 
+## 2026-12-19 — rewolucja worków: talie tylko dla planów z progiem 15 kart (PMSSB-103)
 
+- **Zlecenie właściciela:** worki (`worek-basni/dziki/legend/mroczny`)
+  przestarzałe — karty planów poniżej progu 15 kart „leżą z boku i czekają
+  na przekroczenie progu”, bez budowania z nich talii; deck builder
+  przebudować, worki usunąć. Taliami tylko plany łapiące się na limity.
+- **ADR 0033 (`1f1fe7e`)** zastępuje mechanikę worków z ADR 0023 (próg
+  ≥15 nielandowych i split ≥30 zostają). Plan czeka → karty wyłącznie
+  w katalogu; próg → automatyczna talia (M181). Raport `waitingPlans`.
+- **E1 (`6c054d8`):** generator bez `WOREK_DECKS`/`WOREK_NAMES`; `decks/`
+  = 28 talii planowych; czekają: Kamigawa 14, Arcavios 13, Thunder Junction 13,
+  Bloomburrow 12, Duskmourn 11, Amonkhet 9, New Capenna 9, SRW 9. Testy
+  wg reguły „talii planu albo żadnej" (m181, E7/2, batch70/74, repo-decks
+  M178/M33, batch47, batch77-e1, transpozycja, A55, budget-probki, f22 —
+  pary AUDIT_PAIRS przepięte na talie planów, nakładanie na BENCH_DECKS 3→5
+  świadomie, remisy, a47). Regresja L48 (mirror 3035) w snapshotach
+  `test/fixtures/decks/` (pmssb66-mirror-3035/-legend = dawne worki;
+  `mirrorEval`+`deckFiles`). README/decks-README nowe zasady.
+- **Bramka:** `node tools/run-tests.mjs all` 11403/11403 RC=0.

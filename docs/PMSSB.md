@@ -5121,3 +5121,37 @@ w mapie nietknięte (dokumentuje je `m181-auto-awans.test.js`).
 **Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11407/11407 RC=0**.
 
 **Plan:** `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (`30031c8`).
+
+## PMSSB-103 — rewolucja worków: talie tylko dla planów z progiem 15 kart (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Te worki dziki/mroczny itd. to w sumie jest
+już obsolete… Po prostu karty z planów, które nie osiągnęły progu 15 kart niech
+sobie leżą z boku i czekają na przekroczenie progu. Nie musisz z nich robić
+talii. Przebuduj proszę skrypt deck builder i usuń te worki. Taliami niech będą
+tylko te, które łapią się do limitów.”
+
+**Decyzja (ADR 0033, `1f1fe7e`):** worki (`worek-basni/dziki/legend/mroczny`)
+usunięte — zastępują mechanikę worków z ADR 0023 (próg ≥15 kart nielandowych
+i split ≥30 zostają). Plan poniżej progu = karty wyłącznie w katalogu (czekają);
+przekroczenie progu daje talię automatycznie (M181, bez „awansu z worka”).
+Raport `waitingPlans` w wyjściu generatora = widoczny ślad czekania (L21).
+
+**Wdrożenie (E1, `6c054d8`)**: (1) generator bez `WOREK_DECKS`/`WOREK_NAMES`
+i minimum worków; plan czeka → `continue` + raport; (2) `decks/`: 28 talii
+planowych, worki skasowane przez main generatora; czekają: Kamigawa 14,
+Arcavios 13, Thunder Junction 13, Bloomburrow 12, Duskmourn 11, Amonkhet 9,
+New Capenna 9, SRW 9; (3) testy wg nowej semantyki („talii planu albo żadnej"):
+m181 (próg + waitingPlans), E7/2, E4/sanity batch70, L84 batch74, M178/M33
+repo-decks, batch47 `curate-stx` (Arcavios czeka), batch77-e1 Oscorp (SRW
+czeka), transpozycja (bez WOREK_DECKS), A55 + budget-probki (katalog bez
+worków), f22 (AUDIT_PAIRS 12 par przepięte na talie planów; nakładanie na
+BENCH_DECKS 3→5 ŚWIADOMIE), remisy (para dominaria-ub|final-fantasy),
+a47 (wiersze README bez worków); (4) regresja L48 (mirror seed 3035)
+zachowana: snapshoty `test/fixtures/decks/pmssb66-mirror-3035/-legend.txt`
+(dawne worki; `mirrorEval` + `deckFiles`), test L48 + `pmssb66-mirror.mjs`
+na snapshotach; (5) README + `decks/README.md` nowe zasady; TESTER_STOLU
+żywe przykłady. Archiwalne skrypty pomiarowe (`pmssb79`, `pmssb93-*`)
+zostają z historycznymi parami — ich cyfry to zapis minionych pomiarów.
+
+**Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11403/11403 RC=0**.
+**Plan:** `docs/plans/PLAN_2026-12-19-usuniecie-workow.md` (`1f1fe7e`).
