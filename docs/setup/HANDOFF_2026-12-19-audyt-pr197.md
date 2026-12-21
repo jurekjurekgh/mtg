@@ -108,6 +108,22 @@ Fala uwag właściciela z testów (dopisana 2026-12-19, wieczorem):
   końcowa").
 - **Plan:** `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md` (`59c517d`).
 
+## Rewolucja planów: SRW + Duskmourn (PMSSB-102, 2026-12-19)
+
+- **Zlecenie:** 11 kart z Worków zmienia plan („obowiązkowy plan jako ostatnia
+  kolumna”): quasi-plany TMNT/Marvel/Star Wars ROZEBRANE → nowy quasi-plan
+  **Super Robot Wars Multiverse** (SRW — jak Wiedźmin/Star Wars, poza natywnym
+  MtG; 9 kart) + Duskmourn (2 karty: Slithering Cryptid, Violent Urge).
+- **Wdrożone (`c9c20a5`):** CSV `tools/collection-art-ids.csv` (11 wierszy) +
+  `card-data.js` (11 pól `plan`) + piny sanity batchy 56/59/63/67/73/74/77-e1
+  + tabela BATCH77 + `WOREK_DECKS` (SRW → worek-dziki, ADR 0023 §4; wpisy
+  TMNT/Marvel/Star Wars usunięte — 0 kart) + regeneracja `decks/*.txt`
+  (`generate-plan-decks.mjs`) + liczniki worków w README (piny M203/7, A47).
+- **Bilans worków (nielandowe):** dziki 22, legend 22, mroczny 20, baśnie 26 —
+  wszystkie ≥ 15. SRW (9 < 15) awansuje automatycznie (M181) po dodaniu kart.
+- **Bramka:** `run-tests.mjs all` 11407/11407 RC=0.
+- **Plan:** `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (`30031c8`).
+
 ## Usunięcie golden-mastera (PMSSB-101, decyzja właściciela, 2026-12-19)
 
 - **Zlecenie (cytat):** „od 6b0776a jest tam czerwony fail CI… jeśli to jest

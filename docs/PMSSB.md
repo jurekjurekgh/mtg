@@ -154,6 +154,7 @@ teraz obowiązkowy, a nie zalecany.
 | Uwaga E właściciela z testów — pętla RĘCZNA (PMSSB-98): Severed Strands ×4 w „Twoje działania” (rozbicie grupy wariantów kosztu poświęcenia po S6) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-98/1, klasa L169: regresja integracji S6 × F1) | §PMSSB-98 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md`; `test/uwaga-e-severed-strands-panel.test.js` (6, mutacja stripu); strip `sacrificeTargetId` z `roleAnnouncement` (render.js); golden bez dryfu |
 | Uwaga F właściciela z testów — pętla RĘCZNA (PMSSB-99): Glaring Aegis zakładana na kreaturę przeciwnika (klasyfikacja wrogości aury) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-99/1, klasa L50: liczył się typ efektu, nie adresat) | §PMSSB-99 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md`; `test/uwaga-f-glaring-aegis-host.test.js` (5, mutacja guarda); guard `requiresTarget` w `auraIsHostile` (heuristic-bot.js); golden bez dryfu |
 | Usunięcie golden-mastera (decyzja właściciela, PMSSB-101): czerwone CI od `6b0776a` — bit-w-bit fixture wycen hashował oferty niewybrane | 1 | **DONE (2026-12-19)** — 1 finding infrastrukturalny (F-101/1, klasa: bezsensowne odwołania do golden standard) | §PMSSB-101 niżej; plan `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md`; usunięte `test/bot-scoring-snapshot.test.js` + fixture + `tools/bot-scoring-snapshot.mjs` + wpis `slow`; bramka CI 11407/11407 RC=0 |
+| Rewolucja planów (PMSSB-102): rozbór quasi-planów TMNT/Marvel/Star Wars → nowy quasi-plan „Super Robot Wars Multiverse” (SRW) + Duskmourn — 11 kart z Worków | 11 | **DONE (2026-12-19)** — lista właściciela wdrożona 1:1 (CSV → definicje → piny → decki) | §PMSSB-102 niżej; plan `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md`; `tools/collection-art-ids.csv` + `card-data.js` + 8 pinów sanity + `WOREK_DECKS` (SRW→worek-dziki) + regeneracja `decks/*.txt` + liczniki README |
 | Uwaga G właściciela z testów — pętla RĘCZNA (PMSSB-100): Feral Invocation jako combat trick (okno flash-pump-aur) | 1 | **DONE (2026-12-19)** — 1 finding naprawiony (F-100/1, klasa L41: reguła okna pomijała pump-aurę z flash) | §PMSSB-100 niżej; plan `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md`; `test/uwaga-g-feral-invocation-flash-aura.test.js` (8, mutacja bramki); `flashAuraCastReady` + `P.flashAuraOffWindowPenalty` (heuristic-bot.js); golden bez dryfu |
 | bounce (`bounce_*`, `owner_library_top_or_bottom`) | 8+3 trig | DONE (2026-09-25) | §PMSSB-1 niżej; `test/audyt-pmssb1-bounce.test.js` (29); `bounce*` (10) |
 | tokeny (`create_token`) | 46 | DONE (2026-09-26) | §PMSSB-2 niżej; `test/audyt-pmssb2-tokeny.test.js` (28); `token*` (3) |
@@ -5084,3 +5085,39 @@ RC=0** (przed: 11409 + 2 faile). Jakość dalej pilnują ~11,4 tys. pinów
 behawioralnych + progi `bot-benchmark` + `benchmark`/tie-audit na żądanie.
 
 **Plany:** `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` (`d822ad3`).
+
+## PMSSB-102 — rewolucja planów: Super Robot Wars Multiverse + Duskmourn (2026-12-19) — DONE
+
+**Zlecenie właściciela (cytat):** „Zrobiłem delikatną rewolucję dotyczącą
+planów/światów dla części kart z Worków. Karty są zakodowane, ale chciałem
+zmienić ich przypisanie do planów. Poniżej lista (obowiązkowy plan jako
+ostatnia kolumna). Zaktualizuj te karty w bazie, a następnie odpal skrypt
+podziału talii.” Dopuszczenie: „SRW to **Super Robot Wars Multiverse** — nowy
+quasi-plan tak jak dodaliśmy np. Wiedźmin czy Star Wars, które nie występują
+w natywnym MtG”.
+
+**Lista wiążąca (ArtID+Set → plan):** SRW (9): 30TMC Containment Protocol,
+241SPM News Helicopter, 378PIP Sentry Bot, 626ISD Curse of the Bloody Tome,
+632DTK Anticipate, 645SOI Might Beyond Reason, 665PIP Mirelurk Queen, 674PIP
+Mister Gutsy, 692SPM Oscorp Research Team. Duskmourn (2): 139TMT Slithering
+Cryptid, 634DSK Violent Urge. Wszystkie 11 artId zweryfikowane 1:1 (11/11).
+Po zmianie quasi-plany TMNT/Marvel/Star Wars zostają z 0 kartami (rozbór).
+
+**Wdrożenie (E1, `c9c20a5`)** — spójność „lista → CSV → definicja → piny →
+decki”: (1) `tools/collection-art-ids.csv` 11 wierszy; (2) `card-data.js`
+11 pól `plan`; (3) piny sanity planów batchy 56/59/63/67/73/74/77-e1 + tabela
+BATCH77 (E7/1); (4) `WOREK_DECKS`: + `'Super Robot Wars Multiverse':
+'worek-dziki'` (ADR 0023 §4: motyw mecha/roboty — dom „ulic poza prawem” po
+TMNT/Marvel; bilans: bez SRW worek-dziki spada do 12 nielandowych < minimum
+15), wpisy TMNT/Marvel/Star Wars usunięte (0 kart — „w mapie nie ma planów
+bez kart”, precedens Fiora/Ikoria); (5) `node tools/generate-plan-decks.mjs`:
+decki przepisane — worki nielandowe: dziki 22, legend 22, mroczny 20
+(wszystkie ≥ 15); (6) `README.md` — liczniki 3 worków (piny M203/7 + A47).
+
+SRW (9 kart) < progu 15 — awans do własnej talii `super-robot-wars-multiverse`
+nastąpi automatycznie (M181), gdy dojdą karty. Martwe wpisy Theros/Śródziemie
+w mapie nietknięte (dokumentuje je `m181-auto-awans.test.js`).
+
+**Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11407/11407 RC=0**.
+
+**Plan:** `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (`30031c8`).

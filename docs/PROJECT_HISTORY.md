@@ -20264,4 +20264,19 @@ Hobble zamknięte (druk poprawny — oświadczenie właściciela 2026-12-19), od
   `tools/bot-scoring-snapshot.mjs` + wpis `slow` + wzmianki żywe); bot-benchmark
   (progi jakości) i piny behawioralne nietknięte. `d822ad3` (plan) +
   `b8bf988` (usunięcie). Bramka CI: `run-tests.mjs all` 11407/11407 RC=0.
+## 2026-12-19 — rewolucja planów: Super Robot Wars Multiverse + Duskmourn (PMSSB-102)
+
+- **Lista właściciela (wiążąca 1:1):** rozbór quasi-planów TMNT/Marvel/
+  Star Wars (11 kart z Worków) → nowy quasi-plan „Super Robot Wars Multiverse”
+  (SRW — jak Wiedźmin/Star Wars, poza natywnym MtG; 9 kart: Containment
+  Protocol, News Helicopter, Sentry Bot, Curse of the Bloody Tome, Anticipate,
+  Might Beyond Reason, Mirelurk Queen, Mister Gutsy, Oscorp Research Team) +
+  „Duskmourn” (2 karty: Slithering Cryptid, Violent Urge). Wdrożenie łańcuchem
+  spójności: `tools/collection-art-ids.csv` → `card-data.js` → piny sanity
+  batchy 56/59/63/67/73/74/77-e1 + tabela BATCH77 → `WOREK_DECKS` (SRW →
+  worek-dziki, ADR 0023 §4: motyw + bilans; wpisy TMNT/Marvel/Star Wars
+  usunięte — 0 kart) → `generate-plan-decks.mjs` (decki przepisane; worki
+  nielandowe: dziki 22, legend 22, mroczny 20) → liczniki README (M203/7,
+  A47). `30031c8` (plan) + `c9c20a5` (wdrożenie). Bramka CI: 11407/11407.
+
 
