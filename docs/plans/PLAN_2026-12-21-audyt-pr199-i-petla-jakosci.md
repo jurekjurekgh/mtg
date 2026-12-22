@@ -7,6 +7,11 @@
 > `arena/982afc6d-mtg`, PR #200 zamknięty jako przejęty. Odnośniki „PR #200 /
 > `arena/edb5302e-mtg`" w tekście planu czyta się jako sesję pierwotną.
 
+> **Drugie przejęcie (2026-12-22, sesja `arena/d7d8463a-mtg`):** sesja PR #201
+> urwała się po F6. Jej commity (`045e557`…`8d6f9a7`: E0, E1, F1–F6) przejęte
+> fast-forwardem z zachowaniem autorstwa; zostają F7a/b/c, F8, F9, F10, E3, E4
+> i E5. Gałąź pracy: `arena/d7d8463a-mtg`.
+
 ## Zadanie i tryb
 
 Pierwszy prompt sesji („Kontynuujemy projekt.”) nie wskazuje tematu →
