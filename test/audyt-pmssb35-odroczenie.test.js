@@ -163,7 +163,7 @@ test('B1: rzut nieosiągalny → suspend opłacalny, ale z ceną kosztu i zwłok
   const s = game({ turn: 4, step: 'main2' }); bagno(s, 5); reka(s, 'ms', 'mindstab');
   const { cmd, opcje } = oferta(s);
   assert.equal(cmd.type, 'suspend_card', 'jedyna sensowna akcja w oknie');
-  assert.equal(opcje.get('suspend_card'), 24, '30 bazy − koszt {B} (1 mana + 1 pip) − 4 liczniki × 1');
+  assert.equal(opcje.get('suspend_card'), 25, '30 bazy − koszt {B} (1 mana; F10: pip w środku) − 4 liczniki × 1');
 });
 
 test('B2: rzut osiągalny (latarnia) → oferta silnika decyduje, rzut bije odroczenie', () => {
@@ -174,7 +174,7 @@ test('B2: rzut osiągalny (latarnia) → oferta silnika decyduje, rzut bije odro
   // i odroczenie wygrywa — poprawnie, patrz sonda S3).
   for (let i = 0; i < 3; i += 1) dodaj(s, `f${i}`, 'hill-giant', 'hand', null, { controllerId: 'p2' });
   const { cmd, opcje } = oferta(s);
-  assert.equal(opcje.get('suspend_card'), 2, '8 bazy − 2 kosztu − 4 zwłoki; rzut ma 6 many dzięki latarni');
+  assert.equal(opcje.get('suspend_card'), 3, '8 bazy − 1 kosztu − 4 zwłoki; rzut ma 6 many dzięki latarni');
   assert.equal(cmd.type, 'cast_spell', 'bot rzuca, a nie odracza (PRZED: 30 za „nie stać mnie”)');
   assert.ok(opcje.get('cast_spell(ms->p2)') > opcje.get('suspend_card'), 'rzut bije odroczenie');
 });
@@ -183,24 +183,24 @@ test('B3: wymiar ZWŁOKI jest osobny (mutacja pokrętła) — 1 licznik vs 4 lic
   const s = game({ turn: 4, step: 'main2' }); bagno(s, 5); reka(s, 'ms', 'mindstab');
   const czekanieZero = wynik(s, 'suspend_card', { suspendWaitPenalty: 0 });
   const czekanieDwa = wynik(s, 'suspend_card', { suspendWaitPenalty: 2 });
-  assert.equal(czekanieZero, 28, 'baza 30 − koszt 2 (bez zwłoki)');
-  assert.equal(czekanieDwa, 20, 'każdy z 4 liczników kosztuje 2 pkt');
+  assert.equal(czekanieZero, 29, 'baza 30 − koszt 1 (bez zwłoki)');
+  assert.equal(czekanieDwa, 21, 'każdy z 4 liczników kosztuje 2 pkt');
 });
 
-test('B4: wymiar KOSZTU jest osobny — plan {B} płaci 1 manę + 1 pip', () => {
+test('B4: wymiar KOSZTU jest osobny — plan {B} płaci 1 manę', () => {
   const s = game({ turn: 4, step: 'main2' }); bagno(s, 5); reka(s, 'ms', 'mindstab');
-  assert.equal(wynik(s, 'suspend_card', WOLNE), 28, 'bez zwłoki zostaje baza minus koszt');
-  assert.equal(wynik(s, 'suspend_card'), 24, 'domyślnie: 30 − 2 − 4');
+  assert.equal(wynik(s, 'suspend_card', WOLNE), 29, 'bez zwłoki zostaje baza minus koszt');
+  assert.equal(wynik(s, 'suspend_card'), 25, 'domyślnie: 30 − 1 − 4');
 });
 
-test('B5: faza gry jest w modelu — ten sam Mindstab w t14 (14 lądów) = 2, nie 24 jak w t4', () => {
+test('B5: faza gry jest w modelu — ten sam Mindstab w t14 (14 lądów) = 3, nie 25 jak w t4', () => {
   const s = game({ turn: 14, step: 'main2' }); bagno(s, 14); reka(s, 'ms', 'mindstab');
   // Cel rzutu nie może być jałowy — inaczej rzut (nie odroczenie) jest karany
   // przez `allEffectsInertNow` i suspend wygrywa z pustą ręką wroga (S5).
   for (let i = 0; i < 3; i += 1) dodaj(s, `w${i}`, 'hill-giant', 'hand', null, { controllerId: 'p2' });
   const { cmd, opcje } = oferta(s);
-  assert.equal(opcje.get('suspend_card'), 2, '8 bazy (rzut osiągalny) − 2 kosztu − 4 zwłoki');
-  assert.equal(cmd.type, 'cast_spell', 'późna gra: rzut (62) bije odroczenie (2) — PRZED oba warianty były płaskie');
+  assert.equal(opcje.get('suspend_card'), 3, '8 bazy (rzut osiągalny) − 1 kosztu − 4 zwłoki');
+  assert.equal(cmd.type, 'cast_spell', 'późna gra: rzut (62) bije odroczenie (3) — PRZED oba warianty były płaskie');
 });
 
 // --- H2 (zgłoszenie właściciela 2026-11-07): suspend tylko w Głównej 2 ------
@@ -226,16 +226,16 @@ test('H2/2: Główna 2 — ta sama scena, bot ZAWIESZA (mana „pod koniec tury"
 
 test('H2/3: kara Main1 jest osobnym pokrętłem — 0 przywraca dawną wycenę', () => {
   const s = game({ turn: 4 }); bagno(s, 5); reka(s, 'ms', 'mindstab');
-  assert.equal(wynik(s, 'suspend_card', { suspendMain1Penalty: 0 }), 24,
-    'wymiar wyłączalny (konwencja M429): 30 − 2 kosztu − 4 zwłoki, jak w main2');
-  assert.equal(wynik(s, 'suspend_card', { suspendMain1Penalty: 2 }), 22,
+  assert.equal(wynik(s, 'suspend_card', { suspendMain1Penalty: 0 }), 25,
+    'wymiar wyłączalny (konwencja M429): 30 − 1 kosztu − 4 zwłoki, jak w main2');
+  assert.equal(wynik(s, 'suspend_card', { suspendMain1Penalty: 2 }), 23,
     'kara jest płaska za samo okno main1, nie za licznik');
 });
 
 test('H2/4: domyślna kara sprowadza Main1 pod pasowanie (kotwica arytmetyczna)', () => {
   const s = game({ turn: 4 }); bagno(s, 5); reka(s, 'ms', 'mindstab');
-  blisko(wynik(s, 'suspend_card'), 24 - 40,
-    'main1: 24 (baza−koszt−zwłoka, sekcja B) − suspendMain1Penalty 40 — strictly pod pass');
+  blisko(wynik(s, 'suspend_card'), 25 - 40,
+    'main1: 25 (baza−koszt−zwłoka, sekcja B) − suspendMain1Penalty 40 — strictly pod pass');
 });
 
 // --- C. plot_card: cena plotu + gra dominowana (dowód decyzyjny S6) --------
@@ -283,11 +283,11 @@ test('D1: koszt warp jest w wycenie (PRZED: 70,000 przy 4 i przy 6 polach)', () 
   // za bezcelowy warp zjada to, co pin ma pokazać. Zachowanie nowych pokręteł
   // pinuje test/audyt-pmssb41-uwagi-testow (A2/A4/A7/A8).
   const WOLNY_WARP = { warpFutileEtbPenalty: 0, warpRedundantPenalty: 0 };
-  assert.equal(wynik(cztery, 'warp_card', WOLNY_WARP), 61,
+  assert.equal(wynik(cztery, 'warp_card', WOLNY_WARP), 62,
     '65 bazy (ciało 3/4: 70 + 2×3 + 4 = 80, − 15 tymczasowości) + 0 payoffu ETB '
     + '(płaskie „+5 za ETB" zastąpiła miara gospodarza licznika — bez gospodarza 0, PMSSB-41/A) '
-    + '− 4 (warp {2}{W} = 3 many + 1 pip); gałąź w rodzinie `spell` (×1)');
-  assert.equal(wynik(szesc, 'warp_card', WOLNY_WARP), 61, 'ten sam wariant = ten sam wynik (rzut stały to osobna oferta)');
+    + '− 3 (warp {2}{W} = 3 many); gałąź w rodzinie `spell` (×1)');
+  assert.equal(wynik(szesc, 'warp_card', WOLNY_WARP), 62, 'ten sam wariant = ten sam wynik (rzut stały to osobna oferta)');
   // (próg 6: ETB-licznik rzutu stałego wyceniony wg PMSSB-36/B; porównanie
   // z warpen robimy na stole z GODNYM gospodarzem — bez gospodarza warp nie ma
   // po co być „w zasięgu”, bo oddaje kartę na wygnanie bez zysku, PMSSB-41/A)
@@ -300,7 +300,7 @@ test('D1: koszt warp jest w wycenie (PRZED: 70,000 przy 4 i przy 6 polach)', () 
     'rzut stały pozostaje w zasięgu warpu — wycena nie „wybiera za gracza”');
   // Nowy wymiar (bez zerowania): pusty stół = warp NIE jest wart wygnania karty,
   // a przy 6 polach przegrywa z rzutem normalnym, który zostawia ciało na stole.
-  assert.equal(wynik(cztery, 'warp_card'), -29, 'bez gospodarza: 66 − 90 kary = −29 (pod passem)');
+  assert.equal(wynik(cztery, 'warp_card'), -28, 'bez gospodarza: 62 − 90 kary = −28 (pod passem)');
   assert.equal(oferta(cztery).cmd.type, 'pass_priority', 'pusty stół: bot nie wyrzuca karty za warp');
   assert.equal(oferta(szesc).cmd.type, 'cast_permanent', 'stać mnie na rzut normalny → rzucam kartę, nie warpię');
 });

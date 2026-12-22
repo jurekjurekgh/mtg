@@ -14624,7 +14624,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-35/B2 (wymiar KOSZTU): koszt warp to realna cena wariantu —
         // bez niej wynik był identyczny przy 3 i 6 manach (pomiar PRZED:
         // 70,000 w obu scenariuszach). Skala jak przy rzucie stwora (L41).
-        score -= P.creatureManaCostWeight * ((card.warp.cost ?? 0) + (card.warp.colors ?? []).length);
+        score -= P.creatureManaCostWeight * (card.warp.cost ?? 0); // F10: pełna kwota, pipy w środku (L105)
         // PMSSB-41/A (kryterium właściciela): warp ma sens TYLKO, gdy rzut
         // normalny jest nieosiągalny (wszystkie nietapnięte źródła many) —
         // inaczej gramy kartę, która zostaje na stole zamiast iść do wygnania.
@@ -14652,7 +14652,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         let score = castOfferedNow(view, card) ? 8 : 30;
         // PMSSB-35/B3b: cena odroczenia — mana wyłożona TERAZ (skala rodziny)
         // plus czas: liczniki zdejmowane po jednym na turę (CR 702.62c).
-        score -= P.creatureManaCostWeight * ((card.suspend.cost ?? 0) + (card.suspend.colors ?? []).length);
+        score -= P.creatureManaCostWeight * (card.suspend.cost ?? 0); // F10: pełna kwota, pipy w środku (L105)
         score -= P.suspendWaitPenalty * Math.max(0, card.suspend.timeCounters ?? 0);
         // H2 (zgłoszenie właściciela 2026-11-07): dodatni scoring suspend ma
         // istnieć WYŁĄCZNIE w Głównej 2 — „mana pod koniec tury". W Głównej 1
@@ -15265,12 +15265,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // WARTOŚĆ (warunkowe ETB liczone wyżej), więc teraz uczciwie liczymy
         // ich KOSZT — dopłata opłacalna, tylko gdy premia przewyższa manę.
         if (cmd.kicked === true) {
-          const kk = def?.kicker ?? {};
-          score -= P.creatureManaCostWeight * ((kk.cost ?? 0) + (kk.colors?.length ?? 0));
+          // F10 (audyt PR #199): `cost` to pełna kwota dopłaty, pipy w środku (L105).
+          score -= P.creatureManaCostWeight * (def?.kicker?.cost ?? 0);
         }
         if (cmd.offspring === true) {
-          const oo = def?.offspring ?? {};
-          score -= P.creatureManaCostWeight * ((oo.cost ?? 0) + (oo.colors?.length ?? 0));
+          score -= P.creatureManaCostWeight * (def?.offspring?.cost ?? 0);
         }
         // A (uwaga właściciela 2026-09-23c, Somberwald Spider i inne Morbid):
         // karta z `entersWithCountersIf: { morbid: true }` (CR 614.1c) liczy
