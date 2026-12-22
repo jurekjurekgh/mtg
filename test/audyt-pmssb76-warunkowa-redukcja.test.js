@@ -1,6 +1,6 @@
 // PMSSB-76 (2026-10-20) — warunkowa redukcja kosztu Gnoll War Band (CR 601.2f): „costs {1} less to cast
-// for each opponent who was dealt damage this turn”. Silnik (mana-cost.js) i bot czytają ten sam stan
-// (`damageTakenByPlayerThisTurn`). Piny: bramka rzutu zależy od obrażeń w turze, a bot przy redukcji
+// for each opponent who was dealt damage this turn”. Silnik (mana-cost.js) i bot (od F7b, przez
+// `playerView`) czytają ten sam stan (`damageTakenByPlayerThisTurn`). Piny: bramka rzutu zależy od obrażeń w turze, a bot przy redukcji
 // wybiera Gnolla zamiast tańszego czaru, który konkuruje o manę.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,7 +46,10 @@ test('PMSSB-76: po obrażeniach zadanych przeciwnikowi Gnoll kosztuje 5 i bot wy
   assert.equal(cmd.objectId, 'gn');
 });
 
-test('PMSSB-76 pin: redukcja nie zmienia wyceny rzutu, gdy oba warianty zużywają całą manę (5 po obrażeniach = 6 bez)', () => {
+// F7b (audyt PR #199): do 2026-12-22 pin wymagał RÓWNYCH not, bo bot nie widział
+// obrażeń tury (widok ich nie niósł) i liczył Gnolla zawsze po 6 many. Obniżka
+// ma być warta tyle samo co przy pozostałych kartach: jedna mana × 0,9 rodziny.
+test('PMSSB-76/F7b: obniżka o {1} po obrażeniach podnosi wycenę rzutu o jedną manę', () => {
   const score = (o) => {
     const bot = createHeuristicBot({ seed: 7 });
     bot.chooseCommand(playerView(scene({ ...o, rager: false }), 'p1'), {});
@@ -54,5 +57,6 @@ test('PMSSB-76 pin: redukcja nie zmienia wyceny rzutu, gdy oba warianty zużywaj
     assert.ok(x, 'opcja rzutu Gnolla');
     return x.score;
   };
-  assert.equal(score({ mana: 5, damaged: true }), score({ mana: 6, damaged: false }));
+  const zysk = score({ mana: 5, damaged: true }) - score({ mana: 6, damaged: false });
+  assert.ok(Math.abs(zysk - 0.9) < 1e-9, `rzut za 5 zamiast 6 = +0,9, jest ${zysk}`);
 });

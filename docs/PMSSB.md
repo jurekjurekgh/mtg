@@ -3867,6 +3867,7 @@ Plan: [PLAN_2026-10-20k-pmssb75-controls-type](plans/PLAN_2026-10-20k-pmssb75-co
 - Audyt: (a) L41 — silnik (`mana-cost.js`) i bot czytają `damageTakenByPlayerThisTurn`; (b) wymiar kosztu — zgodny z CR 601.2f; (c) anty-over-fix — brak defektu w wyborze.
 - Test: `test/audyt-pmssb76-warunkowa-redukcja.test.js` (3 piny; wszystkie przechodzą na obecnym kodzie). Mutacja zerująca redukcję łapie 2 testy.
 - Otwarte: brak wrażliwości wyceny na pozostałą manę poza konkurencją czarów (nie ma czego rozstrzygać w tej rodzinie).
+- **Sprostowanie (F7b, audyt PR #199, 2026-12-22):** punkt (a) był nieprawdziwy — `playerView` nie niósł `damageTakenByPlayerThisTurn`, więc bot wyceniał Gnolla zawsze po 6 many (stąd „5 = 6”). Teraz obniżka daje +0,9 jak w pozostałych rodzinach; pin 3 zmieniony.
 
 ## PMSSB-77 — presja życia w wycenie tokenów-stworów własnych (2026-10-20/21) — DONE
 

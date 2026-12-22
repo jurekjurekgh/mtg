@@ -10816,6 +10816,11 @@ export function playerView(state, playerId) {
     descendedThisTurn: { ...state.descendedThisTurn },
     cardsLeftGraveyardThisTurn: { ...(state.cardsLeftGraveyardThisTurn ?? {}) },
     playersAttackedThisTurn: { ...(state.playersAttackedThisTurn ?? {}) },
+    // F7b (audyt PR #199, ADR 0017): kto oberwał w tej turze jest jawne i
+    // decyduje o koszcie („costs {1} less … for each opponent who was dealt
+    // damage this turn", Gnoll War Band) — bez tego bot liczył inną cenę niż
+    // silnik.
+    damageTakenByPlayerThisTurn: { ...(state.damageTakenByPlayerThisTurn ?? {}) },
     // M107 (ADR 0017 — kompletność widoku; zlecenie właściciela 2026-08-16):
     // PEŁNA sekcja WALKI. Do tej pory widok nie niósł jej wcale: kontroler
     // (bot, UI, tester) musiał rekonstruować walkę ze znaczników na kaflach

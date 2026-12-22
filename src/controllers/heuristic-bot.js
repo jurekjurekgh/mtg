@@ -1833,17 +1833,29 @@ export const LIBRARY_DRAIN_CAST_TYPES = new Set(
  * liczona z WIDOKU bota.
  *
  * Silnik liczy koszt efektywny przez `effectiveSpellManaCost` na pełnym stanie
- * (CR 601.2f); bot działa na widoku, więc ten sam warunek affinity liczymy na
- * `zones.battlefield`. Obsługujemy wyłącznie warunek `affinityToEnchantments`
- * (jedyny w katalogu) — nieznany warunek zwraca 0, czyli zachowanie sprzed fali
+ * (CR 601.2f); bot działa na widoku, więc te same warunki liczymy na jawnych
+ * strefach. F7b (audyt PR #199): komplet warunków `conditionalCostReduction`,
+ * w tej samej kolejności, wraz z deskryptorem czarów (`def.spell`) — zgodność
+ * z silnikiem i kompletność wobec katalogu pilnuje
+ * `test/audyt-pr199-f7b-costreduction.test.js`. Nieznany warunek zwraca 0
  * (anty-over-fix M429: nic nie zgadujemy).
  *
  * Redukcja dotyczy części GENERYCZNEJ kosztu, więc wywołujący przepuszcza ją
  * przez silnikowe `reduceGenericCost` (pipy kolorowe zostają).
  */
-function cardCostReductionForView(view, def) {
-  const reduction = def?.costReduction;
+export function cardCostReductionForView(view, def) {
+  const reduction = def?.costReduction ?? def?.spell?.costReduction;
   if (!reduction || !Number.isInteger(reduction.amount) || reduction.amount <= 0) return 0;
+  const controlled = () => (view.zones.battlefield ?? [])
+    .filter((object) => object && object.controllerId === view.playerId);
+  const artifacts = () => controlled()
+    .filter((object) => object.kind === 'artifact' || (object.types ?? []).includes('Artifact')).length;
+  // Metalcraft (Stoic Rebuttal): PRÓG liczby artefaktów, nie licznik.
+  if (reduction.condition?.controlsArtifactsAtLeast != null) {
+    return artifacts() >= reduction.condition.controlsArtifactsAtLeast ? reduction.amount : 0;
+  }
+  // Affinity for artifacts (Steelfin Whale): per artefakt, także artefakt-stwór.
+  if (reduction.condition?.affinityToArtifacts) return reduction.amount * artifacts();
   if (reduction.condition?.affinityToEnchantments) {
     const count = (view.zones.battlefield ?? []).filter((object) => object
       && object.controllerId === view.playerId
@@ -1879,6 +1891,19 @@ function cardCostReductionForView(view, def) {
       && object.controllerId === view.playerId
       && (object.kind === 'creature' || (object.types ?? []).includes('Creature'))).length;
     return reduction.amount * count;
+  }
+  // Gnoll War Band: per PRZECIWNIK, któremu zadano obrażenia w tej turze.
+  if (reduction.condition?.perOpponentDealtDamageThisTurn) {
+    return reduction.amount * (view.players ?? []).filter((player) => player.id !== view.playerId
+      && view.damageTakenByPlayerThisTurn?.[player.id]).length;
+  }
+  // „If you control a <podtyp>" (Academy Journeymage, Chill of the Grave):
+  // changeling jest każdym typem stwora (CR 702.73a), zakryty nie ma podtypów.
+  const subtype = reduction.condition?.controlsSubtype;
+  if (subtype != null) {
+    return controlled().some((object) => !object.faceDown
+      && ((object.subtypes ?? []).includes(subtype) || (object.keywords ?? []).includes('changeling')))
+      ? reduction.amount : 0;
   }
   return 0;
 }
