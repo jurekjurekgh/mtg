@@ -820,6 +820,8 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // `3` z gałęzi `activate_ability` (PMSSB-56) zachowuje wartość domyślną.
   'energyCounterValue',          // punkty za 1 licznik energii (koszt i zysk)
   'equipPumpBonusPerPoint',      // waga ciała dokładanego przez sprzęt przy pierwszym założeniu
+  // F14 (Żywy Tester 2026-12-22): zdolność z kosztem {T} stwora, który miał atakować.
+  'tapForfeitsAttackWeight',     // punkty za każdą moc ataku oddanego za {T} przed deklaracją
   // PMSSB-35 — odroczenie zagrania (`plot_card`/`suspend_card`/`warp_card` +
   // rzut karty czekającej z wygnania). Dwa wymiary po pomiarze PRZED
   // (sonda `/home/user/scratch/pmssb35-odroczenie-przed.mjs`): koszt akcji i
@@ -1574,6 +1576,10 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   //   premię), ale zostaje pod progiem „nigdy nie plotuj" — karta bez oferty
   //   rzutu zachowuje dawną bazę.
   plotRedundantPenalty: 30,
+  // F14: 2 pkt/moc to miara obrażeń z ataku w reszcie wycen (2·moc + wytrzymałość);
+  // 0,25 ponad nią rozstrzyga remis na rzecz ataku. Kalibracja: wymiana karty
+  // (7 pkt) opłaca się 2/2 (−4,5), nie opłaca 4/4 (−9). 0 = zachowanie sprzed zmiany.
+  tapForfeitsAttackWeight: 2.25,
   // - delay: jedna tura zwłoki to jedna tura bez efektu (ten sam rząd co
   //   koszt many: 1 pkt/pt, więc {4} płacone teraz przewyższa 5 pkt zwłoki).
   plotDelayPenalty: 5,
@@ -1585,6 +1591,7 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   //   nie znikając przy tym z gry (wariant „czar chwilowo jałowy, rzut
   //   nieopłacalny” nadal zostaje nad passem).
   suspendWaitPenalty: 1,
+  // (F10: koszt {B} = 1, nie 2 — wyniki S1/S2 wyżej to dziś 25 i 3.)
   // H2: baza suspend to najwyżej 30 (rzut nieosiągalny, patrz S1 wyżej), więc
   // 40 sprowadza każdy wariant Głównej 1 strictly pod pasowanie (≤ −10),
   // zostawiając Głównej 2 pełną wycenę inwestycji. Por. morbidMain1Penalty 90

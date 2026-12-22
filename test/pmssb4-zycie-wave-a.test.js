@@ -80,11 +80,16 @@ function approx(score, want, msg) {
   assert.ok(Math.abs(score - want) < 1e-6, `${msg}: oczekiwano ${want}, jest ${score}`);
 }
 
+// F14 (2026-12-22): {T} w Głównej 1 oddaje atak na pusty stół wroga — każda nota
+// zdolności −2,25 za punkt mocy (Soulmender 1/1, Mournful Zombie 2/1). Drabina życia
+// (różnice 1 pkt między progami) bez zmian.
+const ODDANY_ATAK = 2.25;
+
 test('F-A0: drabina M236 nietknieta ekstrakcja (soulmender 3/4/5)', () => {
   for (const [life, want] of [[20, 3], [10, 4], [5, 5]]) {
     const s = newState(); fillLibrary(s); setLife(s, life);
     fieldCard(s, 'sm', 'soulmender');
-    assert.equal(scoreOf(s, 'activate_ability(sm'), want, `soulmender@zycie${life}`);
+    assert.equal(scoreOf(s, 'activate_ability(sm'), want - ODDANY_ATAK, `soulmender@zycie${life}`);
   }
 });
 
@@ -192,11 +197,11 @@ test('F-A3: talisman = soulmender (dedup M155: 6->3, 8->5)', () => {
 test('F-A4+F-A5: zombie: self-tiers (5->3), foe-dedup (-55->-29), koszt {1} (PMSSB-34/B)', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['W'], 3);
   fieldCard(s, 'zom', 'mournful-zombie');
-  assert.equal(scoreOf(s, 'activate_ability(zom#0->p1'), 2, 'zombie w siebie@20 (bylo 5 flat; −1 koszt many)');
-  assert.equal(scoreOf(s, 'activate_ability(zom#0->p2'), -30, 'zombie we wroga (bylo -55: M157+misaim; −1 koszt)');
+  assert.equal(scoreOf(s, 'activate_ability(zom#0->p1'), 2 - 2 * ODDANY_ATAK, 'zombie w siebie@20 (bylo 5 flat; −1 koszt many)');
+  assert.equal(scoreOf(s, 'activate_ability(zom#0->p2'), -30 - 2 * ODDANY_ATAK, 'zombie we wroga (bylo -55: M157+misaim; −1 koszt)');
   const t = newState(); fillLibrary(t); setLife(t, 5); addBasics(t, ['W'], 3);
   fieldCard(t, 'zom', 'mournful-zombie');
-  assert.equal(scoreOf(t, 'activate_ability(zom#0->p1'), 4, 'zombie w siebie@5 (ratunek; −1 koszt)');
+  assert.equal(scoreOf(t, 'activate_ability(zom#0->p1'), 4 - 2 * ODDANY_ATAK, 'zombie w siebie@5 (ratunek; −1 koszt)');
 });
 
 test('F-A5b: scroll-of-avacyn: gain5 tylko z Aniolem (bramka stanu)', () => {

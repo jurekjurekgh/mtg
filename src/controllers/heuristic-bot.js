@@ -19432,6 +19432,30 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && ownOpenMana(view) >= abilityManaCost + 1) {
           score += P.lastChanceDrawBonus;
         }
+        // F14 (Żywy Tester, mirrodin-brg vs dominaria-wrg seed 622): {T} przed
+        // deklaracją ODDAJE ATAK tego stwora. Goblin Picker z licznikami (4/4)
+        // przy pustym stole przeciwnika trzy tury z rzędu wymieniał kartę
+        // zamiast bić; ten sam wynik był przy 4 życiach przeciwnika. Karę miał
+        // tylko pump (gałąź wyżej — tu ją pomijamy, żeby nie liczyć dwa razy).
+        // Mana poza regułą: płaci za rozwój tej samej tury. Skazany stwór
+        // i tak nie zaatakuje, więc jego {T} nic nie kosztuje. DODATKOWA karta
+        // (dobranie bez odrzucenia, Deepwood Denizen — uwaga właściciela M280/D)
+        // jest warta tyle co te obrażenia: płaci tylko za oddany lethal.
+        if (P.tapForfeitsAttackWeight > 0 && taps && source?.kind === 'creature'
+          && myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+          && canAttackNow(source)
+          && !abilityEffectTypes.some((type) => ['pump', 'buff_creature_until_end_of_turn', 'add_mana'].includes(type))
+          && !permanentDoomedThisTurn(view, source)
+          && attackIntendsCreature(view, source.id)) {
+          const extraCard = abilityEffectTypes.includes('draw_cards') && !ability?.cost?.discardCard;
+          if (!extraCard) score -= P.tapForfeitsAttackWeight * combatPower(source);
+          const foeLife = enemy(view)?.life ?? 0;
+          const sentPower = myCreatures(view)
+            .filter((o) => canAttackNow(o) && (o.id === source.id || attackIntendsCreature(view, o.id)))
+            .reduce((sum, o) => sum + combatPower(o), 0);
+          if (untappedEnemyBlockers(view).length === 0
+            && sentPower >= foeLife && sentPower - combatPower(source) < foeLife) score -= P.counterLethalClockBonus;
+        }
         return finish(score);
       }
       case 'declare_attackers': {
