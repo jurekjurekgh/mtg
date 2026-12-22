@@ -1,0 +1,1081 @@
+diff --git a/docs/audits/AUDYT_PR199_2026-12-21.md b/docs/audits/AUDYT_PR199_2026-12-21.md
+new file mode 100644
+index 0000000..d23258e
+--- /dev/null
++++ b/docs/audits/AUDYT_PR199_2026-12-21.md
+@@ -0,0 +1,504 @@
++# Audyt PR #199 — sesja 2026-12-21 (`arena/edb5302e-mtg`, PR #200)
++
++**Audytowany PR:** #199 „Audyt PR #197 i pętla jakości (sesja 2026-12-19)” — scalony squashem na `main`.
++- Baza (`main` przed PR): `8bc0b33d15e5419f08f66c4591f3066281ba72e9`.
++- Czołówka brancha PR: `77b51947472013ab716c43a71685996006ed7113` (branch `arena/aacb5060-mtg`).
++- Squash na `main`: `a7ee9098aa607f678256a52b6ff737032771fece` (`merged_at` 2026-12-21T16:36:27Z, rodzic `8bc0b33`).
++- Dowód tożsamości zakresu: `git rev-parse 77b5194^{tree}` = `git rev-parse a7ee909^{tree}` = `c08aa53696ffa71d0bbd457d1ef2915bc6078510` (`git diff 77b5194 a7ee909` = **0 B**). Zakres to zatem `8bc0b33..a7ee909` (≡ `8bc0b33..77b5194`): **70 plików** (REST `pulls/199/files` i `git diff --stat`: `70 files changed, 2876 insertions(+), 951 deletions(-)` — sumy `additions`/`deletions` w REST też `2876`/`951`).
++- Commit E0 naszej sesji z planem: `d295ff0`. Ten commit E1 zawiera **wyłącznie ten raport** — bez zmian w kodzie źródłowym, `test/` ani `decks/` i bez naprawiania znalezisk przed opublikowaniem audytu (ADR 0020 B). W czasie audytu przed commitem E1 `git diff a7ee909 d295ff0 -- src tools test decks` zwracał **0 B** — kod w `d295ff0` jest bitowo taki sam jak na `a7ee909`.
++
++## 1. Metoda, L190/L192 i uczciwa proweniencja pomiarów
++
++- **Inwentarz i diffy (L190):** listę 70 plików wzięto z REST `gh api repos/jurekjurekgh/mtg/pulls/199/files`. Po `git fetch --depth=80 origin 8bc0b33… 77b5194…` wyliczono i przeglądnięto **pełne lokalne diffy `git diff 8bc0b33..a7ee909 -- <plik>` dla wszystkich 70** (zapisane tymczasowo w ignorowanym `.arena/pr199-diffs-full/`). Dodatkowo sprawdzono kompletność `patch` z REST: w każdym z 70 plików liczba wierszy `+` i `-` w `patch` jest dokładnie równa polom `additions` i `deletions` (**70/70, `bad: []`**).
++- **Atrybucja (L192):** „pre-existing” oznacza, że kod/tekst był taki sam na `8bc0b33` — udowodnione przez `git show 8bc0b33:…`, pusty dla danej funkcji diff `8bc0b33..a7ee909` lub odczyt stanu bazy. Odróżniamy to od zmian PR199 w tym samym pliku, które są poprawne.
++- **Brak pełnego B0** (ADR 0018 — tylko na wyraźną komendę właściciela).
++- **Szczera nota o resecie sandboxa:** w połowie sesji platforma zresetowała sandbox do świeżego klonu na `a7ee909`, skasowując wtedy pliki ignorowanego `.arena/` i `dist/`. Odzyskaliśmy branch z `origin/arena/edb5302e-mtg` (fast-forward do `d295ff0`). Logi pełnego `npm test`, `all` i fuzza sprzed resetu **już nie istnieją na dysku** — ale kod na `d295ff0` jest bajtowo identyczny z `a7ee909` (dowód `0 B` diffu wyżej), więc wyniki tych pomiarów z `a7ee909` podajemy z zaznaczeniem ich źródła, a wszystkie pomiary z dzisiejszego biegu ponownie zapisałyśmy w nowym `.arena/` (pliki istnieją na dysku i wymieniamy je przy danych).
++
++## 2. Bramki i pomiary bazowe — co kiedy zmierzono
++
++| Pomiar | Wynik | Kiedy i na jakim kodzie / ślad na dysku w tym biegu |
++|---|---|---|
++| `npm test` (`fast`, `node tools/run-tests.mjs fast`) | **`11123 pass / 0 fail / 0 skipped / 0 cancelled`** (`duration_ms` ≈ 238,3 s) | Pierwszy przebieg sesji na czystym `a7ee909` przed resetem sandboxa (kod w `d295ff0` identyczny — dowód 0 B wyżej). Dawny log `.arena/test-baseline.log` skasował reset sandboxa — nie podajemy go jako istniejącego dziś pliku |
++| `node tools/run-tests.mjs all` (brama CI) | **`11403 pass / 0 fail / 0 skipped`** (`duration_ms` ≈ 741,2 s ≈ 12 min 21 s) | Pierwszy przebieg na `a7ee909` (280 testów z tieru `slow` + `11123` z `fast`: `280 + 11123 = 11403` — zgadza się też z commitem `6c054d8` i wpisem `PROJECT_HISTORY`). Dawny `.arena/all-baseline.log` skasowany przez reset sandboxa |
++| `npm run build` | **`83` moduły, `6299,1 kB`, RC=0** | Pierwszy przebieg na `a7ee909` (6299,1) oraz **ponowiony w tym biegu**: log `.arena/build-e1-baseline.log` z RC=0 i `modułów: 83` / `rozmiar: 6299.1 kB` (to samo daje `git archive a7ee909` rozpakowane w `/tmp`) |
++| Zmienione w PR199 testy na aktualnym kodzie | **411/411 pass** na 28 istniejących zmienionych plikach `.test.js` z PR199; z 3 plikami strażników doc/CR (`docs-decisions`, budżet lektury, `cr-numery`) **440/440 pass** (RC=0) | Ponowione w tym biegu: `node --test --test-concurrency=4` na tych plikach (`28` plików PR199 = `411` testów, +3 strażniki = `29` testów → `411 + 29 = 440`), log `.arena/e1-reference-tests.log` (duration ≈ 13,3 s). Pierwsze `411/411` mieliśmy też przed resetem |
++| Mutacje pinów PR199 | **10/10 zaprojektowanych mutacji RED** po wskazaniu właściwych strażników (tabela w §4) | Wykonane w tym biegu na `d295ff0` (skrypt `.arena/e1-mutations.mjs` + osobny poprawiony bieg M10 — opisany otwarcie w §4), wszystkie pliki przywrócone bajtowo w `finally` (`restoredByteExact: true`) i końcowy `git diff --stat` pusty (0 znaków). Wyniki w `.arena/e1-mutations.log` i `.arena/e1-mutations-results.json` (dla M9 — w tym zapis M1–M9 tam i osobny bieg M10 w logu konsoli) |
++| Fuzz `spendMana` (5000 losowych stanów) | **3395** zapłaconych, **1605** odrzuconych wyjątkiem; **0** naruszeń atomowości (brak częściowo tapniętych źródeł i zmian puli przy błędzie), **0** rzuceń błędem gdy `producibleMana` i `canPayColoredCost` wystarczają, **0** rozjazdów sumy `manaPool` + `restrictedPool` + `purposeRestrictedPool` vs `player.mana` | Pierwszy przebieg przed resetem na kodzie identycznym z `d295ff0` (liczby zapisane w masterplanie i pamięci sesji; skrypt zniknął z `.arena/` przy resecie i nie został ponownie odpalany przed E2 — silnik `spendMana` w naszych fixach E2 pozostaje nietknięty!) |
++| `node tools/cr-numery.mjs` (bez `--zapisz` — domyślny check offline) | **RC=0, `WYNIK: OK (każdy cytat istnieje)`** — `tabela: 604 numerów (CR 2026-11-06, pobrano 2026-12-05)`, `kod: 585 unikalnych numerów w 7244 cytatach` | Wykonane w tym biegu, na czystym `d295ff0` |
++| Budżet lektury startowej (`test/dokumentacja-budzet-lektury.test.js`) | **Zielony** (próg `100 000`, aktualnie ~`99 370` tokenów przy dzieleniu bajtów przez `2,8` i `round` per plik). Suma bajtów `docs/decisions/*.md` (33 pliki z README w budżecie): **`112 069` B** | Test wykonany w tym biegu w grupie `50/50` pass (pierwotna grupa 6 testów README/ADR/budżet) oraz w `440/440` |
++
++### 2.1 Dodatkowy pomiar na samym `8bc0b33` (dla ścisłości atrybucji bazowej)
++
++Rozpakowaliśmy `git archive 8bc0b33` do `/tmp/mtg-8bc0b33` (poza repo) i uruchomiliśmy tam `npm test` (`fast`): **`# tests 11092`, `# pass 11090`, `# fail 2`**, `duration_ms` = 241 603 ms (log `/tmp/mtg-8bc0b33-test.log`). **Obie porażki nie są błędem silnika:** to testy w `test/repo-artefakty-audytu.test.js` (l.64 i l.82) o nazwach z „M253”, które czytają **indeks Git** (`git ls-files`) i padają z komunikatem `` `git ls-files` musi zadziałać — strażnik czyta indeks gita, nie dysk `` przy kodzie `128 !== 0` — ponieważ rozpakowane `git archive` nie ma katalogu `.git`. Po `git init` i `git add -A` wykonanych wyłącznie w `/tmp/mtg-8bc0b33` (poza `/home/user/mtg`) te testy mają już indeks, a 29 plików z diffu testów (`git diff 8bc0b33..a7ee909 -- test/*.test.js`, uruchomione wprost przez `node --test`, więc z uwzględnieniem tam obecnego `bot-scoring-snapshot.test.js`) daje na `8bc0b33` **`# tests 384, # pass 384, # fail 0`**, a na `a7ee909` dla tych 28 pozostałych **`# tests 411, # pass 411`** (`380` bazowych wersji tych 28 plików + `35` nowych top-level testów − `4` wykonań mniej w pętli `repo-decks` po skasowaniu 4 worków = `411`). Na GitHubie commit `a7ee909` ma też check `test` = `success`.
++
++### 2.2 Rozliczenie rozbieżności w opisie PR #199 (`11127` vs `11123`, `6301,2` vs `6299,1`, `11407`/`11403` i „golden master bez dryfu”)
++
++W body PR #199 (odczytanym online przez `gh api` do `.arena/pr199-body-full.md`) w `## Kontrola końcowa` (l.75–77) stoi:
++> `fast 11127/11127 GREEN, build 83 moduły / 6301.2 kB RC=0, tie-audit --gry=2 --kind=trigger_target: GROZY brak, golden master bez dryfu (planer many dla źródeł 1-mandowych = stare zachowanie; grupowanie panelu: Fireball 25 ofert → 1 wiersz bez zmian).`
++
++Tymczasem w tej samej treści, w bloku PMSSB-103 (l.73), jest już poprawne `all` = `11403/11403`. Wyjaśnienie jest **dokładne co do sztuki testów i `0,1 kB`** — pomiary `git archive` konkretnych commitów do `/tmp` + `node tools/build.mjs` wykonane w tej sesji:
++
++| Stan (commit) | Pliki `decks/*.txt` | `fast` (`npm test`) | `all` (`slow` + `fast`) | Build (`tools/build.mjs`) |
++|---|---|---|---|---|
++| Baza `8bc0b33` | 32 (28 talii + 4 worki) | **`11092`** testów (`# tests 11092` zmierzone — w normalnym checkoucie z git indeksem `11092` pass) | Wyliczone ze składników: `11092` fast + `284` slow (`280` obecnych po usunięciu + `4` z `bot-scoring-snapshot`) = `11 376` (całego `all` na `8bc0b33` nie odpalaliśmy — to suma części, nie log `all`) | — |
++| Po `4aaa131` (uwaga G, PMSSB-100) | 32 | **`11127`** (`11092` + **`35`** nowych testów: `49dd02b` +4 [3 w nowym `effective-subtypes` + 1 w `batch78-e4`], GROZY `6b0776a`+`dd93d12` +7 [4+3], D `fc3db3a` +5, E `16beaf5` +6, F `0d9c748` +5, G `4aaa131` +8 — `4+7+5+6+5+8 = 35`; podane w body commita i `PROJECT_HISTORY`) | `11127` fast + `284` slow = **`11 411`** testów — z czego `11409` pass i **`2` faily** w `bot-scoring-snapshot` (`11409 + 2 = 11411` — dokładnie jak w planie PMSSB-101 i w body PR l.55!) | **`6301,2 kB`** (zmierzone z `git archive 4aaa131` → `build.mjs` — **`6301.2 kB`**) |
++| Po `b8bf988` (usunięcie GM, PMSSB-101) | 32 | **`11127`** (bez zmian w `fast` — usunięte 4 testy `bot-scoring` były w `slow`; manifest `slow` z 31 → 30 plików i liczba testów `slow` z `284` na **`280`**!) | `11127` + `280` = **`11407`** (`11407/11407` w body PR l.55 i w `PROJECT_HISTORY`) | — |
++| Po `6c054d8` (koniec worków, PMSSB-103) oraz na `a7ee909` | **28** (4 pliki `worek` zniknęły: 2 skasowane i 2 przemianowane na fixture) | **`11123`** (`11127 − 4` — nasz pomiar na `a7ee909` to **`11123 pass` / `0 fail`**) | `11123` + `280` = **`11403`** (w commicie `6c054d8` i w `PROJECT_HISTORY` jest już `11403/11403`, zgodnie z naszym `all` `11403`) | **`6299,1 kB`** (zmierzone na `git archive 6c054d8` i `git archive a7ee909`: `6299.1 kB`; pośredni commit `c9c20a5` miał z kolei `6301.3 kB` przez długość nowych stringów `plan`) |
++
++**Mechanizm `-4` w `fast` przy `6c054d8`:** `test/repo-decks.test.js` (l.21–29) tworzy w pętli `for (const file of deckFiles)` po jednym `test(...)` na każdy plik `.txt` z `decks/` (plus `5` testów stałych w tym pliku — łącznie `5` poza pętlą; sprawdziliśmy przez `node --test` bezpośrednio na tym pliku). Przy `32` plikach w `decks/` ten plik miał **`# tests 37`** (`5 + 32`), przy **`28`** ma **`# tests 33`** (`5 + 28`) — czyli **−4 testy wykonywane** przy bez zmian statycznej liczbie `6` deklaracji `test(` w pliku. Stąd `11127` (poprawne po PMSSB-100) spadło do `11123` w `6c054d8`, a `all` ze `11407` do `11403`. Autor body skopiował w „Kontroli końcowej” starsze liczby z PMSSB-100 (`fast 11127` i `6301,2 kB` — obie zmierzyliśmy jako prawdziwe dla `4aaa131`!), ale poniżej w bloku PMSSB-103 podał już nowe `all` 11403 — stąd wewnętrzna sprzeczność w opisie PR, a nie rozjazd w bieżącym kodzie.
++
++**„Golden master bez dryfu” w tej linii 77 (i „golden bez dryfu” w `resources.js:776`):** po usunięciu `bot-scoring-snapshot` używanie frazy „golden master” o „bez dryfu” jest mylące (plik testu już nie istnieje — autor dodał w nawiasie właściwe sensy: zachowanie planera dla źródeł 1-mandowych i 1 wiersz Fireballa, czyli chodziło o brak dryfu zachowania na tych przypadkach, a nie o uruchomienie skasowanego testu). Reszta tego samego body l.13 podaje też „10/10 kart **707–716**” i ustalenie **„W3”** — podczas gdy dodany w tym PR raport `docs/audits/AUDYT_PR197_2026-12-19.md` mówi o **kartach 697–706** (l.5, 22, 35; Moon Druid ma artId 698) i wymienia **dokładnie W1 i W2** (l.99, l.136, l.147–148: „Jedno ustalenie istotne (W1…) i jedno drobiazgowe (W2)”). Błędy te są wyłącznie w prozie opisu PR — pliki audytu PR197, kart i kodu są w tym punkcie poprawne.
++
++## 3. Zakres commitów i 7 bloków (rozstrzygnięcie „29 vs 27” i „7 vs 6 pozycji”)
++
++Liczba commitów gałęzi PR199 jest jednoznaczna: **29 commitów, 0 merge'ów**:
++- REST `pulls/199/commits` → **29** elementów, z których **żaden** nie ma 2 rodziców (`.arena/pr199-commits.json` — zapisane na dysku);
++- REST `compare/8bc0b33...77b5194` → `total_commits = 29`, `ahead_by = 29`, `behind_by = 0`, `files` = 70;
++- lokalnie po poszerzeniu shallow do `8bc0b33` i `77b5194`: `git rev-list --count 8bc0b33..77b5194` = **29**.
++
++W rozpoznaniu masterplanu (l.24–25) był napis „7 bloków (27 commitów)”, ale dalsza lista miała **6** numerów pozycji (`1`–`6`), w których `0f9e57c` (E4 domknięcie pierwotnego planu) nie było wymienione osobno, a uwagi D–G (i `c382c00` Hobble) zliczono jako jeden punkt. Poniżej rozpisujemy **wszystkie 29 commitów dokładnie raz** na **7 rozłącznych bloków B1–B7** (pozycja 3 z masterplanu, fala uwag, dzielimy tu na D+E i F+G, a domknięcia `0f9e57c`/`c382c00` przypisujemy do B2). Każdy wiersz tabeli mówi, do której pozycji `1`–`6` z masterplanu odpowiada:
++
++| Blok | Pozycja z masterplanu l.25–55 | Commity (chronologicznie) | Liczba | Werdykt bloku |
++|---|---|---|---|---|
++| **B1** | `1` — Audyt PR #197 i naprawy W1/W2 | `8452bd8`, `6d8ea75`, `49dd02b`, `82a8187` | **4** | Diff kodu PR199 OK (widok `subtypes` i forwarding `state` OK; `words` — pozytyw W2, patrz niżej). Ujawnione przy tym **pre-existing F6** w `staticBasePT`/`subtypesSet` poza strefą (było na `8bc0b33`). |
++| **B2** | `2` — E3 GROZY (+ domknięcie `0f9e57c` i nota `c382c00` z tej fali) | `6b0776a`, `dd93d12`, `0f9e57c`, `c382c00` | **4** | **OK** — GROZY 7 pinów przechodzi, M7 (1 RED) i M8 (2 RED); F/4 `−90 → −123` jawne z wyliczeniem i drabiną zachowaną (L181). `c382c00` to tylko wycofanie pytania o Hobble (oświadczenie właściciela — `hobble` w `card-data.js` w diffie nietknięty). |
++| **B3** | `3` (część) — Uwagi D auto-tap i E panel | `96d6a3a`, `fc3db3a`, `579146f`, `7e0a663`, `16beaf5`, `7979632` | **6** | **OK** — `planMinimalTapOrder` (§3.1) i `roleAnnouncement` (§3.2) poprawne; M1 (3 RED) i M2 (3 RED). |
++| **B4** | `3` (część) — Uwagi F host aury i G flash-aura | `d731f3a`, `0d9c748`, `a63c909`, `59c517d`, `4aaa131`, `f6d4407` | **6** | Uwaga F **OK** (M3 = 2 RED, F3–F5 anty-overfix zielone). Uwaga G: helper okien działa, ale kara off-window ma **F5 (PR199)** — przy dużym hoście bot rzuca własnej Głównej 1 zamiast trzymać. |
++| **B5** | `4` — PMSSB-101 golden-master | `d822ad3`, `b8bf988`, `4cb1f66` | **3** | Usunięcie 3 plików + wpisu `slow` + `AGENTS.md` i `bot-params.test.js` **OK** — **nie przywracać**. Pominięte pliki z instrukcjami uruchamiania tych komend poza diffem (`ADR 0024` i `STROJENIE_BOTA.md`) → **F3** i **F8**. |
++| **B6** | `5` — PMSSB-102 11 kart planów | `30031c8`, `c9c20a5`, `09b75a2` | **3** | **OK** — wykonane chronologicznie przed skasowaniem worków (więc ówczesne użycie `WOREK_DECKS` było prawidłowe). 11/11 kart z listą właściciela, CSV i piny sanity + globalny `M197/K3` (M10 = 2 RED). |
++| **B7** | `6` — PMSSB-103 worki | `1f1fe7e`, `6c054d8`, `77b5194` | **3** | Mechanizm generatora (28 talii, progi, `waitingPlans`, partycja 604+90) **OK**. Niedokończone otoczenie: F1 (ADR 0033 w Archiwum), F2 (fixture L48 i opisy), F3 (sprzeczne opisy i martwe ślady worków). |
++| **Suma** | | **29 różnych hashy, zero powtórzeń** | **29** (`4+4+6+6+3+3+3 = 29`) | |
++
++### 3.1 Pozytywy mechanik i danych (sprawdzone, bez defektu w tym zakresie)
++
++- **Uwaga D — `planMinimalTapOrder` w `src/engine/resources.js` (`+101/−18`, największa zmiana silnika PR199) — `OK`:**
++  - Funkcja DP (`dp[sum]` = rosnąca lista indeksów dla sumy dokładnie `sum` z minimalnie leksykograficznymi rangami `lexWczesniejszy`) iteruje po kandydatach z malejącą sumą (poprawne 0/1-DP — brak użycia tego samego źródła dwa razy w jednym zbiorze `next = [...cur, i]`). Zakres tablicy `maxSum = min(target + maxAmount, sumaWszystkich)` jest matematycznie wystarczający: dla minimalnej sumy `S ≥ target` osiągalnej przez zbiór płatności musi zachodzić `S − amount_c < target` dla każdego `c` ze zbioru, skąd `S < target + maxAmount` (dla liczb całkowitych `S ≤ target + maxAmount − 1`).
++  - Kandydaci w `planKandydatow` to lądy (`sources` z `untappedLandManaSources` — tylko `battlefield`, własne, nietapnięte i zdolne do many wg `landCanProduceMana`) o `amount = grant > 0 ? grant : 1` oraz nielandowe wolne źródła (`untappedFreeManaSources`, które w l.1458 mają `if (isLandSource) continue;` — więc **listy są rozłączne**, żaden ląd nie liczy się dwa razy). To odpowiada liczeniu `freshManaSum` (`grant || 1`). `tapnijLad` przekazuje `grantColor` dla grantu, a `tapLandForMana` produkuje wtedy `grant` jednostek (konwencja silnika `grant || 1` — zgodna z `producibleMana`).
++  - Kolejność rangi bierze się z już posortowanej listy `sources` dotychczasowym komparatorem preferencji (bezpieczne kolory dla kolejnych czarów > pokrycie pipów > brak mielenia > kolejność stołu). W pętli planu działa ten sam strażnik rezerwy finansowania pod źródła kosztowe co wcześniej (wydzielony `rezerwaFinansowaniaPozwala`), którego pominięcie domyka chciwy ogon (`sources` sprawdzające na żywo `tapped` i świeże `untappedFreeManaSources`), a za nimi istniejący dotąd blok odtworzenia pokrycia pipów przed `consumeManaPool`. Kryterium przerwania liczy `player.mana - restrictedInPool` (jednostki dostępne dla tego celu).
++  - Empiria: 5 pinów `test/uwaga-d-autotap-minimum.test.js` przechodzi (`Nature's Embrace` na Forest z grantem 2 + 4 Swampy przy `{4}{B}` tapuje 4 lądy zamiast 5, zostawia 1 Swamp nietknięty); M1 (wyłączony planer) daje `3 RED` (`D1–D3`); fuzz 5000 (z pierwszego biegu na tym samym kodzie) dał `0` naruszeń atomowości i `0` rozjazdów księgowania pul (`manaPool`+`restrictedPool`+`purposeRestrictedPool` == `player.mana`).
++- **Uwaga E — `roleAnnouncement` w `src/table/render.js` — `OK`:**
++  - Zmiana (`l.845`): usunięcie `sacrificeTargetId` z listy pól wydzielonych w destrukturyzacji `({targets, modeIndex, targetChoice, gifted, giftRecipientId, sacrificeTargetId, ...rest})` — a więc **strip pola `sacrificeTargetId` z JSON klucza `announced`**.
++  - **Co zostaje w kluczu grupy:** `baseKey` (`choiceRequestGroupKey`) oraz `announced` = JSON `rest`, czyli m.in. `type`, `objectId`, **`payAltCost`** (świadomie nie strippowane — grupa z alternatywną zapłatą i grupa ofiar nie mieszają się, polityka S6 z `modal-target-selection-problem` zachowana), `kicked`, ewentualne `xValue` i inne ogłoszenia kosztu/trybu. Klucz `announced` używany jest przy grupowaniu z `command.targetChoice` i przy łączeniu ziarna roli z grupą bez `targetChoice` (warunki w `render.js` l.848–857).
++  - Nie gubi to wariantów ofiar: grupa przekazuje do `request.options` wszystkie komendy grupy (`entry.group.commands`), a `commandOptionKey` w `src/table/session.js` (l.139–146) zawiera na liście pól `targets`, `payAltCost` i **`sacrificeTargetId`**, więc `sacrificeCastPlanOf` i `commandForSacrificeSelection` rozróżniają wszystkie ofiary (`E1` w testach potwierdza 4 oferty `m0–m3` w jednym wierszu i wybór `m2` poświęcenia z celu `f0`). Piny `E1–E6` (pełna ścieżka `playerView.legalCommands → buildActionEntries → sacrificeCastPlanOf → commandForSacrificeSelection`) `6/6` pass; mutacja M2 → `3 RED` (`E1–E3`), anty-overfix E4–E6 zielone.
++- **Uwaga F — `auraIsHostile` z guardem `requiresTarget` — `OK`:**
++  - Warunek siedzi w środku `abilities.some((ability) => { ... if (ability.trigger?.requiresTarget) return false; ... })` (`heuristic-bot.js` okolice l.11843), dla `type === 'triggered'` i `trigger.event === 'enter_battlefield'`. `return false` **w callbacku `.some` pomija tylko tę jedną zdolność i sprawdza kolejne elementy tablicy** — nie zwraca `false` dla całej aury i nie omija innych zdolności ani gałęzi M206 po pętli (dla milla kontrolera gospodarza — `applyTo`) czy wcześniej ocenionych warunków `descriptor` (`cantAttack`, `cantBlock`, `doesntUntap`, ujemny pump, `losesKeywords` — ocenianych nad pętlą).
++  - **Adresat efektu zgodny z regułami:** `trigger.requiresTarget` mówi, że trigger ma własny cel wybrany przy ogłoszeniu triggera (dla Glaring Aegis `{ type: 'creature_opponent_controls' }` — inny cel niż `attachedTo` gospodarza aury, który otrzymuje statyczny `pump` +1/+3 z `aura.pump`). Sprawdziliśmy wszystkie aury z triggerami w katalogu: tylko `glaring-aegis` ma ETB `requiresTarget` z efektem z `HOSTILE_PERMANENT_EFFECTS` (`tap_permanent`) i korzystnym pumpażem na hosta. Druga aura z `requiresTarget` w ETB to `pain-for-all` (`requiresTarget: { type: 'any_target', excludeAttachedHost: true }` — wprost wyklucza gospodarza — oraz efekt `damage_from_enchanted_power`, którego **nie ma** w mapie `HOSTILE_PERMANENT_EFFECTS` w `heuristic-bot.js`, i `aura: { enchantType: 'creature_you_control' }` — legalni gospodarze wyłącznie własne stwory) — dla `pain-for-all` `auraIsHostile` zwraca `false` przed i po PR199 (zmiana niczego w niej nie popsuła). Kotwice `Capture Sphere` (`tap_enchanted_permanent`), `Containment Protocol`, `Spectral Prison` (`doesntUntap`) i `Chronic Flooding` (M206) zachowują wrogość — F3–F5 przechodzą i przy mutacji M3 zostają zielone!
++- **E3 GROZY (`6b0776a`, `dd93d12`) — `OK`:** baza odkręcania `8+2·P` → `6+2·P+T` (dla kotwicznego `2/2` z pinu K/8 nadal `12` — pin K/8 nietknięty, a różnice twardości zaczynają liczyć); ping na własny cel nie jest płaski: `−90−value` dla nielethal i `−90−30−value` dla lethal (`1/1` = `−123` — w `test/zgloszenie-f-warmaker-trigger-damage.test.js` F/4 poprawiono jedną asercję z `-90` na `-123` z pełnym wyliczeniem w komentarzu i zachowaniem zakazu (własny gorzej niż chip wroga `−80`)). 7 testów `test/audyt-pr199-grozy-remisow.test.js` przechodzi; mutacje M7 (`−90` płasko → 1 RED: `B1`) i M8 (`8+2P` → 2 RED: `A1`, `A4`) potwierdzone.
++
++### 3.2 W1, W2 i strażnik `effectiveSubtypes` — atrybucja L192 (kluczowe dla F6)
++
++- **W1 projekcji w widoku (`game-state.js`):** diff PR199 w `playerView` (`l.7625` okolice) używa `effectiveSubtypesOnBattlefield(state, object)` dla `entry.subtypes` w pętli pola bitwy (poprawne: widok własny i obcego na polu bitwy pokazują `['Bear']` i `4/2` w turze właściciela i `['Human','Elf','Druid']` `2/4` w turze przeciwnika — przypięte testem w `test/real-cards-batch78-e4.test.js`, mutacja M5 daje `1 RED`). Wpis `view.zones.hand` (ręka) ma klucze `id, cardId, controllerId, zone, kind, power, toughness, manaCost, spell, types, …` (bez `subtypes`), a jego `power`/`toughness` to **druk** (sonda w tym biegu dla Moon Druida w turze kontrolera: `{"power":2,"toughness":4,"types":["Creature"]}` — brak `subtypes` w JSON!). Widok ręki sam w sobie więc nie podaje fałszywego `Bear` w `subtypes`; wyciek z ręki w F6 idzie przez **wewnętrzny stan `state.objects`** (patrz F6).
++- **Pięć przekazań `state` w PR199 — wszystkie bezpieczne w katalogu:**
++
++  | Miejsce w kodzie (`l.` wg `d295ff0`) | Co robi | Filtr strefy / warunek | Ocena dla wycieku `subtypesSet` Moon Druida |
++  |---|---|---|---|
++  | `mana-sources.js:137` (`manaColorsIgnoringCosts`) i `mana-sources.js:337` (`getSourceForObject`) | `effectiveSubtypes(gameObject, state)` | Tylko w gałęzi `if (isLand && !gameObject.abilitiesStripped)` | **Bezpieczne w katalogu** — liczy tylko lądy, a jedynym obiektem z `subtypesSet` w `reg.all()` jest `circle-of-the-moon-druid` (typ `Creature`, nie `Land` — zmierzone sondą: `subtypesSetCards: ["circle-of-the-moon-druid"]`) |
++  | `mana-sources.js:175` (`colorsProducibleBySubtype`) | `effectiveSubtypes(object, state)` | Ma przed tym `if (!object || object.zone !== 'battlefield' || ...) continue;` (l.172) | **Bezpieczne** — jawny filtr `zone === 'battlefield'` |
++  | `permanents.js:25–32` (`basicLandTypeCount`) + wołające `effects.js:567` i `effects.js:494–497` (`countLandsWithSubtype`) | `effectiveSubtypes(object, state)` / `basicLandTypeCount(…, state)` | `basicLandTypeCount` dostaje z `effects.js` listę z `state.zones.battlefield` (i w bocie `view.zones.battlefield`); `countLandsWithSubtype` filtruje `candidate.zone !== 'battlefield'` (`l.494`) i sprawdza `isLand` | **Bezpieczne** (poza `zone` dodatkowo `isLand` — Moon Druid nie jest lądem) |
++  | `permanents.js:1113` (`entersUntappedOverride`) | `effectiveSubtypes(object, state).includes(subtype)` dla wchodzącego `object` | Źródła statyku w pętli mają `source.zone === 'battlefield'` (`l.1108`); pytany `subtype` pochodzi z `ability.entersUntapped.subtype` | **Bezpieczne w katalogu** — jedyny `entersUntapped` w `card-data.js` to `{ subtype: 'Gate' }` (`l.13176`), a `subtypesSet` w katalogu to wyłącznie `Bear` dla Moon Druida (nie-ląd, i `Bear` nigdzie nie jest w `entersUntapped`) |
++
++- **W2 `words` — celowe usunięcie, NIE błąd (pozytyw):** commit `82a81877fe` (4. commit PR199, `2026-12-19T14:26:44Z`, diff `+2/−2`) usunął martwy parametr `words = null` z `validateTargets` zgodnie z ustaleniem **W2** z raportu `docs/audits/AUDYT_PR197_2026-12-19.md` (§W2 l.136–142: parametr był martwy, niepodawany). Body commita podaje: *„Zbedny 8. argument words = null nie byl podawany przez zadnego wywolawace … fast 11096/11096 GREEN; build 83 moduly RC=0.”* Aktualna sygnatura (`spells.js:184–185`) ma 7 parametrów (`…, referenceChosen = chosen`), a l.195 ma `const occurrence = targetSpec.map((entry, i) => entry?.targetWord ?? i);` (poprawne użycie `targetWord` z deskryptora celów). Wszystkie wywołania w `abilities.js`/`game-state.js` (19 grep) przekazują ≤7 argumentów; `referenceChosen` jest realnie przekazywany w `collectLegalTargets` (`spells.js:2114` dla CR 608.2b). **Nie przywracamy `words`.**
++- **Strażnik `test/effective-subtypes-stan-czytelnicy.test.js` — `OK` dla tego, co robi:** pilnuje podawania `state` do `effectiveSubtypes(` w `src/` (albo 3 jawnych wyjątków bez stanu — druk dla ukrytej decyzji/`matchesSubtypeQualifier` i jawnego trybu dualnego 1-arg `hasCreatureType`). Test 1 skanuje `src/` i ma wymóg ≥8 sprawdzonych call-sites, test 2 przypina konkretne poprawione stringi w `mana-sources`, `permanents`, `effects`, `game-state`, test 3 sprawdza żywotność wyjątków. Mutacja M6 (usunięcie `, state` w `getSourceForObject`) daje **`2 RED`** (oba pierwsze testy). Ten strażnik z definicji **nie** sprawdza strefy obiektu — dlatego F6 nie jest wadą tego pliku testowego, a osobnym defektem pre-existing silnika.
++
++### 3.3 PMSSB-102, PMSSB-103 i reszty worków / golden-mastera — fakty zmierzone
++
++- **PMSSB-102 — 11 kart = 1:1 z listą właściciela (`OK`):**
++  - Lista z `PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` (9 SRW: Containment Protocol, News Helicopter, Sentry Bot, Curse of the Bloody Tome, Anticipate, Might Beyond Reason, Mirelurk Queen, Mister Gutsy, Oscorp Research Team; 2 Duskmourn: Slithering Cryptid, Violent Urge) porównana programowo z `tools/collection-art-ids.csv` i definicjami w `card-data.js`:
++    - **11/11** wierszy CSV (`30TMC`, `139TMT`, `241SPM`, `378PIP`, `626ISD`, `632DTK`, `634DSK`, `645SOI`, `665PIP`, `674PIP`, `692SPM`) ma zgodne `Nazwa` i `Plan` (`csv: OK` dla wszystkich 11);
++    - **11/11** definicji w rejestrze (`reg.all()`) ma `name` i `plan` i `artId` zgodne z tą listą (`match=true` dla 11/11); 9 definicji jest umieszczonych w tablicy `VIRTUAL_BASIC_LANDS` (znany komentarz generatora wyjaśnia, że tablica `VIRTUAL_BASIC_LANDS` historycznie zawiera realne karty batchów 24+ i dlatego filtr generatora patrzy na `!id.startsWith('basic-')`, a nie na tę tablicę — wszystkie 11 `id` nie zaczyna się od `basic-`).
++    - W całym diffie `src/cards/card-data.js` z `8bc0b33..a7ee909` jest **tylko 11 podmian stringów `plan`** — zero zmian `manaCost`, `types`, `abilities` czy `oracleText` (w tym zero zmian `hobble` i `words`).
++    - Po zmianie plany `Teenage Mutant Ninja Turtles`, `Marvel` i `Star Wars` mają po **0** kart w katalogu. `Super Robot Wars Multiverse` ma **9** wspieranych kart (plan nie ma wpisu w `SINGLE_PLAN_DECKS`) — po skasowaniu worków czeka w `waitingPlans` z liczbą `9`.
++  - Strażniki spójności: globalny `M197/K3` (`plan` każdej karty w katalogu zgadza się z jej drukiem w kolekcji w CSV) oraz 8 pinów `sanity`/`BATCH77` w testach batchy (`batch56` Containment, `batch59` Slithering, `batch63` News Helicopter, `batch67` Sentry Bot, `batch73` Might Beyond Reason, `batch74` Mirelurk, `batch77-e1` Oscorp i wiersz Oscorp w tabeli `BATCH77` w `batch77-spojnosc`).
++- **PMSSB-103 — 28 talii planowych, progi, `waitingPlans` i pełna partycja (`OK` dla logiki):**
++  - Pomiar programowy w tym biegu (import `buildDecks`, `waitingPlans` z `tools/generate-plan-decks.mjs`, `parseDeckText` z `src/cards/deck-text.js`): na dysku w `decks/` jest **28** plików `.txt`; `buildDecks(reg)` zwraca Map o **28** kluczach; zbiór nazw plików jest identyczny (`same file set: true`) i wszystkie treści są **bajt w bajt** równe wyjściu generatora (**`content mismatches: []`** — mierzone w pamięci bez zapisu do `decks/`).
++  - **`699` kart `support.status === 'supported'` w rejestrze** (`README` podaje `699 kart obsługiwanych`, test `readme-wizytowka` to przypina i przechodzi) rozkłada się tak:
++    - `5` lądów bazowych `basic-*` (wspierane, poza limitowaniem kopii singletonem);
++    - **`694` wspieranych kart nie-`basic-`** (`!id.startsWith('basic-')`), z których **`604`** jest w plikach talii planowych w `decks/` (`604` unikalnych cardId i `604` wszystkich wystąpień `!basic-` w sumie po wszystkich 28 plikach — **singleton globalny nie-basic bez duplikatów między taliami**), a **`90`** jest w **`waitingPlans`** (planów poniżej progu). Zbiór kart z `waitingPlans` przypisanych programowo po `card.plan` ma **`inBoth: []`** (zero kart z `waitingPlans` w `decks/`!) i **`inNeither: []`** (zero kart nie-`basic-` poza obiema grupami!) — suma **`604 + 90 = 694`**.
++    - `waitingPlans` w tym dokładnym porządku i liczbach: Kamigawa **14**, Arcavios **13**, Thunder Junction **13**, Bloomburrow **12**, Duskmourn **11**, Amonkhet **9**, New Capenna **9**, Super Robot Wars Multiverse **9** — suma **`14+13+13+12+11+9+9+9 = 90`**. Funkcja `waitingPlans` filtruje dokładnie `count < SINGLE_PLAN_MIN` (`15`) oraz `!SINGLE_PLAN_DECKS[plan]` (jawne scalenia np. `Świat Wiedźmina` mają pierwszeństwo przed progiem).
++  - **Ważna precyzja słowa „nieland” (klasa L1 — dwie różne miary w repo):**
++    - Progi w generatorze (`isNonBasic` = `!card.id.startsWith('basic-')`, `SINGLE_PLAN_MIN` i filtr `waitingPlans`) oraz filtr `!id.startsWith('basic-')` w `test/repo-decks.test.js` mówią o **kartach spoza lądów podstawowych (`!basic-`)** — wśród tych kart są **non-basic utility landy**!
++    - Z `90` kart `waitingPlans` **`82`** nie ma typu `Land` w `types` (`summarizeDeck().spells` — to miara „bez typu Land”), a **`8`** to **wspierane lądy non-basic**: `Tranquil Cove` i `Temple of Abandon` (Kamigawa — 2), `Prismari Campus`, `Quandrix Campus` i `Foul Orchard` (Arcavios — 3), `Sandstone Bridge` (Thunder Junction — 1), `Raucous Carnival` (Duskmourn — 1) i `Blossoming Sands` (Amonkhet — 1): `2+3+1+1+1 = 8` (`82 + 8 = 90`).
++    - Walidator `src/cards/deck-validation.js` ma `isBasicLand(card) = card.types.includes('Basic') && card.types.includes('Land')`, więc `minNonland: 15` liczy karty `!isBasicLand` (czyli **liczy także non-basic lądy**), a generator `landSplit` liczy `ceil(liczby kart nie-basic / 2)` z minimum per używany kolor. Natomiast `summarizeDeck` (`deck-summary.js`) dzieli wyłącznie po `card.types.includes('Land')` (`spells` = bez typu `Land`). W `README.md` jest już zdanie wyjaśniające, że kolumna „pozostałych (nie-basic)” obejmuje wszystko poza basic-landami — prawidłowe (`M203/7` i `A47` przechodzą!). W F3 poprawimy teksty tak, by używać wyrażenia „spoza lądów podstawowych” / „`!basic-`” przy miarze progu, zamiast mylącego „nielandowa”.
++  - **Narzędzia repointowane (`OK`):**
++    - `tools/mirror-eval.mjs` — dodany opcjonalny `deckFiles` z fallbackiem na `path.join(decksDir, name + '.txt')` (`OK`, domyślne wywołania bez zmian; używany w naszych pomiarach lustra).
++    - `tools/bot-tie-audit.mjs` — `AUDIT_PAIRS` nadal **12 par**, wszystkie z istniejących w `decks/` talii planów (`eldraine`, `final-fantasy`, `ixalan`, `lorwyn` zamiast worków — `OK`). W `test/audyt-pr185-f22` świadomie przypięto nowe nakładanie na rotującą `BENCH_DECKS` jako **`5`** (`['dominaria-ub', 'dominaria-wrg', 'eldraine', 'final-fantasy', 'forgotten-realms-br']` — `BENCH_DECKS` po rotacji to `['alara', 'dominaria-ub', 'dominaria-wrg', 'eldraine', 'final-fantasy', 'forgotten-realms-br']`) z wyjaśnieniem w komentarzu i z listą 12 par zgodną z `test/audyt-bot-walka-remisy` (`['dominaria-ub', 'final-fantasy']`).
++    - `docs/setup/TESTER_STOLU.md` — diff zmienia tylko 2 przykłady na istniejące talie: `eldraine vs ixalan` oraz `--human lorwyn --bot theros` (wszystkie 4 istnieją w `decks/` — `M203/3` zielony). Wzmianka `worek-basni` w l.534 poza diffem jest historycznym opisem przeszłego pomiaru (muzeum).
++    - Repointy testów przy 90 kartach czekających (`batch47` `curate-stx` → `[]` bo Arcavios 13, `batch77-e1` Oscorp w 0 taliach bo SRW 9, `batch77-spojnosc` E7/2 z `waitingPlans` i nagłówkiem z `SINGLE_PLAN_DECKS`, `batch70` E4 i `batch74` L84 z `czekajace ? 0 : 1`, `batch59` `p2` z `alara.txt`, `transpozycja` bez `WOREK_DECKS`, `A55` i `benchmark-budget-probki` z równością `benchmarkDecks()` z pełną listą 28 talii i brakiem prefiksu `worek`) — wszystkie merytorycznie poprawne i przechodzą.
++  - **Muzeum worków — świadome wyjątki udokumentowane w ADR 0033 i planie `PLAN_2026-12-19-usuniecie-workow.md` (zostają, nie przywracać worków i nie fałszować zapisu):**
++    - ADR 0033 (`## Konsekwencje`) i plan (sekcja „Świadomie niezmieniane”) wprost wymieniają `tools/pmssb79-mirror.mjs` i `tools/pmssb93-*.mjs` jako jednorazowe skrypty pomiarowe z historią pomiarów — podmiana ich decków na inne sfałszowałaby minione wyniki. Szczerze odnotowujemy pomiar techniczny: część z nich (np. `tools/pmssb93-tie-replay.mjs`, `pmssb93-garrison-tie-kontrfakty.mjs`) czytałoby `fs.readFileSync('decks/worek-….txt')`, więc po skasowaniu worków **uruchomione dziś bez przygotowania plików zatrzymają się na brakującym pliku** — ich obowiązek to zapis minionych pomiarów poza bramkami (nie są w `npm test`/`all`). Nie wolno dla nich ani przywracać worków do `decks/` (ADR 0033 zakazuje nazw `worek-*` jako talii), ani podmieniać ich par na nowe.
++    - Historyczne nazwy `worek-*` w komentarzach silnika/bota/UI z opisów seedów (`heuristic-bot.js`, `game-state.js`, `render.js` itd.) i w tytułach starych testów `test/audyt-pr93-*`, `audyt-pmssb35`, `m212` zostają — plan §Mapa zmian wprost wymienia te pliki („Narracja w tytułach/komentarzach testów historycznych … zostaje”). Testy `audyt-pr93-*` nie czytają `decks/worek-*` (przechodzą w pełnym `npm test` bez worków na dysku). W E3 dla pomiaru historycznego seeda 194 zrobimy to tymczasowo w `decks/` lokalnie z plików z `8bc0b33`, potem usuniemy przed `npm test`.
++  - **Usunięcie golden-mastera — stan techniczny (`PMSSB-101` nie przywracać):**
++    - `fs.existsSync` = **false** dla wszystkich trzech plików (`test/bot-scoring-snapshot.test.js`, `test/fixtures/bot-scoring-snapshot.json`, `tools/bot-scoring-snapshot.mjs`); manifest `slow` ma **30** pozycji i wszystkie 30 plików istnieją w `test/`.
++    - `test/bot-params.test.js` ma poprawiony docstring („golden-master … usunięty decyzją właściciela 2026-12-19”, link do istniejącego pliku planu) i nadal przypina wartości domyślne (`16` testów w nim przechodzi).
++    - Pozostałości słowa „golden” w komentarzach kodu (`heuristic-bot.js:2001`, `heuristic-params.js` l.13/19/1223/1252, `effects.js:3624`, `resources.js:779,1024`, `test/audyt-bot-walka-remisy` i `test/bot-benchmark` [historyczne noty kalibracji miernika jakości — nietknięte!], `test/m234`/`m325`) to **komentarze, nie aktywne piny pliku golden** — nie są błędem ani przywracaniem GM. W `tools/tune-card.mjs` l.16/373 są dwa zdania komentarza/wiadomości CLI wspominające „regenerację golden-mastera — procedura w `docs/setup/STROJENIE_BOTA.md`” — samego `tune-card.mjs` (żywe narzędzie strojenia) **nie** ruszamy, a naprawiamy sam poradnik `docs/setup/STROJENIE_BOTA.md` (`F8`) oraz Procedurę ADR `0024` i opisy worków w żywych plikach (`F3`).
++
++## 4. Próby mutacyjne wykonane w E1 (pinujące zmiany PR199) — 10/10 RED
++
++Próby robione na bieżącym `d295ff0` (kod = `a7ee909`). Przed mutacją skrypt zapisywał oryginalny `Buffer` pliku (również do `.arena/mut-backups/`), w `finally` wpisywał ten sam `Buffer` z powrotem i sprawdzał `Buffer.equals` (`restoredByteExact: true`). Po całości `git diff --stat` w repo miał **0 znaków**.
++
++| ID | Zmutowana reguła (plik źródłowy) | Pliki testów uruchomione | Wynik (`pass`/`fail`) | Piny, które spadły na `RED` |
++|---|---|---|---|---|
++| **M1** | `planMinimalTapOrder` zwraca `[]` — `src/engine/resources.js` | `test/uwaga-d-autotap-minimum.test.js` | `2/3` (`3` fail z 5, RC=1) | `D1` (5 many, 1 Swamp wolny), `D2` (dokładne 4), `D3` (koszt 1 samym Swampem) |
++| **M2** | `sacrificeTargetId` z powrotem w kluczu `roleAnnouncement` — `src/table/render.js` | `test/uwaga-e-severed-strands-panel.test.js` | `3/3` (`3` fail z 6, RC=1) | `E1` (Severed Strands), `E2` (Bone Splinters), `E3` (Lash of the Balrog); anty-overfix E4–E6 zielone |
++| **M3** | usunięty guard `if (ability.trigger?.requiresTarget) return false;` w `auraIsHostile` — `heuristic-bot.js` | `test/uwaga-f-glaring-aegis-host.test.js` | `3/2` (`2` fail z 5, RC=1) | `F1`, `F2` (Glaring Aegis na cudzym); anty-overfix `F3` Capture Sphere, `F4` Spectral Prison, `F5` Chronic Flooding zielone |
++| **M4** | `flashAuraCastReady` zawsze `true` — `src/controllers/heuristic-bot.js` | `test/uwaga-g-feral-invocation-flash-aura.test.js` | `5/3` (`3` fail z 8, RC=1) | `G4` (Main 1 własna), `G5` (`declare_attackers` wroga), `G7` (pump bez zmiany wyniku 1/1 vs 5/5) |
++| **M5** | widok `entry.subtypes` bierze `object.subtypes` zamiast `effectiveSubtypesOnBattlefield(state, object)` — `src/engine/game-state.js` | `test/real-cards-batch78-e4.test.js` | `4/1` (`1` fail z 5, RC=1) | Nowy test PR199 `W1 (audyt PR #197): widok niesie EFEKTYWNE podtypy — Bear w twojej turze…` |
++| **M6** | `effectiveSubtypes(gameObject)` bez `state` w `getSourceForObject` — `src/engine/mana-sources.js` | `test/effective-subtypes-stan-czytelnicy.test.js` | `1/2` (`2` fail z 3, RC=1) | Pin reguły skanujący `src/` i pin anty-atrapowy „poprawione czytelniki REALNIE podają stan” |
++| **M7** | płaskie `return -90;` dla własnego celu w `damageTargetValue` — `src/controllers/heuristic-bot.js` | `test/audyt-pr199-grozy-remisow.test.js` | `6/1` (`1` fail z 7, RC=1) | `B1` (ping na własnym nie jest płaski — wybiera najtańsze ciało, nie zabija własnego 1/1) |
++| **M8** | stara baza `8 + 2 * power` bez twardości w `untapTargetValue` — `src/controllers/heuristic-bot.js` | `test/audyt-pr199-grozy-remisow.test.js` | `5/2` (`2` fail z 7, RC=1) | `A1` (2/3 > 2/2) i `A4` (5/4 > 5/3) |
++| **M9** | próg tworzenia talii obniżony z `SINGLE_PLAN_MIN` (15) do `1` — `tools/generate-plan-decks.mjs` | `test/m181-auto-awans.test.js` + `test/repo-decks.test.js` | `33/4` (`4` fail z 37, RC=1) | `M181/a`, `M181/b`, `M181/d` oraz pin zgodności `buildDecks` z plikami `decks/` w `repo-decks` |
++| **M10** | `might-beyond-reason` `plan` zmieniony z `Super Robot Wars Multiverse` na `Teenage Mutant Ninja Turtles` — `src/cards/card-data.js` | Poprawny bieg: `test/real-cards-batch73.test.js` + `test/m197-plany-kolekcji.test.js` | `60/2` (`2` fail z 62, RC=1) | `M197/K3: plan kazdej karty w katalogu zgadza sie z jej DRUKIEM w kolekcji` (globalny test CSV↔katalog) oraz `Batch 73: wszystkie jedenaście wpisów…` (`sanity` planu) |
++
++*Szczerość wykonawcza dla M10:* w pierwszej próbie skrypt odpalił tę samą mutację (dotyczącą karty z Batch 73, artId 645) tylko na `test/batch77-spojnosc-katalogu-i-talii.test.js` — a tablica `BATCH77` zawiera tylko 10 kart z Batchu 77 (z SRW w niej jest tylko Oscorp 692) i ten jeden plik został na tej mutacji zielony (`RC=0`). Zidentyfikowaliśmy powód (zły dobór pliku testowego do mutowanej karty, nie martwy kod), powtórzyliśmy tę samą mutację na właściwych strażnikach (`real-cards-batch73` i `m197-plany-kolekcji`) z wynikiem **`2` fail / `60` pass** i pełnym przywróceniem bajtu (`restoredByteExact: true`, `git diff` pusty). Wynikiem wiążącym dla M10 jest powtórka z `2 RED`.
++
++## 5. Znaleziska F1–F10 (dowód przed E2, atrybucja i root cause naprawy)
++
++W chwili E1 istniejące `npm test` (`11123`) i `all` (`11403`) na kodzie bazowym są **GREEN** mimo wszystkich tych ustaleń (i dla istniejących testów dotkniętych plików także — w tym `440/440` z §2!). Dlatego dowodem w E1 jest dla każdego F **sonda/pomiar/render**, który wykazuje błąd (`sonda RED`). Wykonanie w E2 ma wspólną regułę dla wszystkich F (nie powtarzamy jej przy każdym zdaniu): **każdy F = 1 osobny commit** (a F7 = 3 osobne commity F7a, F7b, F7c) z przebiegiem **nowy pin RED na kodzie sprzed fixa → poprawka root cause → GREEN → mutacja pinu RED** (mutacja zawsze przywraca plik z zapisanej kopii w `try/finally` i sprawdza czysty diff względem przewidzianych zmian — nigdy `git checkout --`), a potem na nieruchomym drzewie i spokojnym CPU **sekwencyjnie `npm test` i `npm run build`** (+ dodatkowe bramki zapisane przy F), `git fetch origin` i push zwykły na `origin/arena/edb5302e-mtg`. Rozstrzygający i w pełni spójny wykaz **istniejących plików zmienianych w E2 dla każdego F** i **dokładnych nowych plików testowych** jest w jednej tabeli wyliczanej z `PLAN_ITEMS` w §6 — dlatego poniżej nie powtarzamy długich list ścieżek.
++
++### F1 (PR199) — ADR 0033 (`Zaakceptowana`) trafiło do `## Archiwum` w `docs/decisions/README.md` zamiast do `## Decyzje`
++
++- **Atrybucja:** **PR199** (`6c054d8` — cały diff pliku to 1 dodana linia l.54 w `## Archiwum`). Sam plik ADR 0033 jest poprawny (`OK` w tabeli 70).
++- **Dowód (`render RED`):** tabela `## Archiwum` ma 4 kolumny (`ADR | Tytuł | Zastąpiona przez | Gdzie żyją jej zasady`), a wiersz `| [0033](0033-…) | Talie tylko dla planów z progiem 15 kart — koniec worków | Zaakceptowana |` ma **3 komórki**. W renderze online `gh api -X POST markdown` (`.arena/adr-readme-tail-gfm.html`) jego komórki `<td>` to `['0033', 'Talie tylko…', 'Zaakceptowana', '']` (przy 4-komórkowym `0008` → `['0008', 'Czysty…', '0011', 'ADR 0011…']`): **`Zaakceptowana` stoi pod nagłówkiem „Zastąpiona przez”**, ostatnia komórka jest pusta, a obowiązujące ADR siedzi w tabeli decyzji nieobowiązujących. Istniejące testy ADR przepuściły to (`GREEN`), bo `readmeRows()` (`test/docs-decisions.test.js:31–36`) zbiera wiersze z całego README bez sekcji i sprawdza tylko `link` i numer.
++- **Naprawa:** przenieść ten sam 3-komórkowy wiersz pod `0032` do `## Decyzje` (suma bajtów bez zmian — `sum(bytes docs/decisions/*.md)` nadal `≤ 112 069` B) i wzmocnić `test/docs-decisions.test.js` o strażnik sekcji `## Decyzje`/`## Archiwum`: wiersz ma liczbę komórek nagłówka swojej tabeli (`3` vs `4`), każdy plik z `adrFiles()` jest **raz** w `## Decyzje` (z statusem w komórce nr 3 równym `**Status:**` pliku) i **0 razy** w `## Archiwum`, a numery ADR w **pierwszej komórce** wierszy obu tabel są unikalne łącznie (by link `[0011]` z kolumny „Zastąpiona przez” nie liczył się jako wpis!). Nowy strażnik **RED** na starym README → **GREEN** po → mutacja przesunięcia RED; istniejące asercje bez zmian i budżet `< 100 000`.
++
++### F2 (PR199) — fixture `pmssb66-mirror-3035.txt` to 30 kart z `6c054d8^` (po PR199 PMSSB-102), a nie skład z dnia błędu L48 na `main` (`dec63896`, 33 karty); komentarz Testu 2 „seed 3035 odtwarza dokładnie tamtą partię”
++
++- **Atrybucja:** **PR199** (`6c054d8` — po wcześniejszym przesunięciu worków wewnątrz brancha w `c9c20a5`). Test 1 jednostkowy z tego samego pliku (wyspa z nadanym RGW + Skarb + równina płacą RGW) jest poprawny i **w E2 nietknięty**.
++- **Historia z GitHub API i pomiar składów:** raport `docs/audits/PMSSB66_BATCH68_2026-10-17.md` (l.74–103) opisuje błąd **2026-10-17** na `worek-mroczny`, seed **3035** (w lustrze `3000+35`), obie nogi, `illegal_cast:Brak kolorowej many` przy `cast_permanent(exile-5)` **Rakish Revelers** (druk `{2}{R}{G}{W}`, MV 5; jego zdolność `{2}, Exile this card from your hand` nadaje lądowi `{T}: Add {R}, {G}, or {W}` — w kodzie deskryptor `grant_abilities` z `add_mana` dla `['R','G','W']`) oraz wyspę z nadanym RGW i Skarb. Z `gh api commits?path=decks/worek-mroczny.txt&until=2026-10-17T23:59:59Z`: ostatnim commitem pliku na `main` przed tym dniem jest **`dec638963779bae4542535711633f01b5e1f0e79`** (`2026-10-15T06:01:37Z`, PR #165), a kolejny na `main` dopiero **`34e8676a18`** (`2026-10-18T07:14:27Z`, PR #167 — z fixem L48). Plik z `dec63896` pobrany raw przez `gh api` ma `validateDeck` `valid: true` i sha256 `20585ac5f12a95cd463d99374c1255b70315bd34f6e8a451bdbc0b2e5e2d19c3`. Uczciwa granica: raport z 17.10 nie podaje hasha listy worka — opisujemy więc **skład `worek-mroczny` z `main` w dniu błędu** z tego SHA, nie „udowodniony working tree tamtej partii”.
++
++  | Skład | Razem | Bez `Land` w `types` (`summarize.spells`) | Lądy `types` (`summarize.lands`) | `basic-*` | `!basic-` (z non-basic landami) | `Rakish Revelers` | `Halo Scarab` | sha256 |
++  |---|---|---|---|---|---|---|---|---|
++  | **`main` w dniu L48 — `worek-mroczny` @ `dec63896`** | **33** | **20** | **13** (11 basic + `Blossoming Sands` + `Raucous Carnival`) | **11** | **22** | **1** | **0** | **`20585ac5…d19c3`** (pełny wyżej) |
++  | `worek-mroczny` @ `8bc0b33` (przed PR199) | **27** | **17** | **10** (9 basic + `Raucous Carnival`) | **9** | **18** | 1 | 1 | — |
++  | Obecny fixture `pmssb66-mirror-3035` (= `worek-mroczny` z `6c054d8^` = `1f1fe7e`) | **30** | **19** | **11** (10 basic + `Raucous Carnival`) | **10** | **20** | 1 | **1** | `85559836135e3b74f92a65dfd0ffe766ddb64cdbe21cefc42cbc61b3aefe4f3c` |
++  | Obecny fixture `pmssb66-mirror-legend` (= `worek-legend` z `6c054d8^` = `1f1fe7e`; porównawczo `legend` @ `8bc0b33` miał **38** kart: 21/17 z 13 basic i 25 `!basic-`) | **33** | **18** | **15** (11 basic) | **11** | **22** | 0 | 0 | **`b28821ace934fe3e2651080b3b78208c94230754b5d3328d1896df5115e945c3`** |
++
++  Obecny fixture 3035 jest bajtowo równy `git show 1f1fe7e210…:decks/worek-mroczny.txt`, a `legend` — `…:decks/worek-legend.txt` (oba sprawdzone `=== true`).
++  W commicie PR199 `c9c20a5` zmieniono 11 przypisań planu: `Violent Urge` i `Slithering Cryptid` dostały Duskmourn (którego `WOREK_DECKS` kierował na `worek-mroczny` — stąd w `worek-mroczny` pojawiły się one oraz `Island 1→2`, a REST diff rename pokazuje `similarity index 89%` i właśnie te trzy linie!), a `Anticipate`, `Mister Gutsy` i `Sentry Bot` dostały plan **Super Robot Wars Multiverse** mapowany w `c9c20a5` na **`worek-dziki`** — stąd **przeszły do `worek-dziki`** w tym samym commicie (w `decks/worek-dziki.txt` @ `c9c20a5` są `+1x Anticipate`, `+1x Mister Gutsy`, `+1x Sentry Bot`) i później wylądowały w planie SRW (9 kart) w `waitingPlans`. Nie „zgubiono” ich! `Halo Scarab` w `main` w `worek-mroczny` pojawił się przy `34e8676` (18.10), dzień po błędzie.
++- **Pomiar `mirrorEval` na dzisiejszym bocie (`.arena/e1-probe-f2.log`, `paramsA` domyślne, `paramsB` `lastingManaWindowOn:0`, `maxCommands:8000`):** obecny fixture 3035 → `unfinished: 0` (`winsA:1, winsB:1, games:2`); **skład z `main` z dnia błędu @ `dec63896` (33 karty) → też `unfinished: 0` (`winsA:1, winsB:1, games:2`)**; fixture `legend` → `unfinished:0`. Fix silnika L48 działa od października — nie można twierdzić bez pomiaru, że seed na dzisiejszym bocie odtwarza krok-po-kroku partię sprzed >2 miesięcy.
++- **Naprawa:** treść `test/fixtures/decks/pmssb66-mirror-3035.txt` = bajty z `dec63896` (sha256 `20585ac5…d19c3`, nagłówek `# Worek: Mroczne Światy` zachowany), w `test/audyt-pmssb66-brak-kolorowej-many.test.js` poprawiony opis Testu 2 i opis obu fixture oraz asercje sha256 `3035` (z 33 kartami i cechami powyżej — **RED na starym pliku sha `855598…`, GREEN po podmianie**; `Test 2` `unfinished === 0` zmierzony GREEN!) oraz już GREEN pin snapshotu `legend` (`b28821…` — chroni istniejącą treść), oba z mutacją pinu w `try/finally` dającą RED. Plik `pmssb66-mirror-legend.txt` **zostaje bajtowo bez zmian**, `decks/` ma **28** plików, a w `tools/pmssb66-mirror.mjs` zmieniamy **tylko komentarze** (`DECKS` i `deckFiles` bez zmian) — opisujące poprawnie oba snapshoty z hashami/commitami i przeniesieniem 3 kart do `worek-dziki` oraz uczciwe `Test 2` (komplet nowych przesłań w §6, bramy `npm test` i `build`).
++
++### F3 (PR199) — sprzeczne opisy i martwe ślady worków po ADR 0033 + ślad golden-mastera w ADR `0024`
++
++- **Atrybucja:** **PR199** (`6c054d8` ADR 0033 oraz `b8bf988` GM — dwa pliki ADR `0023`/`0024` są **poza** 70, wykazane w tabeli spoza 70!).
++- **Dowód z aktualnych plików:** `decks/README.md` l.37–39 twierdzi, że `repo-decks.test.js` gwarantuje „każda wspierana karta nielandowa w DOKŁADNIE jednej talii” — sprzeczne z l.47–49 ADR 0033 w tym samym pliku i z kodem testu (`90` kart `waitingPlans` w **0** taliach). W `tools/generate-plan-decks.mjs` nagłówek mówi o `4 worków (mapa niżej)` i `KAŻDA wspierana karta w dokładnie jednej talii`, komentarz w `buildDecks` o „awansie z worka”, a l.313 ma martwy warunek `if (file.startsWith('worek')) …` (`slugifyPlan(plan)` dla wszystkich planów katalogu nie daje `worek*` — pomiar `[]`); sama logika `buildDecks` jest poprawna. W `tools/benchmark.mjs` JSDoc mówi `BEZ worków (ADR 0023 §5)` mimo logiki zwracającej wszystkie 28 planów. W `test/repo-decks.test.js` tytuły l.61 i l.103 i komentarze mówią „każda w 1 talii”, choć asercje poprawnie używają `waitingPlans` — tytułów tych **nie pinuje żaden test** (grep w `test/` i `tools/`). ADR `0023` (`Zaakceptowana` — lektura startowa) każe dopisywać plany do nieistniejącego `WOREK_DECKS`, a ADR `0024` (`Zaakceptowana`) w Procedurze każe `zregeneruj golden-master` przez skasowane `node tools/bot-scoring-snapshot.mjs --write` (plus linia 23 o workach przejściowych). (`ADR 0025` zostawiamy — ma już uczciwe oznaczenie „stan z dnia decyzji…”.)
++- **Naprawa:** poprawić wskazane zdania i komentarze/tytuły (z wyrażeniem o miarze „spoza lądów podstawowych / `!basic-`” dla progu zamiast mylącego „nielandowa”), usunąć martwą linię `file.startsWith('worek')` i pustą lukę w `benchmarkDecks` (**bez ruszania logiki `benchmarkDecks`/`BENCH_DECKS`, bez ruszania żadnych `assert` w `repo-decks.test.js`!**), w `README.md` dodać link ADR 0033 przy linku ADR 0023 w zdaniu zasad (`readme-wizytowka` bez `PR #` i bez `M`+2–3 cyfr i `< 20 000` B, wiersze tabeli nietknięte). W ADR `0023` i `0024` krótkie blockquote'y o ADR 0033 i usunięcie z Procedury `0024` wywołania `bot-scoring-snapshot.mjs` (krótka notka o decyzji właściciela PMSSB-101 i progach `test/bot-benchmark.test.js`, `Status: Zaakceptowana` zachowane). Twardy warunek: **`sum(bytes docs/decisions/*.md) ≤ 112 069` B** (sprzed F3) i limit `100 000` testu budżetu bez zmian. Nowy mały strażnik tekstu RED → GREEN → mutacja RED; obowiązkowe `node tools/generate-plan-decks.mjs` z **`git diff --exit-code decks/` pustym (`RC=0`)**.
++
++### F4 (pre-existing na `8bc0b33`) — tabela talii w `README.md` bez separatora GFM renderuje się jako `<p>`
++
++- **Atrybucja:** **pre-existing** — `git show 8bc0b33:README.md` ma l.72 `| Plik |…` i l.73 `alara` bez separatora; diff PR199 ruszał tylko l.99–110 (usunął sekcję Worków — w której na `8bc0b33` był **drugi** taki brak separatora, więc na `8bc0b33` były 2 takie tabele, a dziś jest **1**). W tabeli 70 zmiana PR199 w `README.md` ma `OK`, a zmianę w E2 widnieje w kolumnie E2.
++- **Dowód (`render RED`):** skan całego `README.md` znalazł tylko **2** bloki linii z `|` (l.31 tabela `Co jest w środku` — ma separator `|---|---|---|`; l.72 tabela `| Plik |…` — **brak**). W renderze `gh api -X POST markdown` dla niezmienionego `README.md` (`.arena/readme-gfm-before.html`) jest tylko **1** `<table` (tag z atrybutem `role="table"`) i **0** `alara` w `<td>`, a po dopisaniu w teście linii `|---|---|---|---|---|---|` (`.arena/readme-gfm-after.html`) jest **2** `<table` i tabela talii ma **28** wierszy `tbody` i `alara`/`zendikar-wu` w `<td>`.
++- **Naprawa:** dodać 1 linię `|---|---|---|---|---|---|` w `README.md` (rośnie o 26 B, bez ruszania wierszy talii) i nowy plik testowy (bez `jsdom`, bo w root brak `node_modules`; trafia do `fast` automatycznie z `run-tests.mjs`) sprawdzający dla każdego bloku linii `|` obecność w 2. linii separatora o tej samej liczbie komórek co nagłówek oraz anty-vacuum (dokładnie `2` bloki tabel i `28` wierszy danych z slugami z `decks/*.txt`). RED przed → GREEN po → mutacja usunięcia separatora RED; `M203/7`, `A47` i `readme-wizytowka` zielone.
++
++### F5 (PR199 — uwaga G, `4aaa131`) — liniowa kara `flashAuraOffWindowPenalty` (`120`) nie trzyma flash-pump-aury przy dużym hoście
++
++- **Atrybucja:** **PR199** — blok `flashAuraScore` dodany w `4aaa131` (niedotrzymana deklaracja planu „schodzi POD pass” i akceptacji (d) „jak kreatury z flash”). `heuristic-params.js` ma `OK` i nie jest w E2 ruszany.
++- **Dowód (`sonda RED`, log `.arena/e1-probe.log`; bot `p2` z priorytetem, 6 prawdziwych `basic-forest` nietapniętych i pula `0` — 6 lądów z `{G}` samych pokrywa koszt `{2}{G}`, więc `landsOnly` wewnątrz `flashAuraCastReady` nie uwalnia od okna!):**
++
++  | Karta (flash, pump) | Host własny | Krok (`activePlayerId`) | Score w trace dla `cast_permanent` na `own` | Wybór bota (`trace.chosen`) |
++  |---|---|---|---|---|
++  | `feral-invocation` (`+2/+2`) | `2/2`, `12/12`, `15/15` | `main1` własna | `-37,8`, `-10,8`, `-2,7` | `pass_priority` |
++  | `feral-invocation` | **`16/16`** | **`main1` własna** | **`0`** | **`cast_permanent` (`RED`!)** |
++  | `feral-invocation` | `20/20`, `30/30` | `main1` własna | `+10,8`, `+37,8` | `cast_permanent` |
++  | `feral-invocation` | `16/16` (`20/20`, `30/30` tak samo) | `main2` własne, **`main2` przeciwnika (`p1`)**, **`declare_attackers` przeciwnika (`p1` przed blokami)** — dla tych kroków `flashAuraCastReady` jest `false` | `16/16` = `0`, dla `20/20`/`30/30` też rzuca (`+10,8`/`+37,8`) | **`cast_permanent` w każdym z tych momentów!** |
++  | `feral-invocation` (kontrola okna) | `2/2` / `16/16` / `30/30` | `end` przeciwnika (`p1`) — okno (c) `true` | `70,2` / `108` / `145,8` | `cast_permanent` (poprawnie w oknie!) |
++  | `silken-strength` (`flash`, `+1/+2` — klasa) | `12/12` / **`20/20`** / `30/30` | `main1` własna | `-5,4` / **`+16,2`** / `+43,2` | `pass` dla `12/12`, **`cast_permanent` już dla `20/20`**! |
++
++  Dlaczego G4 przeszło: G4 ma hosta `2/2`. Skąd `0` dla `16/16`: po wadze rodziny `permanent` `0,9` stare `0,9 × (120 − 120) = 0` i remis/razem z `pass` `0` daje rzut.
++- **Naprawa:** w `heuristic-bot.js` w tym jednym ternarze off-window dać **`Math.min(flashAuraScore, 0) - P.flashAuraOffWindowPenalty`** (wzór z bariery K l.15323 — gwarantuje `< 0`, po wadze `0,9` `≤ −108` dla każdego hosta). Zostaje istniejący parametr `120` (bez nowego klucza); wyjątek `landsOnly` zostaje wewnątrz `flashAuraCastReady` (spec l.210–213); ścieżki ochronne `isPureProtection`, `chooseColor` i `offWindowFlashProtectionPenalty` nietknięte (w tym miejscu `isProtectionTrick` jest zawsze false, bo obie ścieżki ochrony zwróciły wcześniej). Piny: hold (`score` rzutu `< 0`, bot nie wybiera rzutu aury, lądy w `state` nietapnięte) dla Feral `16/16` i `30/30` na `main1` własnej, `main2` przeciwnika i `declare_attackers` przeciwnika oraz Silken `20/20`/`30/30` na `main1` własnej + kontrola pozytywna okna `end` przeciwnika (rzuca dla `16/16`) i istniejących G1–G8 (`8/8`). Mutacja powrotu do liniowej kary daje nowe piny `RED`.
++
++### F6 (pre-existing silnika od Batch 78/E4 na `8bc0b33`) — warunkowe `subtypesSet` i `staticBasePT` działają poza `battlefield` (wyciek „Bear” do ręki i innych stref)
++
++- **Atrybucja L192:** **pre-existing na `8bc0b33`** — `git diff 8bc0b33..a7ee909 -- src/engine/permanents.js` (`+3/−3`) dotyczy **tylko** `basicLandTypeCount` i `entersUntappedOverride` (2 hunki przekazania `state` w lądach/podtypie `Gate` — bezpieczne w katalogu jak w tabeli §3.2); `staticBasePT` i `effectiveSubtypes` są **bajtowo identyczne z `8bc0b33`** i nie mają w nich filtra strefy. Strażnik PR199 `effective-subtypes` sprawdza tylko obecność `state` w argumencie (`OK` w tabeli 70), a wpis ręki w widoku nie ma `subtypes` i niesie druk P/T `2/4` (sonda: `{"power":2,"toughness":4,"types":["Creature"]}`) — wyciek dzieje się wewnątrz silnika przez `hasCreatureType(…, state)` → `effectiveSubtypes` (w `grantedFlashGrant` `l.1930` — też pre-existing!). `permanents.js` ma w tabeli 70 `OK` dla PR199, a `F6` w kolumnie zmian E2.
++- **Dowód stref (w turze kontrolera `p1`, `activePlayerId = 'p1'` — `.arena/e1-probe.log`):** `circle-of-the-moon-druid` (druk `['Human','Elf','Druid']`, `2/4`, `'{2}{G}'` MV 3 — jedyny obiekt w katalogu z `subtypesSet`, warunek `activePlayerIsController: true`) ma w **`hand`, `graveyard`, `library`, `exile`, `stack` i `battlefield`** (oraz po prawdziwym `moveObjectDirectly` do ręki) `effectiveSubtypes(o, state)` = **`['Bear']`**, P/T efektywne **`4/2`** i `hasCreatureType(o,'Bear',state)` = **`true`** (podczas gdy 1-arg bez `state` daje `false` — druk prawidłowy!). Po prawdziwym `castPermanent` z `main1` na 3 Forestach obiekt na stosie też ma `effP` `4`/`effT` `2` i `sub` `['Bear']` na starym kodzie (po fixie `2/4` i druk podtypów!).
++- **Dowód sceny L48 (`end` własnej tury `p1`, priorytet `p1`, 8 `basic-forest`, pula 0; grant flash dla Bearów przez prawdziwy `applyEffect` `{ type: 'subtype_spells_gain_flash_and_etb_fight_this_turn', subtype: 'Bear' }` — ten sam mechanizm `subtypeFlashThisTurn` co Cherished Hatchling):**
++
++  | Karta w ręce | Grant flash Bear | Oferty `cast_permanent` w `playerView` | `execute` | Skutek |
++  |---|---|---|---|---|
++  | Moon Druid | brak | **`0`** | `r.ok === false` (`illegal_cast:Zagranie poza main phase`) | karta w ręce, 0 lądów |
++  | **Moon Druid** | **jest** | **`1`** | **`r.ok === true`** | **karta na stosie, 3 lądy tapnięte** |
++  | `ordinary-bear` (`subtypes:['Bear']` drukiem, `keywords: []`, MV 4 — w `decks/srodziemie`) | brak | **`0`** (zmierzone!) | — | kontrola bez flash |
++  | `ordinary-bear` | **jest** | **`1`** | **`r.ok === true`** | kontrola pozytywna — prawdziwy Bear działa! |
++
++  Mechanizm `subtypeFlashThisTurn` jest więc poprawny — błąd to wyłącznie czytanie warunkowego `subtypesSet`/`basePT` poza strefą.
++- **Reguły i źródła (ADR 0030 spełnione — cytaty i linki w §7):** `CR 113.6` i `CR 604.2` oraz reguła 611.3b (bez prefiksu `CR` w `.js` — brak w tabeli `cr-numery`!): statyki działają na polu bitwy. `CR 604.3` (CDA działają w każdej strefie) **nie** ratuje Bear Form, bo „During your turn” to warunek i łamie kryterium (5) reguły `604.3a` (w kodzie bez `CR` — nie ma `604.3a` w tabeli!). Rulingi Gatherera: `rulings: []` w snapshocie.
++- **Naprawa (tylko `permanents.js` + nowy test):** osobna linia `if (object?.zone != null && object.zone !== 'battlefield') continue;` przed warunkami zdolności w pętlach (lub na wejściu pętli — warunek na wejściu pętli jest czystszy i **też** nie rusza dalszych linii z regexami!):
++  - w `staticBasePT` w pętli przed `ability?.type !== 'static' || ability.basePT == null` (nie ruszając `ability.basePT[stat] != null` — pin regex zielony);
++  - w `effectiveSubtypes` **wewnątrz** bloku `if (state)` przed warunkiem `subtypesSet` (dzięki czemu istniejąca linia zawiera dosłownie oba stringi pinu `Array.isArray(ability.subtypesSet)` i `ability.subtypesSet.length === 0) continue;`!). `typeGrant` jest **poniżej** `if (state)` — poza blokiem i nietknięty; warunek `zone != null` chroni atrap testowych bez `zone`. Bez ruszania `grantedFlashGrant`/`hasCreatureType` (skorzystają sami), `matchesSubtypeQualifier` i 1-arg.
++  - Nowy test ma **osobne `test(...)`** dla: (1) podtypów w `hand`, `graveyard`, `library`, `exile` (przez `moveObjectDirectly`) i `stack` po prawdziwym `castPermanent` z `main1` na 3 lądach (`['Human','Elf','Druid']` i `Bear` false — RED na starym) + na `battlefield` w mojej turze `['Bear']` a w turze przeciwnika druk; (2) P/T `2/4` w tych strefach (`effectivePower`/`effectiveToughness` — RED na starym `4/2`); (3) sceny L48 z tabeli (Moon Druid `0` ofert i `r.ok === false` w `end`, obok `ordinary-bear` z grantem `>0` ofert i `r.ok === true` oraz bez grantu `0`). Dzięki osobnym `test(...)` mutacja usunięcia strażnika tylko z `effectiveSubtypes` i osobno tylko z `staticBasePT` daje RED na przewidzianych pinach. Bramki `npm test`, `npm run build` i `node tools/cr-numery.mjs` (bez `--zapisz`).
++
++### F7 (pre-existing na `8bc0b33` — PMSSB-60) — wycena kosztu w bocie niespójna z silnikiem (3 osobne commity: F7a, F7b, F7c)
++
++- **Atrybucja:** **pre-existing na `8bc0b33`** — `git show 8bc0b33:src/controllers/heuristic-bot.js` ma te same wzory na l.1844 (`cardCostReductionForView`), l.14577 (`plotTotal`) i l.14873 (koszt `cast_permanent`) — bloki nie są w 5 hunkach diffu PR199 w bocie. Plik `test/real-cards-batch78-e5.test.js` jest z Batch 78/E5 (PR #197) i **nie** jest w 70 plikach PR199. Handoff z 19.12 (`HANDOFF_2026-12-19-audyt-pr197.md:184`) wypisuje otwarty pkt 1 PMSSB-60.
++- **Podstawa matematyki (silnik nie jest ruszany — silnik płatności działa poprawnie!):** `card.manaCost` to **mana value (łącznie z pipami — `CR 202.3`, w tabeli `cr-numery` l.141)** — Brine Giant `{6}{U}` ma MV `7` i generic `6`, Huskburster `{7}{B}` ma MV `8` i generic `7`, Tumbleweed `{1}{G}` ma MV `2` i generic `1`. Silnik w `spells.js:661–668` i `resources.js` używa eksportowanej czystej `reduceGenericCost` (`mana-cost.js:146–153`): przy `R <= 0` zwraca `base` bez zmian (`card.manaCost` z pipami!), a przy `R > 0` `max(0, base − min(R, genericZMANA_COSTS))` — **gotowa łączna liczba jednostek po redukcji generic, pips kolorowy zostaje** (rulingi WotC `2020-01-24` z `docs/cards/scryfall-brine-giant.json` — cytaty w §7: *„reduces only the generic mana… The colored mana must still be paid”* i *„mana value … remains unchanged”*). Zmiana jest w bocie (+ 1 publiczna linia widoku w F7b) — ADR 0030 dla reguły gry tu nie wymagane (jak pisze masterplan).
++
++#### F7a (osobny commit) — wzór kosztu w `cast_permanent` bota
++
++- **Kod błędu:** `Math.max(0, (card?.manaCost ?? 0) - costReduction) + coloredPipsOf(card?.cardId ?? '').length` w `score -= P.creatureManaCostWeight * (…)` — liczy `MV+pips` przy `R=0` (Brine 8 zamiast 7!) i złe okno podłogi.
++- **Pomiar (`execute` silnika vs score bota — `.arena/e1-probe.log`):**
++
++  | Karta i licznik | Wartości licznika w sondzie | `effectiveSpellManaCost` silnika | **Tapnięte lądy** w `execute` | `reduceGenericCost(cardId, MV, R)` | Stary proxy bota | Score bota w trace (przed fixem) |
++  |---|---|---|---|---|---|---|
++  | Brine Giant (`{6}{U}`, MV 7, generic 6) — własne enchantmenty na polu bitwy | `ench` = `0 / 3 / 6 / 7` (w logu pełne też `1 → R=1, eff 6, 6 tapniętych, score 71,1072` i `5 → R=5, eff 2, 2 tapnięte, score 74,7072`) | **`7 / 4 / 1 / 1`** | **`7 / 4 / 1 / 1` Islands** | **`7 / 4 / 1 / 1`** | `8 / 5 / 2 / 1` | `70,2072 / 72,9072 / 75,6072 / 76,5072` — fałszywe **`+0,9`** dla 7. enchantmentu! |
++  | Huskburster (`{7}{B}`, MV 8, generic 7) — własne karty-stwory w grzebie + exile | `N` = `0 / 1 / 3 / 7 / 9` (`N=9` to `gy:6, ex:3` — w teście zmienna nazywa się `szesc`, ale ma **9** kart!) | **`8 / 7 / 5 / 1 / 1`** (już od N=7 czyste `{B}` = **1**!) | **`8 / 7 / 5 / 1 / 1` Swampów** | **`8 / 7 / 5 / 1 / 1`** | `9 / 8 / 6 / 2 / 1` | `78,3081 → 79,2081 → 81,0081 → 84,6081 → 85,5081` — `szesc(N=9) − trzy(N=3)` daje `+4,5` (5 kroków kosztu), a silnik bierze o **4 jednostki mniej** (`5 → 1` — przy N=3 jest `{4}{B}` = **5** jednostek)! |
++
++- **Naprawa w E2:** w `heuristic-bot.js` dodać `reduceGenericCost` do istniejącego importu z `../engine/mana-cost.js` i zastąpić tym człon kosztu po `P.creatureManaCostWeight` (bez `+ coloredPipsOf` — ta sama funkcja co silnik!). `epsKoszt` (`0,001`) nie ruszany. Istniejący pin `audyt-bot-cena-stwora` (`highland-game` z nadpisanym `card.manaCost` 2 i 6 przy `R=0` wymaga różnicy `3,6`) przechodzi **bez zmian**, bo `reduceGenericCost` przy `R=0` zwraca `base` (`2` i `6` — różnica `4`!).
++- **Piny (`RED` przed fixem w nowym teście i w zmienionych przesłankach `test/real-cards-batch78-e5.test.js`):**
++  - Brine: `score(0) < score(3) < score(6)` i **`assert.equal(score(ench=6), score(ench=7))`** (`score(6)` = `75,6072` < `score(7)` = `76,5072` na starym → RED!). (po `reduceGenericCost` oba warianty płacą tę samą liczbę jednostek kosztu — `1` — i mają w tych scenach równy wynik!).
++  - Huskburster (`batch78-e5` — przesłanki zmieniamy PRZED kodem bota, by dawały RED!): dodajemy `pelneGeneric = scoreRzutu(stan({ kreaturyGy: 7 }))` (`7` własnych kart-stworów w grzebie, więc w silniku koszt `{B}` = 1 ląd — zmierzone w sondzie `engineTappedSwamps: 1` przy `N=7`) i asercję **`assert.ok(Math.abs(szesc - pelneGeneric) < 1e-6)`** (przesłanka silnika: zarówno przy N=7 jak i przy N=9 w `szesc` koszt to tylko `{B}`). Na starym kodzie `szesc` (`85,5081`) różni się od `pelneGeneric` (`84,6081`) o `0,9` → **RED**; po F7a dla obu człon kosztu to `reduceGenericCost` = `1`, więc różnica `0` → **GREEN**. Zachowujemy `jeden > zero`, `trzy > jeden` oraz zielone bez zmian testy `kontrfakt bez costReduction płaski` i `wróg/land/token` (`czyste` i `szum` mają `N=3` — poniżej sufitu generic, wciąż liniowe!). W `NOTATKA PMSSB (1)` i komunikacie zastępujemy wzmiankę o błędnej formule opisem stanu naprawionego (`reduceGenericCost` z podłogą na samym pipie `{B}`). `DEFAULT_HEURISTIC_PARAMS` nie wymaga wpinania — tolerancja `1e-6` pilnuje płaskiej podłogi i odróżnia ją od starego kroku `0,9`.
++  - Jeśli inne istniejące piny bota założyły stary człon `MV+pips` przy `R=0`, przeliczymy każde z nich z wyliczeniem na nowym koszcie silnika i rozliczymy wszystkie z podaniem przed/po (L181, masterplan l.329–330 — bez obniżania progów!). Dodatkowo po F7a odpalimy `test/bot-benchmark.test.js` (`node --test test/bot-benchmark.test.js`, log w `.arena/`) — **bez obniżania progów** (spec F7).
++
++#### F7b (osobny commit) — lustrzane `cardCostReductionForView` (pełne 7 warunków z `conditionalCostReduction` i `spell.costReduction`) na `PlayerView`
++
++- **Atrybucja i zakres kodu silnika:** silnikowe `conditionalCostReduction` (`mana-cost.js:171–246`) zostaje **niezmienione** — ono działa dobrze (`object?.costReduction ?? object?.spell?.costReduction` i 7 warunków: `controlsArtifactsAtLeast` → zwraca `amount` [nie `count×amount`!], `affinityToArtifacts` per artefakt z `types.includes('Artifact')`, `affinityToEnchantments`, `affinityToOwnedCreaturesInExileAndGraveyard` (`!isToken`, grób/exile, `ownerId` — w widoku `controllerId` w tych strefach = właściciel dzięki `controllerAfterMove` `objects.js:186–188`!), `perCreatureAttackingYou`, `perOpponentDealtDamageThisTurn` (`pl.id !== object.controllerId` — tylko przeciwnicy, którzy dostały obrażenia!) i `controlsSubtype` przez `hasCreatureType` z `changeling`!). Bocie brakuje 4 z tych 7 i czyta tylko `def.costReduction`. Istniejące w bocie 3 gałęzie (`affinityToEnchantments`, `perCreatureAttackingYou`, `affinityToOwnedCreaturesInExileAndGraveyard`) zostawiamy jak są (`OK` na widoku — mają w widoku `kind`/`types`/`controllerId`/`isToken` i `combat`). Pełna lista 8 kart w katalogu i ich talie (sonda i `parseDeckText` wszystkich 28 talii):
++
++  | Karta (`cardId`) | Deskryptor | Warunek (`amount` zawsze `1` dla tych 8 — w sondzie `amount` sprawdzone! W kodzie mnożymy `descriptor.amount` ogólnie!) | Druk / MV | W bocie dziś | W `decks/` |
++  |---|---|---|---|---|---|
++  | `stoic-rebuttal` | `spell.costReduction` | `controlsArtifactsAtLeast: 3` (próg!) | `{1}{U}{U}` / MV `3` (generic 1, 2 pipsy `U`) | brak | `mirrodin-wu` |
++  | `chill-of-the-grave` | `spell.costReduction` | `controlsSubtype: 'Zombie'` | `{2}{U}` / MV `3` | brak | `innistrad-wu` |
++  | `gnoll-war-band` | `costReduction` | `perOpponentDealtDamageThisTurn` | `{5}{R}` / MV `6` | brak | `forgotten-realms-br` |
++  | `academy-journeymage` | `costReduction` | `controlsSubtype: 'Wizard'` | `{4}{U}` / MV `5` | brak | `dominaria-ub` |
++  | `steelfin-whale` | `costReduction` | `affinityToArtifacts` (per artefakt!) | `{5}{U}` / MV `6` | brak | `mirrodin-wu` |
++  | `brine-giant` | `costReduction` | `affinityToEnchantments` | `{6}{U}` / MV `7` | warunek OK (wzór F7a) | `theros` |
++  | `sentry-bot` | `costReduction` | `perCreatureAttackingYou` | `{4}{W}` / MV `5` | warunek OK | 0 w `decks/` (SRW 9 w `waitingPlans`) |
++  | `huskburster-swarm` | `costReduction` | `affinityToOwnedCreaturesInExileAndGraveyard` | `{7}{B}` / MV `8` | warunek OK (wzór F7a) | 0 w `decks/` (Bloomburrow 12 w `waitingPlans`) |
++
++- **Dowody (`sonda RED`, log `.arena/e1-probe.log`):**
++  - `steelfin-whale` (`cast_permanent` na 10 Islands z `0 / 2 / 4` własnymi artefaktami — dla zwykłych `entrancing-lyre` i osobno dla artefakt-stworów `sentry-bot` o `types: ['Artifact','Creature']` w widoku — w widoku `kind` ma `'creature'`, ale `types` zawiera `'Artifact'`!): silnik daje `R` = `0/2/4` i `execute` tapuje **`6 / 4 / 2`** Islands, a score bota `cast_permanent` = **`65.7027` płasko** (dla obu rodzajów artefaktów jednakowo!).
++  - `academy-journeymage` (`cast_permanent` na 7 Islands): silnik `R` = `0` bez wsparcia / **`1`** z własnym Wizardem / **`1`** z własnym changelingiem `barkform-harvester` (koszty `5 / 4 / 4`); score bota = **`64.8018` w wszystkich trzech** (`none`, `wizard`, `changeling` — dokładnie identyczne!). W widoku dla własnych na polu bitwy są `subtypes` (efektywne od W1) i `keywords` (`['reach','changeling']` dla changelinga — zmierzone).
++  - `gnoll-war-band` (`cast_permanent` na 8 Mountains): silnik dla `state.damageTakenByPlayerThisTurn` = `{}` / `{ p2: 2 }` / `{ p1: 2 }` ma `R` = `0 / 1 / 0` (koszt `6 / 5 / 6`), a score bota **`74.7072` we wszystkich** — bo `playerView` **nie niesie** `damageTakenByPlayerThisTurn` (wypisane klucze `view` i `view.players[i]` — `view.players[i]` ma tylko `life` i liczniki, brak obrażeń w turze, których nie da się wyliczyć z `life` ze względu na zyski życia).
++  - Instants (`stoic-rebuttal` i `chill-of-the-grave` — `spell.costReduction`): biegają przez `cast_spell`, a `cardCostReductionForView` jest używany tylko w `cast_permanent`. W `case 'cast_spell'` koszt many przez `manaPriceWeight` jest odejmowany tylko dla 3 grup efektów (`return_card…to_hand`, czysty ramp i `add_counter` — nie `counter_spell` ani `chill`!). Zmierzone: score `cast_spell` `stoic-rebuttal` = **`112` dla 0 artefaktów i `112` dla 3 artefaktów**, podczas gdy silnik tapuje **`3` vs `2`** Islands (`{1}{U}{U}` → `{U}{U}`).
++- **Decyzja o dokładnym zakresie F7b (zgodnie z brzmieniem F7b masterplanu — zero ruszania wyceny `cast_spell`):**
++  - Rozszerzamy czystą funkcję `cardCostReductionForView` o deskryptor `def?.costReduction ?? def?.spell?.costReduction` i brakujące **4 warunki** (w tej samej kolejności gałęzi co `mana-cost.js` — `controlsArtifactsAtLeast`, `affinityToArtifacts` [przed istniejącą `affinityToEnchantments` lub w tym samym porządku co `mana-cost.js` — żeby wzorzec kodu szedł zgodnie z liniami silnika, wpiszemy nowe warunki w porządku z `mana-cost.js`, zachowując istniejące 3 bez zmian ich wnętrza!]), eksportujemy ją z `heuristic-bot.js` (`export function cardCostReductionForView` — jak już eksportowany `manaSourceOfView` l.30 w tym pliku). W `cast_permanent` jest już wywołanie — więc **3 permanenty** (`steelfin-whale`, `academy-journeymage`, `gnoll-war-band`) dostają **piny behawioralne przez `scoreCommand`** na `PlayerView`, a dla warunków instants (`stoic-rebuttal` i `chill`) przypinamy sam pomocnik na **`PlayerView`** porównanym z `conditionalCostReduction` silnika (wymagane: piny na widoku `PlayerView` — spełnione dla obu rodzajów kart!). **Nie** ruszamy `reservedManaOf` ani `case 'cast_spell'` (fakt o `stoic` score `112/112` zapisujemy jawnie jako udokumentowane ograniczenie modelu wyceny `cast_spell` w §6.1 i handoffie E5, zamiast rozbudowywać wycenę czarów poza spec i bez pinu!).
++  - Nowe gałęzie w helperze (na widoku — zero ID kart):
++    - `controlsArtifactsAtLeast`: liczba obiektów z `view.zones.battlefield` o `o.controllerId === view.playerId` i (`o.kind === 'artifact' || (o.types ?? []).includes('Artifact')`) — zwrot `count >= condition.controlsArtifactsAtLeast ? amount : 0`;
++    - `affinityToArtifacts`: `amount *` ta sama liczba własnych artefaktów (łapie także artefakt-stwory po `types`!);
++    - `controlsSubtype`: czy istnieje na `view.zones.battlefield` obiekt `o` z `o.controllerId === view.playerId` i `!o.faceDown` i `((o.subtypes ?? []).includes(subtype) || (o.keywords ?? []).includes('changeling'))` — jeśli tak to `amount`, inaczej `0` (`CR 702.73a` dla `changeling`, który można też zapisać w komentarzu — `702.73a` jest w tabeli `cr-numery` l.478!);
++    - `perOpponentDealtDamageThisTurn`: `(view.players ?? []).filter(pl => pl?.id !== view.playerId && view.damageTakenByPlayerThisTurn?.[pl.id]).length * amount` (w `playerView` `players` to `state.players.map(...)`).
++  - Dla warunku `perOpponentDealtDamageThisTurn` dodajemy **1 linię publicznej projekcji** w `src/engine/game-state.js` w zwracanym `playerView` obok `playersAttackedThisTurn` (l.10818): `damageTakenByPlayerThisTurn: { ...(state.damageTakenByPlayerThisTurn ?? {}) },` (kopia publicznej mapy obrażeń zadanych graczom w tej turze — tak publicznej jak `life` graczy w widoku! To nowy klucz w **widoku** [ADR 0017], a **nie** nowe pole deskryptora na kartach — ADR 0002 spełnione: zero nowych pól `condition` na kartach i zero nazw kart. Wyjaśniamy to w tym raporcie, commicie i PR!). Sprawdziliśmy grep `Object.keys(` w `test/` — żaden test nie pinuje kluczy `playerView` ani `view.players[i]`; dodatkowo potwierdzi pełny `npm test` i test FoW.
++- **Piny F7b (nowy plik testowy — każdy ma przesłankę z widoku):**
++  - Trace `scoreCommand` (`chooseCommand` na `playerView(s,'p1')` → wiersze trace — w sondzie każdy z poniższych `cast_permanent` miał dokładnie **1** wiersz o danym `cmd`):
++    - `steelfin-whale`: `score(0) < score(2) < score(4)` własnych artefaktów (na starym płaskie `65.7027` → **RED**) i kontrola anty-overfix `score` przy `2` artefaktach przeciwnika = `score` przy braku (`assert.equal`); oraz w biegu GREEN dopisywana asercja równości `Math.abs(score(2 zwykłe artefakty) - score(2 artefakt-stwory)) < 1e-6` — oba mają `R=2` z `reduceGenericCost`, a w sondzie stare wyceny dla obu rodzajów artefaktów były sobie równe.
++    - `academy-journeymage`: `score` z własnym Wizardem `>` brak (stary flat `64.8018` → **RED**) oraz `score` z własnym changelingiem równy (w `1e-6`) score z Wizardem (w sondzie oba miały `64.8018` przy starym kodzie, po poprawce oba `R=1` — przypinamy po biegu GREEN zgodność!); anty-overfix: Wizard przeciwnika (`controllerId: 'p2'`) nie zmienia score (`assert.equal`).
++    - `gnoll-war-band`: `score` przy `{ p2: 2 }` w `damageTakenByPlayerThisTurn` `>` przy `{}` (stary flat `74.7072` → **RED**) i `score` przy `{ p1: 2 }` (własny gracz!) równe (w `1e-9`) `{}` (silnik dla `{p1:2}` miał `R=0` jak dla `{}`!). Plus asercja, że mapę `{ p2: 2 }` widzi zarówno `playerView(s,'p1')` jak i `playerView(s,'p2')` (publiczna informacja!).
++  - Pomocnik `botMod.cardCostReductionForView` (przez `import * as botMod from '../src/controllers/heuristic-bot.js'` — na starym kodzie brak eksportu daje wartość `undefined` i czyste `AssertionError` w teście, a inne testy pliku się odpalają!) porównany z `conditionalCostReduction(s, obj)` silnika (`mana-cost.js` zaimportowane tylko w teście do odczytu!) na tych samych stanach dla:
++    - `stoic-rebuttal` (czyta z `spell.costReduction`): `0` dla `0` i `2` własnych artefaktów (i przy `1` artefakt-stworze `sentry-bot` wliczonym do `2`), `1` dla `3` i `4` własnych, `0` dla `3` przeciwnika (`RED` przed na `undefined` — po fixie zgodne z silnikiem!);
++    - `chill-of-the-grave` (`controlsSubtype: 'Zombie'` z `spell.costReduction`): `0` bez Zombie / `1` z własnym Zombie (`armored-skaab` — `subtypes` z `Zombie`) / `0` z Zombie **przeciwnika** — każde równe `conditionalCostReduction`!
++  - Mutacje (`try/finally`): osobno usunięcie `controlsSubtype` (RED `academy` trace i `chill` helper), `perOpponentDealtDamageThisTurn` (RED `gnoll`) i `controlsArtifactsAtLeast` (RED `stoic` helper). Bramki `npm test`, `npm run build` i `node tools/cr-numery.mjs` jeśli w komentarzach testów użyjemy `CR 702.73a` (w tabeli l.478) — używając tylko numerów z wykazu §7.
++
++#### F7c (osobny commit — sonda pokazała rozjazd kosztu plot!) — `plot_card` w bocie
++
++- **Wynik sondy (spec F7 mówi: rozjazd silnika z wyceną → pin + osobny commit; bot OK → bez zmian):** wycena kosztu plotu w bocie **jest błędna** (`RED`), a silnik `plotCard` pobiera prawidłową ilość many (`GREEN` silnika!). Stąd osobny commit F7c.
++- **Fakty i silnik:** w katalogu są **3** karty z `plot` (`tumbleweed-rising` — druk `{1}{G}` MV **2**, Oracle **`Plot {2}{G}`** (`plot.cost` = **`3`**, `colors:['G']`), 0 w `decks/` bo Thunder Junction 13 w `waitingPlans`; `spinewoods-paladin` — druk `{4}{G}` MV **5**, Oracle `Plot {3}{G}` (`plot.cost` = **4** — o 1 tańszy niż rzut!), 0 w `decks/`; `sheriff-of-safe-passage` — druk `{2}{W}` MV **3**, Oracle `Plot {1}{W}` (`plot.cost` = **2**), **w `decks/srodziemie`** — zmierzone!). Silnik w `spells.js:3340` woła `spendMana(state, playerId, object.plot.cost ?? 0, plotColors)` (`amount` = `plot.cost` z pipami; `colors` → `requirements`!). Pomiar `execute`: Tumbleweed przy `1F+1U` (2 lądy) ma **`0`** ofert plotu, przy `2F+1U` i przy `3F` ma `plotOffers: 1` i po `execute` tapuje **3 lądy** (`engineLandsTappedOnPlot: 3`)! Spinewoods przy `4F` plotuje się za **4 lądy** tapnięte, a zwykły rzut z tych `4F` nie jest oferowany (`0` — koszt `5`), przy `4F + 1U` (5 lądów) rzut z ręki jest oferowany. Rzut po plot z exile jest darmowy w silniku (`resources.js:2430` `plotted ? 0`).
++- **Wycena bota w kodzie (`heuristic-bot.js` l.14631 i l.14648):** `plotTotal = plot.cost + plot.colors.length` (`4` dla `{2}{G}` zamiast `3`!) i `mvTotal = card.manaCost + coloredPipsOf(cardId).length` (`3` zamiast `2` dla Tumbleweed!). Para scen zmierzona na starym kodzie na **4 `basic-forest`** z kartą Tumbleweed w ręce z podmienionym w teście `plot` w rejestrze (`gameObjectDataOf` przenosi `plot` i `spell` — zmierzone klucze):
++  - scena C `plot: { cost: 2, colors: [] }` → silnik `execute` tapuje **2 lądy** (`engineOk: true`, `engineTaps: 2`), a score bota dla `plot_card` = **`48`**;
++  - scena D `plot: { cost: 2, colors: ['G'] }` → silnik `execute` tapuje **też 2 lądy** (`engineTaps: 2`), a score bota = **`17`**!
++  Matematyka różnicy `48` vs `17` potwierdzona parametrami (`P.creatureManaCostWeight = 1`, `P.plotRedundantPenalty = 30`, `P.plotDelayPenalty = 5`, waga `spell` = `1`, `tokenBodyValue` = `0` przy braku stworów na stole dla X/X od `greatest_power` — odczytane z `DEFAULT_HEURISTIC_PARAMS` i `DEFAULT_HEURISTIC_WEIGHTS`): dla C stary `plotTotal` = `2`, stary `mvTotal` = `card.manaCost (2) + pips (1)` = `3` → `2 >= 3` false → brak `-30` (`55 − 2 − 5 = 48`); dla D stary `plotTotal` = `3`, `mvTotal` = `3` → `3 >= 3` true → z karą `-30` (`55 − 3 − 30 − 5 = 17`)!
++  **Prawda silnika i sens `PMSSB-35/B1b`:** zwykły rzut tej karty `{1}{G}` kosztuje **2** jednostki (`MV` = `2` — `cast_spell` score w trace dla niej `49,98`), a plot w C i D kosztuje w silniku **2** jednostki — w obu płacisz tyle samo i czekasz turę, czyli gra zdominowana (`plotTotal >= mvTotal` powinno być **true** w obu — po `plotTotal = plot.cost = 2` i `mvTotal = 2` `2 >= 2` true → w obu wynik `55 − 2 − 30 − 5` = **`18`**!). Pełny `npm test` weryfikuje też istniejące piny `plot` (`audyt-pmssb35` i inne) — ewentualne ich przesłanki zakładające stary człon kosztu zostaną rozliczone z przeliczeniem liczbowym.
++- **Naprawa w E2:** w `src/controllers/heuristic-bot.js` w `case 'plot_card'` dać `const plotTotal = card.plot.cost ?? 0;` i `const mvTotal = reduceGenericCost(card.cardId, card.manaCost ?? 0, cardCostReductionForView(view, cardDef(card.cardId)));` (`reduceGenericCost` jest już zaimportowane w pliku w F7a; `cardDef` jest pomocnikiem z tego samego zamknięcia bota używanym niżej w `cast_permanent`). Poprawka komentarza na druk `Plot {2}{G}` (2 zwykle, 3 w plot).
++  - Piny (nowy plik testowy): sceny C i D z powyższej sondy — przesłanka silnika `execute` na osobnych stanach (`plot_card` oferowane i `ok: true` i **`2` tapnięte lądy w obu** — prawdziwe na starym!) oraz score bota dla `plot_card`: **`assert.equal(scoreC, scoreD)`** (`48` vs `17` → **RED**) i **`assert.equal(scoreC, 18)`** oraz `assert.equal(scoreD, 18)` (w komentarzu testu pełny rozpis: `55` bazy `plot_card` + `0` z `tokenBody` przy braku stworów na stole − `P.creatureManaCostWeight` (`1`) × `plot.cost` (`2`) − `P.plotRedundantPenalty` (`30`) − `P.plotDelayPenalty` (`5`) = `18`; liczby parametrów potwierdzone odczytem `DEFAULT_HEURISTIC_PARAMS` w tym biegu — przed fixem score wynosi `48` i `17`, czyli RED!). Do tego kontrola kierunku: `plot` o `cost:2` jest wyceniany wyżej niż `plot` o `cost:3` przy tej samej `colors` (pomiar kierunku). Mutacje osobno przywracające `+ colors.length` w `plotTotal` i osobno `+ coloredPipsOf` w `mvTotal` → piny F7c `RED`. Bramki `npm test` i `npm run build`.
++### F8 (skutek PR199 — PMSSB-101 w pliku spoza 70) — poradnik `docs/setup/STROJENIE_BOTA.md` (linkowany z `AGENTS.md:261`) każe korzystać z skasowanych przez PR199 plików golden-mastera
++
++- **Atrybucja:** **skutek PR199 (`b8bf988`) w pliku spoza listy 70** — `docs/setup/STROJENIE_BOTA.md` nie ma go w `pulls/199/files`, ale wskazywane przez niego pliki przed PR199 istniały na `8bc0b33` i zostały skasowane w tym PR. Plik jest aktywnie linkowany z lektury startowej `AGENTS.md:261` jako *„Instrukcja”* strojenia (nie jest wyjątkiem muzeum pomiarowego `pmssb79`/`pmssb93` z ADR 0033). Plik **nie** jest w budżecie bajtowym lektury (sprawdziliśmy kod `plikiLekturyStartowej()`: z `docs/setup/` bierze tylko `ENVIRONMENT.md`).
++- **Dowód (`sonda RED`):** `fs.existsSync` dla `test/bot-scoring-snapshot.test.js`, `tools/bot-scoring-snapshot.mjs` i `test/fixtures/bot-scoring-snapshot.json` daje **false** dla wszystkich trzech (`false`, `false`, `false`), a poradnik w **3 miejscach** mówi o nich w czasie teraźniejszym i każe uruchamiać: sekcja `## Sieć bezpieczeństwa: golden-master` (`musi być ZIELONY przez cały refaktor` oraz komendy `--write` i `--dump slad.json`), krok 4 w `Procedurze: PRZYJĘCIE nowych parametrów` (`zregeneruj golden-master: node tools/bot-scoring-snapshot.mjs --write`) i punkt w `## Pliki` z tymi dwoma plikami narzędzia/fixture. W `test/` nie ma żadnego testu wspominającego `STROJENIE_BOTA` (`grep` 0 plików `.js`), więc testy są `GREEN`.
++- **Naprawa w E2:** przeredagować **tylko te 3 sekcje** poradnika (pozostała merytoryka i narzędzia `tools/tune-card.mjs`/`tune-bot.mjs` nietknięte!) tak, by siecią bezpieczeństwa refaktoru były piny behawioralne `npm test` i progi jakości `test/bot-benchmark.test.js`, z jedną krótką notą o usunięciu dawnego golden-mastera decyzją właściciela 2026-12-19 (link do istniejącego pliku `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` — istnieje!), krok 4 Procedury o zielonych pinach `npm test` i `bot-benchmark` (numeracja 1–6 i reguła progów kroku 5 bez zmiany), bez wpisu ze skasowanymi plikami w `## Pliki` i **bez wypisywania w tekście poradnika ścieżek skasowanych plików**. Nowy mały test sprawdza brak tych 3 ścieżek w `docs/setup/STROJENIE_BOTA.md` i obecność `test/bot-benchmark.test.js`: RED przed → GREEN po → mutacja dopisująca linię z komendą `bot-scoring-snapshot.mjs` RED. Bramki `npm test` i `npm run build`.
++
++### F9 (pre-existing na `8bc0b33`) — wycena bota `graveReturnEffectValue` nie dolicza doboru z `drawIfSubtypes` dla `changeling` w grzebie
++
++- **Atrybucja:** **pre-existing na `8bc0b33`** — identyczna linia na bazie w `heuristic-bot.js` l.12996 (`git show` wypisał `12996: if ((effect.drawIfSubtypes ?? []).some(subtype => (card.subtypes ?? def?.subtypes ?? []).includes(subtype))) {`), na `d295ff0` l.13027 — poza diffem PR199. Silnik jest zdrowy (`effects.js` zostaje nietknięty!).
++- **Mechanika i dowód (`sonda RED` — logi `.arena/e1-probe-extra.log` i pomiar delt w tym biegu):**
++  - `cemetery-recruitment` (**w `decks/innistrad-brg`**) ma `drawIfSubtypes: ['Zombie']` w efekcie `return_card_from_graveyard_to_hand`. Silnik (`effects.js`) przy nielegalnym celu znikniętym z grzebie robi `return` przed doborem (`l.4894` — zgodnie z rulingiem WotC `2024-11-08`, cytat w §7), a po `moveObjectDirectly` do ręki sprawdza `hasCreatureType(moved, sub, state)` — która uznaje `changeling` (`CR 702.73a`, w tabeli `cr-numery` l.478: *„works everywhere”*). Widok grobu w `playerView` nie niesie `subtypes` ani `keywords` (jego klucze zmierzone: `id, cardId, controllerId, zone, plotted, kind, types, power, toughness, manaCost, colors`), a linia `13027` sprawdza `card.subtypes ?? def?.subtypes` (dla changelinga `def.subtypes` = `['Shapeshifter']`) i pomija `def.keywords` (gdzie `'changeling'` jest!). Poprawny wzorzec z `def.keywords` `'changeling'` jest już w tym samym pliku na l.10312.
++  - **Sonda izolowana na tej samej bazie karty** (`barkform-harvester` z usuniętym `reach`, identyczne `types` i P/T `2/3` oraz MV `3`, w rejestrze `mkReg` — 6 `basic-swamp`, 8 kart w bibliotece, karta `tgt` w grzebie i `Cemetery Recruitment` `cr` w ręce):
++    - Silnik po `execute` i rozstrzygnięciu stosu (`pass_priority` do pustego stosu) zdejmuje z biblioteki **`1` kartę** dla wariantu `keywords:['changeling']` (`cardsMovedFromLibrary: 1` — dobrał!) oraz **`0`** dla identycznego z `keywords:[]` (`cardsMovedFromLibrary: 0` — nie dobrał!). `Cemetery Recruitment` z celem `tgt` jest oferowane (`legalCr` = 1).
++    - Czysty pomiar premii bota zrobiony jako **różnica wycen dla dwóch rejestrów tego samego stanu widoku**: jednego z normalnym `drawIfSubtypes` na `cr` i drugiego z usuniętym z efektu `drawIfSubtypes` w teście (`delta = score(cr->tgt z drawIfSubtypes) − score(cr->tgt bez drawIfSubtypes)` — w trace w obu jest dokładnie **jeden** wiersz `cmd` równy `'cast_spell(cr->tgt)'`!). Zmierzone w tej chwili na starym kodzie:
++      - dla karty z **jawnym `Zombie`** (`subtypes: ['Zombie']`): score z `drawIfSubtypes` = **`79`** i bez = **`73`** → **delta `= +6`** (`> 0` — premia doboru istnieje i jest mierzona — przesłanka prawdziwa na starym kodzie!);
++      - dla karty z **`changeling`** (`subtypes: ['Shapeshifter']`, `keywords: ['changeling']`): score **`73`** i **`73`** → **delta `= 0`** (brak premii mimo doboru `1` karty w silniku — **`RED`**!). Dla identycznego z `keywords:[]` też `73/73` (`0`).
++- **Naprawa w E2:** w `graveReturnEffectValue` (`heuristic-bot.js` l.13027) warunek `.some(subtype => …)` zmieniamy na `(card.subtypes ?? def?.subtypes ?? []).includes(subtype) || (card.keywords ?? def?.keywords ?? []).includes('changeling')` (wzór L41 z l.10312, `CR 702.73a` — bez ruszania `playerView` i `effects.js`!). Nowy test liczy właśnie takie delty `delta` (na parze `subtypes:['Zombie']` kontrola przesłanki `deltaZombie > 0` oraz na `changeling` `deltaChangeling > 0` i `Math.abs(deltaChangeling − deltaZombie) < 1e-6` — na starym `0` vs `6` → **RED**, po fixie obie `+6` → **GREEN**!) i przypina przesłankę silnika przez realny `execute` (dla changelinga `library` zmniejsza się o `1`, dla wariantu non-Zombie bez changelinga o `0` — zmierzone w sondzie!). Mutacja usunięcia członu `changeling` daje RED. Bramki `npm test`, `npm run build` i `node tools/cr-numery.mjs` (używamy `CR 702.73a` — w tabeli l.478).
++
++### F10 (pre-existing na `8bc0b33`) — wycena bota `suspend_card`, `warp_card` i kicker (`kicked` w `cast_permanent`) odejmuje `cost + colors.length` choć `cost` już zawiera pipsy
++
++- **Atrybucja:** **pre-existing na `8bc0b33`** — na bazie te same wzory są na `l.14519` (warp), `l.14547` (suspend) i `l.15145` (`kk` kicker w `heuristic-bot.js` — `git show` sprawdzone!). Na `d295ff0` są to l.14582, l.14610 i l.15216 — poza diffem PR199. Silnik zdrowy (`GREEN` dla silnika). W E2 ruszamy **tylko te 3 linie kosztu** — `offspring` zostaje bez zmian (`offspring` w katalogu ma tylko 1 kartę `rust-shield-rampager` o `colors: []`, czyli `length = 0` — zmierzone `reg.all().filter(c=>c.offspring)`!) i mikro-eps `epsKoszt` (`0,001`) zostaje bez zmian.
++- **Dlaczego `.cost` jest już z pipami (kod silnika):** `spendMana(state, pid, amount, requirements)` odejmuje z puli `player.mana -= amount` (`resources.js:1224`), a `requirements` ustala tylko, które z tych `amount` jednostek mają jakie kolory. Silnik w `suspendCard` (`spells.js:3377`) woła `spendMana(…, object.suspend.cost ?? 0, suspendColors)`, dla `warp` `castPermanent(warpCast)` bierze `object.warp.cost` jako `cost` (`resources.js:2430` → po `reduceGenericCost` przy `R=0` = 3), a `totalMana` w `resources.js:2564` dodaje `(kicker?.cost ?? 0)` do sumy z kolorami z `kicker.colors` tylko w `kickerPips` (`l.2580`).
++- **Dowód `execute` i wycen (`sonda RED` — `.arena/e1-probe.log` i `.arena/e1-probe-extra-costs.log`):**
++  - `keldon-halberdier` (Oracle **`Suspend 4—{R}`**, `suspend: { cost: 1, colors: ['R'] }` — **w `decks/dominaria-wrg`**) i `mindstab` (Oracle **`Suspend 4—{B}`**, `cost: 1` — **w `decks/dominaria-ub`**): silnik przy **1** Mountain / **1** Swamp oferuje `suspend_card` (`offers: 1`) i tapuje **1 ląd** (`engineLandsTapped: 1` przy 1 i przy 2 lądach na stole!). Bot liczy `1 + 1 = 2`. W parze syntetycznej o `cost: 1` (`{cost:1, colors:[]}` vs `{cost:1, colors:['R']}` na **1 `basic-mountain`**, po 1 karcie w ręce i po `legalCount` = `1`) score bota dla `suspend_card` = **`-15` vs `-16`** (`RED`).
++  - `weftblade-enhancer` (Oracle **`Warp {2}{W}`** = **3** jednostki, `warp: { cost: 3, colors: ['W'] }` — **w `decks/the-edge`**): przy `2` Plains **`0`** ofert `warp_card`, przy **3** `basic-plains` `1` oferta i po `execute` tapuje **3 lądy** (przy 4 Plains też 3 tapnięte!). Bot liczy `3 + 1 = 4`. Para `{cost:3, colors:[]}` vs `{cost:3, colors:['W']}` na **3 `basic-plains`** daje score bota `-28` vs `-29` (`RED`).
++  - `kor-sanctifiers` (`Kicker {W}`, druk `{2}{W}` MV 3, `kicker: { cost: 1, colors: ['W'] }` — **w `decks/zendikar-wu`** — zmierzone!): wariant `kicked` na `3` Plains ma **`0` ofert**, a na **4** `basic-plains` ma `1` ofertę i tapuje **4 lądy** (`3` MV + `1` z `kicker.cost`!). Para `kicker` `{cost:1, colors:[]}` vs `{cost:1, colors:['W']}` na `4` `basic-plains` ma w silniku `execute` dla `kicked` `ok: true` i **`4` tapnięte lądy w obu** (`engOk: true, engTaps: 4`), a score bota wariantu (`vBot` z `legalCommands` ograniczonym do prawdziwych ofert `kicked` tej karty, by w trace był dokładnie 1 wiersz `cast_permanent(hcard)` — jak w sondzie!) wynosi **`64.8018` vs `63.9009`** (różnica `0,9009` — `0,9` za nieistniejącą manę i `0,0009` z mikro-epsu `0,001` — `RED`).
++- **Naprawa w E2:** w `src/controllers/heuristic-bot.js` usunąć człon `+ (…colors ?? []).length` tylko w tych 3 liniach (`card.suspend.cost ?? 0`, `card.warp.cost ?? 0`, `kk.cost ?? 0`). Nowy test na tych 3 parach na `PlayerView`: dla `suspend` i `warp` ma dodatkowo w tym teście przesłankę z `execute` (tapuje `1` ląd w `suspend` w obu i `3` w `warp` w obu — prawdziwe na starym!) i `assert.equal(scoreA, scoreB)` (`-15` vs `-16` i `-28` vs `-29` na starym → **RED**); dla `kicked` przesłanka `ok: true` i `4` lądy w obu oraz `assert.ok(Math.abs(scoreA − scoreB) < 0.01)` (`0.9009` na starym → **RED**, a po fixie zostaje tylko mikro-eps `~0,0009` < `0,01` — powód progu `0,01` wyjaśniony w komentarzu!). Mutacje przywracające `+ colors.length` osobno w tych 3 liniach (`try/finally`) dają RED. Bramki `npm test` i `npm run build` (ewentualne istniejące piny oczekiwań starego `+colors` rozliczane z liczbami w PR, bez obniżania progów benchmarku).
++
++## 6. Zbiorczy plan 12 samodzielnie zielonych commitów E2 i pliki
++
++Jedno źródło prawdy o przypisaniu plików: tabela poniżej i kolumna „Kod(y) F zmieniające ten plik w E2” w tabeli 70/70 w §8 są generowane przez skrypt **z tego samego obiektu `PLAN_ITEMS`**. Skrypt sprawdził asercjami (`assert`), że pliki w kolumnach „istniejące” istnieją na dysku przed sesją i należą do właściwej grupy (listy 70 z REST albo spoza niej), a pliki w kolumnie „Nowe pliki testowe” **nie istnieją** obecnie na dysku i nie ma ich na liście 70.
++
++| Commit E2 (`F`) | Co naprawiamy | Atrybucja (L192) | Istniejące pliki zmieniane w E2 *(z listy 70 lub oznaczone „spoza 70”)* | Nowe pliki testowe w E2 | Stan przed E2 (istniejące testy `GREEN` vs pomiar/sonda) → warunek odbioru w E2 |
++|---|---|---|---|---|---|
++| `F1` | ADR 0033 przeniesione do `## Decyzje` w README ADR + strażnik struktury i statusu | PR199 (`6c054d8` — 1 linia w `docs/decisions/README.md`); test wzmocniony spoza 70 | `docs/decisions/README.md`<br>`test/docs-decisions.test.js` *(spoza 70)* | — | testy GREEN; GFM `Zaakceptowana` w komórce kolumny „Zastąpiona przez” → **E2:** pin sekcji/liczby komórek/statusu RED→GREEN, mutacja RED; suma bajtów decyzji ≤ `112 069` B |
++| `F2` | Fixture `3035` = skład `worek-mroczny` z `main` w dniu błędu L48 (`dec63896`, 33 karty) + uczciwe opisy i opis snapshotu `legend` | PR199 (`6c054d8` po rotacji worków w `c9c20a5`) | `test/fixtures/decks/pmssb66-mirror-3035.txt`<br>`test/audyt-pmssb66-brak-kolorowej-many.test.js`<br>`tools/pmssb66-mirror.mjs` | — | Test 2 GREEN; fixture 30 kart (sha `855598…`), a z `main` z dnia błędu 33 karty (sha `20585ac5…`) → **E2:** pin sha/cech fixture RED przed → GREEN po (Test 1 nietknięty, `unfinished: 0`); pin `legend` sha `b28821…` GREEN + mutacja RED; `decks/` 28 |
++| `F3` | Sprzeczne opisy i martwe ślady worków (docs, generator, JSDoc benchmark, tytuły `repo-decks`) + przemrażanie GM w ADR 0024 | PR199 (`6c054d8` / `b8bf988` — ADR 0023 i 0024 żywe w lekturze spoza 70) | `decks/README.md`<br>`tools/generate-plan-decks.mjs`<br>`tools/benchmark.mjs`<br>`test/repo-decks.test.js`<br>`README.md`<br>`docs/decisions/0023-decks-per-plan-and-benchmark-sample.md` *(spoza 70)*<br>`docs/decisions/0024-deck-split-by-colors-and-rotating-benchmark.md` *(spoza 70)* | `test/audyt-pr199-f3-dokumenty-workow.test.js` | testy GREEN; `decks/README` sprzeczne z ADR 0033 10 l. niżej; ADR 0024 woła skasowane `bot-scoring-snapshot.mjs` → **E2:** strażnik tekstowy RED→GREEN→mutacja RED; generator CLI z pustym `git diff --exit-code decks/`; suma decyzji ≤ `112 069` B; logika `repo-decks` i `benchmark` bez zmian |
++| `F4` | Wiersz separatora `\|---\|` w tabeli talii `README.md` | pre-existing na `8bc0b33` (`git show` l.72; zmiana PR199 w `README` OK) | `README.md` | `test/readme-tabela-separator.test.js` | testy `M203/7` GREEN; GFM `gh api` renderuje 1 `<table` i brak `alara` w `<td>` → **E2:** test separatorów tabel (z anty-vacuum 2 tabele / 28 wierszy talii) RED→GREEN→mutacja RED; `M203/7`, `A47`, `readme-wizytowka` zielone |
++| `F5` | Off-window trzymanie flash-pump-aury (`Math.min(flashAuraScore, 0) - P.flashAuraOffWindowPenalty`) | PR199 (uwaga G, `4aaa131` — blok `flashAuraScore` w bocie) | `src/controllers/heuristic-bot.js` | `test/audyt-pr199-f5-flash-aura-hold.test.js` | testy G1–G8 GREEN (G4 z 2/2); sonda: Feral 16/16 = score 0 i rzut na `main1` (i w innych oknach poza oknem), Silken 20/20 rzuca → **E2:** 1 wzór z `Math.min` (param `120`, ochrony i `landsOnly` nietknięte); piny hold 16/16/30/30 i Silken RED→GREEN, okna pozytywne GREEN; mutacja RED |
++| `F6` | Strażnik strefy `zone === battlefield` dla warunkowych `subtypesSet` i `staticBasePT` | pre-existing na `8bc0b33` (funkcje nietknięte przez diff PR199 w `permanents.js`) | `src/engine/permanents.js` | `test/audyt-pr199-f6-subtypes-strefy.test.js` | testy GREEN; Moon Druid `Bear` `4/2` w `hand`/`graveyard`/`library`/`exile`/`stack` i rzut z ręki w `end` z flashem Bearów (`ok: true`) → **E2:** 2 strażniki stref tylko dla `subtypesSet` i `staticBasePT` (`typeGrant` i 1-arg nietknięte); osobne piny podtypów, P/T i sceny L48 z kontrolą `ordinary-bear`; 2 mutacje RED; ADR 0030 w §7 |
++| `F7a` | Człon kosztu w `cast_permanent` przez `reduceGenericCost` z `mana-cost.js` | pre-existing na `8bc0b33` (`heuristic-bot.js` l.14873 na bazie); `batch78-e5` spoza 70 z PR197 | `src/controllers/heuristic-bot.js`<br>`test/real-cards-batch78-e5.test.js` *(spoza 70)* | `test/audyt-pr199-f7a-koszt-permanent.test.js` | testy GREEN; Brine przy 7. enchantmencie daje botowi `+0,9` (silnik `1` ląd w obu), Huskburster N=9 (`szesc`) `+0,9` nad N=7 (silnik `{B}` w obu) → **E2:** wzór `reduceGenericCost` 1:1 (bez `+pips`); przesłanki `batch78-e5` i pin Brine `score(6)==score(7)` RED przed → GREEN; `audyt-bot-cena-stwora` bez zmian; `bot-benchmark` bez obniżania progów |
++| `F7b` | `cardCostReductionForView` — brakujące 4 warunki z `conditionalCostReduction` i `spell.costReduction` na `PlayerView` | pre-existing na `8bc0b33` (funkcja na l.1844 bez zmian w diffie PR199); publiczna mapa w `playerView` opisana otwarcie | `src/controllers/heuristic-bot.js`<br>`src/engine/game-state.js` | `test/audyt-pr199-f7b-costreduction.test.js` | testy GREEN; score Whale 65,7027 przy 0/2/4 artefaktach (silnik `6/4/2`), Journeymage 64,8018 z Wizardem/changelingiem (silnik `R=1`), Gnoll 74,7072 przy obrażeniach u p2 (silnik `R=1`) → **E2:** 7 warunków w porządku z `mana-cost.js` i `def.costReduction ?? def.spell.costReduction` (export; bez zmian `conditionalCostReduction` silnika) + publiczna kopia `damageTakenByPlayerThisTurn` w widoku; piny trace `cast_permanent` i helpera vs silnik RED→GREEN; mutacje gałęzi RED |
++| `F7c` | Koszt `plot_card` w bocie: `plot.cost` i `mvTotal` bez podwójnych pipsów (sonda potwierdziła rozjazd) | pre-existing na `8bc0b33` (`plotTotal` l.14577 na bazie — poza diffem PR199); silnik `plotCard` płaci poprawnie | `src/controllers/heuristic-bot.js` | `test/audyt-pr199-f7c-plot-koszt.test.js` | testy GREEN; para `plot` `{cost:2,colors:[]}` vs `{cost:2,colors:[G]}`: silnik tapuje `2` lądy w obu, bot daje score `48` vs `17` → **E2:** `plotTotal = plot.cost` i `mvTotal` przez `reduceGenericCost`; pin równości i wyniku 18 z parametrów RED przed → GREEN po → mutacje obu członów RED |
++| `F8` | Poradnik `docs/setup/STROJENIE_BOTA.md` bez instrukcji uruchamiania skasowanego golden-mastera | skutek PR199 (`b8bf988`) w pliku spoza diffu 70 (linkowany z `AGENTS.md:261`) | `docs/setup/STROJENIE_BOTA.md` *(spoza 70)* | `test/audyt-pr199-f8-strojenie-bez-gm.test.js` | testy GREEN; 3 pliki `existsSync` = false, a poradnik każe je trzymać zielone i uruchamiać komendami → **E2:** 3 sekcje na piny behawioralne i `bot-benchmark` (reszta poradnika i `tune-card` nietknięte); pin braku ścieżek RED→GREEN, mutacja RED |
++| `F9` | W `graveReturnEffectValue` premia `drawIfSubtypes` uwzględnia też `changeling` (wzór z l.10312) | pre-existing na `8bc0b33` (ta sama linia na l.12996 na bazie — poza diffem PR199); silnik dobiera poprawnie | `src/controllers/heuristic-bot.js` | `test/audyt-pr199-f9-changeling-drawif.test.js` | testy GREEN; silnik dla changelinga dobiera `1` kartę i `0` dla non-changeling z tej samej karty 2/3, a delta bota to `0` (score 73/73) wobec delty Zombie `+6` (79/73) → **E2:** warunek `subtypes` lub `changeling` w `keywords` (`def?.keywords`) z `CR 702.73a` (numer w tabeli); pin delty (równa dla changelinga i Zombie oraz `> 0`) i przesłanki silnika `execute` RED→GREEN, mutacja RED |
++| `F10` | Wycena `suspend`, `warp` i `kicker` bez `+ colors.length` (`cost` w deskryptorze już ma pipsy) | pre-existing na `8bc0b33` (`heuristic-bot.js` l.14519/14547/15145 na bazie — poza diffem PR199) | `src/controllers/heuristic-bot.js` | `test/audyt-pr199-f10-alternatywne-koszt-colors.test.js` | testy GREEN; silnik tapuje `1` ląd za `Suspend {R}`, `3` za `Warp {2}{W}` i `4` przy `Kicker {W}` na MV 3, a bot daje różnice score `-15/-16`, `-28/-29` i `64,8018/63,9009` przy równej zapłacie w silniku → **E2:** usunięty `+ colors.length` tylko w 3 liniach (`offspring` i `epsKoszt` bez zmian); piny równości wyceny przy zmierzonej przesłance `execute` (i `<0,01` dla `kicked` wobec mikro-epsu) RED→GREEN, 3 mutacje RED |
++
++### 6.1 Udokumentowane w E1, zmierzone i świadomie zostawione POZA zakresem napraw E2 (do wpisania w handoffie i opisie PR w E5)
++
++Nie ukrywamy tego, co ujawniły pomiary przy okazji, ale zgodnie z zasadą minimalnego zakresu i wymagania o pinach RED nie dokładamy do E2 zmian, których masterplan nie wyznaczył w zakresie F7:
++
++- **`costReductionForSpell` z `mana-cost.js:114–144` (rabaty z innych permanentów i czasowe `pendingSpellDiscounts`) — poza `conditionalCostReduction` z F7b:** silnik w `effectiveSpellManaCost` sumuje dwa składniki: `costReductionForSpell` i `conditionalCostReduction` (nasz F7b lustrzuje tylko ten drugi). Pomiar pierwszego dla **`etherium-sculptor`** (`costModifier: { spellTypes: ['Artifact'], amount: 1 }` na zdolności `static` — jedyna karta w katalogu z `costModifier` w `card-data.js`! W talii **`decks/alara`**): dla `entrancing-lyre` (`{3}`, bez własnego `costReduction`) na `8` `basic-island` (pula `0`) silnik bez Sculptora ma `effectiveSpellManaCost` = **`3`** i tapuje po `execute` **3** Islands, a z `etherium-sculptor` na polu bitwy właściciela ma `effCost` = **`2`** i tapuje **`2` Islands** (`ok: true` w obu), podczas gdy **score bota wynosi `60.2973` w obu przypadkach** (płaski — bot nie liczy `costReductionForSpell`). Dodatkowo efekt `next_spell_discount` (`card-data.js:8888` — jedyny w `src/cards`! — na Sago **`invasion-of-the-giants`** w talii **`decks/kaldheim`** — `{ type: 'next_spell_discount', amount: 2, subtype: 'Giant' }`) zapisuje `state.pendingSpellDiscounts`, którego **w `playerView` w ogóle nie ma** (`game-state.js` ma tylko init l.212 i reset l.6702). Opiszemy ten zmierzony fakt (wraz z liczbami `3→2` lądy i `60,2973` score) jako otwarty kandydat na osobne zadanie w handoffie E5 — bez wpuszczania w F7b niezamierzonych rabatów na wszystkie artefakty w `alara` i Gargantuany/Gianty w `kaldheim` bez pomiaru `bot-benchmark`.
++- **Model `cast_spell` dla dwóch instants z `spell.costReduction`:** helper w F7b zostaje rozszerzony także dla tych warunków i przypięty pomocnikiem na `PlayerView`, ale sama wycena `case 'cast_spell'` dla `stoic-rebuttal` (`counter_spell` — zmierzone `score` `112` dla `0` artefaktów i `112` dla `3` artefaktów mimo kosztu silnika `3` vs `2` lądy) i dla `chill-of-the-grave` (`tap_permanent` — bazowy model efektów) nie odejmuje kosztu przez ten helper. Nie przepisujemy globalnego modelu wyceny wszystkich instants w tym zakresie — odnotowane jawnie jako znane ograniczenie modelu `cast_spell` na E5.
++- **Świadomie nietknięte drobne miejsca:** `offspring` w `cast_permanent` (`colors: []` — brak objawu), mikro-eps `epsKoszt` (`0,001` tie-break stały dla kopii karty — pokrywany przez `audyt-bot-cena-stwora`), a wzory `manaCost + coloredPipsOf` w innych funkcjach bota (`deckMechanicScore` w okolicach l.4627/4672 — widziane w grep, **niebadane osobnym pinem** w E1, więc zgodnie z regułą „tylko potwierdzone sondą” bez zmian w E2).
++- **Pozytywy/zamknięcia właściciela nienaruszone:** `words` nie wraca (`OK`), golden-master nigdy nie wraca (`PMSSB-101` — usuwamy tylko sprzeczne instrukcje w docach, nie narzędzia `tune-card` i nie muzeum), Hobble i uwaga D2 pozostają zamknięte oświadczeniami właściciela.
++
++## 7. Źródła reguł i rulingi dla ADR 0030 oraz potwierdzenie matematyki (`F6`, `F7`, `F9`)
++
++### 7.1 Dostęp sieciowy i kanał pobrania (dzisiaj 2026-12-21)
++
++W sandboxie allowlista sieci przepuszcza m.in. `github.com` i `api.github.com`, a domeny `wizards.com` i `api.scryfall.com` są poza allowlistą (udokumentowany w rozpoznaniu masterplanu zmierzony błąd TLS `curl (35)`). **Polecenia `gh api` do `api.github.com` działają** — dziś (2026-12-21) pobrały nimi w tym biegu **dwa niezależne pełne pliki Comprehensive Rules z GitHuba** (bezpośrednio na dysk do gitignored `.arena/`, skąd skrypt odczytał dosłowne cytaty — nie z pamięci modelu!). Rulingi WotC czytamy z lokalnych snapshotów projektu `docs/cards/scryfall-*.json`, które przechowują tablice `rulings` pobrane wcześniej z `api.scryfall.com` (z polami `date`, `source` = `"wotc"` i `rulingsPobrano`). Dla F6 zmiana regułowa dotyczy `permanents.js` — jej źródła CR online pobraliśmy **przed** wykonaniem fixa w E2, co jest wymogiem ADR 0030. F7 i F9 zmieniają tylko wycenę bota (F7b dodatkowo 1 kopię publicznych danych do `playerView` — nie zmienia reguły gry) — masterplan F7 dla zmian w bocie podaje, że ADR 0030 nie jest wymagane, a podstawę matematyki i `changeling` i tak potwierdzamy poniżej.
++
++### 7.2 Dwa niezależne źródła pełnego CR pobrane dzisiaj przez `gh api`
++
++- **Źródło A — CR effective as of June 19, 2026:**
++  - Repozytorium `WilliamFischer02/MagicTrainer`, plik `knowledge/mtg-rules/CR_2026-06-19_comprehensive-rules_FULL.txt`, commit `ff4b866943a3653eb513175e36406794ddb78d41` (data commita odczytana online przez `gh api …/commits/<sha>`: `2026-09-24T22:48:48Z`).
++  - Dosłowna linia z pliku (l.3 i l.9351): **`These rules are effective as of June 19, 2026.`**
++  - Pobrane dziś (`2026-12-21`) do `.arena/cr-src/CR_2026-06-19_comprehensive-rules_FULL.txt` — rozmiar `wc -c` = **`966 262` B**, **9367** linii.
++  - URL: `https://github.com/WilliamFischer02/MagicTrainer/blob/ff4b866943a3653eb513175e36406794ddb78d41/knowledge/mtg-rules/CR_2026-06-19_comprehensive-rules_FULL.txt`
++- **Źródło B — CR effective as of November 14, 2025** (niezależne repozytorium — inne od A, inny SHA):
++  - Repozytorium `cinhawk-bit/magic-agent`, commit `1d3a886fad4561d7eef99926b35e1a63c107789b` (data commita z API: `2026-02-08T07:08:28Z`).
++  - Pobrane pliki (ścieżki w repo): `rules-index/Introduction.txt` (linia 6: **`These rules are effective as of November 14, 2025.`**), `rules-index/1. Game Concepts.txt` (sekcja `113. Abilities` — zawiera regułę `113.6.` — sekcja zaczyna się na l.551 pliku, linie `113.x` sprawdzone grepem!), `rules-index/6. Spells, Abilities, and Effects.txt` (sprawdzone obecnością reguł `604.2` i `611.3b` — nasz skrypt potwierdził `604.2. ` oraz `611.3b ` w tym pliku oraz zdanie o strefach z `604.3`), `rules-index/7. Additional Rules.txt` (sprawdzone `702.73a` w tym pliku — słowo w słowo identyczne z A!).
++  - Pliki na dysku `.arena/cr-mirror2/` z dzisiejszego pobrania i rozmiary `wc -c`: `Introduction.txt` **`708` B**, `rules-index_1._Game_Concepts.txt` **`136 632` B**, `rules-index_6._Spells,_Abilities,_and_Effects.txt` **`125 123` B**, `rules-index_7._Additional_Rules.txt` **`339 157` B`.
++  - Linki na GitHubie (zamrożone na SHA):
++    - `https://github.com/cinhawk-bit/magic-agent/blob/1d3a886fad4561d7eef99926b35e1a63c107789b/rules-index/Introduction.txt`
++    - `https://github.com/cinhawk-bit/magic-agent/blob/1d3a886fad4561d7eef99926b35e1a63c107789b/rules-index/1.%20Game%20Concepts.txt` (`113.6`)
++    - `https://github.com/cinhawk-bit/magic-agent/blob/1d3a886fad4561d7eef99926b35e1a63c107789b/rules-index/6.%20Spells,%20Abilities,%20and%20Effects.txt` (`604.2`, `604.3`, `611.3`)
++    - `https://github.com/cinhawk-bit/magic-agent/blob/1d3a886fad4561d7eef99926b35e1a63c107789b/rules-index/7.%20Additional%20Rules.txt` (`702.73a` — dla F9).
++
++### 7.3 Dosłowne cytaty CR (porównane słowo w słowo w A i B — skrypt python wypisał identyczne stringi dla każdego wiersza poniżej)
++
++1. **CR 113.6:** *„Abilities of an instant or sorcery spell usually function only while that object is on the stack. Abilities of all other objects usually function only while that object is on the battlefield. The exceptions are as follows:”* — Bear Form jest statykiem stwora bez strefowej klauzuli wyjątku → funkcjonuje na polu bitwy (w `.js` można `CR 113.6`).
++2. **CR 604.2:** *„Static abilities create continuous effects, some of which are prevention effects or replacement effects. These effects are active as long as the permanent with the ability remains on the battlefield and has the ability, or as long as the object with the ability remains in the appropriate zone, as described in rule 113.6.”* (w `.js` można `CR 604.2`).
++3. **CR 611.3a** (*„A continuous effect generated by a static ability isn’t “locked in”; it applies at any given moment to whatever its text indicates.”* — w tabeli, więc w `.js` można `CR 611.3a`) oraz reguła **611.3b** (w `.js` pisana słownie bez `CR`): *„The effect applies at all times that the permanent generating it is on the battlefield or the object generating it is in the appropriate zone.”* — efekt działa dopóki generator jest na polu bitwy, nie „zapamiętuje się” w ręce.
++4. **CR 604.3** (sekwencja ze stref): *„Characteristic-defining abilities function in all zones. They also function outside the game and before the game begins.”* (w A w całości, a w B `function in all zones` też potwierdzone grep — dla precyzji w komentarzu `.js` użyć tylko `CR 604.3` i ogólnego zdania o CDA!). CDA działają wszędzie, ale Bear Form z „During your turn” **nie jest CDA**, bo reguła `604.3a` (w kodzie bez `CR`) stawia kryterium (5): *„(5) it does not set the values of such characteristics only if certain conditions are met.”* (cytat pełnego zdania z A — zgodnego dla tej części — i spełnienie przesłanek warunku `activePlayerIsController`).
++5. **CR 702.73a** (dla F9 — numer w tabeli `cr-numery`, więc w `.js` można `CR 702.73a`): *„Changeling is a characteristic-defining ability. “Changeling” means “This object is every creature type.” This ability works everywhere, even outside the game. See rule 604.3.”* — potwierdzone w obu źródłach (A l.4554 i B plik `7. Additional Rules.txt`).
++6. Dla F7 `CR 202.3` (mana value = łączna liczba jednostek kosztu — w tabeli l.141) i `CR 601.2f` (redukcja kosztu dotyczy składowej many — numer w tabeli l.247 — w kodzie tylko te numery, które są w tabeli poniżej).
++
++### 7.4 Rulingi WotC z lokalnych snapshotów (`rulings` i daty `rulingsPobrano` zmierzone skryptem)
++
++- **`Brine Giant`** (`docs/cards/scryfall-brine-giant.json`, `rulingsPobrano: "2026-10-10"`, 3 wpisy `rulings` wszystkie o `date: "2020-01-24"` i `source: "wotc"` — potwierdzone skryptem; `source` karty w JSON to `https://api.scryfall.com/cards/named?exact=Brine+Giant&set=THB&format=json`):
++  - *„The cost reduction ability reduces only the generic mana in Brine Giant's cost. The colored mana must still be paid.”*
++  - *„To determine the total cost of a spell, start with the mana cost or alternative cost you're paying, add any cost increases, then apply any cost reductions (such as that of Brine Giant). The mana value of the spell remains unchanged, no matter what the total cost to cast it was.”*
++- **`Circle of the Moon Druid`** (`docs/cards/scryfall-circle-of-the-moon-druid.json`, `rulingsPobrano: "2026-12-18"`, `source` karty `https://api.scryfall.com/cards/named?exact=Circle+of+the+Moon+Druid&set=afr`): tablica `rulings` to pusta lista **`[]`** — nie ma rulingów WotC dla tej karty w snapshocie.
++- **`Cemetery Recruitment`** (przydatny też jako potwierdzony pozytyw do E4 — silnik już go spełnia) — `docs/cards/scryfall-cemetery-recruitment.json` (`rulingsPobrano: "2026-09-02"`, `date: "2024-11-08"`, `source: "wotc"`): *„If the target creature card is an illegal target as Cemetery Recruitment tries to resolve, it won't resolve and none of its effects will happen. You won't draw a card even if the target creature card was a Zombie card.”* — kod `effects.js` ma `if (!object || object.zone !== 'graveyard') return;` przed przeniesieniem do ręki i przed doborem `drawIfSubtypes` — zgodne!
++
++### 7.5 Reguła tabeli `cr-numery` (CR `2026-11-06` — oddzielna od pobranych źródeł CR powyżej) — bez `--zapisz`
++
++`node tools/cr-numery.mjs` (tryb domyślny offline, bez `--zapisz`) dał w tym biegu `RC=0` i `WYNIK: OK (każdy cytat istnieje)` — tabela ma `604` numery z CR `2026-11-06` (`pobrano 2026-12-05`). Strażnik sprawdza cytaty `CR <numer>` w `src/`, `test/` i `tools/` (nie w `docs/`). W E2 **nie** uruchamiamy `--zapisz` i nie zmieniamy tabeli (zakaz masterplanu). W nowych plikach `.js` i komentarzach `.js` używamy tokena `CR ` wyłącznie przed numerami, których obecność w `test/helpers/cr-numery-tabela.js` potwierdziliśmy skryptem w tym biegu:
++
++`113.6` (linia 84), `202.3` (linia 141), `601.2f` (linia 247), `601.2h` (linia 249), `604.2` (linia 280), `604.3` (linia 281), `611.3a` (linia 298), `702.73a` (linia 478).
++
++Numery `611.3b` i `604.3a` mają w tym samym sprawdzeniu **`absent: True`** — dlatego w kodzie `.js` piszemy o nich słownie bez `CR` (np. `reguła 611.3b` albo `kryterium (5) reguły 604.3a`), a nie jako `CR 611.3b`/`CR 604.3a`!
++
++## 8. Tabela inwentarza 70/70 (z REST `pulls/199/files`) i wykazy zmian w E2
++
++Jak czytać tabelę:
++- Ma dokładnie **70** wierszy dla dokładnie tych 70 ścieżek co REST (sprawdzone asercjami na zbiorach i na pliku po zapisaniu).
++- **`Werdykt zmiany PR199`** ocenia **diff `8bc0b33..a7ee909` w tym pliku**: `OK` = zmiana PR199 poprawna i nie wymaga naprawy błędu w tym pliku; `OK z zastrzeżeniem` = logika zmieniona przez PR199 jest dobra, ale plik wymaga w E2 poprawy opisu/tytułu/komentarza (`F2`/`F3`); kod `F…` = diff PR199 niesie w tym pliku błąd `F…` naprawiany w tym pliku.
++- Osobna kolumna **`Zmiana w tym pliku w E2`** mówi wprost o każdym kodzie F, przy którym **ten plik zostanie zmodyfikowany w E2** (`—` = plik nietknięty w E2). Dzięki temu widać bez domyślania się, że np. `README.md` ma `OK` dla zmiany PR199, ale jest zmieniany w E2 dla pre-existing `F4` (i `F3` linku), a `permanents.js` ma `OK` dla PR199, a zmieniany w E2 dla pre-existing `F6`. Listy tych kodów F biorą się z tego samego obiektu `PLAN_ITEMS` co tabela 12 commitów w §6.
++
++| Lp. | Plik (`filename` z REST) | Status PR199 | Werdykt zmiany PR199 | Kod(y) F ruszające ten plik w E2 | Uzasadnienie / powiązania (L192) |
++|---|---|---|---|---|---|
++| 1 | `AGENTS.md` | modified | OK | — | Poprawny wpis o usunięciu golden-mastera i o miernikach jakości; budżet lektury zielony. Poradnik linkowany w l.261 jest osobno w F8. |
++| 2 | `README.md` | modified | OK | F3, F4 | Samo usunięcie tabeli Worków przez PR199 jest OK. Pre-existing F4 (separator tabeli z `8bc0b33`) i dopisek linku ADR 0033 z F3 są w kolumnie E2. |
++| 3 | `decks/README.md` | modified | F3 | F3 | F3 PR199: zdanie l.37–39 o `repo-decks` („każda … w DOKŁADNIE jednej talii”) sprzeczne z ADR 0033 w l.47–49 (90 kart czekających w 0 taliach). |
++| 4 | `decks/worek-basni.txt` | removed | OK | — | Celowo usunięty worek decyzją właściciela (ADR 0033). Nie przywracać; skład z `8bc0b33` tylko do lokalnego pomiaru seeda 194 w E3. |
++| 5 | `decks/worek-dziki.txt` | removed | OK | — | Celowo usunięty worek (ADR 0033). Kopia składu z `8bc0b33` wyłącznie lokalnie i tymczasowo w E3 dla seeda 194. |
++| 6 | `docs/PMSSB.md` | modified | OK | — | Wpisy PMSSB-97..103 spójne z etapami PR199; proza PMSSB-100 o „POD pass” odnosi się do kary z F5 — sprostowania rejestru robimy w E5 z kontrolą pinów hub. |
++| 7 | `docs/PROJECT_HISTORY.md` | modified | OK | — | Dziennik append-only (muzeum). Wpisy 11119/11127 z etapów PR199 są prawdziwe dla tamtych commitów — pełny ciąg wyjaśniony w §2.2. |
++| 8 | `docs/audits/AUDYT_PR197_2026-12-19.md` | added | OK | — | Poprawny raport: karty 697–706 i tylko W1 oraz W2 (błędne „707–716” i „W3” były tylko w prozie body PR199). |
++| 9 | `docs/decisions/0033-decks-only-for-plans-above-threshold.md` | added | OK | — | ADR 0033 sam w sobie poprawny (`Zaakceptowana`, wymagane sekcje). Błąd umieszczenia jest w `docs/decisions/README.md` (`F1`). |
++| 10 | `docs/decisions/README.md` | modified | F1 | F1 | F1 PR199: `[0033]` wpisane do `## Archiwum` 3-komórkowym wierszem w tabeli 4-kolumnowej — w GFM „Zaakceptowana” pod kolumną „Zastąpiona przez”. |
++| 11 | `docs/plans/PLAN_2026-12-19-audyt-pr197-i-petla-jakosci.md` | added | OK | — | Plan z podsumowaniem wykonania i 5 `- [ ]` (`E0–E4`). Higienę `- [x]` z hashami robimy w E3 wg masterplanu (w E2 pliku nie ruszamy). |
++| 12 | `docs/plans/PLAN_2026-12-19-mana-autotap-minimum.md` | added | OK | — | Plan zgodny z implementacją `planMinimalTapOrder` (OK — pomiary i M1 w §3.1 i §4). Dokument historyczny. |
++| 13 | `docs/plans/PLAN_2026-12-19-plany-srw-przypisanie-11-kart.md` | added | OK | — | Lista 11 kart 1:1 z wdrożeniem; etap `WOREK_DECKS` wykonano chronologicznie przed usunięciem worków — poprawny dla swojego momentu. |
++| 14 | `docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md` | added | OK | — | Plan usunięcia zrealizowany w kodzie i manifeście; pominięte w nim pliki poradników naprawiamy w F8 i F3 na plikach docelowych (planu wstecz nie przepisujemy). |
++| 15 | `docs/plans/PLAN_2026-12-19-usuniecie-workow.md` | added | OK | — | Plan z mapą 16 miejsc; mylące założenie F1/1 o „ostatnim worku” rozliczamy w F2 na fixture i opisach, planu muzealnego nie zmieniamy. |
++| 16 | `docs/plans/PLAN_2026-12-19-uwaga-e-severed-strands-panel.md` | added | OK | — | Plan uwagi E zgodny z `roleAnnouncement` (OK — `payAltCost` zostaje w kluczu, M2 daje 3 RED). |
++| 17 | `docs/plans/PLAN_2026-12-19-uwaga-f-glaring-aegis-host.md` | added | OK | — | Plan uwagi F zgodny z kodem `auraIsHostile` (OK — M3 2 RED i F3–F5 anty-overfix zielone). |
++| 18 | `docs/plans/PLAN_2026-12-19-uwaga-g-feral-invocation-flash-aura.md` | added | OK | — | Plan uwagi G przyjął liniową karę 120 („przebija bazę”) — jej błąd przy dużym hoście naprawiamy w F5 w kodzie, planu wstecz nie zmieniamy. |
++| 19 | `docs/setup/HANDOFF_2026-12-19-audyt-pr197.md` | added | OK | — | Przydatny handoff z otwartym PMSSB-60 (nasz pre-existing F7). Liczba `fast 11119` w bramach dotyczy momentu „+5 pinów F” przed uwagą G (spójna z §2.2). |
++| 20 | `docs/setup/TESTER_STOLU.md` | modified | OK | — | Nowe przykłady w diffie używają istniejących talii (`eldraine`, `ixalan`, `lorwyn`, `theros` — wszystkie 4 w `decks/`). |
++| 21 | `src/cards/card-data.js` | modified | OK | — | Diff to wyłącznie 11 podmian pól `plan` (9 SRW, 2 Duskmourn) — 11/11 zgodne z listą właściciela i CSV (§3.3). |
++| 22 | `src/controllers/heuristic-bot.js` | modified | F5 | F5, F7a, F7b, F7c, F9, F10 | W diffie PR199: GROZY (2 hunki) i `auraIsHostile` OK, lecz blok uwagi G niesie **F5**. W osobnych liniach PRE-EXISTING naprawiamy w E2 też F7a–c, F9 i F10 (rozpisane w §5 i §6, L192)! |
++| 23 | `src/controllers/heuristic-params.js` | modified | OK | — | Klucz `flashAuraOffWindowPenalty` dodany poprawnie do kluczy i defaultu `120` — param zostaje w F5 użyty z `Math.min`, bez zmian w tym pliku. |
++| 24 | `src/engine/effects.js` | modified | OK | — | Forwarding `state` w `countLandsWithSubtype` (filtrowana strefa) i `basicLandTypeCount` (listy z battlefield) bezpieczny (§3.2). |
++| 25 | `src/engine/game-state.js` | modified | OK | F7b | Projekcja `subtypes` na polu bitwy OK (M5 RED; wpis ręki nie niesie `subtypes`). W E2 przy F7b dodajemy 1 publiczną mapę `damageTakenByPlayerThisTurn` w widoku dla bota (udokumentowane uzupełnienie ADR 0017). |
++| 26 | `src/engine/mana-sources.js` | modified | OK | — | 3 przekazania `state` w gałęziach lądowych lub po filtrze `zone === battlefield` — bezpieczne w katalogu (§3.2). |
++| 27 | `src/engine/permanents.js` | modified | OK | F6 | Zmiana PR199 (`state` w `basicLandTypeCount` i `entersUntappedOverride` o podtyp `Gate`) OK. Naprawiamy w nim pre-existing **F6** z funkcji `staticBasePT`/`effectiveSubtypes` nietkniętych przez diff PR199. |
++| 28 | `src/engine/resources.js` | modified | OK | — | `planMinimalTapOrder` i faza sumy poprawne (matematyka DP i kandydaci w §3.1, M1 = 3 RED, fuzz 5000 na tym samym kodzie 0 naruszeń). |
++| 29 | `src/engine/spells.js` | modified | OK | — | Usunięcie martwego parametru `words` (W2 PR197, commit `82a8187`) — pozytyw i zamknięte: nie przywracać! |
++| 30 | `src/table/render.js` | modified | OK | — | `roleAnnouncement` bez `sacrificeTargetId`, z zachowanym `payAltCost`; `commandOptionKey` obejmuje ofiary i koszty (§3.1, M2 = 3 RED). |
++| 31 | `test/audyt-bot-walka-remisy.test.js` | modified | OK | — | Repoint pary grzechotki na `final-fantasy` (istniejąca talia planowa) — przechodzi. |
++| 32 | `test/audyt-pmssb66-brak-kolorowej-many.test.js` | modified | F2 | F2 | F2 PR199: komentarz Testu 2 o „kopii ostatniego worka” i „dokładnie tamtej partii” przy 30-kartowym fixture z `6c054d8^`. Test 1 (RGW) zostaje nietknięty! |
++| 33 | `test/audyt-pr177-a47-readme-decks.test.js` | modified | OK | — | `names` z 11 istniejących talii planowych — test przechodzi. |
++| 34 | `test/audyt-pr177-a55-etykieta-tester-real.test.js` | modified | OK | — | A55 zaktualizowany zgodnie z brakiem worków i ADR 0033 — przechodzi. |
++| 35 | `test/audyt-pr185-f22-martwe-nazwy-talii.test.js` | modified | OK | — | 12 par bez worków i świadomie przypięte nakładanie `5` na rotującą `BENCH_DECKS` z komentarzem — przechodzi. |
++| 36 | `test/audyt-pr199-grozy-remisow.test.js` | added | OK | — | 7 pinów GROZY zielonych; mutacje M7 (`1` RED) i M8 (`2` RED) potwierdzone. |
++| 37 | `test/batch47-kart.test.js` | modified | OK | — | `curate-stx` przypięte do `[]` (Arcavios 13 w `waitingPlans`) — poprawne. |
++| 38 | `test/batch77-spojnosc-katalogu-i-talii.test.js` | modified | OK | — | E7/2 z `waitingPlans` i nagłówkiem planu z `SINGLE_PLAN_DECKS` — logicznie poprawne. |
++| 39 | `test/benchmark-budget-probki.test.js` | modified | OK | — | Asercja równości `benchmarkDecks()` z listą `decks/` i brak `worek` przechodzi (numer ADR w stringu komunikatu poza asercją zostaje). |
++| 40 | `test/bot-params.test.js` | modified | OK | — | Docstring poprawnie mówi o usuniętym GM; piny domyślnych parametrów przechodzą. |
++| 41 | `test/bot-scoring-snapshot.test.js` | removed | OK | — | Usunięty test `slow` GM decyzją właściciela (miał 4 testy — rozliczenie w §2.2). Nie przywracać! |
++| 42 | `test/effective-subtypes-stan-czytelnicy.test.js` | added | OK | — | Strażnik przekazania `state` w `effectiveSubtypes(` poprawny (M6 = 2 RED). Nie sprawdza strefy — F6 pre-existing dostaje osobny nowy plik testowy. |
++| 43 | `test/fixtures/bot-scoring-snapshot.json` | removed | OK | — | Usunięty fixture GM (PMSSB-101) — nigdy nie przywracać. |
++| 44 | `test/fixtures/decks/pmssb66-mirror-3035.txt` | renamed (z `decks/worek-mroczny.txt`) | F2 | F2 | F2 PR199: bajtowo kopia worka z `6c054d8^` (`30` kart, `Halo Scarab`, `Violent Urge`, `Slithering Cryptid` — sha `855598…`), nie skład z `main` z dnia błędu L48 (`33` karty z `dec63896`, sha `20585ac5…`). |
++| 45 | `test/fixtures/decks/pmssb66-mirror-legend.txt` | renamed (z `decks/worek-legend.txt`) | OK | — | Wierny bajtowy snapshot `worek-legend` z `6c054d8^` (`1f1fe7e`, `33` karty, sha `b28821…`) — treści nie zmieniamy w E2, dopinamy tylko opis pochodzenia i pin SHA w teście. |
++| 46 | `test/m181-auto-awans.test.js` | modified | OK | — | Poprawny test nowego progu 15 i `waitingPlans` (mutacja M9 = 3 RED w tym pliku). |
++| 47 | `test/real-cards-batch56.test.js` | modified | OK | — | `containment-protocol` plan SRW — zgodne z listą właściciela. |
++| 48 | `test/real-cards-batch59.test.js` | modified | OK | — | `slithering-cryptid` plan Duskmourn OK i repoint p2 na `decks/alara.txt` — przechodzi. |
++| 49 | `test/real-cards-batch63.test.js` | modified | OK | — | `news-helicopter` plan SRW — zgodne z listą i katalogiem. |
++| 50 | `test/real-cards-batch67.test.js` | modified | OK | — | `sentry-bot` plan SRW — zgodne z listą i katalogiem. |
++| 51 | `test/real-cards-batch70.test.js` | modified | OK | — | Asercja E4 używa `waitingPlans` (0 lub 1 talii) — poprawna. |
++| 52 | `test/real-cards-batch73.test.js` | modified | OK | — | `might-beyond-reason` plan SRW — przypięte poprawnie (mutacja M10 = RED!). |
++| 53 | `test/real-cards-batch74.test.js` | modified | OK | — | `mirelurk-queen` plan SRW i L84 z `waitingPlans` — poprawne. |
++| 54 | `test/real-cards-batch77-e1.test.js` | modified | OK | — | `oscorp` z planem SRW i asercją braku w `decks/` — zgodne z ADR 0033. |
++| 55 | `test/real-cards-batch78-e4.test.js` | modified | OK | — | Nowy pin W1 widoku przechodzi i M5 daje RED; w F6 zachowujemy jego regexy l.120–123 bez zmiany tego pliku. |
++| 56 | `test/repo-decks.test.js` | modified | OK z zastrzeżeniem | F3 | Asercje testów poprawne (`waitingPlans` obsłużone — przechodzi); `OK z zastrzeżeniem` za 2 stare tytuły i komentarze o „każdej karcie w 1 talii” (tylko tekst w F3!). |
++| 57 | `test/transpozycja-ikoria-fiora.test.js` | modified | OK | — | Usunięty import skasowanego `WOREK_DECKS` — poprawne. |
++| 58 | `test/uwaga-d-autotap-minimum.test.js` | added | OK | — | 5 pinów auto-tapu minimalnego — 5/5 pass, M1 daje 3 RED (D1–D3). |
++| 59 | `test/uwaga-e-severed-strands-panel.test.js` | added | OK | — | 6 pinów przez pełny panel — przechodzą, M2 = 3 RED (E1–E3) i anty-overfix OK. |
++| 60 | `test/uwaga-f-glaring-aegis-host.test.js` | added | OK | — | 5 pinów (F1–F2 RED przy mutacji M3, F3–F5 anty-overfix zielone) — poprawne. |
++| 61 | `test/uwaga-g-feral-invocation-flash-aura.test.js` | added | OK | — | G1–G8 poprawne (M4 = 3 RED dla G4/G5/G7). G4 ma tylko host 2/2 — brak pokrycia 16/16+ to F5 w kodzie (nowe piny osobno, G1–G8 nie ruszane). |
++| 62 | `test/zgloszenie-f-warmaker-trigger-damage.test.js` | modified | OK | — | `F/4` zmienione `-90` → `-123` z wyliczeniem i drabiną zachowaną (L181). |
++| 63 | `tools/benchmark.mjs` | modified | OK z zastrzeżeniem | F3 | Logika `benchmarkDecks` OK; `OK z zastrzeżeniem` tylko za JSDoc z „ADR 0023 §5” o workach i pustą linię (poprawka samego JSDoc w F3). |
++| 64 | `tools/bot-scoring-snapshot.mjs` | removed | OK | — | Usunięte narzędzie GM — decyzja właściciela. Nigdy nie przywracać (ślady wywołań w docach czyszczą F3 i F8). |
++| 65 | `tools/bot-tie-audit.mjs` | modified | OK | — | 12 par `AUDIT_PAIRS` na istniejących taliach planów — zgodne z testami. |
++| 66 | `tools/collection-art-ids.csv` | modified | OK | — | 11 wierszy z planem zmienionym 1:1 na 9 SRW i 2 Duskmourn — zgodne z kartami (pilnuje `M197/K3`). |
++| 67 | `tools/generate-plan-decks.mjs` | modified | OK z zastrzeżeniem | F3 | Logika `buildDecks` i `waitingPlans` poprawna (28 talii bajtowo jak na dysku). `OK z zastrzeżeniem` za nagłówek o 4 workach, komentarze o awansie i martwą linijkę `file.startsWith(worek)` (w F3 czyszczącymy tylko tekst i tę martwą linię — generator potem bez dryfu!). |
++| 68 | `tools/mirror-eval.mjs` | modified | OK | — | Opcjonalne `deckFiles` z fallbackiem na `decksDir` — poprawne i wstecznie zgodne. |
++| 69 | `tools/pmssb66-mirror.mjs` | modified | OK z zastrzeżeniem | F2 | Mapy `DECKS` i `deckFiles` działają (`OK` dla kodu); `OK z zastrzeżeniem` za komentarz o „dokładnej treści dawnych worków” bez oznaczenia stanu i SHA (poprawimy tylko komentarze w F2, bez ruszania `DECKS`). |
++| 70 | `tools/test-manifest.json` | modified | OK | — | Wpis `bot-scoring-snapshot.test.js` usunięty ze `slow` (`31 → 30`; wszystkie 30 plików istnieją). Nowe testy E2 wchodzą do `fast` bez wpisu do manifestu. |
++
++**Istniejące przed sesją pliki spoza listy 70, które są modyfikowane w E2** (wyliczone z `PLAN_ITEMS`):
++
++| Plik (poza 70) | Przy którym F | Co i dlaczego zmieniamy |
++|---|---|---|
++| `test/docs-decisions.test.js` | F1 | F1 — dopisanie asercji do istniejącego testu ADR (sekcja z nagłówka, liczba komórek, status z pliku ADR, obecność każdego ADR raz w `## Decyzje` i brak duplikatów). PR199 wprowadziło F1 w README ADR, a ten test go nie złapał. |
++| `docs/decisions/0023-decks-per-plan-and-benchmark-sample.md` | F3 | F3 — krótki blockquote o ADR 0033 przy zasadach o workach (wycofanie mechaniki worków i `WOREK_DECKS` z generatora PR199; próg per plan, singleton i landy zostają). Plik lektury startowej ma `Zaakceptowana`. |
++| `docs/decisions/0024-deck-split-by-colors-and-rotating-benchmark.md` | F3 | F3 — krótki blockquote o ADR 0033 i usunięcie z Procedury kroku regeneracji golden-mastera (`node tools/bot-scoring-snapshot.mjs --write`) na krótką notkę o PMSSB-101 i progach `test/bot-benchmark.test.js` (suma bajtów decyzji ≤ stanu sprzed F3). |
++| `test/real-cards-batch78-e5.test.js` | F7a | F7a — przesłanka testu `szesc` i przesłanek podłogi `{B}` oraz `NOTATKA PMSSB (1)` przeliczone na poprawny wzór kosztu (`reduceGenericCost` — N=7 i N=9 na płaskim `{B}` zamiast 5 kroków zniżki przy N=9). Plik z PR #197 — nie jest na liście 70 PR199. |
++| `docs/setup/STROJENIE_BOTA.md` | F8 | F8 — poprawienie 3 sekcji w poradniku tak, by nie zawierały instrukcji uruchamiania 3 skasowanych w `b8bf988` plików golden-mastera (poradnik linkowany z `AGENTS.md:261` — skutek PR199 w pliku spoza 70!). |
++
++**Podsumowanie liczbowe (policzone skryptem z tablic i `assert`, nie ręcznie zgadywane):**
++- W tabeli 70/70 jest dokładnie **70** wierszy dla zbioru ścieżek **1:1 z REST `pulls/199/files`** (`pr199-files.json`) — unikalność i równość zbiorów są sprawdzane asercjami skryptu również na zapisanym pliku. W kolumnie „Werdykt zmiany PR199” przypadają wartości: **OK = 61**, **OK z zastrzeżeniem = 4** oraz **kod `F…` = 5** — suma **61 + 4 + 5 = 70**.
++- Ze względu na kolumnę „Kod(y) F ruszające ten plik w E2” (z `PLAN_ITEMS`): z **listy 70** zostanie zmodyfikowanych w E2 **12** istniejących plików, a **spoza listy 70** **5** istniejących przed sesją plików (tabela powyżej) — łącznie **12 + 5 = 17** istniejących przed sesją plików zmodyfikowanych w E2. Wszystkie inne pliki z listy 70 (poza tymi 12) mają w tej kolumnie „—” i **nie są ruszane w E2** (dla `docs/PMSSB.md` i `docs/PROJECT_HISTORY.md` wpisy planowe E5 robią swoje w E5 — widać to przy nich w tabeli 70).
++- Dodatkowo w E2 powstaje **10** nowych plików testowych (dokładne ścieżki w kolumnie „Nowe pliki testowe w E2” w §6 — skrypt zweryfikował `assert`, że żaden **nie istnieje** obecnie na dysku i żaden nie jest w 70!). Trafiają do `fast` automatycznie (`tools/run-tests.mjs` ładuje wszystkie `test/*.test.js` spoza `slow`); plik `tools/test-manifest.json` pozostaje w E2 bez zmian (`30` pozycji `slow`).
++
++## 9. Krótki porządek wykonania po tym commicie E1 (E2–E5 — bez naruszania autorytetu masterplanu)
++
++- **E2 — 12 samodzielnie zielonych commitów w dokładnej kolejności tabeli §6** (`F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7a`, `F7b`, `F7c`, `F8`, `F9`, `F10` — F7 ma **3 osobne commity**!). Każdy z rytuałem z opisu pod nagłówkiem §5 i na **nieruchomym drzewie, jednym ciężkim procesem naraz**. Push po każdym zielonym commicie na `origin/arena/edb5302e-mtg` (po `git fetch origin` i kontroli `HEAD..FETCH_HEAD` — zwykły push bez `--force`). W E2 **`decks/` zostaje na 28 plikach bez żadnej zmiany** (F3 dodatkowo przypięty pustym `git diff --exit-code decks/` po odpaleniu generatora CLI, a F4 `README` nie dostaje słów zakazanych w `readme-wizytowka`). `tools/test-manifest.json` (`slow` = 30) i `tools/generate-plan-decks.mjs` jako źródło talii nie zmieniają logiki.
++- **E3, E4 i E5 wykonujemy zgodnie z pełnymi sekcjami E3, E4 i E5 masterplanu** (`docs/plans/PLAN_2026-12-21-audyt-pr199-i-petla-jakosci.md` — plik na branchu, dokładne linie l.375–545): masterplan jest źródłem kryteriów dla `PLAN_2026-12-02` (`K2/K3/Q1/R4/Q3/Q4`, 10 kart Batch 76 — z pierwszym w E3 sprawdzeniem `parseDeckText`, w których konkretnie 28 taliach leżą 10 kart — i historycznym składem z `8bc0b33` dla seeda 194 przez tymczasowe pliki w `decks/` usuwane po buildzie i testerach i z czystym rebuildem na 28 taliach PRZED jakimkolwiek `npm test` oraz `A5` z testem kreatora UI dla `preserveTargetSlots: true` bez `oneOrBothSlot`), bez przywracania `combatTrickCastVeto`/blanket-banów (`R1`) i bez blokowania się na decyzjach właściciela (`K6` i `TWP-03` zostają decyzją właściciela — ADR 0021 zakazuje pytań o kolejkę). Higienę `- [x]` dla 5 pozycji z 19.12 i 2 pozycji z `2026-12-02b` robimy w E3 (nie w E1/E2 — ten ostatni punkt o E3 koryguje ewentualne pomieszanie w starszych streszczeniach: nasz własny masterplan zostaje z `- [ ]` aż do napisania w E5 `## Podsumowanie wykonania`).
++- **E4:** Żywy Tester na świeżym `dist/` z 28 talii — inne pary i inne seedy niż w handoffach (`grep` tych handoffów przed wyborem i programowa kontrola obecności kart w taliach!), profile `explorer`, `greedy`, `defensive`, ręczne czytanie transkryptów z kontekstem planszy i naprawy błędów z RED→GREEN (błędy narzędzia tester w testerze, gry w grze). Oraz CR hunting ścieżkami innych niż PR199 na kartach z `Array.isArray(snap.rulings) && snap.rulings.length > 0` (nie zakładać obecności klucza `rulings` na plikach bez niego jak `pain-for-all`), z ADR 0030 online przez `gh api` dla każdej zmiany regułowej — i `decks/` = 28 przed i po!
++- **E5 (bramy końcowe):** pojedynczo i sekwencyjnie na nieruchomym drzewie i spokojnym CPU: `npm test` (100% pass), `npm run build` (aktualna liczba modułów — baza 83), **`node tools/run-tests.mjs all`** (pełna brama CI z `slow` i `bot-benchmark` — NIE pomijać i NIE obniżać progów!), `node tools/cr-numery.mjs` `OK` (bez `--zapisz`), test budżetu (`≤ 100 000` — limit nie ruszany) i `node tools/generate-plan-decks.mjs` + `git diff --exit-code decks/` OK (`git status` czysty). Potem dokumenty E5 (`PROJECT_HISTORY` append-only bez dodawania do `AGENTS` §0, `PMSSB.md` — z sprostowaniami PMSSB-100/F5 i PMSSB-103/F2 i kontrolą pinów hub przed edycją — nowy handoff `HANDOFF_2026-12-21-*.md` z jawnym wpisaniem ograniczeń z §6.1 jako znanych otwartych tematów, oraz `## Podsumowanie wykonania` z hashami i metrykami PRZED/PO w masterplanie i dopiero wtedy odhaczenie naszego planu), pełny opis PR #200 i zwięzły handoff w czacie. **Nigdy samodzielnego merge, nigdy `--force`/`reset --hard`/`checkout --`, nigdy dotykania `main`.**
+diff --git a/docs/plans/PLAN_2026-12-21-audyt-pr199-i-petla-jakosci.md b/docs/plans/PLAN_2026-12-21-audyt-pr199-i-petla-jakosci.md
+new file mode 100644
+index 0000000..55c7e45
+--- /dev/null
++++ b/docs/plans/PLAN_2026-12-21-audyt-pr199-i-petla-jakosci.md
+@@ -0,0 +1,565 @@
++# PLAN 2026-12-21 — Audyt PR #199 i pętla jakości (sesja `arena/edb5302e-mtg`)
++
++## Zadanie i tryb
++
++Pierwszy prompt sesji („Kontynuujemy projekt.”) nie wskazuje tematu →
++**pętla domyślna ADR 0021** (pkt 1–4, w tej kolejności) w ramach **ADR 0020**:
++A) PR na GitHubie PRZED zmianami kodu; B) audyt poprzedniego scalonego PR jako
++pierwsza faza PR (plik w `docs/audits/` + wynik w opisie PR, bez pełnego B0 —
++ADR 0018); C) jeden samodzielnie zielony krok = jeden commit i push; D) nigdy
++force-push, nigdy samodzielny merge, nigdy dotykanie `main`. `ADR 0021` stoi
++nad handoffami i starymi planami, ale **pod** ADR 0020 (`0021` § Nadrzędność).
++ADR 0029: **bez nowych kart** poza listą właściciela w tym zleceniu (brak takiej
++listy — w pętli jakości katalogu kart nie rozszerzamy).
++
++## Rozpoznanie i bramki bazowe (własny pomiar na `a7ee909`, przed jakąkolwiek zmianą kodu)
++
++- **Poprzedni scalony PR = #199** „Audyt PR #197 i pętla jakości (sesja 2026-12-19)”:
++  `base_sha = 8bc0b33d15e5419f08f66c4591f3066281ba72e9` (`main` przed PR),
++  `head_sha = 77b51947472013ab716c43a71685996006ed7113` (gałąź
++  `arena/aacb5060-mtg`), scalony squashem w `main` jako
++  `a7ee9098aa607f678256a52b6ff737032771fece` (`merged_at` 2026-12-21T16:36:27Z).
++  Dowód tożsamości zakresu: `git diff 77b5194 a7ee909` jest pusty (jedno drzewo
++  `c08aa536…`), rodzicem `a7ee909` jest `8bc0b33`. Zakres do audytu =
++  `8bc0b33..a7ee909` (≡ `8bc0b33..77b5194`); inwentarz REST `pulls/199/files`
++  = **70 plików** (L190: nie polegać wyłącznie na renderowanym diffie GitHuba).
++- **Siedem bloków zmian PR #199** (27 commitów, `gh api pulls/199/commits`):
++  1. Audyt PR #197 (`6d8ea75`) i jego naprawy W1 (`49dd02b` — projekcja
++     `subtypes` w `playerView` przez `effectiveSubtypesOnBattlefield` i
++     forwarding `state` w 5 czytelnikach `effectiveSubtypes` + strażnik
++     `test/effective-subtypes-stan-czytelnicy.test.js`) oraz W2 (`82a8187` —
++     usunięcie parametru `words` w `validateTargets`).
++  2. E3 pętli jakości — GROZY tie-audytu `trigger_target` (`6b0776a`
++     `untapTargetValue` z `8+2P` na `6+2P+T`; `dd93d12` `damageTargetValue`
++     własnego celu `−90` → stratę ciała, `test/audyt-pr199-grozy-remisow.test.js`).
++  3. Fala uwag właściciela: nota Hobble (`c382c00`), **uwaga D** auto-tap
++     (`fc3db3a` — `planMinimalTapOrder` w fazie sumy `spendMana`,
++     `src/engine/resources.js` `+101/−18` — największa zmiana silnika w PR),
++     **uwaga E** `roleAnnouncement` bez `sacrificeTargetId` (`16beaf5`,
++     `src/table/render.js`), **uwaga F** `auraIsHostile` i `requiresTarget`
++     triggera ETB (`0d9c748`, `heuristic-bot.js`), **uwaga G** `flashAuraCastReady`
++     + `flashAuraOffWindowPenalty` (`4aaa131`, `heuristic-bot.js`,
++     `heuristic-params.js`).
++  4. PMSSB-101: usunięcie rodziny golden-mastera (`d822ad3`, `b8bf988`,
++     `4cb1f66`) — **decyzja właściciela: nigdy nie przywracać** testu,
++     fixture JSON, narzędzia ani wpisu w manifeście `slow`. Przeszkadzające
++     tylko pozostałe, sprzeczne odniesienia (np. ADR 0024 Procedura).
++  5. PMSSB-102 (`c9c20a5`): przypisanie 11 kart do planów Super Robot Wars
++     Multiverse (9 kart) i Duskmourn (2 karty) w `card-data.js` i
++     `tools/collection-art-ids.csv` + rotacja worków na czas PR199.
++  6. PMSSB-103 (`1f1fe7e` ADR 0033, `6c054d8` generator i piny, `77b5194` docs):
++     koniec worków, `decks/` = **28 talii planowych**, próg ≥15 wspieranych
++     kart nielandowych (`waitingPlans` = 8 planów czekających: Kamigawa 14,
++     Arcavios 13, Thunder Junction 13, Bloomburrow 12, Duskmourn 11,
++     Amonkhet 9, New Capenna 9, SRW 9 — łącznie **90** wspieranych kart
++     nie-basic w 0 taliach, celowo poza `decks/`); fixture L48 w
++     `test/fixtures/decks/` + `mirrorEval` z `deckFiles`.
++- **Zmierzone bramki bazowe** (logi w ignorowanym `.arena/`):
++  - `npm test` (fast): **11123 pass / 0 fail / 0 skipped / 0 cancelled**
++    (`duration_ms` ≈ 238,3 s; `.arena/test-baseline.log`). Opis PR #199 podawał
++    w „Kontroli końcowej” 11127 — do sprostowania w audycie (liczba z `all`
++    w PR199 zgadza się co do jednego).
++  - `node tools/run-tests.mjs all` (brama CI): **11403 pass / 0 fail /
++    0 skipped** (`duration_ms` ≈ 741,2 s ≈ 12 min 21 s; `.arena/all-baseline.log`;
++    280 testów z tieru `slow` + fast).
++  - `npm run build`: **83 moduły / 6299,1 kB**, RC=0. Na GitHubie commit
++    `a7ee909` ma check `test` = success.
++  - Budżet lektury startowej (`test/dokumentacja-budzet-lektury.test.js`,
++    limit 100 000 przy dzieleniu bajtów przez 2,8): obecnie **~99 370** →
++    zapas **~630 tokenów (~1,7 kB)**. Limitu NIE podnosimy; zmiany w
++    `docs/decisions/*` projektujemy tak, by sumaryczny rozmiar bajtowy tych
++    plików **nie urósł** (np. kompaktowe notki wymieniane ze zdaniami o workach).
++    Główne `README.md` i `decks/README.md` NIE są w budżecie lektury.
++
++## Etapy (commit i push po każdym samodzielnie zielonym kroku)
++
++- [ ] **E0 — plan własnym commitem przed kodem + PR na GitHubie** (ADR 0020 A,
++  TWP-03 dla roadmapy): ten plik, gałąź `arena/edb5302e-mtg`, PR `base: main`,
++  `head: arena/edb5302e-mtg`. Kryterium: URL otwartego PR w logu sesji.
++- [ ] **E1 — pełny audyt PR #199** (ADR 0020 B, L190, L192 — „pre-existing”
++  tylko z pomiarem/udowodnieniem stanu bazy `8bc0b33`):
++  - inwentarz **70/70** plików z REST z werdyktem per plik (`OK` /
++    `OK z zastrzeżeniem` / znalezisko `F…`) i przeglądem diffów `8bc0b33..a7ee909`
++    wszystkich zmienionych plików kodu, danych, testów, narzędzi i dokumentów;
++  - sprawdzenie wszystkich 7 bloków PR199 (patrz wyżej), w tym logiki
++    `planMinimalTapOrder` w `resources.js` (opłacalność, kolejność preferencji,
++    atomowość przy porażce zapłaty — `spendMana` nie zostawia częściowo
++    tapniętych źródeł ani rozliczenia bez płatności, spójność z `PlayerView`),
++    `roleAnnouncement` (co zostaje w kluczu grupy, czy nie skleja różnych
++    kosztów/ogłoszeń), `auraIsHostile` (czy `requiresTarget` nie myli triggerów
++    celujących w hosta z celem zdolności), okien `flashAuraCastReady`, W1/W2,
++    E3 GROZY, PMSSB-102 (11 kart vs lista właściciela 1:1 i CSV),
++    PMSSB-103 (generator, progi 15/30, `waitingPlans` = suma 90, singleton
++    nie-basic poza `waitingPlans`, strażnik 28 talii, kompletność usunięcia
++    golden-mastera i worków w kodzie/narzędziach — z wyjątkami archiwalnymi
++    opisanymi w ADR 0033);
++  - testy PR199: uruchomienie docelowych plików i próby mutacyjne na **kopiach**
++    w `.arena/` (L13 — nigdy `git checkout --`); rozliczenie rozjazdu liczby
++    `11127` vs `11123` i pozostałości „golden master bez dryfu” w opisie PR;
++  - wynik: `docs/audits/AUDYT_PR199_2026-12-21.md` (pełny raport z cytatami
++    i tabelą 70/70, stan `red`/`green` przed i po potwierdzeniu ustaleń, lista
++    wszystkich znalezisk z podziałem: wprowadzone/niedokończone przez PR199 vs
++    pre-existing znalezione przy audycie) + wstępna aktualizacja opisu PR.
++  Kryterium: raport w repo, wszystkie znaleziska mają dowód (sonda/pomiar),
++  zielone testy odniesienia.
++- [ ] **E2 — naprawy potwierdzonych ustaleń audytu** — każda w osobnym
++  commicie (najpierw pin RED na starym kodzie → naprawa u root cause → GREEN
++  + próba mutacyjna pinu → `npm test` i `npm run build` na nieruchomym drzewie,
++  na spokojnym CPU, logi w `.arena/` → commit i push). Bez nazw kart w logice
++  silnika i bota (ADR 0002 — mechanika z deskryptorów). Kandydaci z rozpoznania
++  (numery tymczasowe robocze — ostateczne numery i status przypisze raport E1):
++  - **F1 (PR199) — ADR 0033 na liście Archiwum**: `docs/decisions/README.md`
++    ma `[0033]` w tabeli 4-kolumnowej `## Archiwum` wierszem 3-kolumnowym
++    (`Zaakceptowana` w komórce „Zastąpiona przez” — przypisane złymi etykietami),
++    podczas gdy sam ADR ma `**Status:** Zaakceptowana` i żyjącą regułę; tabela
++    `## Decyzje` kończy się na 0032. Przenieść wiersz (3 komórki, poprawna
++    kolumna statusu) do `## Decyzje`; wzmocnić `test/docs-decisions.test.js`
++    (liczba komórek = liczbie kolumn sekcji `## Decyzje`/`## Archiwum`, status
++    wiersza zgodny z `**Status:**` docelowego pliku ADR, brak duplikatów ADR
++    w obu tabelach) — z testem RED na starym README.
++  - **F2 (PR199) — nieaktualne i błędnie opisane fixture'y L48 PMSSB-66**:
++    `pmssb66-mirror-3035.txt` to skład z `6c054d8^` (30 kart PO PMSSB-102 z
++    PR199: +Violent Urge, +Slithering Cryptid, 2 Islands zamiast 1), a nie
++    `worek-mroczny` z `main` sprzed PR199 (`8bc0b33`: 27 kart, 18 nie-basic),
++    a komentarz testu (`test/audyt-pmssb66-brak-kolorowej-many.test.js:64–67`)
++    mówi „kopia ostatniego worka; seed 3035 odtwarza dokładnie tamtą partię”
++    (L48!). W E1 ustalić z historii GitHub API (`commits` dla
++    `decks/worek-mroczny.txt` i raportu `PMSSB66_BATCH68_2026-10-17.md`) skład
++    worka z momentu oryginalnego błędu L48 i wykonać pomiar (sonda ścieżki L48
++    z wyspą z nadanym `{R}{G}{W}` — pin syntetyczny Test 1 już ją izoluje; dla
++    Test 2 uczciwy opis czym jest scena odtwarzana na dzisiejszym bocie — nie
++    twierdzić bez pomiaru, że seed odtwarza dokładnie stan sprzed 2 miesięcy,
++    jeżeli polityka bota się zmieniła!). Wyrównać fixture'y z ich deklaracją
++    (dla `3035` — stan zadeklarowany i udokumentowany co do SHA/komit, dla
++    `legend` — jawnie oznaczyć snapshot `6c054d8^` z komentarzem o kartach
++    Anticipate/Mister Gutsy/Sentry Bot przeniesionych w PR199 do `worek-dziki`,
++    a nie „zgubionych”), bez zmiany plików w `decks/`.
++  - **F3 (PR199) — sprzeczności dokumentacji i martwe ślady worków**:
++    `decks/README.md` (stwierdzenie o ~linii 37, że `repo-decks.test.js`
++    gwarantuje każdą wspieraną kartę dokładnie w 1 talii — sprzeczne z ADR 0033
++    w liniach 47–49 tego pliku i z testem, który ma wyjątek `waitingPlans`;
++    ewentualne linki/statusy worków i teraźniejszego czasu o taliach już
++    skasowanych opisać jawnie jako dawny pomiar — bez zmiany wzorca `talie (`
++    używanego przez piny `M203`), `README.md` (linki/zasady talii per plan —
++    ADR 0023 nadal obowiązuje dla talii per plan i progu, ale mechanika worków
++    jest w ADR 0033; dopisać wzmiankę ADR 0033 tam, gdzie przewodnik odsyłał do
++    worków — nie wymyślać nowych linków psujących piny M203/A47 — sprawdzić
++    `test/audyt-pr177-a47-readme-decks.test.js` i `M203` przed edycją),
++    `tools/generate-plan-decks.mjs` (nagłówek i komentarze o 4 workach,
++    „KAŻDA karta w 1 talii” i „awansie z worka” + martwy kod `file.startsWith('worek')`
++    — czyszczenie tylko w komentarzach i martwej gałęzi, z obowiązkowym pomiarem:
++    odpalić `node tools/generate-plan-decks.mjs` i `git diff --exit-code decks/`
++    musi być **puste**), `tools/benchmark.mjs` (komentarz JSDoc `ADR 0023 §5`
++    → `ADR 0033` bez zmiany `benchmarkDecks`/`BENCH_DECKS`), tytuł i komentarz
++    w `test/repo-decks.test.js` (`M178` mówi „każda wspierana karta w DOKŁADNIE
++    jednej talii” i „awans z worka” — poprawić opis do reguły „w 0 lub 1 talii,
++    a dla planu ≥progu w 1 talii / `waitingPlans` poza taliami” — po `grep`
++    czy tytuł nie jest pinowany), oraz krótkie notki aktualizujące blockquote
++    w ADR `0023` i `0024` (`docs/decisions/`) o wycofaniu worków (ADR 0033) i
++    o usunięciu `tools/bot-scoring-snapshot.mjs` (PMSSB-101, decyzja właściciela)
++    z procedury w ADR 0024 — bez przepisywania historycznego sensu decyzji,
++    tak by suma bajtów `docs/decisions/*.md` **nie przekroczyła** stanu sprzed
++    zmiany (budżet lektury `≤ 100 000`, docelowo nie rosnący!).
++  - **F4 (pre-existing na `8bc0b33`, odsłonięte przy audycie edycji README —
++    tak oznaczyć w raporcie, L192)**: w `README.md` tabele `| Plik | Nazwa | … |`
++    (sekcja `## Talie`, co najmniej 2 podtabele — zweryfikować wszystkie) mają
++    wiersz nagłówka bez wiersza separatora `|---|---|---|---|---|---|` → GFM
++    renderuje `<p>` zamiast `<table>` (zweryfikowane przez `gh api -X POST markdown`).
++    Dodać separatory i tani pin testowy (nowe małe pliki testowe nie wymagają
++    wpisu do `tools/test-manifest.json` — `run-tests.mjs all` uruchamia wszystkie
++    `test/*.test.js`; sprawdzić przed poleganiem, ewentualnie dopisać do istniejącego
++    testu README bez pinowanego tytułu). Główne `README.md` nie je budżetu.
++  - **F5 (PR199, uwaga G — niedokończona akceptacja (d))**: `heuristic-bot.js`
++    przy `cast_permanent` aury pump z flash poza `flashAuraCastReady` liczy
++    `flashAuraScore - P.flashAuraOffWindowPenalty`, co dla dużego hosta
++    przekracza 0 (pomiar `.arena/probe-flash-threshold.mjs` na stanie z testu G:
++    własny `main1`, pool 0, 6 Forestów: 2/2 = −37,8; 12/12 = −10,8; 15/15 = −2,7;
++    **16/16 = 0 i bot WYBIERA `cast_permanent` Feral Invocation** zamiast pass;
++    20/20 = +10,8; 30/30 = +37,8). Przeszło piny PR199 tylko dlatego, że G4 miało
++    hosta 2/2! Oczekiwane przez właściciela (d): „rzucanie jej za wcześnie, np.
++    w głównej fazie 1 swojej tury, jest po prostu za wcześnie … Dokładnie tak jak
++    kreatury z Flash”. Naprawa klasy w gałęzi pump-aury z flash (NIE ruszając
++    ścieżek `isPureProtection`, `chooseColor` Benevolent Blessing,
++    `offWindowFlashProtectionPenalty` dla aury ochronnej — sprawdzić przed
++    zmianą gdzie dokładnie stoi `offWindowFlashProtectionPenalty` i czy w
++    `flashAuraScore` wchodzi gdy `isProtectionTrick` false — upewnić się):
++    poza gotowym oknem `flashAuraCastReady`, gdy brak ścieżki ochronnej, wycena
++    schodzi gwarantowanie poniżej passa (analogiczny wzór do bariery okna
++    kreatur z flash w okolicy `15320` — przeczytać ją przed edycją i zachować
++    jedną konwencję `P.flashAuraOffWindowPenalty`, bez nowego pokrętła, jeśli
++    istniejące wystarczy). Zachować wyjątek planu §4 z `landsOnly`? Sprawdzić
++    czym jest `flashAuraCastReady` (przeczytać całą funkcję w E2 — jeśli `landsOnly`
++    jest w środku `flashAuraCastReady`, zostaje jako element definicji gotowości
++    z planu §4; nie dublować wyjątku). Piny: hold przy 16/16 i 30/30 na `main1`
++    swojej tury (lądy nietknięte) oraz na `main2`/`declare_attackers` tury
++    przeciwnika (poza oknem fallback `end`/`cleanup` i poza oknem walki) +
++    kontrola G1–G8 i klasa Silken Strength (silken ma +1/+2 — 30/30 też test),
++    mutacja RED (przywrócenie starej kary liniowej = RED nowych pinów).
++  - **F6 (pre-existing silnika od Batch 78/E4 — L192; PR199 napisał tylko
++    nieskuteczny strażnik call-site'ów W1 i czyta `subtypes` w widoku na
++    polu bitwy — atrybucję rozstrzygnąć w E1 odczytem diffu i stanu `8bc0b33`!)**:
++    gałąź `subtypesSet` w `effectiveSubtypes` (`permanents.js` ~1245–1251) i
++    `staticBasePT` (`permanents.js` ~1009–1016) sprawdzają warunek
++    `activePlayerIsController`, ale **nie sprawdzają strefy obiektu** → w turze
++    kontrolera Circle of the Moon Druid jest `['Bear']` 4/2 także w ręce,
++    cmentarzu, bibliotece, wygnaniu (zmierzone sondą Node na obiektach
++    przenoszonych między strefami — powtórzyć na czystym stanie przed fixem).
++    Konsekwencja regułowa na prawdziwej ścieżce silnika: na własnym kroku
++    końcowym (`end` tury kontrolera — nadal „During your turn”), po zastosowaniu
++    efektu nadającego flash czarom podtypu (`applyEffect` z deskryptorem
++    `type: 'subtype_spells_gain_flash_and_etb_fight_this_turn'`, `subtype: 'Bear'`
++    — ten sam mechanizm `state.subtypeFlashThisTurn` co Cherished Hatchling dla
++    Dinosaurów, ADR 0002) silnik traktuje kartę w **ręce** jako Bear:
++    `playerView().legalCommands` oferuje `cast_permanent` dla Moon Druida poza
++    main phase, a `castPermanent` przyjmuje rzut (zmierzone przed sesją:
++    oferta była, `castPermanent` powodowało rzucenie na stos; bez grantu flash
++    oferta była pusta). PR199 wpłynął pośrednio też przez nowe czytelstwa
++    `state` w innych miejscach (sprawdzić 5 miejsc PR199 — jeśli filtrują
++    `zone === 'battlefield'` lub wołają w `playerView` w gałęzi battlefield,
++    opisać że one są bezpieczne).
++    - **ADR 0030 (zmiana regułowa w `permanents.js`)**: źródła pobrane z sieci
++      2026-12-21 przez `gh api` (nie z pamięci; `api.scryfall.com` zablokowane
++      przez sieć sandboxa — zmierzony błąd TLS `curl (35)`, udokumentowany):
++      1) CR effective as of **June 19, 2026**, plik pełny w GitHub
++         `WilliamFischer02/MagicTrainer` (commit pliku
++         `ff4b866943a3653eb513175e36406794ddb78d41`, 2026-09-24,
++         `knowledge/mtg-rules/CR_2026-06-19_comprehensive-rules_FULL.txt`);
++      2) drugi niezależny mirror na GitHubie, CR effective as of **November 14,
++         2025** (`cinhawk-bit/magic-agent`, commit
++         `1d3a886fad4561d7eef99926b35e1a63c107789b`, `rules-index/1. Game
++         Concepts.txt` i `6. Spells, Abilities, and Effects.txt` i
++         `Introduction.txt`).
++      Cytaty dosłowne (zweryfikowane w obu źródłach dla `604.2`, `604.3`/`604.3a`,
++      `611.3`, `611.3a`, `611.3b` oraz w pełnym CR i `1. Game Concepts.txt`
++      dla `113.6` i `113.6a`–`p`, z których żadne wyjątki `113.6a`–`p` nie
++      przenosi warunkowego `subtypesSet` poza pole bitwy):
++      - CR 604.2: „Static abilities create continuous effects, some of which
++        are prevention effects or replacement effects. These effects are active
++        as long as the permanent with the ability remains on the battlefield and
++        has the ability, or as long as the object with the ability remains in the
++        appropriate zone, as described in rule 113.6.”
++      - CR 113.6 (intro): „Abilities of an instant or sorcery spell usually
++        function only while that object is on the stack. Abilities of all other
++        objects usually function only while that object is on the battlefield.
++        The exceptions are as follows:”
++      - CR 611.3b (bez prefiksu `CR` w `.js` jeśli numeru nie ma w tabeli
++        `cr-numery` — zaznaczyć w tekście jako reguła 611.3b): „The effect
++        applies at all times that the permanent generating it is on the
++        battlefield or the object generating it is in the appropriate zone.”
++      - Dlaczego nie CDA z 113.6a (CR 604.3 — w tabeli `cr-numery`): kryterium
++        (5) z reguły 604.3a wymaga, by statyczna zdolność charakterystyki „does
++        not set the values of such characteristics only if certain conditions
++        are met” — „During your turn” to warunek → nie jest CDA.
++      - Rulingi Gatherera dla Circle of the Moon Druid: nie istnieją
++        (`rulings: []` w `docs/cards/scryfall-circle-of-the-moon-druid.json`,
++        `source` z `api.scryfall.com`, `rulingsPobrano: 2026-12-18`; dodatkowo
++        sprawdzone repozytoria kart na GitHubie nie mają dla niej rulingów).
++      - W `.js`/`.mjs` używać w zapisie `CR <numer>` wyłącznie numerów obecnych
++        w `test/helpers/cr-numery-tabela.js` (dziś zweryfikowane w niej:
++        `113.6`, `202.3`, `601.2f`, `604.2`, `604.3`, `611.3a`) albo dopisać nowy
++        numer po potwierdzeniu w pobranym CR (`604.3a`, `611.3b` istnieją w obu
++        pobranych CR — przy ręcznym dopisaniu do listy `NUMERY` zachować sortowanie
++        albo sprawdzić, czy test wymaga sortu; prościej zacytować `CR 604.3` i
++        `CR 611.3a` oraz wspomnieć `611.3b`/`604.3a` bez prefiksu `CR`). Tabeli
++        NIE regenerować hurtem `--zapisz` pod inną edycję CR.
++    - Fix w `permanents.js` (czysta strefa: pozostałe `effectivePower/Toughness`
++      zostawiają `typeGrant` i CDA bez ruszania, zmieniamy TYLKO warunkowe
++      `subtypesSet` i `staticBasePT`): pomijają `subtypesSet`/`basePT`, gdy
++      `object?.zone != null && object.zone !== 'battlefield'` (zachowując
++      stringi regexów pinowanych w `test/real-cards-batch78-e4.test.js:121–123`:
++      `ability.basePT[stat] != null`, `Array.isArray(ability.subtypesSet)`,
++      `ability.subtypesSet.length === 0) continue;` — sprawdzić grep testów
++      wołających z obiektami bez `zone`). Czy `grantedFlashGrant` (`hasCreatureType`
++      → `effectiveSubtypesOnBattlefield` → `effectiveSubtypes`) skorzysta
++      automatycznie z fixu `effectiveSubtypes`? TAK — zweryfikować testem
++      integracyjnym na ręce! Nie zmieniać `matchesSubtypeQualifier` ani
++      1-arg `hasCreatureType` dla grzebania w bibliotece/cmentarzu (tam czytają
++      druk zgodnie z 113.6/604.3 — sprawdzić wyjątki).
++    - Piny (`test/...` nowy plik z cytatem CR w komentarzu): (a) w turze
++      kontrolera Moon Druid w `hand`, `graveyard`, `library`, `exile` i na
++      `stack` (po prawdziwym rzucie przez `castPermanent` z main1 na 3 lądy)
++      ma `power 2, toughness 4` i podtypy druku `Human, Elf, Druid` (i `hasCreatureType`
++      `Bear` = false); na `battlefield` w swojej turze 4/2 `Bear`, w turze
++      przeciwnika 2/4 `Human, Elf, Druid` (anti-overfix na środowisku testu G z
++      Batch78/E4); (b) scena L48 na ręce przy `end` kontrolera z efektem flash
++      dla Bearów: brak oferty `cast_permanent` i `castPermanent` rzuca wyjątek
++      timing — a obok dla kontroli na prawdziwym Bearze z katalogu
++      (`ordinary-bear` — `subtypes` zawiera `Bear` bez `subtypesSet`!) oferta
++      jest i rzut przechodzi (dowód, że mechanizm `subtypeFlashThisTurn` żyje
++      i uległo naprawie tylko czytanie warunku `subtypesSet` z ręki)! Mutacje
++      (usunięcie strażnika strefy z każdej z 2 funkcji osobno) = RED.
++  - **F7 (pre-existing, otwarty punkt #1 handoffów z 18.12 i 19.12 —
++    `HANDOFF_2026-12-19-audyt-pr197.md:184` „PMSSB-60 floored-valuation” i
++    `HANDOFF_2026-12-18-batch78-kart.md:102–104`; silnik NIE jest popsuty —
++    wycena bota jest niespójna z silnikiem, więc ADR 0030 nie jest tu wymagane
++    (zmiana tylko w bocie), ale podstawę potwierdzamy cytatem CR 202.3 i rulingów
++    WotC z repo dla przekonania się co do matematyki)**:
++    - Fakt z pomiaru na `a7ee909` (sonda na `castPermanent` i
++      `effectiveSpellManaCost`):
++      Brine Giant `{6}{U}` → `card.manaCost` = 7 (mana value = MV, CR 202.3:
++      „total amount of mana in its mana cost, regardless of color”; regex/piny
++      `def.manaCost === snap.cmc` w `real-cards-batch78-e4`), część generic = 6
++      (`MANA_COSTS` = `{6}{U}`). Silnik (`effectiveSpellManaCost` i realne
++      `castPermanent` z Islands) bierze:
++      `ench` 0,1,5,6,7 → całkowity koszt **7,6,2,1,1** i tapuje **7,6,2,1,1**
++      lądów (7. enchantment już nie redukuje, bo 6 generic jest na 0 — ruling
++      WotC 2020-01-24 z `docs/cards/scryfall-brine-giant.json`: „The cost
++      reduction ability reduces only the generic mana in Brine Giant's cost.
++      The colored mana must still be paid.” i „The mana value of the spell
++      remains unchanged…”). Moon Druid `{2}{G}`: 2 Forests → błąd
++      `Niewystarczająca mana`, 3 Forests → OK i 3 tapnięte (MV 3, generic 2).
++      Silnik działa prawidłowo!
++    - Błąd bota w `heuristic-bot.js:14942–14945` (`cast_permanent`):
++      `Math.max(0, (card?.manaCost ?? 0) - costReduction) + coloredPipsOf(...).length`
++      = `max(0, MV − R) + pips`. Podwójnie liczy pips kolorowy (bo `MV` już zawiera
++      pipy!) i dla redukcji generic pozwala jej zjeść część kolorową w liczniku
++      „zostaje generic”, przez co dla Brine Giant z `ench=0/3/6/7` liczy koszt
++      `8/5/2/1` (zamiast `7/4/1/1`) i daje fałszywą zniżkę `+0,9` score za
++      **7. enchantment** (zmierzony score na 8 Islands: `70,2072 / 72,9072 /
++      75,6072 / 76,5072` — przy silnikowym koszcie `7 / 4 / 1 / 1`, czyli między
++      `ench=6` a `ench=7` płasko 1 Island i zero zniżki!). Dla Huskburster Swarm
++      (`{7}{B}`, MV 8, generic 7) to dokładnie zjawisko z handoffu „przy flooredzie
++      liczy 2 zamiast 1” (w `test/real-cards-batch78-e5.test.js` test `697` ma
++      `NOTATKA PMSSB (1)` opisującą ten wynik jako zaobserwowany efekt i
++      przelicza oczekiwaną różnicę `szesc` (9 kart) vs `trzy` (3 karty) jako
++      5 kroków zniżki zamiast 4 — 9 kart jest na płaskiej podłodze `{B}`).
++      Docelowy wzór członu kosztu w `cast_permanent` (lustro tego, co pobiera
++      `reduceGenericCost` w `mana-cost.js` — przeczytać ją i `reduceAlternativeCost`
++      w E2 przed zapisaniem finalnego wzoru): `MV − min(costReduction, genericZCardu)`
++      (gdzie `genericZCardu` to część generic kosztu = `max(0, MV − pips.length)`
++      albo `parseManaCost` z `mana-cost.js` — wybrać to, co zgodne z konwencją
++      `cost.manaCost` nadpisywanego w `audyt-bot-cena-stwora.test.js`! Test
++      `audyt-bot-cena-stwora.test.js` nadpisuje obiektowi `manaCost` na `2` i `6`
++      przy `highland-game` `{1}{G}` i wymaga różnicy w score dokładnie `3.6`
++      (`4 × creatureManaCostWeight=0.9`): wzór `Math.max(0, (card?.manaCost ?? 0)
++      - Math.min(costReduction, genericCap))` z `genericCap` liczonym z
++      `MANA_COSTS` daje dla `R=0` `card.manaCost` (`2` i `6`) — zachowuje ten
++      test bez zmian i usuwa `+pips` w stosunku do starego wzoru, wyrównując
++      bazowy człon stworów z MV zgodnym z silnikiem! Przy `R>0` dla Huskburster
++      `max(0, MV − min(R, genericPrintedMV−pips...))` — czyli `genericCap` z
++      `MANA_COSTS` (`7` dla `{7}{B}`, `6` dla `{6}{U}`; uwaga na karty X/AF — tu
++      używamy dla gałęzi redukcji kosztu, sprawdzić czy `reduceGenericCost`
++      robi dokładnie `max(0, totalCost − reduction)` z `reduceGenericCost`
++      liczonym do generic `delveGenericMana` — wziąć formułę z `mana-cost.js`
++      1:1, by bot i silnik miały jeden wzór). Sprawdzić po zmianie `npm test` i
++      tier `slow` (`bot-benchmark.test.js` — NIE wolno obniżać progów benchmarku
++      dla wyniku!). Jeśli istniejące piny bota zakładały `MV+pips` przy `R=0`
++      i zaczną słabnąć, rozliczyć w raporcie każdą zmianę oczekiwania.
++    - Dodatkowo w F7 zbadać `cardCostReductionForView` (`heuristic-bot.js`
++      ~1844–1895): obsługuje tylko część warunków `costReduction` z `mana-cost.js`
++      (`conditionalCostReduction` — w E2 przeczytać od ~180 do ~280 całość i
++      porównać klucze z deskryptorami 8 kart z `costReduction`: stoic-rebuttal
++      `controlsArtifactsAtLeast:3`, gnoll-war-band `perOpponentDealtDamageThisTurn`,
++      chill-of-the-grave `controlsSubtype:'Zombie'`, academy-journeymage
++      `controlsSubtype:'Wizard'`, steelfin-whale `affinityToArtifacts`, brine-giant
++      `affinityToEnchantments`, sentry-bot `perCreatureAttackingYou`, huskburster-swarm
++      `affinityToOwnedCreaturesInExileAndGraveyard`). Jeśli bot pomija warunek
++      dla danej karty (np. `controlsSubtype` lub `affinityToArtifacts` albo
++      `controlsArtifactsAtLeast`) → lustrzane rozszerzenie `cardCostReductionForView`
++      o deskryptory już obsługiwane przez `mana-cost.js` (bez nowych pól, ADR 0002),
++      osobnym małym commitem po pinach RED dla pominiętych warunków na widoku
++      `PlayerView` (nie zmieniać `conditionalCostReduction` silnika bez ADR 0030!).
++      Podobnie z `14648` (plot: `mvTotal` z `plot.cost` — w sondzie wstępnej
++      `plotCard` dla Tumbleweed Rising `{2}{G}` plotowało się za **3 lądy**
++      (3 tapnięte; 1 Forest + 1 Plains = 2 lądy dało `Niewystarczająca mana`),
++      a w `plot` obiektu na `state.objects` pod nowym id w exile jest
++      `{ cost, colors }` — zmierzyć dokładnie `cost` i `colors` w E2 zanim ruszy
++      `14648`!). Punkty inne niż F7 główny nie mogą zawisnąć: jeśli sonda pokaże
++      rzeczywisty rozjazd bota z silnikiem — pin + osobny commit w E2; jeśli
++      sonda pokaże, że bot już jest OK — udokumentować bez zmiany.
++  - Kryterium E2: każde potwierdzone znalezisko ma RED (na kodzie sprzed jego
++    fixa) → GREEN + mutację pinu + osobny commit z zielonym `npm test` i
++    `npm run build` (+ `node tools/cr-numery.mjs` i budżet lektury tam, gdzie
++    dotyczy) i push.
++
++- [ ] **E3 — Krok 3 ADR 0021: najnowszy NAPRAWDĘ niedokończony plan na `main`**
++  - Ustalenie z plików (pomierzone, nie z samego licznika `- [ ]`):
++    `PLAN_2026-12-19-audyt-pr197-i-petla-jakosci.md` ma 5 `- [ ]` (`E0–E4`),
++    ale jego własne `## Podsumowanie wykonania` rozlicza wszystkie pięć na
++    commitach `8452bd8`…`0f9e57cf` — to **wykonany** plan z nieodklikanymi
++    polami (zrobimy higieniczną korektę `- [x]` z dowodem, w osobnym commicie
++    dokumentów; testy tego pliku nie pinują — sprawdzone grepem).
++    `PLAN_2026-12-02b-audyt-pr193.md` ma 2 otwarte pozycje (E2: „brak
++    potwierdzonej regresji do naprawy”, E3: „pętla jakości do wyraźnego zlecenia”)
++    — E3 tej sesji zostało już wykonane 4 grudnia (`PLAN_2026-12-04-powtorka-audytu-pr193.md`,
++    8/8 `[x]`, który wprost zganił odkładanie Żywego Testera na zlecenie wbrew
++    ADR 0021 pkt 4); w E3 odnotujemy ten fakt w stanie tego planu bez odpalania
++    pustych hipotetycznych regresji. Z kolei **`docs/plans/PLAN_2026-12-02-audyt-pr192.md`
++    to najnowszy plan na `main` z REALNIE niezamkniętymi kryteriami**, podtrzymywanymi
++    w swoim ogonie (`NIE oznaczać całego Q3/Q1/Q4 jako zamknięte: lokalne listy
++    heurystyki i szerszy osąd nadal otwarte` — uwaga: część „lokalne listy
++    heurystyki” została potem zrobiona w `PLAN_2026-12-04b-konstrukcyjny-wybor-bota.md`
++    B1–B4/K1–K3, 12/12 `[x]`) i w handoffach aż do 18.12 (`Otwarte: Q1/Q4 Batch 76`).
++  - Zakres podjęcia w miejscu urwania (bez ruszania decyzji zastrzeżonych dla
++    właściciela i bez przywracania odrzuconych przez właściciela zakazów!):
++    - Przeczytać sprostowania właściciela z planu (`R` i dalsze): zakaz
++      blanket-banu pumpa w walce / `combatTrickCastVeto` (`R1` wykonane —
++      weta NIE przywracać!), face-pump nieblokowanego atakującego i ratunek
++      pumpem są poprawne, macierz kontrastów i triage remisów NIE są wymagane
++      (`docs/PMSSB.md` wiersz Batch 76 — korekta właściciela).
++    - Co z `K3` / `Q1` / `Q4` z tego planu pozostaje realnie do zrobienia teraz:
++      **świeże built-HTML replays i manualne przeczytanie decyzji (nie tylko
++      liczniki detektorów) dla 10 kart Batch 76** (`Tormenting Voice`, `Seven
++      Dwarves`, `Keldon Halberdier`, `Jeskai Banner`, `Gravpack Monoist`,
++      `Riverguard's Reflexes`, `Flames of the Firebrand`, `Fugitive Wizard`,
++      `Pinecone Strike`, `Taigam's Scheming`) na dzisiejszym `main` — 7 z nich
++      jest już w taliach `decks/` (`tarkir-wur` ma 3: Tormenting Voice,
++      Jeskai Banner, Taigam's Scheming; `dominaria-wrg` Keldon Halberdier;
++      `the-edge` Gravpack Monoist; `kaladesh` Flames of the Firebrand;
++      `srodziemie` Pinecone Strike), a 3 z planów `waitingPlans` (Bloomburrow
++      `Riverguard's Reflexes`, Thunder Junction `Seven Dwarves` i `Fugitive
++      Wizard`) odtworzymy w Żywym Testerze przez tymczasowy fixture z
++      `tools/table-tester/fixtures/` według udokumentowanej tam procedury
++      (`cp` do `decks/` → `npm run build` → `run-game.mjs` → `rm` tymczasowych
++      plików z `decks/` → ponowny czysty `npm run build` na 28 taliach PRZED
++      jakimkolwiek uruchomieniem `npm test`!). Nigdy nie commitować plików
++      z `decks/`. Także odtworzenie **oryginalnej partii seed 194** na dzisiejszym
++      kodzie dla `Q1`/`R4`: zachowane pliki z `8bc0b33` (`worek-basni` ma
++      Riverguard's Reflexes, Cautious Survivor, Thistledown Players,
++      Blade-Blizzard Kitsune; `worek-dziki` ma Cautious… — dokładne listy
++      pobrane już do `.arena/worek-basni-8bc0b33.txt` i
++      `.arena/worek-dziki-8bc0b33.txt` z `git show 8bc0b33:decks/…`) tymczasowo
++      do `decks/` na czas buildu i polecenia z `HANDOFF_2026-12-02` (`node
++      tools/table-tester/run-game.mjs --human worek-dziki --bot worek-basni
++      --seed 194 --steps 500 --tick-rate 0.25 --profile explorer --policy-seed 193
++      --out .arena/…` — transkrypt do `.arena/`, po nim `rm` obu tymczasowych
++      plików i czysty rebuild `dist/`). Jeśli `run-game.mjs` używa slugu bez
++      `.txt` z `select` z artefaktu — przywrócić dla czasu buildu te same nazwy
++      plików (`worek-dziki.txt`, `worek-basni.txt`) wyłącznie lokalnie.
++    - Dla **R4** (`osąd ekonomii konkretnej decyzji Reflexes oddzielić od
++      legalnych kategorii zagrań; żaden nowy blanket-ban ani twierdzenie o
++      pro-playerze`): z transkryptu(ów) i/lub sondy na prawdziwym `PlayerView`
++      wskazać konkretną decyzję rzutu `Riverguard's Reflexes` (timing okna,
++      stos trigerów/cel, korzyść krańcowa vs koszt zachowania karty na późniejsze
++      okno — policzone z widoku stanu), zapisać werdykt ekonomiczny (poprawna
++      korzyść / brak poprawy ekonomii / uzasadnione zagranie kontekstowe) bez
++      twierdzenia o globalnej optymalności bota. Jeśli konkretna scena wykazuje
++      **powtarzalny błąd wyceny krańcowej** (nie chwilę przypadkową):
++      diagnoza klasy, RED → minimalna naprawa w modelu bez blanket-banów →
++      anti-overfix (pozytywne kontrole: face-pump po blokach, ratunek ze stosu,
++      ewazja/untap przed deklaracją) → `npm test` + quick benchmark porównawczy
++      (`tools/benchmark.mjs` — jeśli test `slow` ma progi benchmarku, pilnować
++      by nie pogorszyć ich poniżej progu!). Jeśli decyzje na aktualnym kodzie
++      już są poprawne (jak Q1b w grudniu pokazało dla sceny seed 194) —
++      udokumentować osąd i zamknąć kryterium dowodem.
++    - **`A5` (latentne z `AUDYT_PR193_POWTORKA_2026-12-04.md` — w sekcji
++      „Otwarte” z jawnym warunkiem testu kreatora UI)**:
++      `independentModalTargets` w `src/engine/spells.js:4021–4085` przyjmuje
++      `preserveTargetSlots === true` bez `oneOrBothSlot` (`roleIndices =
++      spec.map((_, i) => i)`), natomiast czytelnik `multi-target.js`
++      (`:1540` i `:1687`) czyta `spell.modes[...].oneOrBothSlot` (nie czytał
++      `preserveTargetSlots` wg `grep` rozpoznawczego — w E3 przeczytać całe
++      funkcje wokół `1535–1705` i test kreatora UI w `src/table/`). Zgodnie z
++      otwartym kryterium („test kreatora UI dla tego kształtu”) napisać test
++      kreatora UI dla kształtu `preserveTargetSlots: true` bez `oneOrBothSlot`
++      (bez zmiany walidacji silnika — jeśli producent pojawi się tylko w tym
++      teście, testować przez istniejącą ścieżkę `playerView` → `main.js` /
++      `multi-target.js` na sztucznym czarze-widoku z deskryptorem
++      `preserveTargetSlots`, sprawdzając dostępność niezależnych ról i brak
++      zgubionej pierwszej roli przy pustej drugiej puli). Jeśli test da RED
++      (kreator zrywa lub gubi slot) → naprawa w warstwie tabeli na zgodność
++      z `targetChoice` (RED→GREEN + mutacja). Jeśli da GREEN — odnotować
++      dowód i przenieść strażnik jako piny regresji. Po wszystkim uzupełnić
++      `PLAN_2026-12-02-audyt-pr192.md` o sekcję kontynuacji 2026-12-21 z
++      wynikami dla `K2/K3/Q1/R4/Q3/Q4` (odhaczając wyłącznie to, co zostanie
++      faktycznie udowodnione lub sprawdzone — np. reprezentacja `Q3` wykonana
++      już w `Q3c/d/e` i `PLAN_2026-12-04b` S6 = dowód z kodu `src/`) i jawnie
++      zaznaczając, co pozostaje decyzją właściciela (`K6` — wewnętrzne ograniczone
++      przeszukiwanie wyceny `podzbioryAtakujacych` ≤32 i masek bloku; `TWP-03`
++      — remis równoważny `49=49` w PMSSB-94 opisany w handoffach jako
++      `decyzja właściciela`; ADR 0021 zakazuje pytań o kolejkę i blokowania się
++      na tych decyzjach — odnotowujemy stan i idziemy dalej). Uzupełnić też
++      krótkie odnotowanie domknięcia 2 pozycji w `PLAN_2026-12-02b-audyt-pr193.md`.
++    - `npm ci` w `tools/table-tester` już wykonane w rozpoznaniu (63 pakiety,
++      RC=0, `tools/table-tester/node_modules/` pokryte przez `node_modules/`
++      w `.gitignore` — `git status` czysty). Built-HTML sondy z
++      `tools/table-tester/` (`pmssb93-flames-ui-probe.mjs`,
++      `pmssb93-pinecone-ui-probe.mjs`, `pmssb93-scheming-ui-probe.mjs` oraz
++      sondy `*-ui-probe.mjs` pod `preserveTargetSlots` — sprawdzić ich CLI
++      przed użyciem) uruchomić na świeżym `dist/`.
++- [ ] **E4 — Krok 4 ADR 0021: pętla jakości (innymi ścieżkami niż PR199,
++  bez nowych kart)**:
++  - (a) **Żywy Tester z perspektywy gracza** na świeżym `dist/` (`main`
++    po naprawach E2 i E3, 28 talii repo) — min. kilka partii z profilami
++    gracza (`explorer`, `greedy`, `defensive`) na parach talii z talii
++    obecnych w `decks/` i dotkniętych mechanikami sesji / nieuruchamianymi
++    w poprzednich handoffach (np. `forgotten-realms-wug` z Circle of the
++    Moon Druid, `theros` z Brine Giant i Feral Invocation, `kaladesh` z
++    Silken Strength i Flames of the Firebrand, `warhammer-wrg` z Cherished
++    Hatchling; sprawdzić w E4 jakie pary były w handoffach 05c/05/18.12 —
++    wziąć inne pary i inne seedy!). Przeczytać transkrypty ręcznie (kontekst
++    planszy i okien, nie same flagi detektorów). Zgłoszenia `[STOP]` /
++    błędy narzędzia Żywego Testera naprawiać w testerze (i opisać) albo —
++    gdy realny błąd gry — naprawiać u root cause w silniku/bocie/UI z
++    RED→GREEN. `decks/` musi mieć przed i po `npm test` dokładnie 28 plików.
++  - (b) **Polowanie na niezgodności z CR (odznaka ADR 0022/0030) innymi
++    ścieżkami niż PR199** (PR199 dotyczył `subtypesSet` w widoku, minimalnego
++    auto-tapu `spendMana`, grupowania `sacrificeTargetId`, hosta wrogości aury
++    i okien flash-aury — tych dróg nie powtarzamy jako „nowych”). Kandydaci
++    z najnowszego handoffu (`HANDOFF_2026-12-19-audyt-pr197.md:188–191`):
++    rulingi WotC vs silnik dla starszych kart kolekcji z lokalnych snapshotów
++    `docs/cards/scryfall-*.json` z niepustą tablicą `rulings` (wybrać konkretne
++    mechanizmy, których PR199 nie tknął — np. timing/kontrakt stref/klauzule
++    z rulingów starszych kart zależnych od zmian w PR199 — dobierzemy 5–8
++    konkretnych kart z rulingami i zmierzymy zachowanie silnika zgodne z
++    tekstem rulinga; każdą zmianę regułową poprzedzi weryfikacja ADR 0030:
++    pobranie żywe CR/ rulingów przez dostępne w sieci źródła GitHub `gh api`
++    z dosłownym cytatem i datą, bo `wizards.com` i `api.scryfall.com` są
++    poza allowlistą sieci sandboxa) oraz/lub kind tie-audytu `cast_spell` i
++    `play_land` na 28 aktualnych taliach (`tools/bot-tie-audit.mjs` — handoff
++    19.12 pkt 4 sugeruje sprawdzić aktualny poziom historycznych 13 remisów
++    „bez danych” `cast_spell`; mierzyć i opisać uczciwie: naprawy tylko przy
++    udowodnionych rozróżnialnych remisach przy różnych danych, bez sztucznego
++    rozjeżdżania wag pod wynik). Wynik wpisać do raportu PR i opisu PR.
++- [ ] **E5 — domknięcie sesji, bramy końcowe i kompletny opis PR**:
++  - Upewnić się, że `decks/` ma dokładnie 28 plików (`git status` nie pokazuje
++    tymczasowych talii ani plików z `dist/`), `dist/` zbudowane z czystych 28 talii.
++  - Na **nieruchomym drzewie** (pojedynczy proces testowy naraz, CPU spokojne —
++    bez równoległego `npm test`/`run-tests.mjs` ani budowania w tle, by wyniki
++    i czasy były uczciwe, jak w lekcjach o czasach testów):
++    1) `npm test > .arena/test-final.log 2>&1` (cel: 100% pass, 0 fail);
++    2) `npm run build > .arena/build-final.log 2>&1` (83 moduły — sprawdzić
++       aktualną liczbę modułów po naszych zmianach, RC=0);
++    3) `node tools/run-tests.mjs all > .arena/all-final.log 2>&1` (**pełna
++       brama CI**, obejmuje tier `slow` z `bot-benchmark.test.js` — budżet
++       ~13 min; NIE pomijać i nie zmieniać progów dla wyniku; jeżeli wyjdzie
++       problem — naprawić w kodzie/bocie u root cause i powtórzyć na
++       nieruchomym drzewie).
++    Dodatkowo: `node tools/cr-numery.mjs` OK; test budżetu lektury OK;
++    `node tools/generate-plan-decks.mjs` + `git diff --exit-code decks/` OK
++    (na czystym drzewie — sprawdzić `git status` po generatorze).
++  - Dokumenty końcowe: wpis w `docs/PROJECT_HISTORY.md` (tego pliku brak w
++    budżecie lektury — upewnić się nie dodając go do `AGENTS.md` §0!),
++    `docs/PMSSB.md` wpisy/sprostowania dla dotkniętych pozycji (sprawdzić testy
++    pinujące tabelę rejestru PMSSB / format wpisów przed edycją), nowy handoff
++    `docs/setup/HANDOFF_2026-12-21-*.md` (wzór `HANDOFF_2026-12-19-audyt-pr197.md`),
++    rozliczenie wszystkich punktów tego planu (`## Podsumowanie wykonania` z
++    hashami commitów, metrykami PRZED/PO, listą mutacji RED i powodów, co
++    zostaje decyzją właściciela), sekcja kontynuacji w `PLAN_2026-12-02`.
++  - Pełny, czytelny opis PR na GitHubie (`gh api -X PATCH repos/jurekjurekgh/mtg/pulls/<N>
++    -F body=@<plik>` lub `gh pr edit`): struktura po etapach E0–E5 z commitami,
++    raport audytu (tabela/wynik 70/70 plików), tabela ustaleń F… z atrybucją
++    PR199 vs pre-existing, wynikami bram (liczby z logów końcowych, nie ze
++    starego opisu!), źródłami CR ADR 0030 z linkami, wynikami E3 (wyniki
++    niedokończonego planu 2026-12-02) i E4 (Żywy Tester + CR/odznaka),
++    znanymi ograniczeniami i jawną informacją, że PR nie jest scalany przez
++    agenta. Komunikat do użytkownika w czacie = zwięzły handoff z linkiem do
++    PR i listą najważniejszych wyników.
++
++## Zasady bezpieczeństwa procesu (przypomnienie egzekwowane w sesji)
++
++- Przed każdym `git push origin arena/edb5302e-mtg`: `git fetch origin` i
++  sprawdzenie `git log HEAD..FETCH_HEAD` (zobaczyć czy `FETCH_HEAD` nie zawiera
++  cudzych commitów na naszej gałęzi; przy wątpliwościach push zwykły — push bez
++  `--force` sam odrzuci nie-fast-forward zamiast nadpisać). Złoty zakaz:
++  **żadnego `git push --force`/`--force-with-lease` nigdzie, żadnego
++  `git checkout <branch>` (poza tą sesją na naszej gałęzi — wracamy do
++  `git checkout --` przez zakaz w ADR 0020: nie używamy go do cofania
++  eksperymentów — modyfikujemy kopie w `.arena/` albo `edit_file`).**
++- Pełne piny mutacyjne L13 robimy na plikach przekopiowanych do `.arena/`
++  (zachowując strukturę lub tymczasowo przywracając przetestowaną kopią i
++  natychmiast weryfikując `git diff` = brak śladu mutacji po teście — sprawdzać
++  `git diff --stat` po każdej mutacji!).
++- W E1 nie naprawiamy znalezisk „przy okazji” przed zapisaniem audytu — zgodnie
++  z ADR 0020 B audyt jest pierwszą fazą raportu, a naprawy idą jako osobne,
++  przejrzyste commity E2 po nim.
