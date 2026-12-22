@@ -2,8 +2,9 @@
 //
 // Źródło prawdy przydziału planów do talii. Zasady:
 //  - plan z >= 15 kartami wspieranymi = własna talia jednoplanowa;
-//  - mniejsze plany — przydział do jednego z 4 worków (mapa niżej);
-//  - singleton (1x każda karta), KAŻDA wspierana karta w dokładnie jednej talii;
+//  - mniejsze plany czekają poza taliami na próg 15 kart (ADR 0033 — od
+//    rewolucji worków 2026-12-19 NIE ma worków ani map przydziału);
+//  - singleton (1x każda karta), każda wspierana karta w 0 lub 1 talii;
 //  - basic landy: ceil(nielandów / 2), kolory proporcjonalnie do pipów
 //    kosztów many (każdy kolor z >= 1 pipem dostaje >= 1 land);
 //  - deterministycznie: karty sortowane po (manaCost, nazwa), landy na końcu
@@ -273,7 +274,7 @@ export function buildDecks(registry = createCardRegistry()) {
   const supported = registry.all().filter((c) => c.support?.status === 'supported'
     && !c.id.startsWith('basic-'));
   // M181 (ADR 0023): najpierw liczymy karty per plan — próg decyduje
-  // o AUTOMATYCZNYM awansie planu z worka do własnej talii.
+  // o AUTOMATYCZNYM utworzeniu własnej talii planu (ADR 0033: bez worków).
   const perPlan = new Map();
   for (const card of supported) perPlan.set(card.plan, (perPlan.get(card.plan) ?? 0) + 1);
 
@@ -310,7 +311,6 @@ export function buildDecks(registry = createCardRegistry()) {
   // z validateDeck: karty utility-land liczą się do progu i minimum 15).
   const splitDecks = new Map();
   for (const [file, entry] of decks) {
-    if (file.startsWith('worek')) { splitDecks.set(file, entry); continue; }
     const nonBasic = entry.cards.filter(isNonBasic);
     if (!needsSplit(nonBasic.length)) { splitDecks.set(file, entry); continue; }
     const split = splitPlanByColors(nonBasic, splitColorsOf, paymentColorsOf);

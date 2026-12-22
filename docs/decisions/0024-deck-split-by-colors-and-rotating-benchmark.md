@@ -1,5 +1,7 @@
 # ADR 0024: Podział talii planowej po przekroczeniu progu (kolory) i rotująca próbka benchmarku
 
+> **Nota (2026-12-21):** worki wycofane (ADR 0033), golden-master skasowany (PMSSB-101).
+
 - **Status:** Zaakceptowana
 - **Data:** 2026-08-27
 - **Decydenci:** właściciel projektu (zlecenie M228 + trzy doprecyzowania)
@@ -71,13 +73,10 @@ taliach). Zmiana składu próbki = jednorazowa rekalibracja progów regułą
 ## Procedura dla przyszłych batchów
 
 - Po dodaniu kart uruchom `node tools/generate-plan-decks.mjs` — generator sam
-  awansuje plany z worków (ADR 0023) i dzieli talie, które dobiły do 30
-  (ADR 0024). Ostrzeżenia `[generator] PODZIAŁ: …` i `UWAGA: … fallback` mówią,
-  co się stało.
+  zakłada talie planom z 15+ kartami (ADR 0033) i dzieli do 30 kart (ADR 0024). Ostrzeżenia `[generator] PODZIAŁ: …`/`UWAGA: …` mówią same.
 - Po podziale talii z próbki benchmarku: uruchom `node tools/benchmark.mjs`,
   wklej tabelę do PR, przelicz progi w `test/bot-benchmark.test.js` („−15 p.p.,
-  tylko w górę"), zregeneruj golden-master
-  (`node tools/bot-scoring-snapshot.mjs --write`).
+  tylko w górę"). Golden-master pomij (PMSSB-101).
 - Zaktualizuj sekcję „Talie" w `README.md` (nazwa, kolory, liczność).
 - Testy scenariuszowe czytające konkretną talię: użyj nowej nazwy połówki (np.
   `tarkir-bg`); seedy zamrożone przelosuj hunterem (L25).
