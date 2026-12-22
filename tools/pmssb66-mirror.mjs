@@ -8,7 +8,15 @@ import { normalizeHeuristicParams } from '../src/controllers/heuristic-params.js
 
 // Rewolucja worków (ADR 0033): worek-mroczny/worek-legend skasowane z decks/ —
 // ich karty (mechanika okna many) czekają na próg w planach bez talii, więc
-// pomiar żyje w snapshotach test/fixtures/decks (dokładna treść dawnych worków).
+// pomiar żyje w snapshotach test/fixtures/decks. Tożsamość snapshotów (pin:
+// test/audyt-pmssb66-brak-kolorowej-many.test.js „L48: snapshoty fixture…”):
+// - `pmssb66-mirror-3035` = worek-mroczny z main w DNIU BŁĘDU L48 (commit
+//   dec63896 z 2026-10-15, 33 karty, sha256 20585ac5…) — karta Rakish Revelers
+//   z crasha jest w składzie; Halo Scarab NIE (dopiero 34e8676, dzień później);
+// - `pmssb66-mirror-legend` = worek-legend z 6c054d8^ (1f1fe7e, 33 karty,
+//   sha256 b28821ac…) — Anticipate / Mister Gutsy / Sentry Bot poszły w PR199
+//   (c9c20a5) do worek-dziki (potem plan SRW w waitingPlans), stąd mniej niż
+//   38 kart @ 8bc0b33 — przeniesione, nie zgubione.
 const DECKS = ['pmssb66-mirror-3035', 'pmssb66-mirror-legend', 'lorwyn', 'mirrodin-brg'];
 const deckFiles = {
   'pmssb66-mirror-3035': 'test/fixtures/decks/pmssb66-mirror-3035.txt',
