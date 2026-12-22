@@ -37,19 +37,18 @@ Obie warstwy współistnieją i mnożą się (parametr bazowy × waga rodziny). 
 domyślna każdego parametru == dawna stała, więc bot bez strojenia zachowuje się
 IDENTYCZNIE jak przed B6.
 
-## Sieć bezpieczeństwa: golden-master
+## Sieć bezpieczeństwa: piny behawioralne i benchmark
 
-`test/bot-scoring-snapshot.test.js` zamraża ślad decyzji bota
-(`trace()`) na ustalonych partiach. Rola: dowód, że REFAKTOR (wyciąganie stałej
-pod nazwę) niczego nie zmienia przy parametrach domyślnych — musi być ZIELONY
-przez cały refaktor.
+- **Refaktor** (wyciąganie stałej pod nazwę) niczego nie zmienia, gdy piny
+  wyceny i decyzji w `npm test` zostają ZIELONE bez edycji. Pin, który
+  czerwienieje, pokazuje zmianę zachowania — nie poprawiaj go „przy okazji".
+- **Świadoma zmiana wyceny:** każdy dotknięty pin przelicz z podaniem
+  wartości przed/po i powodu; nie luzuj tolerancji.
+- **Jakość gry** mierzy `test/bot-benchmark.test.js` (win-rate); progów nie
+  obniżamy.
 
-- Regeneracja po ŚWIADOMEJ zmianie parametrów domyślnych:
-  `node tools/bot-scoring-snapshot.mjs --write`
-- Diagnostyka różnicy (pełne ślady): `node tools/bot-scoring-snapshot.mjs --dump slad.json`
-
-To golden-master REFAKTORU, nie miernik jakości. Jakość mierzy benchmark
-(`test/bot-benchmark.test.js`, win-rate).
+Dawny golden-master śladu decyzji usunięto decyzją właściciela 2026-12-19
+(`docs/plans/PLAN_2026-12-19-usuniecie-golden-mastera.md`) — nie odtwarzaj go.
 
 ## Procedura: dodanie nowej rodziny parametrów (refaktor, T1)
 
@@ -63,8 +62,8 @@ JEDNA rodzina = JEDEN commit (ADR 0020, zakaz wielkiego commita).
    generycznej (gałęzi, warunków) — tylko liczby.
 4. Dopisz rodzinę do `DESCRIPTOR_PARAMS` w `tools/tune-card.mjs` pod właściwy
    deskryptor.
-5. Uruchom golden-master: `node --test test/bot-scoring-snapshot.test.js` — musi
-   być ZIELONY (defaulty nic nie zmieniły).
+5. Uruchom `npm test` — piny wyceny muszą być ZIELONE bez edycji (defaulty nic
+   nie zmieniły).
 6. Dopisz do `test/bot-params.test.js` test, że niedomyślna wartość REALNIE
    wpływa na wycenę (pokrętło nie jest atrapą) — RED→GREEN (L61): cofnij
    wpięcie, test czerwienieje.
@@ -105,8 +104,8 @@ Tuner NICZEGO nie przyjmuje sam. Nowe wartości wchodzą do
    NIE MOŻE być słabszy na próbce regresji.
 2. Wklej tabelę „przed/po" do opisu PR (praktyka B0).
 3. Zmień `DEFAULT_HEURISTIC_PARAMS` na nowe wartości.
-4. Zregeneruj golden-master: `node tools/bot-scoring-snapshot.mjs --write`
-   (to ŚWIADOMA zmiana wyceny — golden-master ma teraz odbijać nowe zachowanie).
+4. Przelicz piny wyceny, które zmienił nowy wektor (`npm test`), każdy z
+   wartością przed/po, i sprawdź `node --test test/bot-benchmark.test.js`.
 5. Podnieś progi w `test/bot-benchmark.test.js` regułą „zmierzone −15 p.p.,
    tylko w górę".
 6. `npm test` + `npm run build` zielone → osobny commit
@@ -141,13 +140,11 @@ Tuner NICZEGO nie przyjmuje sam. Nowe wartości wchodzą do
 - `src/controllers/heuristic-bot.js` — `scoreCommand` czyta `P.*`.
 - `tools/tune-card.mjs` — tryb jednej karty (T4).
 - `tools/tune-bot.mjs` — strojenie wag rodzin (B4).
-- `tools/bot-scoring-snapshot.mjs` + `test/fixtures/bot-scoring-snapshot.json` —
-  golden-master.
 - `tools/proxy-reward.mjs` — gęstszy sygnał (proxy: materiał + karty + życie), B6 T2.
 - `tools/benchmark.mjs` — harness win-rate (przepływa `heuristicParams`,
   opcjonalnie `collectProxy`).
 - `tools/mirror-eval.mjs` — ewaluacja lustrzana kandydat vs baseline (obaj
   heuristic) — najczulszy sygnał różnicy parametrów.
-- `test/bot-scoring-snapshot.test.js`, `test/bot-params.test.js`,
+- `test/bot-benchmark.test.js` — progi win-rate; `test/bot-params.test.js`,
   `test/bot-tune-card.test.js`, `test/bot-proxy-reward.test.js`,
   `test/bot-proxy-benchmark.test.js` — testy B6.
