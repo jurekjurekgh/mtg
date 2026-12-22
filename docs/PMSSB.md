@@ -2131,7 +2131,7 @@ rzut naprawdę go płaci — decyduje **reguła silnika** `castsWithoutPayingMan
 (plot CR 702.170d; darmowy impuls CR 701.18 + stempel `playableWithoutPaying`);
 ten sam warunek w `reservedManaOf` (podatek ward nie rezerwuje many, której rzut
 nie płaci). B — cena odroczenia w jednostce kosztu karty
-(`creatureManaCostWeight × (koszt + pipy)`): `plot_card` (+ surcharge
+(`creatureManaCostWeight × pełna kwota kosztu`; do F7c/F10 pipy liczone drugi raz): `plot_card` (+ surcharge
 `plotRedundantPenalty`, gdy rzut jest już w ofertach, a plot nie oszczędza many;
 + `plotDelayPenalty` zwłoki), `warp_card`, `suspend_card` (dostępność z OFERTY
 silnika + `suspendWaitPenalty × liczniki czasu`, CR 702.62c). Treść zawieszonego
