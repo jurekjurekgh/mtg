@@ -4083,8 +4083,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const thin = exploitThinBoardPenalty(view, victims.length);
           total += Math.max(0, selfModel.gain - cena - thin - P.exploitNetMargin);
         } else {
-          // PMSSB-14/F-I1: helper (x=4: draw+3 — bit-identycznie!).
-          const imp = impulseLookValue(view, 4);
+          // PMSSB-14/F-I1: wspólny helper; F15: liczba kart z deskryptora.
+          const imp = impulseLookValue(view, exploitImpulseLookAmount(def));
           if (imp > 0) total += Math.max(0, imp - cena);
         }
       }
@@ -5055,6 +5055,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   function exploitThinBoardPenalty(view, remainingCreatures) {
     return remainingCreatures < 2 && enemyCreatures(view).length > 0 ? P.exploitThinBoardPenalty : 0;
+  }
+  /** F15: ile kart ogląda trigger exploita „look at the top N, put one into your hand" (0 = nie ten kształt). */
+  function exploitImpulseLookAmount(def) {
+    return (def?.abilities ?? []).filter((ability) => ability?.trigger?.event === 'exploits')
+      .flatMap((ability) => (Array.isArray(ability.effect) ? ability.effect : [ability.effect]))
+      .filter((eff) => eff?.type === 'look_top_put_one_hand_rest_grave')
+      .reduce((max, eff) => Math.max(max, eff.amount ?? 1), 0);
   }
   function exploitMillAmount(def) {
     let razem = 0;
@@ -21817,6 +21824,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const remaining = myCreatures(view).length - 1;
           const thin = exploitThinBoardPenalty(view, remaining);
           return finish(P.exploitSkipBase + selfModel.gain - cena - thin - P.exploitNetMargin);
+        }
+        // F15 (Żywy Tester 2026-12-22, Gurmag Drowner): trigger „obejrzyj N,
+        // jedna do ręki" jest wart tyle, ile liczy rzut (`anticipatedSacValue`,
+        // L41a), a nie stałe 40. Pomiar PRZED: 40 − cena dawało 25 za 5/5
+        // wobec skip 20 — bot oddawał KAŻDEGO stwora za wybór jednej karty.
+        const lookAmount = exploitImpulseLookAmount(srcDef);
+        if (lookAmount > 0) {
+          return finish(P.exploitSkipBase + impulseLookValue(view, lookAmount) - cena - P.exploitNetMargin);
         }
         // Poświęcenie jest warte mniej, im cenniejsza ofiara; bazowy zysk
         // z exploita musi przewyższyć stratę (inaczej wygrywa skip).
