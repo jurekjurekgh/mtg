@@ -14836,7 +14836,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             - offWindowFlashProtectionPenalty
             + anticipatedTailValue(view, cardDef(card?.cardId), cmd);
           return finish(cardIsFlash && !isProtectionTrick && !flashAuraCastReady(view, card, target, pumpDesc)
-            ? flashAuraScore - P.flashAuraOffWindowPenalty
+            // F5 (audyt PR #199): kara okna musi gwarantować zejście POD passa
+            // niezależnie od ciała gospodarza (L183: wyzeruj wycenę, potem
+            // odejmij margines — liniowa kara „przebijała” bazę przy 16/16+).
+            ? Math.min(flashAuraScore, 0) - P.flashAuraOffWindowPenalty
             : flashAuraScore);
         }
         const def = card ? cardDef(card.cardId) : undefined;
