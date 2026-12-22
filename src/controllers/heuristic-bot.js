@@ -13069,7 +13069,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const boardValue = body + P.graveReturnManaWeight * Math.min(mv, potential);
     const soon = colorCastable(view, card) && cardKeepValue(view, card) >= 0;
     let value = P.drawCardValue + boardValue * (soon ? 1 : 1 - P.graveReturnAvailabilityWeight);
-    if ((effect.drawIfSubtypes ?? []).some(subtype => (card.subtypes ?? def?.subtypes ?? []).includes(subtype))) {
+    // F9 (audyt PR #199): changeling jest każdym typem stwora także w grobie
+    // (CR 702.73a) — silnik dobiera kartę (`hasCreatureType`), więc bot też to liczy.
+    const changeling = (card.keywords ?? def?.keywords ?? []).includes('changeling');
+    if ((effect.drawIfSubtypes ?? []).some(subtype => changeling
+      || (card.subtypes ?? def?.subtypes ?? []).includes(subtype))) {
       value += P.drawCardValue + drawDeckingPenalty(view, 1);
     }
     return (effect.type === 'return_creature_card_to_hand' ? P.graveReturnAliasWeight : 1) * value;
