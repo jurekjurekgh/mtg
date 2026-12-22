@@ -22,9 +22,9 @@ scalonego PR, C: inkrementalne commity, D: bez force pusha).
 
 ## Etapy (commit po każdym samodzielnie zielonym kroku)
 
-- [ ] **E0 — plan + PR na GitHubie** (ADR 0020 A) — ten commit; opis PR wg
+- [x] **E0 — plan + PR na GitHubie** (ADR 0020 A) — ten commit; opis PR wg
   szablonu, w tym plan audytu. Kryterium: PR widoczny na GitHubie.
-- [ ] **E1 — audyt PR #197** (ADR 0016/0020 B, bez pełnego B0 — ADR 0018):
+- [x] **E1 — audyt PR #197** (ADR 0016/0020 B, bez pełnego B0 — ADR 0018):
   1. engine (`abilities.js`, `game-state.js`, `mana-cost.js`,
      `permanents.js`, `spells.js`) — poprawność regułowa, determinizm,
      żadnych przypadków po nazwie/ID karty (ADR 0002);
@@ -39,16 +39,16 @@ scalonego PR, C: inkrementalne commity, D: bez force pusha).
   6. `tools/split-deck-colors.mjs` (fix min. 15) i render.
   Wynik: `docs/audits/AUDYT_PR197_2026-12-19.md` + opis PR.
   Kryterium: raport z listą ustaleń (albo jawnym „brak") + fast GREEN.
-- [ ] **E2 — naprawy ustaleń z E1** — każde RED→GREEN u root cause,
+- [x] **E2 — naprawy ustaleń z E1** — każde RED→GREEN u root cause,
   osobny commit (L13/L57/ADR 0030 przy treści regułowej). Kryterium:
   fast GREEN + build GREEN po każdym commicie.
-- [ ] **E3 — pętla jakości** (ADR 0021 pkt 4, ścieżkami innymi niż sesje
+- [x] **E3 — pętla jakości** (ADR 0021 pkt 4, ścieżkami innymi niż sesje
   poprzednie): (a) GROZY tie-audit `resolve_trigger_target` — diagnoza
   6 par remisów przy różnych danych; naprawa u root cause (brak wymiaru
   różnicującego — L169) albo uzasadnione odnotowanie; (b) dalsze ścieżki:
   Żywy Tester / polowanie na niezgodności z CR. **Bez nowych batchów kart**
   (ADR 0029). Kryterium: fast GREEN + zmierzony efekt (PRZED/PO lub uzasadnienie).
-- [ ] **E4 — domknięcie**: wpisy `docs/PROJECT_HISTORY.md`, handoff
+- [x] **E4 — domknięcie**: wpisy `docs/PROJECT_HISTORY.md`, handoff
   `docs/setup/HANDOFF_2026-12-19*.md`, podsumowanie w tym planie, bramy
   końcowe (fast + build; `test:all` jeśli czas pozwoli), opis PR
   kumulatywny, blok przekazania w czacie.
@@ -88,3 +88,6 @@ scalonego PR, C: inkrementalne commity, D: bez force pusha).
   (decided 27→33), fast 11103/11103, build RC=0.
 - **E4** — zamknięcie: ten wpis, `docs/setup/HANDOFF_2026-12-19-audyt-pr197.md`,
   `docs/PROJECT_HISTORY.md`, aktualizacja opisu PR #199.
+
+> **Higiena 2026-12-22 (PR #202):** pola E0–E4 odhaczone zgodnie z podsumowaniem
+> wykonania wyżej (`8452bd8`…`0f9e57cf`); treść bez zmian.

@@ -22,10 +22,10 @@ audyt musi sprawdzić stan po #193 wobec stanu na jego starcie.
   zmienionego pliku (engine, kontrolery, stoł, testy, narzędzia,
   dokumentacja); raport `docs/audits/AUDYT_PR193_2026-12-02.md`.
   Rozróżniać przejrzane od oczekujących; testy nie zastępują czytania diffu.
-- [ ] E2 — potwierdzone błędy: reprodukcja RED → minimalna naprawa → GREEN,
+- [x] E2 — potwierdzone błędy: reprodukcja RED → minimalna naprawa → GREEN,
   kontrole przeciw nadmiernemu ograniczaniu. Każda osobno: fast + build,
   commit + push. Przed zmianami regułowymi źródła online wg ADR 0030.
-- [ ] E3 — po audycie dozwolona pętla jakości: Żywy Tester na zbudowanym
+- [x] E3 — po audycie dozwolona pętla jakości: Żywy Tester na zbudowanym
   artefakcie (także lektura transkryptów), poprawa narzędzia przy brakach.
 - [x] E4 — pełna brama `npm run test:all` na nieruchomym drzewie,
   szybki benchmark, aktualizacja opisu PR, historii i świeży handoff.
@@ -54,8 +54,12 @@ Wnioski i stany etapów dopisuje się tu kumulacyjnie po każdym etapie.
 - [x] E1 — audyt 45 plików, raport `docs/audits/AUDYT_PR193_2026-12-02.md`.
   Brak potwierdzonej regresji. Znalezienie latentne `choose()` (n≥56,
   bez zasięgu w katalogu ≤52) — bez zmiany kodu, LESSONS L196.
-- [ ] E2 — brak potwierdzonej regresji do naprawy: brak RED→GREEN.
-- [ ] E3 — pętla jakości: do wyraźnego zlecenia właściciela (Żywy Tester
+- [x] E2 — brak potwierdzonej regresji do naprawy: brak RED→GREEN.
+- [x] E3 — pętla jakości: do wyraźnego zlecenia właściciela (Żywy Tester
   na zbudowanej aplikacji).
 - [x] E4 — pełna brama `npm run test:all` **11171/11171**, RC=0.
   Bazowe fast **10887/10887**, build **81 modułów / 6125,1 kB**.
+
+> **Higiena 2026-12-22 (PR #202):** E2 zamknięte — audyt nie potwierdził regresji.
+> E3 wykonała sesja `PLAN_2026-12-04-powtorka-audytu-pr193.md` (8/8), która
+> uznała czekanie na osobne zlecenie za sprzeczne z ADR 0021 pkt 4.

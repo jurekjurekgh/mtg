@@ -19,6 +19,24 @@
 > w drzewie. Obowiązująca reguła: `docs/setup/TESTER_STOLU.md` → „Transkrypty
 > nie trafiają do repozytorium".
 
+
+## 2026-12-22 — Audyt PR #199: naprawy i pętla jakości (PR #202, po #200 i #201)
+
+- Trzecia sesja tego samego audytu; historia #200/#201 przejęta fast-forwardem.
+  E1 (raport) i F1–F6 pochodzą z PR #201, reszta z tej sesji.
+- **E2:** bot liczył pipy kolorowe dwa razy w cenie rzutu, plotu, warpa, suspendu
+  i kickera (F7a, F7c, F10), nie znał 4 z 7 warunków obniżki (F7b) ani changelinga
+  w grobie (F9); poradnik strojenia kazał uruchamiać skasowany golden-master (F8).
+  Skan katalogu znalazł F11: dwie karty z notą `NaN`, których bot nigdy nie rzucał
+  przy stworze wroga. Piny 30 plików przeliczone o +0,9 × pipy (L181).
+- **E3:** plan 2026-12-02 domknięty; z partii celowanej wyszło F12 (scry/surveil
+  zostawiały zbędny ląd zależnie od jego pozycji).
+- **E4:** Żywy Tester — F13 (podwójny start tury w logu, „trigger bez efektu”
+  przy działającym triggerze), F14 ({T} zamiast ataku, także zamiast wygranej),
+  F15 (exploit oddawał 5/5 za wybór karty); tester nie gra już po cichu partii
+  domyślnej. 8 starszych kart vs rulingi: 16 scen zgodnych.
+- Szczegóły: §PMSSB-104, `docs/setup/HANDOFF_2026-12-22-audyt-pr199.md`.
+
 ## 2026-12-02 — Sprostowanie nadmiernego ograniczenia combat tricków (PR #193)
 
 - Właściciel sprostował: pump nieblokowanego atakującego i ratunek pumpem

@@ -201,6 +201,7 @@ teraz obowiązkowy, a nie zalecany.
 | payoffy z efektem tymczasowym przy rzucie (prowess, Jeskai Devotee, Kulrath Mystic) | Jeskai Windscout, Jeskai Devotee, Kulrath Mystic | DONE (2026-10-02e) | §PMSSB-39 niżej; plan `PLAN_2026-10-02e-pmssb39-pump-triggery.md`; `test/audyt-pmssb39-pump-triggery.test.js` (10 pinów, 6 czerwonych PRZED + 4 kontrole); `temporaryPumpPayoff` (okna walki/głównej 1 + polityka ataku), warunki triggera rzutu; 3 pokrętła `tempPumpTrickValue`/`tempPumpFaceDamageValue`/`tempPumpBlockOdds` |
 | payoffy rzutu II: efekty skierowane (`requiresTarget`) + wymiar nietapnięcia (Molten Nursery, Goblin Battle Jester, Steelfin Whale, rider vigilance Kulratha) | 4 karty (`molten-nursery`, `goblin-battle-jester`, `steelfin-whale`, `kulrath-mystic`) | DONE (2026-10-03a) | §PMSSB-40 niżej; plan `PLAN_2026-10-03a-pmssb40-skierowane-nietapniecie.md`; `test/audyt-pmssb40-skierowane-nietapniecie.test.js` (17 pinów, 11 czerwonych PRZED kodem; 6/6 mutacji RED); bramka `requiresTarget` przestaje pomijać trigger (wymóg celu → miara), nogi `damage`/`cant_block`/`untap_permanent`, `cantBlockPayoffValue`, `untappedBodyDefense`; 1 pokrętło `payoffUntappedBodyWeight` |
 | zgłoszenia właściciela z testów: warp bez celu (Weftblade Enhancer), untap celu triggera (Nanoform Sentinel), kolejność tapowania do Station (Wedgelight Rammer), badge'y reanimacji (Xu-Ifit) | 4 karty | DONE (2026-10-03b) | §PMSSB-41 niżej; plan `PLAN_2026-10-03b-pmssb41-uwagi-testow.md`; `test/audyt-pmssb41-uwagi-testow.test.js` (25 → 30 pinów, mutacje m1–m9 + m10–m13 RED); runda 2: LANDWALK w widoku (kryterium A) — plan `PLAN_2026-10-03c-pmssb41-runda2-landwalk.md`; `untapTargetValue` (3 ścieżki, L41), `warpEtbHostPayoff`, progress/closes/overshoot Station, badge'y `bez zdolności`/`typ: +X`; 4 pokrętła `warpEtbHostMin`/`warpFutileEtbPenalty`/`warpRedundantPenalty`/`stationCloseBonus` |
+| Koszty i oddane zasoby w wycenie bota (PMSSB-104): pipy liczone drugi raz (rzut, plot, warp, suspend, kicker), brakujące obniżki kosztu, `NaN`, cel ETB, scry/surveil, {T} przed atakiem, exploit | 9 | **DONE (2026-12-22)** — F7a–F7c, F9–F12, F14, F15 | §PMSSB-104 niżej; plan `docs/plans/PLAN_2026-12-21-audyt-pr199-i-petla-jakosci.md`; raport `docs/audits/AUDYT_PR199_2026-12-21.md` |
 
 ## PMSSB-1 — bounce (2026-09-25)
 
@@ -5156,3 +5157,26 @@ zostają z historycznymi parami — ich cyfry to zapis minionych pomiarów.
 
 **Bramka:** `node tools/run-tests.mjs all` (komenda CI) **11403/11403 RC=0**.
 **Plan:** `docs/plans/PLAN_2026-12-19-usuniecie-workow.md` (`1f1fe7e`).
+
+## PMSSB-104 — koszty i oddane zasoby w wycenie bota (2026-12-22) — DONE
+
+Źródła: audyt PR #199 (F7–F10), skan katalogu na `NaN` (F11) i Żywy Tester
+(F12, F14, F15). Każda pozycja ma własny commit, piny RED→GREEN i mutacje.
+
+| Kod | Pomiar PRZED | Naprawa |
+|---|---|---|
+| F7a | `max(0, MV − obniżka) + pipy`: pipy dwa razy (CR 202.3), podłoga o krok za daleko; Brine Giant przy 7. enchantmencie „taniał” dalej, silnik już nie | `reduceGenericCost` wspólne z silnikiem; 859 ofert rzutu +0,9 × liczba pipów, żadna inna komenda się nie zmieniła |
+| F7b | 3 z 7 warunków `conditionalCostReduction`; Steelfin Whale tak samo przy 0 i 4 artefaktach | wszystkie warunki + `def.spell.costReduction`; widok niesie jawne `damageTakenByPlayerThisTurn` |
+| F7c | plot {2} i {1}{G}: 48 vs 17, silnik 2 lądy w obu | `plot.cost` = pełna kwota |
+| F10 | suspend {R} = 2, warp {2}{W} = 4, kicker {W} = 2 | jak wyżej |
+| F9 | Cemetery Recruitment: changeling 0, Zombie +6 | changeling liczy się w grobie (CR 702.73a) |
+| F11 | Reclusive Artificer i Warmaker Gunship: `NaN` przy stworze wroga → pas; cudzy artefakt jako „target creature” | kwota przez `damageAmountForTarget`; cele z `publicEtbTargets`; strażnik „żadna karta nie dostaje NaN” |
+| F12 | scry/surveil „Las, Giant” zostawia Las, „Giant, Las” odkłada | nadmiarowy ląd poza układem odniesienia, o ile pod spodem są karty; drabina lądów PMSSB-26 bez zmian |
+| F14 | Goblin Picker 4/4 tapuje się za wymianę karty zamiast ataku, także przy lethal | `tapForfeitsAttackWeight` 2,25 za punkt mocy + premia lethal; 0 = stan sprzed. Dobranie bez odrzucenia (Deepwood Denizen, M280/D) płaci tylko za oddany lethal |
+| F15 | Gurmag Drowner: 25 > 20 nawet za 5/5 | wypłata z `impulseLookValue`, ta sama co przy rzucie |
+
+**Granice (świadomie bez zmian):** `epsKoszt`, projekcja remisów i heurystyka
+landfall nadal sumują MV + pipy (0,001 albo porównania względne); obniżki od
+INNYCH permanentów (Etherium Sculptor) i koszt w `cast_spell` nie są modelowane.
+Tie-audit 144 partie: `cast_spell` 10 remisów na 535 decyzji (1,9%), `play_land`
+546 na 1818, z tego 545 uczciwych (te same lądy).

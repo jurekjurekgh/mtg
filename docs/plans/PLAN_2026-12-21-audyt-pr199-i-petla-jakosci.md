@@ -85,10 +85,10 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
 
 ## Etapy (commit i push po każdym samodzielnie zielonym kroku)
 
-- [ ] **E0 — plan własnym commitem przed kodem + PR na GitHubie** (ADR 0020 A,
+- [x] **E0 — plan własnym commitem przed kodem + PR na GitHubie** (ADR 0020 A,
   TWP-03 dla roadmapy): ten plik, gałąź `arena/edb5302e-mtg`, PR `base: main`,
   `head: arena/edb5302e-mtg`. Kryterium: URL otwartego PR w logu sesji.
-- [ ] **E1 — pełny audyt PR #199** (ADR 0020 B, L190, L192 — „pre-existing”
+- [x] **E1 — pełny audyt PR #199** (ADR 0020 B, L190, L192 — „pre-existing”
   tylko z pomiarem/udowodnieniem stanu bazy `8bc0b33`):
   - inwentarz **70/70** plików z REST z werdyktem per plik (`OK` /
     `OK z zastrzeżeniem` / znalezisko `F…`) i przeglądem diffów `8bc0b33..a7ee909`
@@ -114,7 +114,7 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
     pre-existing znalezione przy audycie) + wstępna aktualizacja opisu PR.
   Kryterium: raport w repo, wszystkie znaleziska mają dowód (sonda/pomiar),
   zielone testy odniesienia.
-- [ ] **E2 — naprawy potwierdzonych ustaleń audytu** — każda w osobnym
+- [x] **E2 — naprawy potwierdzonych ustaleń audytu** — każda w osobnym
   commicie (najpierw pin RED na starym kodzie → naprawa u root cause → GREEN
   + próba mutacyjna pinu → `npm test` i `npm run build` na nieruchomym drzewie,
   na spokojnym CPU, logi w `.arena/` → commit i push). Bez nazw kart w logice
@@ -384,7 +384,7 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
     `npm run build` (+ `node tools/cr-numery.mjs` i budżet lektury tam, gdzie
     dotyczy) i push.
 
-- [ ] **E3 — Krok 3 ADR 0021: najnowszy NAPRAWDĘ niedokończony plan na `main`**
+- [x] **E3 — Krok 3 ADR 0021: najnowszy NAPRAWDĘ niedokończony plan na `main`**
   - Ustalenie z plików (pomierzone, nie z samego licznika `- [ ]`):
     `PLAN_2026-12-19-audyt-pr197-i-petla-jakosci.md` ma 5 `- [ ]` (`E0–E4`),
     ale jego własne `## Podsumowanie wykonania` rozlicza wszystkie pięć na
@@ -489,7 +489,7 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
       `pmssb93-pinecone-ui-probe.mjs`, `pmssb93-scheming-ui-probe.mjs` oraz
       sondy `*-ui-probe.mjs` pod `preserveTargetSlots` — sprawdzić ich CLI
       przed użyciem) uruchomić na świeżym `dist/`.
-- [ ] **E4 — Krok 4 ADR 0021: pętla jakości (innymi ścieżkami niż PR199,
+- [x] **E4 — Krok 4 ADR 0021: pętla jakości (innymi ścieżkami niż PR199,
   bez nowych kart)**:
   - (a) **Żywy Tester z perspektywy gracza** na świeżym `dist/` (`main`
     po naprawach E2 i E3, 28 talii repo) — min. kilka partii z profilami
@@ -523,7 +523,7 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
     „bez danych” `cast_spell`; mierzyć i opisać uczciwie: naprawy tylko przy
     udowodnionych rozróżnialnych remisach przy różnych danych, bez sztucznego
     rozjeżdżania wag pod wynik). Wynik wpisać do raportu PR i opisu PR.
-- [ ] **E5 — domknięcie sesji, bramy końcowe i kompletny opis PR**:
+- [x] **E5 — domknięcie sesji, bramy końcowe i kompletny opis PR**:
   - Upewnić się, że `decks/` ma dokładnie 28 plików (`git status` nie pokazuje
     tymczasowych talii ani plików z `dist/`), `dist/` zbudowane z czystych 28 talii.
   - Na **nieruchomym drzewie** (pojedynczy proces testowy naraz, CPU spokojne —
@@ -575,3 +575,21 @@ listy — w pętli jakości katalogu kart nie rozszerzamy).
 - W E1 nie naprawiamy znalezisk „przy okazji” przed zapisaniem audytu — zgodnie
   z ADR 0020 B audyt jest pierwszą fazą raportu, a naprawy idą jako osobne,
   przejrzyste commity E2 po nim.
+
+## Podsumowanie wykonania (2026-12-22, PR #202)
+
+- **E0–E1, F1–F6:** PR #200/#201 (`045e557`, `4513027`, `2d0960d`…`8d6f9a7`).
+- **E2:** F11 `716f03b` · F7a `e075e67` · F7b `17786ab` · F7c `0f9b286` · F10
+  `3abcbb6` · F9 `8e5b44e` · F8 `938cf20`. F11 doszło w trakcie: F7a odsłonił, że
+  zgłoszenie G (Forge Devil) broniło się tylko podwójnym pipem.
+- **E3:** F12 (scry/surveil), A5, domknięcie `PLAN_2026-12-02-audyt-pr192.md`,
+  higiena planów PR #193 i #197.
+- **E4:** 10 partii Żywego Testera (3 celowane pod Batch 76, seed 194, 6 par
+  talii repo: ravnica-wur/theros, zendikar-wu/kaladesh, warhammer-wrg/the-edge,
+  ixalan/forgotten-realms-wug, lorwyn/tarkir-wur, mirrodin-brg/dominaria-wrg) →
+  F13, F14, F15; rulingi 8 kart; tie-audit `cast_spell` i `play_land` na 144 partiach.
+- **Odstępstwa:** piny PMSSB-76 (utrwalał lukę F7b), PMSSB-24/A6 (F12) i m373/B5
+  (F15) zmienione z uzasadnieniem w teście; dwa progi F7a (Shieldmage,
+  Necrosquito) przeliczone. Progi `bot-benchmark` bez zmian.
+- **Zostaje:** lista ograniczeń i decyzji właściciela w
+  `docs/setup/HANDOFF_2026-12-22-audyt-pr199.md`.
