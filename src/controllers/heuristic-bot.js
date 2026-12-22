@@ -14681,16 +14681,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-35/B1 (kontrola (b) procedury — wymiar KOSZTU): zaplotowanie
         // kosztuje manę TERAZ, a rzuca kartę dopiero później; bez ceny warianty
         // {1}{W} i {4}{G} remisowały na bazie 55. Skala jak przy rzucie stwora
-        // (`creatureManaCostWeight`, koszt + pipy — L41/L48).
-        const plotTotal = (card.plot.cost ?? 0) + (card.plot.colors ?? []).length;
+        // (`creatureManaCostWeight`). F7c (audyt PR #199): `plot.cost` to PEŁNA
+        // kwota (Plot {2}{G} = `cost: 3`); `plot.colors` mówi tylko, jakiego
+        // koloru są te jednostki — bez `+ pipy` (L105).
+        const plotTotal = card.plot.cost ?? 0;
         score -= P.creatureManaCostWeight * plotTotal;
         // PMSSB-35/B1b (dowód decyzyjny S6): gdy rzut tej karty JEST już
         // w ofertach, plot ma sens wyłącznie jako realna oszczędność many —
         // inaczej jest grą dominowaną (płacisz co najmniej tyle samo i czekasz
-        // turę). Zmierzone PRZED: Tumbleweed Rising {1}{G} z plotem {3}{G}
+        // turę). Zmierzone PRZED: Tumbleweed Rising {1}{G} z plotem {2}{G}
         // wybierał plot 55 nad rzutem 49,98.
         if (castOfferedNow(view, card)) {
-          const mvTotal = (card.manaCost ?? 0) + coloredPipsOf(card.cardId).length;
+          const mvTotal = reduceGenericCost(card.cardId, card.manaCost ?? 0,
+            cardCostReductionForView(view, cardDef(card.cardId)));
           if (plotTotal >= mvTotal) score -= P.plotRedundantPenalty;
           score -= P.plotDelayPenalty;
         }

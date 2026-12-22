@@ -244,31 +244,31 @@ test('C1 (dowód S6): rzut tańszy wygrywa z plotem droższym o manę i turę', 
   const s = game({ turn: 3 }); las(s, 4); reka(s, 'tr', 'tumbleweed-rising');
   const { cmd, opcje } = oferta(s);
   assert.equal(cmd.type, 'cast_spell', 'PRZED wybierał plot_card (55 vs 49,98)');
-  assert.equal(opcje.get('plot_card'), 16, '55 bazy − 4 kosztu plotu − 5 zwłoki − 30 surcharge (plot nie oszczędza many)');
+  assert.equal(opcje.get('plot_card'), 17, '55 bazy − 3 kosztu plotu {2}{G} − 5 zwłoki − 30 surcharge (plot nie oszczędza many)');
 });
 
 test('C2 (anty-over-fix): bez oferty rzutu plot zachowuje dawną bazę minus koszt', () => {
   const s = game({ turn: 3 }); las(s, 4); reka(s, 'sp', 'spinewoods-paladin');
   const { cmd, opcje } = oferta(s);
   assert.equal(cmd.type, 'plot_card', 'plot jest jedyną drogą do karty (rzut {4}{G} nieosiągalny przy 4 lasach)');
-  assert.equal(opcje.get('plot_card'), 50, '55 bazy (nietknięte) − koszt {3}{G} = 4 many + 1 pip');
+  assert.equal(opcje.get('plot_card'), 51, '55 bazy (nietknięte) − koszt {3}{G} = 4 many (F7c: pip w środku)');
 });
 
-test('C3: wymiar KOSZTU plotu — {1}{W} i {3}{G} nie mogą remisować (kontrola (b))', () => {
+test('C3: wymiar KOSZTU plotu — {1}{W} i {2}{G} nie mogą remisować (kontrola (b))', () => {
   const sheriff = (() => { const s = game({ turn: 3 }); pole(s, 3); reka(s, 'sh', 'sheriff-of-safe-passage'); return s; })();
   const tumbleweed = (() => { const s = game({ turn: 3 }); las(s, 4); reka(s, 'tr', 'tumbleweed-rising'); return s; })();
   const tani = wynik(sheriff, 'plot_card', { ...WOLNE, plotRedundantPenalty: 0 });
   const drogi = wynik(tumbleweed, 'plot_card', { ...WOLNE, plotRedundantPenalty: 0 });
-  assert.equal(tani, 52, '55 − 3 (plot {1}{W} = 2 many + 1 pip)');
-  assert.equal(drogi, 51, '55 − 4 (plot {3}{G} = 3 many + 1 pip)');
+  assert.equal(tani, 53, '55 − 2 (plot {1}{W} = 2 many)');
+  assert.equal(drogi, 52, '55 − 3 (plot {2}{G} = 3 many)');
   assert.notEqual(tani, drogi, 'różne koszty nie remisują');
 });
 
 test('C4: przy rzucie dostępnym tylko zwłoka i surcharge — czysty plot droższy o turę', () => {
   const zSurcharge = (() => { const s = game({ turn: 3 }); pole(s, 3); reka(s, 'sh', 'sheriff-of-safe-passage'); return s; })();
   const zDelay = (() => { const s = game({ turn: 3 }); pole(s, 3); reka(s, 'sh', 'sheriff-of-safe-passage'); return s; })();
-  assert.equal(wynik(zSurcharge, 'plot_card'), 47, '55 − 3 kosztu − 5 zwłoki (plot oszczędza manę, więc bez surcharge)');
-  assert.equal(wynik(zDelay, 'plot_card', { plotDelayPenalty: 0 }), 52, 'zerowanie zwłoki wraca do ceny kosztu');
+  assert.equal(wynik(zSurcharge, 'plot_card'), 48, '55 − 2 kosztu − 5 zwłoki (plot oszczędza manę, więc bez surcharge)');
+  assert.equal(wynik(zDelay, 'plot_card', { plotDelayPenalty: 0 }), 53, 'zerowanie zwłoki wraca do ceny kosztu');
 });
 
 // --- D. warp_card: cena kosztu warp ---------------------------------------
