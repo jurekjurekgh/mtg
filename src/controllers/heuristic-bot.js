@@ -2900,6 +2900,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // NIE MA legalnego celu i fizzluje (pomiar SS-04: 77,40 przy wrogim odkręconym 3/3
     // = 77,40 przy tapniętym 7/7; SS-02: tyle samo we własnym main1, co w turze rywala
     // po jego ataku). Pytamy TĘ SAMĄ listę, z której korzysta wybór celu (L41).
+    // F11 (audyt PR #199): `creature` i pochodne to ta sama klasa — cudzy ARTEFAKT
+    // uchodził za cel „target creature" i dokładał premię za trigger, który tam nie trafi.
+    if (['creature', 'creature_opponent_controls', 'creature_with_power_at_most'].includes(raw)) {
+      return publicEtbTargets(view, typeof spec === 'string' ? { type: spec } : spec, source)
+        .some((id) => objectOnBoard(view, id)?.controllerId !== view.playerId);
+    }
     if (raw === 'tapped_creature' || raw === 'untapped_creature') {
       return publicEtbTargets(view, typeof spec === 'string' ? { type: spec } : spec, source).length > 0;
     }
@@ -3400,6 +3406,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return false;
   };
 
+  /**
+   * F11 (audyt PR #199): kwota obrażeń ETB. Kwota DYNAMICZNA jest napisem
+   * (`artifacts_you_control`), więc `3 * e.amount` dawało NaN i bot nigdy nie
+   * rzucał Reclusive Artificera ani Warmaker Gunship przy stworze wroga.
+   * Odczyt wspólny z obrażeniami na stosie (`damageAmountForTarget`, L41);
+   * wchodzący artefakt liczy sam siebie — trigger rozstrzyga się, gdy już stoi.
+   */
+  const etbDamageAmount = (view, effect, def) => {
+    if (Number.isInteger(effect.amount ?? 1)) return effect.amount ?? 1;
+    const self = effect.amount === 'artifacts_you_control' && (def?.types ?? []).includes('Artifact') ? 1 : 0;
+    return damageAmountForTarget(view, effect, { controllerId: view.playerId }, null) + self;
+  };
+
   const ETB_EFFECT_BONUS = Object.freeze({
     // PMSSB-3/F10: ETB-draw BEZ guardu deck-outu (cast/ability mają
     // drawDeckingPenalty — L41; Rager przy pustej bibliotece dostawał +9
@@ -3524,7 +3543,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Zawsze w parze z tap_permanent, więc tempo liczy się sumą.
     dont_untap_next_untap_step: (e, view, req) => (etbEnemyHasTarget(view, req) ? 10 : 0),
     detain: (e, view, req) => (etbEnemyHasTarget(view, req) ? 8 : 0),
-    damage: (e, view, req) => (etbEnemyHasTarget(view, req) ? Math.min(3 * (e.amount ?? 1), 15) : 0),
+    damage: (e, view, req, def) => (etbEnemyHasTarget(view, req, def)
+      ? Math.min(3 * etbDamageAmount(view, e, def), 15) : 0),
     damage_divided: (e, view, req) => (etbEnemyHasTarget(view, req) ? 15 : 0),
     // PMSSB-90/F-90-9 (L41): „zadaj N obrażeń każdemu przeciwnikowi" ma w kodzie
     // PIĘĆ ścieżek wyceny i cztery z nich liczą to wspólną skalą
