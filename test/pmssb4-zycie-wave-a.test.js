@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-4 fala A: wspolna drabina zycia + noga-gain w cast/ETB + dedupy.
 // F-A0: gainLifeValue (M236 bez zmian liczb) ; F-A1: cast gain-leg (douse/
 // consume-X/severed-T/divine-MV) ; F-A1b: feed tiers(min(x,3)) ; F-A2: ETB
@@ -165,18 +167,18 @@ test('F-A2: ETB-gain przez tiers i wrazliwe na zycie (healer/paladin)', () => {
   for (const life of [20, 5]) {
     const s = newState(); fillLibrary(s); setLife(s, life); addBasics(s, ['G'], 6);
     handCard(s, 'k', 'healer-of-the-glade');
-    approx(scoreOf(s, 'cast_permanent(k'), life === 20 ? 66.6018 : 69.3018, `healer@zycie${life} (bylo 70.2018 plasko)`);
+    approx(scoreOf(s, 'cast_permanent(k'), life === 20 ? 67.5018 : 70.2018, `healer@zycie${life} (bylo 70.2018 plasko)`);
   }
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['G'], 7);
   handCard(s, 'k', 'spinewoods-paladin');
-  approx(scoreOf(s, 'cast_permanent(k'), 73.5072, 'paladin@20 (PMSSB-67/F4 trample ×moc×próg −0.3; PMSSB-64 było 73.8072, przed 75.6072)');
+  approx(scoreOf(s, 'cast_permanent(k'), 74.4072, 'paladin@20 (PMSSB-67/F4 trample ×moc×próg −0.3; PMSSB-64 było 73.8072, przed 75.6072)');
 });
 
 test('F-A2b: skymarch ETB-drain: gain-tiers + foe-lose +4', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['B'], 5);
   handCard(s, 'sk', 'skymarch-bloodletter');
   fieldCreature(s, 'wrog', 'p2', 2, 2);
-  approx(scoreOf(s, 'cast_permanent(sk'), 77.7018, 'skymarch (PMSSB-64 latanie 2-mocy +2.1; bylo 75.6018)');
+  approx(scoreOf(s, 'cast_permanent(sk'), 78.6018, 'skymarch (PMSSB-64 latanie 2-mocy +2.1; bylo 75.6018)');
 });
 
 test('F-A3: talisman = soulmender (dedup M155: 6->3, 8->5)', () => {

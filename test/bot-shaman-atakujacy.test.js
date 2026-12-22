@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
@@ -230,7 +232,7 @@ test('Shaman: +1,8 za trigger niezależnie od INNYCH własnych stworów — moż
       `inne własne stwory=${innych}: delta ${delta}, oczekiwano 1,8 (trigger może wzmocnić samego Shamana)`);
   }
   // Wartość bezwzględna przy pustym polu — spójna z PMSSB10-B2 (65,70).
-  assert.ok(Math.abs(shamanCastScore(0, REGISTRY) - 65.7009) < 1e-9,
+  assert.ok(Math.abs(shamanCastScore(0, REGISTRY) - 66.6009) < 1e-9,
     `oczekiwano 65.7009, jest ${shamanCastScore(0, REGISTRY)}`);
 });
 

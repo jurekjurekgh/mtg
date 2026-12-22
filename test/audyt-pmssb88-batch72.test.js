@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-88 — manual bot-scoring audit of every Batch 72 card, not engine-only tests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,7 +89,7 @@ test('PMSSB-88/E: Lich’s Caress scores destroy plus 3 life and chooses the hig
 test('PMSSB-88/F: Living History’s 2/2 token ETB adds to its card-cast value', () => {
   const result = probeLivingHistoryToken();
   assert.equal(result.chosen.type, 'cast_permanent');
-  close(result.castScore, 78.2973, 'Living History cast with its 2/2 Spirit ETB');
+  close(result.castScore, 79.1973, 'Living History cast with its 2/2 Spirit ETB');
   assert.ok(result.castScore > result.passScore);
 });
 
@@ -96,15 +98,15 @@ test('PMSSB-88/G: baseline body valuation chooses both vanilla bodies over passi
   const centaurs = probeCreatureBaseline('pheres-band-centaurs');
   assert.equal(hatchling.chosen.type, 'cast_permanent');
   assert.equal(centaurs.chosen.type, 'cast_permanent');
-  close(hatchling.castScore, 64.8018, 'Kraken Hatchling 0/4');
-  close(centaurs.castScore, 69.3063, 'Pheres-Band Centaurs 3/7');
+  close(hatchling.castScore, 65.7018, 'Kraken Hatchling 0/4');
+  close(centaurs.castScore, 70.2063, 'Pheres-Band Centaurs 3/7');
   assert.ok(hatchling.castScore > hatchling.passScore);
   assert.ok(centaurs.castScore > centaurs.passScore);
 });
 
 test('PMSSB-88/H: Ridgewolf’s paid +2/+0 activation is useful in a real block, not idle', () => {
   const body = probeCreatureBaseline('feral-ridgewolf');
-  close(body.castScore, 63.3, 'Ridgewolf creature cast including trample keyword value');
+  close(body.castScore, 64.2, 'Ridgewolf creature cast including trample keyword value');
   assert.ok(body.castScore > body.passScore);
   const useful = probeRidgewolfPump();
   const idle = probeRidgewolfPump({ combat: false });
@@ -119,6 +121,6 @@ test('PMSSB-88/H: Ridgewolf’s paid +2/+0 activation is useful in a real block,
 test('PMSSB-88/I: Shining Aerosaur flying body uses the keyword/body score and beats pass', () => {
   const flier = probeCreatureBaseline('shining-aerosaur');
   assert.equal(flier.chosen.type, 'cast_permanent');
-  close(flier.castScore, 73.8036, 'Shining Aerosaur flying 3/4');
+  close(flier.castScore, 74.7036, 'Shining Aerosaur flying 3/4');
   assert.ok(flier.castScore > flier.passScore);
 });

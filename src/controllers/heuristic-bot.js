@@ -30,7 +30,7 @@ export function manaSourceOfView(object) {
 function koloryZrodlaWidoku(object) {
   return manaSourceOfView(object)?.colors ?? [];
 }
-import { coloredPipsOf, matchColorRequirements, unitCoversRequirement } from '../engine/mana-cost.js';
+import { coloredPipsOf, matchColorRequirements, reduceGenericCost, unitCoversRequirement } from '../engine/mana-cost.js';
 // N: wspólna miara automatu płatności dla kontrolerów (cast osiągalny tylko
 // po manualnej produkcji many bot pomija, jak przy płatnościach K).
 import { autoManaUnits as autoManaJednostki, restrictedManaUnits as ograniczoneManaJednostki, castBeyondAutoMana as castNieopłacalnyAuto, hasManaActivationOffer as castFiltersApplicable, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
@@ -1838,8 +1838,8 @@ export const LIBRARY_DRAIN_CAST_TYPES = new Set(
  * (jedyny w katalogu) — nieznany warunek zwraca 0, czyli zachowanie sprzed fali
  * (anty-over-fix M429: nic nie zgadujemy).
  *
- * Redukcja dotyczy części GENERYCZNEJ kosztu, więc wywołujący obcina ją do
- * `manaCost` (pipy kolorowe zostają).
+ * Redukcja dotyczy części GENERYCZNEJ kosztu, więc wywołujący przepuszcza ją
+ * przez silnikowe `reduceGenericCost` (pipy kolorowe zostają).
  */
 function cardCostReductionForView(view, def) {
   const reduction = def?.costReduction;
@@ -14962,10 +14962,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // Pomiar PRZED: 70,2 płasko dla 0 / 3 / 6 enchantmentów — bot nie
           // wiedział, że czar kosztuje 7 / 4 / 1 many, czyli naruszenie
           // kontroli (b) procedury (S11: różne koszty nie mogą remisować).
+          // F7a (audyt PR #199): `manaCost` to mana value, czyli pipy już w nim
+          // są (CR 202.3), a obniżka tnie tylko część generyczną (CR 601.2f) —
+          // cenę liczy ta sama funkcja co w silniku (L41), bez `+ pipy`.
           const costReduction = cardCostReductionForView(view, def);
           score -= P.creatureManaCostWeight
-            * (Math.max(0, (card?.manaCost ?? 0) - costReduction)
-              + coloredPipsOf(card?.cardId ?? '').length);
+            * reduceGenericCost(card?.cardId, card?.manaCost ?? 0, costReduction);
           // PMSSB-72 (L41/b, Convoke): stwory płacące convoke zastępują manę — każdy ratuje
           // creatureManaCostWeight, ale się tapuje (kara convokeTapPenalty). Bez convoke: 0.
           // Kara rośnie z WARTOŚCIĄ CIAŁA tapowanego stwora (moc + wytrzymałość, jak

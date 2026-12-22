@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-96 (metoda M429) — uwagi właściciela z testów (plan
 // docs/plans/PLAN_2026-12-19-pmssb96-uwagi-wlasciciela.md, commit PRZED kodem):
 //
@@ -127,19 +129,19 @@ test('PMSSB-96/F-96-1: Gorehorn (Bloodthirst 2, bez haste) w main1 = HOLD do mai
   const { choice, options } = decide(gorehornBoard('main1'));
   assert.equal(choice.type, 'pass_priority', 'osąd: main1 nic nie daje — trzymanie do main2');
   // Pomiar PRZED: 65,7027 (rzut) — kara 80 schodzi pod pass.
-  pin(optionScore(options, 'cast_permanent'), -6.2973, 'pomiar PO (PRZED: 65,7027)');
+  pin(optionScore(options, 'cast_permanent'), -4.4973, 'pomiar PO (PRZED: 65,7027)');
 });
 
 test('PMSSB-96/F-96-1: rzut w main2 (postcombat) nietknięty — 65,7027', () => {
   const { choice, options } = decide(gorehornBoard('main2'));
   assert.equal(choice.type, 'cast_permanent', 'main2: warunek bloodthirst miał szansę w mojej walce');
-  pin(optionScore(options, 'cast_permanent'), 65.7027, 'rzut w main2');
+  pin(optionScore(options, 'cast_permanent'), 67.5027, 'rzut w main2');
 });
 
 test('PMSSB-96/F-96-1 (mutacja pokrętła 0): pomiar PRZED — bot rzucał w main1', () => {
   const stale = decide(gorehornBoard('main1'), { ...DEFAULT_HEURISTIC_PARAMS, bloodthirstMain2HoldPenalty: 0 });
   assert.equal(stale.choice.type, 'cast_permanent', 'kontrfakt: bez kary bot rzuca w main1');
-  pin(optionScore(stale.options, 'cast_permanent'), 65.7027, 'kontrfakt main1');
+  pin(optionScore(stale.options, 'cast_permanent'), 67.5027, 'kontrfakt main1');
 });
 
 test('PMSSB-96/F-96-1 (mutacja anty-over-fix): kreatura z Bloodthirst i HASTE rzuca w main1', () => {
@@ -148,7 +150,7 @@ test('PMSSB-96/F-96-1 (mutacja anty-over-fix): kreatura z Bloodthirst i HASTE rz
   const { choice, options } = decide(gorehornBoard('main1'), undefined, zHaste);
   assert.equal(choice.type, 'cast_permanent', 'haste: main1 = atak TERAZ (zgłoszenie wyłącza haste)');
     // haste podnosi wycenę słowa (+6×0,9 = +5,4): 65,7027 + 5,4 = 71,1027
-  pin(optionScore(options, 'cast_permanent'), 71.1027, 'haste rzuca w main1');
+  pin(optionScore(options, 'cast_permanent'), 72.9027, 'haste rzuca w main1');
 });
 
 // ---- F-96/2: cel triggera „can’t block" --------------------------------------

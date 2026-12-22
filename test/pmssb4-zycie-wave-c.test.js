@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-4 fala C: imminent-trigger-gain przy rzucie nosiciela (H8).
 // Zasada: trigger-gain liczy sie wtedy i TYLKO wtedy, gdy warunek jest
 // spelnialny W TYM OKNIE; bez enablerow +0 jak przedtem (brak
@@ -68,11 +70,11 @@ function approx(score, want, msg) {
 test('F-C1: gladehart +tiers(2) tylko z ladem w rece (gate dropu)', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['G'], 5);
   handCard(s, 'k', 'grazing-gladehart');
-  approx(scoreOf(s, 'cast_permanent(k'), 64.8018, 'gladehart bez lada w rece: +0');
+  approx(scoreOf(s, 'cast_permanent(k'), 65.7018, 'gladehart bez lada w rece: +0');
   const t = newState(); fillLibrary(t); setLife(t, 20); addBasics(t, ['G'], 5);
   handCard(t, 'k', 'grazing-gladehart');
   handCard(t, 'ld', 'basic-forest');
-  approx(scoreOf(t, 'cast_permanent(k'), 66.6018, 'gladehart z ladem w rece: +2 x0.9');
+  approx(scoreOf(t, 'cast_permanent(k'), 67.5018, 'gladehart z ladem w rece: +2 x0.9');
 });
 
 test('F-C2: feather +tiers(1) tylko z bialym czarem do zagrania teraz', () => {
@@ -88,15 +90,15 @@ test('F-C2: feather +tiers(1) tylko z bialym czarem do zagrania teraz', () => {
 test('F-C3: zoraline +tiers(1) tylko z gotowym Nietoperzem', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['W', 'B'], 5);
   handCard(s, 'k', 'zoraline');
-  approx(scoreOf(s, 'cast_permanent(k'), 75.6036, 'zoraline bez bata: +0 (PMSSB-67/F4 czujność na pustym stole −1.8; PMSSB-64 było 77.4036)');
+  approx(scoreOf(s, 'cast_permanent(k'), 77.4036, 'zoraline bez bata: +0 (PMSSB-67/F4 czujność na pustym stole −1.8; PMSSB-64 było 77.4036)');
   const t = newState(); fillLibrary(t); setLife(t, 20); addBasics(t, ['W', 'B'], 5);
   handCard(t, 'k', 'zoraline');
   fieldCreature(t, 'bt', 'p1', 2, 2, { subtypes: ['Bat'] });
-  approx(scoreOf(t, 'cast_permanent(k'), 76.5036, 'zoraline z gotowym batem: +1 ×0.9 (PMSSB-67/F4 czujność −1.8; PMSSB-64 było 78.3036)');
+  approx(scoreOf(t, 'cast_permanent(k'), 78.3036, 'zoraline z gotowym batem: +1 ×0.9 (PMSSB-67/F4 czujność −1.8; PMSSB-64 było 78.3036)');
 });
 
 test('F-T1: highland-game dies-gain +0.9 (PMSSB-9: anticipacja-dies 0.5×2×0.9)', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['G'], 5);
   handCard(s, 'k', 'highland-game');
-  approx(scoreOf(s, 'cast_permanent(k'), 65.7018, 'highland: anticipacja-dies przy rzucie');
+  approx(scoreOf(s, 'cast_permanent(k'), 66.6018, 'highland: anticipacja-dies przy rzucie');
 });

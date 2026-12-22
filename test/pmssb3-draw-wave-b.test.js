@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-3 fala B: luki wyceny draw (piny v3 -> testy regresji).
 // F1: ETB-draw = P.drawCardValue (unifikacja L41; Rager 71.1018 -> 68.4018).
 // F2: instant-draw na EOT wroga +10 (lustro M211/A1); sorcery = flat (F3).
@@ -72,9 +74,9 @@ function scoreOf(state, substr) {
     || (bezNawiasu == null && o.cmd.includes(substr)))?.score;
 }
 
-test('F1: Rager@lib10 = 68.4018 (ETB-draw 9 -> 6, dostarczane 5.4)', () => {
+test('F1: Rager@lib10 = 69.3018 (ETB-draw 9 -> 6, dostarczane 5.4)', () => {
   const s = newState(); fillLibrary(s, 15); addBasics(s, ['B'], 5); handCard(s, 'rager', 'phyrexian-rager');
-  assert.ok(Math.abs(scoreOf(s, 'cast_permanent(rager)') - 68.4018) < 0.001);
+  assert.ok(Math.abs(scoreOf(s, 'cast_permanent(rager)') - 69.3018) < 0.001);
 });
 
 test('F2: inspiration-self na EOT wroga = 21 (11 + 10-okno)', () => {
@@ -132,7 +134,7 @@ test('F-scroll-sac: scroll-ability = 6 (8 − 1-sac-noncreature − 1 koszt many
   assert.equal(scoreOf(s, 'activate_ability(scr'), 6);
 });
 
-test('F-envoy: unwrap ETB (bez-counter 72.9054, z-counter 73.8054)', () => {
+test('F-envoy: unwrap ETB (bez-counter 72.0054, z-counter 74.7054)', () => {
   const mk = (ctr) => {
     const s = newState(); fillLibrary(s, 15); addBasics(s, ['G'], 6); handCard(s, 'env', 'trade-route-envoy');
     fieldCreature(s, 'kolega', 'p1', 2, 2);
@@ -140,8 +142,8 @@ test('F-envoy: unwrap ETB (bez-counter 72.9054, z-counter 73.8054)', () => {
     return s;
   };
   // PMSSB-71 v3: bez licznika u kolegi Envoy daje licznik na sobie (wartość kontekstowa, neutralnie 3): 72.9054 → 71.1054.
-  assert.ok(Math.abs(scoreOf(mk(false), 'cast_permanent(env)') - 71.1054) < 0.001);
-  assert.ok(Math.abs(scoreOf(mk(true), 'cast_permanent(env)') - 73.8054) < 0.001);
+  assert.ok(Math.abs(scoreOf(mk(false), 'cast_permanent(env)') - 72.0054) < 0.001);
+  assert.ok(Math.abs(scoreOf(mk(true), 'cast_permanent(env)') - 74.7054) < 0.001);
 });
 
 test('F-mysteries: unwrap cast + landEntered (bez-ladu 62, z-ladem 68)', () => {

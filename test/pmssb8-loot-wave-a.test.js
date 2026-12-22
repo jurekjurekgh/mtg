@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-8 Wave-A: loot-net-unification (combined-+6 → +2, parytet-cyclingu).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,13 +55,13 @@ describe('PMSSB-8 Wave-A: loot-net-unification', () => {
     for (let i = 0; i < 6; i++) put(s, `ld${i}`, 'basic-forest', 'p1', 'battlefield');
     assert.equal(scoreOf(decide(s).opts, 'activate_ability(gm'), -5);
   });
-  it('F-L1: fisher-cast = 78.0 (PMSSB-64 latanie 4-mocy +6.9; noga −4 ×0.9)', () => {
+  it('F-L1: fisher-cast = 79.8 (PMSSB-64 latanie 4-mocy +6.9; noga −4 ×0.9)', () => {
     const s = mk(); fillLib(s); put(s, 'fi', 'quicksilver-fisher');
-    assert.equal(disp(decide(s).opts, 'cast_permanent(fi'), 78.0);
+    assert.equal(disp(decide(s).opts, 'cast_permanent(fi'), 79.8);
   });
-  it('F-L1: evangel-cast = 67.5 BEZ ZMIAN (split +2 już dobry)', () => {
+  it('F-L1: evangel-cast = 69.3 BEZ ZMIAN (split +2 już dobry)', () => {
     const s = mk(); fillLib(s); put(s, 'ev', 'evangel-of-synthesis');
-    assert.equal(disp(decide(s).opts, 'cast_permanent(ev'), 67.5);
+    assert.equal(disp(decide(s).opts, 'cast_permanent(ev'), 69.3);
   });
   // G (2026-10-29): +12 — cel 2/2 za 2 many dostaje wymiar inwestycji
   // (TMC 2 × waga 6). Różnica ferocious/bez ferocious (−2 rider) bez zmian.
@@ -75,13 +77,13 @@ describe('PMSSB-8 Wave-A: loot-net-unification', () => {
     addObject(s, { id: 'foe', instanceId: 'i-foe', cardId: 'x', controllerId: 'p2', ownerId: 'p2', zone: 'battlefield', kind: 'creature', power: 2, toughness: 2, manaCost: 2, abilities: [], keywords: [], subtypes: [], types: ['Creature'], colors: [], cardName: 'foe' });
     assert.equal(scoreOf(decide(s).opts, 'cast_spell(fa->foe)'), 94);
   });
-  it('guard: crows-lib30 = 78.4 (PMSSB-64 latanie 4-mocy +6.9; PMSSB-10-B2: any_dies-loot +1.3!)', () => {
+  it('guard: crows-lib30 = 80.2 (PMSSB-64 latanie 4-mocy +6.9; PMSSB-10-B2: any_dies-loot +1.3!)', () => {
     const s = mk(); fillLib(s); put(s, 'cr', 'murder-of-crows');
-    assert.equal(disp(decide(s).opts, 'cast_permanent(cr'), 78.4);
+    assert.equal(disp(decide(s).opts, 'cast_permanent(cr'), 80.2);
   });
-  it('guard: talions-lib30 = 66.3 (future-trigger bez anticipacji; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy −0.3)', () => {
+  it('guard: talions-lib30 = 67.2 (future-trigger bez anticipacji; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy −0.3)', () => {
     const s = mk(); fillLib(s); put(s, 'tm', 'talions-messenger');
-    assert.equal(disp(decide(s).opts, 'cast_permanent(tm'), 66.3);
+    assert.equal(disp(decide(s).opts, 'cast_permanent(tm'), 67.2);
   });
   it('guard: scholar ignoruje rękę (pusta / 1 karta = 4)', () => {
     const a = mk(); fillLib(a); put(a, 'sc', 'civilized-scholar', 'p1', 'battlefield');

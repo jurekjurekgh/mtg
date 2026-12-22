@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-60 (batch 65) — audyt jakości scoringu dla mechanik nowych kart.
 // Kotwice pomiarowe: bot realny (`createHeuristicBot`), seed 2026 zamrożony,
 // `randomness: 0`, `lookahead: 0` (konfiguracja produkcyjna,
@@ -222,10 +224,11 @@ test('PMSSB-60/D1: affinity obniża koszt w wycenie (kontrola S11)', () => {
 // Wartość bazowa zmierzona PRZED falą D (sonda .arena/pomiar-giant.mjs po
 // zdjęciu redukcji): 70.2072 — identyczna dla 0 enchantmentów, 3 własnych
 // i 4 wrogich, czyli płasko. To dokładnie defekt F6.
-const GIANT_PRZED = 70.2072;
+// F7a: + 0,9 (pip {U} nie jest już liczony drugi raz) = 71,1072.
+const GIANT_PRZED = 71.10719999999999;
 
 test('PMSSB-60/D2: anty-over-fix M429 — bez enchantmentów dawna wartość', () => {
-  assert.equal(giant(0), GIANT_PRZED, '0 enchantmentów = 70,2072 (sprzed fali D)');
+  assert.equal(giant(0), GIANT_PRZED, '0 enchantmentów = 71,1072 (sprzed fali D, po F7a)');
 });
 
 test('PMSSB-60/D3: enchantmenty PRZECIWNIKA nie obniżają mojego kosztu', () => {
@@ -267,12 +270,12 @@ const sky = (foeKeywords, kontra = false) => scoreOf(skyScene(foeKeywords, kontr
 const blisko = (a, b) => Math.abs(a - b) < 1e-9;
 
 /** Zmierzono na `3027ed0`+fala E (harness tego pliku, nie sonda). */
-const SKY_FLYER = 83.109;      // wróg z flying: statyka wchodzi do wyceny (PMSSB-67/F4: reach 2×1 + trample 2×(6/3)×(0.5+0.5·4/6); było 81.909)
-const SKY_BAZA = 79.509;       // wróg bez zakazanego keywordu = kontrfaktyk (PMSSB-67/F4: reach 2×0.5 + trample ×(6/3); było 79.209)
+const SKY_FLYER = 84.009;      // wróg z flying: statyka wchodzi do wyceny (PMSSB-67/F4: reach 2×1 + trample 2×(6/3)×(0.5+0.5·4/6); było 81.909)
+const SKY_BAZA = 80.409;       // wróg bez zakazanego keywordu = kontrfaktyk (PMSSB-67/F4: reach 2×0.5 + trample ×(6/3); było 79.209)
 // Kontrfaktyk Z latającym wrogiem (bez zakazanej zdolności): reach jest w pełnej wartości (wróg-latający), więc to INNY
 // stan niż SKY_BAZA. Przed PMSSB-67 reach był płaski i oba stany dawały tę samą wartość (79.209).
-const SKY_KONTRA_FLYER = 80.409;
-const SKY_BEZ_WROGA = 74.709;  // brak wrogich stworów = kontrfaktyk (PMSSB-67/F4: reach 2×0.5; było 75.609)
+const SKY_KONTRA_FLYER = 81.309;
+const SKY_BEZ_WROGA = 75.609;  // brak wrogich stworów = kontrfaktyk (PMSSB-67/F4: reach 2×0.5; było 75.609)
 
 test('PMSSB-60/E1: cantBeBlockedBy(flying) podnosi wycenę rzutu wobec wrogiego flyera', () => {
   const pelny = sky(['flying']);
@@ -324,11 +327,11 @@ const BEZ_PAYLIFE = (d) => ({ ...d, abilities: d.abilities.map((a) => ({
  * `foe()` w tym pliku ustawia `manaCost = power`, więc 5/1 = TMC 5 (ważny),
  * a 3/3 = TMC 3 i −1/−1 go nie zabija (bezwartościowy).
  */
-const EDIFICE_WROG = 72.0036;      // −1/−1 ZABIJA wroga 5/1, NETTO po 2 życiu
-const EDIFICE_WROG_BRUTTO = 75.6036; // to samo bez płatności
-const EDIFICE_BAZA = 70.2036;      // kontrfaktyk bez triggera
-const EDIFICE_PUSTY = 66.6036;     // pusty stół wroga = kontrfaktyk
-const EDIFICE_PLUS = 72.9036;      // pump +1/+1 bez płatności — wzór P×2+T×1
+const EDIFICE_WROG = 72.9036;      // −1/−1 ZABIJA wroga 5/1, NETTO po 2 życiu
+const EDIFICE_WROG_BRUTTO = 76.5036; // to samo bez płatności
+const EDIFICE_BAZA = 71.1036;      // kontrfaktyk bez triggera
+const EDIFICE_PUSTY = 67.5036;     // pusty stół wroga = kontrfaktyk
+const EDIFICE_PLUS = 73.8036;      // pump +1/+1 bez płatności — wzór P×2+T×1
 
 test('PMSSB-60/F1: −1/−1 zabijające WAŻNY cel to zysk, nie strata ciała', () => {
   const pelny = edifice([5, 1]);
@@ -480,7 +483,7 @@ test('PMSSB-60/F4: fala F nie rusza Silumgar Butchera — zasięg zmiany to jedn
       keywords: [], subtypes: [], types: ['Creature'], colors: ['B'], cardName: 'v' });
     put(st, 'c1', 'silumgar-butcher', 'p1', 'hand');
   } });
-  assert.ok(blisko(scoreOf(scen(), (o) => o.cmd.includes('(c1')), 71.1027),
+  assert.ok(blisko(scoreOf(scen(), (o) => o.cmd.includes('(c1')), 72.0027),
     `oczekiwano 71.1027, jest ${scoreOf(scen(), (o) => o.cmd.includes('(c1'))}`);
 });
 
@@ -497,6 +500,6 @@ test('PMSSB-60/F6: model kosztu dosięga obu kart z trigger.payLife — Zoraline
       keywords: [], subtypes: [], types: ['Creature'], colors: ['B'], cardName: 'gy' });
     put(st, 'c1', 'zoraline', 'p1', 'hand');
   } });
-  assert.ok(blisko(scoreOf(scen(), (o) => o.cmd.includes('(c1')), 84.8736),
+  assert.ok(blisko(scoreOf(scen(), (o) => o.cmd.includes('(c1')), 86.6736),
     `oczekiwano 84.8736 (PMSSB-67/F4: czujność × presja 3/20 = 0.575; było 86.4036), jest ${scoreOf(scen(), (o) => o.cmd.includes('(c1'))}`);
 });

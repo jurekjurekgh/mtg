@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-6 fala A (F-A1/A2/A3/A4): model foeRipValue (blind-4/reveal-8) +
 // strazniki-fizzle + galaz-ability + rider-delusion.
 import { test } from 'node:test';
@@ -92,8 +94,8 @@ test('F-A2 dreams: pusta-reka i pusty-grob = -70 (guard pelny)', () => {
   const { options } = scores(s, 'cast_spell(rip->p2');
   assert.equal(options[0].score, -70);
 });
-test('F-A1 hecteyes: pusta = 63.0, reka-3 = 66.6 (waga-rodziny permanent x0.9!)', () => {
-  for (const [k, want] of [[0, 63.0], [3, 66.6]]) {
+test('F-A1 hecteyes: pusta = 63.9, reka-3 = 67.5 (waga-rodziny permanent x0.9!)', () => {
+  for (const [k, want] of [[0, 63.9], [3, 67.5]]) {
     const s = newState(); handCard(s, 'he', 'hecteyes');
     foeHand(s, Array.from({ length: k }, () => 'shock'));
     const { options } = scores(s, 'cast_permanent(he');
@@ -134,7 +136,7 @@ test('F-A1 guard: self-rip (PMSSB-7/F-H1: divest -5, mindstab -9); self-lone-div
   const s = newState(); handCard(s, 'rip', 'divest');
   assert.equal(scores(s, 'cast_spell(rip->p1').options[0].score, -70);
 });
-test('F-A1 guard: loot (PMSSB-8/F-L1: scholar 4, fisher 78.0036 po PMSSB-64)', () => {
+test('F-A1 guard: loot (PMSSB-8/F-L1: scholar 4, fisher 79.8036 po PMSSB-64 i F7a)', () => {
   const a = newState(); fieldCard(a, 'sc', 'civilized-scholar');
   for (let i = 0; i < 12; i += 1) addObject(a, { id: `lib${i}`, instanceId: `i-lib${i}`, cardId: `x-lib${i}`, controllerId: 'p1', zone: 'library', kind: 'creature', power: 0, toughness: 0, manaCost: 2, abilities: [], keywords: [], subtypes: [], types: ['Creature'], colors: [], cardName: `lib${i}` });
   handCard(a, 'c1', 'shock'); handCard(a, 'c2', 'twiddle');
@@ -144,7 +146,7 @@ test('F-A1 guard: loot (PMSSB-8/F-L1: scholar 4, fisher 78.0036 po PMSSB-64)', (
   for (let i = 0; i < 12; i += 1) addObject(b, { id: `lib${i}`, instanceId: `i-lib${i}`, cardId: `x-lib${i}`, controllerId: 'p1', zone: 'library', kind: 'creature', power: 0, toughness: 0, manaCost: 2, abilities: [], keywords: [], subtypes: [], types: ['Creature'], colors: [], cardName: `lib${i}` });
   handCard(b, 'c1', 'shock'); handCard(b, 'c2', 'twiddle');
   // PMSSB-64: latanie 4-mocy = (8·4/3 − 3)·0.9 = +6.9 nad dawną wartością 71.1036.
-  assert.ok(Math.abs(scores(b, 'cast_permanent(fi').options[0].score - 78.0036) < 1e-9);
+  assert.ok(Math.abs(scores(b, 'cast_permanent(fi').options[0].score - 79.8036) < 1e-9);
 });
 test('F-A4: rider-delusion zyje (tapped-out + reka-3 = 86)', () => {
   const s = createGameState({ seed: 42, players: [{ id: 'p1' }, { id: 'p2' }] });

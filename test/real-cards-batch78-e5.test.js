@@ -13,7 +13,7 @@
 //     bot płacił pełne {7}{B} niezależnie od stanu grobu/exile (S11: różne
 //     koszty remisują = naruszenie kontroli (b) procedury).
 //   PO: 78,3081 → 79,2081 (N=1) → 81,0081 (N=3) → 83,7081 (N=6) → 85,5081
-//     (N=8) — krok +0,9 = creatureManaCostWeight × 1 za każdą kartę.
+//     (N=8; pomiar sprzed F7a — dziś plateau od N=7) — krok +0,9 = creatureManaCostWeight × 1 za każdą kartę.
 //
 // Mutacje (H1/H2 — „usuń czytelnika → RED"): testy 3 i 6 są czerwone na kodzie
 // bez gałęzi silnika (koszt pełny → brak oferty przy ograniczonej manie);
@@ -24,11 +24,10 @@
 // affinity; nowy klucz NIE dodaje pokrętła (M429 anty-over-fix: nieznany
 // warunek → 0, zachowanie innych kart bez zmian). Pełna pętla PMSSB-95
 // (osąd T/C/S/K dla 10 pozycji batcha) — etap E7. Zapisane obserwacje do E7:
-//   (1) wycena bota obcina koszt formułą `max(0, manaCost − red) + pipy`,
-//       która przy redukcji DOKŁADNIE = część generyczna (red=7) liczy
-//       2 jednostki, gdy silnik pobiera {B}=1 — rozjazd znika przy
-//       red ≥ manaCost; istnieje w rodzinie od PMSSB-60 (Brine Giant),
-//       kandydat na finding E7, poza zakresem E5;
+//   (1) NAPRAWIONE w audycie PR #199 (F7a): wycena liczyła koszt formułą
+//       `max(0, manaCost − red) + pipy`, więc przy red=7 brała 2 jednostki,
+//       gdy silnik pobiera {B}=1. Dziś bot woła silnikowe `reduceGenericCost`:
+//       podłogą jest sam pip {B}, tak samo dla 7 i 9 kart;
 //   (2) osąd pro-playera (E7): karta zyskuje w miarę rozwoju grobu/exile —
 //       naturalny hold na wczesną turę, naturalna premia po wymianach/wipe.
 import { test } from 'node:test';
@@ -231,7 +230,12 @@ test('697 Huskburster Swarm (PMSSB bliźniak): wycena bota widzi zniżkę — sc
   const szesc = scoreRzutu(stan({ kreaturyGy: 6, kreaturyExile: 3 }));
   assert.ok(jeden > zero + 0.5, `+1 karta = +1 many tańszy rzut: ${jeden} vs ${zero}`);
   assert.ok(trzy > jeden + 1.5, `+2 kolejne karty dalej rosną: ${trzy} vs ${jeden}`);
-  assert.ok(szesc > trzy + 4, `9 kart (6 gY + 3 exile): zniżka z DWÓCH stref widoku; krok 4,5 = 5 jednostek × creatureManaCostWeight 0,9 (formuła wyceny liczy max(0, manaCost−red)+pipy — patrz notatka PMSSB (1) w nagłówku): ${szesc} vs ${trzy}`);
+  // L181 (F7a): było „> trzy + 4” — próg z krokiem 4,5 = 5 jednostek, czyli
+  // o jedną więcej, niż pobiera silnik. Rzeczywisty koszt spada 5 → 1, więc
+  // krok to 4 jednostki × waga 0,9 = 3,6.
+  assert.ok(Math.abs(szesc - trzy - 3.6) < 1e-6, `9 kart (6 gY + 3 exile): zniżka z DWÓCH stref widoku, 5 → 1 many: ${szesc} vs ${trzy}`);
+  const pelneGeneric = scoreRzutu(stan({ kreaturyGy: 7 }));
+  assert.ok(Math.abs(szesc - pelneGeneric) < 1e-6, `7 i 9 kart kosztuje w silniku tyle samo ({B}): ${szesc} vs ${pelneGeneric}`);
 });
 
 test('697 Huskburster Swarm (PMSSB bliźniak): PRZED pomiaru — kontrfakt bez costReduction jest PŁASKI w N (S11)', () => {

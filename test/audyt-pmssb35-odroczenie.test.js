@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // =============================================================================
 // PMSSB-35 — rodzina ODROCZENIA ZAGRANIA:
 // `plot_card` / `suspend_card` / `warp_card` + rzut karty czekającej z wygnania.
@@ -122,8 +124,9 @@ test('A2: darmowy rzut z wygnania nie płaci many, płatny płaci — różnica 
   const platny = (() => { const s = game(); pole(s, 6); wExile(s, 'sh', 'sheriff-of-safe-passage', { warpReady: true, warpedAtTurn: 3 }); return s; })();
   const wolny = wynik(darmowy, 'cast_permanent(sh)');
   const oplacony = wynik(platny, 'cast_permanent(sh)');
-  // Koszt Sheriffa {2}{W} = 3 many + 1 pip × 0,9 wagi rodziny `permanent`.
-  blisko(wolny - oplacony, 3.6, 'darmowy rzut = płatny + koszt karty (CR 702.170d)');
+  // Koszt Sheriffa {2}{W} = 3 many × 0,9 wagi rodziny `permanent` (F7a: pip {W} jest w tych
+  // trzech — PRZED było 3,6, czyli czwarta mana, której silnik nie pobiera).
+  blisko(wolny - oplacony, 2.7, 'darmowy rzut = płatny + koszt karty (CR 702.170d)');
 });
 
 test('A3: reguła jest KLASOWA — stempel darmowego rzutu (CR 701.18) działa jak plot', () => {
@@ -147,7 +150,7 @@ test('A4: rzut płatny z wygnania = rzut z ręki (L41: jedna arytmetyka dla stre
   // trafia na stos (CR 603.6a) i bez `notSelf` sam jest legalnym celem.
   // Kotwica wraca do 71.103: wersja z PR #153 (65.703) wyceniała ten sam rzut
   // o +6 niżej, mimo że licznik realnie ląduje na wchodzącym stworze.
-  blisko(wynik(zReki, 'cast_permanent(we)'), 71.103, 'kotwica PO (płatny rzut {5}{W}, self-host ETB)');
+  blisko(wynik(zReki, 'cast_permanent(we)'), 72.003, 'kotwica PO (płatny rzut {5}{W}, self-host ETB)');
 });
 
 // --- B. suspend_card: dostępność z oferty silnika + cena + zwłoka ----------

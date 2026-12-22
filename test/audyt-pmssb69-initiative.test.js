@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-69 (inicjatywa, `take_initiative`) — piny wyceny bota (wzorzec PMSSB-68).
 // Sonda: tools/pmssb69-initiative-sonda.mjs (PRZED: .arena/pmssb69-przed.txt).
 // Skala: Explorer / Bard / Caves — ETB „you take the initiative”; wartość ETB dawniej = stała 6.
@@ -13,8 +15,9 @@ const near = (actual, expected, msg) => assert.ok(Math.abs(actual - expected) < 
   `${msg}: oczekiwano ${expected}, jest ${actual}`);
 
 // Wartości PRZED (sonda): nikt-wrog-0 79.2063; nikt-wrog-2 81.6813 (wróg dokłada wartość ciała stołu).
-const BASE_0 = 79.2063;
-const BASE_2 = 81.6813;
+// F7a: obie + 0.9 (pip liczony raz) — 80.1063 / 82.5813.
+const BASE_0 = 80.1063;
+const BASE_2 = 82.5813;
 
 test('PMSSB-69 anty-over-fix: nikt nie ma inicjatywy, wróg bez stworów = dawne 6 (bez zmiany)', () => {
   near(probe({ card: EXPLORER, holder: null, foes: 0 }), BASE_0, 'nikt-wrog-0');

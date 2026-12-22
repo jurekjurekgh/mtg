@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-2 — tokeny (create_token). Wzorzec M429/PMSSB-1: decide/trace,
 // anty-over-fix (Chatter 1×1/1 za 1 = 60), pokrętła-sterują, piny exact.
 // Fala A (wartość tokena): F3 (L41: wspólny tokenBodyValue — ETB/plot/cast/
@@ -94,7 +96,7 @@ test('PMSSB-2/A/F3: Jyoti (ZERO tokenów, commander_casts) nie dostaje 12 za ETB
   const { scores } = decide(state);
   const v = scores['cast_permanent(j)'];
   // 75.6018 PRZED − 12×0.9 (waga rodziny permanent): ETB czyta amount (0).
-  assert.ok(Math.abs(v - 64.8018) < 1e-9, `Jyoti bez premii za 0 tokenów: ${v}`);
+  assert.ok(Math.abs(v - 66.6018) < 1e-9, `Jyoti bez premii za 0 tokenów: ${v}`);
 });
 
 test('PMSSB-2/A/F4: Thieves Tools (ETB Treasure) — bank many wart 3, nie 12', () => {
@@ -104,7 +106,7 @@ test('PMSSB-2/A/F4: Thieves Tools (ETB Treasure) — bank many wart 3, nie 12', 
   const { scores } = decide(state);
   const v = scores['cast_permanent(tt)'];
   // 71.0973 PRZED − 9×0.9: ETB Treasure 12 → 3 (bank-many).
-  assert.ok(Math.abs(v - 62.9973) < 1e-9, `Treasure wart 3: ${v}`);
+  assert.ok(Math.abs(v - 63.8973) < 1e-9, `Treasure wart 3: ${v}`);
 });
 
 test('PMSSB-2/A/F4-keeps: Heap Gate (Treasure za koszt) nadal poniżej passa (M243/C stoi)', () => {
@@ -136,8 +138,8 @@ test('PMSSB-2/A/F4: Mutagen (licznik +1/+1) widzi gospodarza — z 5/5 na stole 
   const hosted = scoreWith(true);
   // Sam: 76.5027 + (20−12)×0.9 (licznik na wchodzącym 2/3: 2+4+2×7=20).
   // Z 5/5: +36×0.9 zamiast +20×0.9 (licznik: 2+4+2×15=36).
-  assert.ok(Math.abs(bare - 83.7027) < 1e-9, `Mutagen na wchodzącym: ${bare}`);
-  assert.ok(Math.abs(hosted - 98.1027) < 1e-9, `Mutagen na 5/5: ${hosted}`);
+  assert.ok(Math.abs(bare - 84.6027) < 1e-9, `Mutagen na wchodzącym: ${bare}`);
+  assert.ok(Math.abs(hosted - 99.0027) < 1e-9, `Mutagen na 5/5: ${hosted}`);
 });
 
 test('PMSSB-2/A/F3: plot Tumbleweed skaluje greatest_power (G5 − G1 = 40, nie 0)', () => {
@@ -162,8 +164,8 @@ test('PMSSB-2/A pokrętło: tokenManaBankWeight ×0 zdejmuje wartość Treasure'
   const full = decide(mk()).scores['cast_permanent(tt)'];
   const zero = decide(mk(), { params: { tokenManaBankWeight: 0 } }).scores['cast_permanent(tt)'];
   // Δ = −3×0.9 (waga rodziny): pokrętło steruje, nie atrapa.
-  assert.ok(Math.abs(full - 62.9973) < 1e-9, `bank ×3: ${full}`);
-  assert.ok(Math.abs(zero - 60.2973) < 1e-9, `bank ×0: ${zero}`);
+  assert.ok(Math.abs(full - 63.8973) < 1e-9, `bank ×3: ${full}`);
+  assert.ok(Math.abs(zero - 61.1973) < 1e-9, `bank ×0: ${zero}`);
 });
 
 // =====================================================================
@@ -336,7 +338,7 @@ test('PMSSB-2/C/F4: Trostani (ETB 2×1/1 lifelink) — Δ +8 w ścieżce ETB (L4
   put(st, 'tr', 'trostani-discordant', 'p1', 'hand');
   addMana(st, 'p1', 12);
   const v = decide(st).scores['cast_permanent(tr)'];
-  const PRE = 80.09909999999999; // kotwica PRZED falą C (2×10 bez premii)
+  const PRE = 81.8991; // kotwica PRZED falą C (2×10 bez premii); F7a: 80,0991 + 2 pipy × 0,9
   // Δ = 8×0.9 (waga rodziny ETB — to samo 0.9 co delta Servanta w fali A).
   assert.ok(Math.abs((v - PRE) - 7.2) < 1e-9, `2×lifelink po 4: ${v} vs ${PRE}`);
 });
