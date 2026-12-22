@@ -1,5 +1,12 @@
 # PLAN 2026-12-21 — Audyt PR #199 i pętla jakości (sesja `arena/edb5302e-mtg`)
 
+> **Przejęcie (2026-12-22, sesja `arena/982afc6d-mtg`):** autor planu zawiesił
+> się po E0 + napisaniu raportu E1 (upload-commit `7b901a6` na PR #200). Sesja
+> przejmująca zweryfikowała raport (sekcja 0 w `docs/audits/AUDYT_PR199_2026-12-21.md`),
+> adoptowała go jako E1 i kontynuuje E2–E5 zgodnie z tym planem; gałąź pracy to
+> `arena/982afc6d-mtg`, PR #200 zamknięty jako przejęty. Odnośniki „PR #200 /
+> `arena/edb5302e-mtg`" w tekście planu czyta się jako sesję pierwotną.
+
 ## Zadanie i tryb
 
 Pierwszy prompt sesji („Kontynuujemy projekt.”) nie wskazuje tematu →
