@@ -1008,6 +1008,11 @@ function layeredBaseStat(object, stat) {
  */
 function staticBasePT(object, state, stat) {
   if (!state) return null;
+  // F6 (audyt PR #199; CR 604.2, CR 113.6, 611.3b): warunkowy statyk bazowego
+  // P/T działa tylko na battlefield („as long as the permanent … remains on
+  // the battlefield”); poza strefą czytamy druk. Kryterium 604.3a (5) wyłącza
+  // CDA (warunek „During your turn”), więc to zwykły statyk.
+  if (object?.zone != null && object.zone !== 'battlefield') return null;
   for (const ability of effectiveAbilities(object)) {
     if (ability?.type !== 'static' || ability.basePT == null) continue;
     if (ability.condition && !staticConditionHolds(state, object, ability.condition)) continue;
@@ -1243,7 +1248,12 @@ export function effectiveSubtypes(object, state = null) {
   // + `condition`, ADR 0002) w locie — zastępuje WSZYSTKIE własne podtypy;
   // granty z załączników dodają się dalej (CR 613.7e, attachmentSubtypes).
   // Bez stanu warunek jest nieocenialny — zostaje odczyt drukowany.
-  if (state) {
+  // F6 (audyt PR #199; CR 604.2, CR 113.6, 611.3b): statyk działa tylko na
+  // battlefield — w ręce/grobie/bibliotece/wygnaniu/stosie czytamy druk
+  // (hasCreatureType → effectiveSubtypesOnBattlefield dziedziczy fix; grant
+  // flash dla Bearów przestaje łapać kartę z ręki). Obiekt bez pola `zone`
+  // zachowuje dawny odczyt (wywołania testowe bez strefy).
+  if (state && (object?.zone == null || object.zone === 'battlefield')) {
     for (const ability of effectiveAbilities(object)) {
       if (ability?.type !== 'static' || !Array.isArray(ability.subtypesSet) || ability.subtypesSet.length === 0) continue;
       if (ability.condition && !staticConditionHolds(state, object, ability.condition)) continue;
