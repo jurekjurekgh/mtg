@@ -2430,6 +2430,8 @@ function describeGameEventRaw(e, helpers, names = PLAYER_NAMES, { drugaOsoba = t
       case 'trigger_target_resolved': {
         const src = objectOrLki(e.sourceId, e.cardId);
         if (e.noEffect) return `${src} — cel odrzucony, trigger bez efektu`;
+        // F13: „up to one target" bez celu (Greatsword of Tyr) — reszta zdolności działa.
+        if (e.targetId == null) return `${src} — bez opcjonalnego celu`;
         // Audyt Batch53/B3: trigger wielocelowy (Glorifier „up to two") —
         // log wymieniał tylko pierwszy cel, choć efekt bił we wszystkie.
         const ids = (Array.isArray(e.targetIds) && e.targetIds.length > 1) ? e.targetIds : [e.targetId];
