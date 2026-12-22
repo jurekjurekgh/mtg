@@ -8592,6 +8592,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    *    (kotwica anty-over-fix M429, `scryOrderWeight: 0` = dawny remis);
    *  - lepszy układ dostaje plus, gorszy minus — decyzja przestaje zależeć
    *    od kolejności enumeracji (klasa L50/L169).
+   *
+   * F12 (pętla E3, 2026-12-22): punkt odniesienia pomija NADMIAROWE LĄDY.
+   * Zatrzymany zbędny ląd pogarszał układ pierwotny, więc samo przestawienie
+   * go w głąb dostawało premię, której nie dostawało jego odłożenie: „las,
+   * Giant" → zostaw las, „Giant, las" → zmiel las (te same karty). Drogi czar
+   * poza zasięgiem zostaje w odniesieniu świadomie (PMSSB-24/A1: za dwie-trzy
+   * tury będzie grywalny); nadmiarowy ląd tylko traci na wartości.
+   * Warunek: pod oglądanymi kartami leży coś jeszcze. Gdy to cała biblioteka,
+   * miejsca lądu nie zajmie inna karta, a mielenie przyspiesza CR 704.5b.
    */
   const libraryOrderValue = (view, keptIds, originalKeptIds) => {
     const weight = P.scryOrderWeight;
@@ -8613,7 +8622,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // kolejność enumeracji i kotwica M135 („zbędny land idzie na spód")
     // przegrywała.
     const discounted = (ids) => ids.reduce((sum, id, i) => sum + Math.max(0, keepOf(id)) * (discount ** i), 0);
-    return weight * (discounted(keptIds) - discounted(originalKeptIds));
+    const unseenBelow = myLibraryCount(view) > cards.length;
+    const surplusLand = (id) => {
+      if (!unseenBelow) return false;
+      const card = cards.find((c) => c.id === id);
+      return ((card?.kind ?? '') === 'land' || (card?.types ?? []).includes('Land')) && keepOf(id) < 0;
+    };
+    return weight * (discounted(keptIds) - discounted(originalKeptIds.filter((id) => !surplusLand(id))));
   };
   const enemyBoardPower = (view) => enemyCreatures(view).reduce((sum, o) => sum + combatPower(o), 0);
   /**
