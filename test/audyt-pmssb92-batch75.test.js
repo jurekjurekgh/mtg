@@ -196,14 +196,15 @@ test('NOB-01: ślad rozróżnia wycenę ofiar i wskazuje faktycznie wybraną w e
   const m = decyzja(state);
   const labels = ['kand-0', 'kand-1', 'kand-2'].map(id => `activate_ability(noble-bf#0+sac:${id})`);
   const values = labels.map(label => m.opcje.find(o => o.cmd === label)?.score);
-  assert.deepEqual(values, [8, 15, 18]);
+  // Od 2026-12-23 (decyzja właściciela) zdrowe stwory są tu zakazane, nie tylko droższe.
+  assert.deepEqual(values, [-Infinity, -Infinity, 18]);
   assert.equal(m.cmd.sacrificeCreatureId, 'kand-2');
   assert.equal(m.wybrano, labels[2]);
 });
 
 test('NOB-01: projekcja remisu pokazuje różne straty ofiar', () => {
-  const [w] = warianty('NOB-01');
-  const original = playerView(w.scen.budowa(w.w), 'p1');
+  // Same artefakty: zdrowego stwora Noble nie zjada (decyzja właściciela 2026-12-23).
+  const original = playerView(scenariusz('NOB-01').budowa({ kandydaci: ['panic-spellbomb', 'instant-ramen', 'temur-banner'] }), 'p1');
   // Syntetyczna oferta tylko Nobla: produkcyjny pass wygrywa z tym remisem −2.
   const view = { ...original, legalCommands: original.legalCommands.filter(c => c.objectId === 'noble-bf') };
   const bot = createHeuristicBot({ seed: 90, randomness: 0, lookahead: 0, registry: createCardRegistry() });
@@ -212,8 +213,8 @@ test('NOB-01: projekcja remisu pokazuje różne straty ofiar', () => {
   assert.equal(tie.length, 3);
   assert.deepEqual(tie.map(t => [t.cmd, t.proj.sacrificeLoss]), [
     ['activate_ability(noble-bf#0+sac:kand-0)', 2],
-    ['activate_ability(noble-bf#0+sac:kand-1)', 5],
-    ['activate_ability(noble-bf#0+sac:kand-2)', 12],
+    ['activate_ability(noble-bf#0+sac:kand-1)', 4],
+    ['activate_ability(noble-bf#0+sac:kand-2)', 6],
   ]);
 });
 

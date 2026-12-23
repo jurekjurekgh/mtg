@@ -20,6 +20,20 @@
 > nie trafiają do repozytorium".
 
 
+## 2026-12-23 — stracone stwory idą na poświęcenie (PR #205)
+
+- **Decyzja właściciela:** zdolności pozwalające poświęcić stwora „powinny
+  z definicji zjadać stwory stracone”: przejęte i unieruchomione.
+- Jedna cena ofiary (`sacrificeVictimLoss`) dla devour, exploita, Glorifiera,
+  championa, wymuszonych poświęceń i kosztów zdolności. Zakazy dla zdrowych bez zmian.
+- Przejęty stwór najpierw atakuje: karta lub zdolność, która go zje, czeka.
+- Z audytu PR #204: stwór trzymany tapnięty przez wrogą Entrancing Lyre jest
+  stracony. Przy okazji: Necrosavant oddaje najsłabszego, nie pierwszego z listy.
+- **Dwie dalsze decyzje właściciela w tym PR:** czary z kosztem „poświęć stwora”
+  (Village Rites, Bone Splinters i podobne) biorą najpierw straconego, zdrowe 1/1
+  dopiero bez niego; Malevolent Noble nie zjada zdrowych stworów, także 1/1.
+- Raport `docs/audits/AUDYT_PR204_2026-12-23.md`, `docs/setup/HANDOFF_2026-12-23c.md`.
+
 ## 2026-12-23 — Vulturous Aven: ta sama zasada co Gurmag Drowner (PR #204)
 
 - **Decyzja właściciela:** exploit „dobierz 2, strać 2 życia” tylko za stwora
