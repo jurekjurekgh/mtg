@@ -2233,7 +2233,9 @@ KAŻDEGO exploitu bez debuffu. Przyczyna: decyzja = stała `exploitBase` 40 − 
   i ETB — L48, 1000 = samobójstwo). Poświęcenie gdy `zysk − cena − cienka plansza − margines > 0`;
   ofiara = najniższa `cena` (P/T + keywordy + zdolności − token). Rzut = ta sama miara (L41a).
   Debuff/mill bez zmian (anty-over-fix). PO: życie ≤5 i biblioteka ≤5 → skip; 3/3 bez zdolności → skip;
-  token < karta; lone 1/3 vs 3 wrogów → skip.
+  token < karta; lone 1/3 vs 3 wrogów → skip. **Uchylone 2026-12-23 (PR #204):** wycenę netto
+  i cienką planszę zastąpiły zakazy właściciela (`exploitForCards` + `isLostCreature`): tylko
+  stracona ofiara, po dobraniu ≥ 12 kart w bibliotece, życie ≥ 10.
 - **B — cel własny ETB:** bramka `etbEnemyHasTarget` pytała o wrogów także dla „put a counter on target
   creature (you control)” — Jade Bearer 63,901 z Merfolkiem i bez; z wrogiem +5,4 bez celu. Teraz
   `etbFriendlyCounterTargetAvailable` (`notSelf`/`subtype` z deskryptora); Moogle/Weftblade (cel dowolny,

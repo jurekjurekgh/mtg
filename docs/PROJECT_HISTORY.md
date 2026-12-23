@@ -20,6 +20,19 @@
 > nie trafiają do repozytorium".
 
 
+## 2026-12-23 — Vulturous Aven: ta sama zasada co Gurmag Drowner (PR #204)
+
+- **Decyzja właściciela:** exploit „dobierz 2, strać 2 życia” tylko za stwora
+  straconego; zablokowany przy małej bibliotece (po dobraniu < 12 kart) i przy
+  życiu poniżej 10. Uchyla wycenę netto z PMSSB-36.
+- Jedna ocena `exploitForCards` dla obu kart, w decyzji i w rzucie; zakazy twarde.
+- Z audytu PR #203: przy kilku straconych ofiarach idzie najmocniejszy pożyczony,
+  potem najsłabszy własny; cienka biblioteka to zakaz, nie kara; Bonds of Faith
+  na Człowieku nie robi z niego ofiary.
+- **Devour potwierdzony przez właściciela:** Gorger Wurm zjada tanie 1/1 za +1/+1.
+  Zachowanie bez zmian, dostało test `test/devour-tani-stwor.test.js`.
+- Raport `docs/audits/AUDYT_PR203_2026-12-23.md`, `docs/setup/HANDOFF_2026-12-23b.md`.
+
 ## 2026-12-23 — Gurmag Drowner: zdrowy stwór nie płaci za jedną kartę (PR #203)
 
 - **Zasada właściciela:** za wybór jednej karty bot oddaje tylko stwora już

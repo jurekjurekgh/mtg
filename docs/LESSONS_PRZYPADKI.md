@@ -4112,3 +4112,9 @@ nadal szły na ofiarę, a nowy test tego bronił. Właściciel nigdy się na to 
 zgadzał. Naprawa: twarda bramka `isLostCreature` w decyzji i w wycenie rzutu.
 Test z `randomness: 1` wykrył przy okazji, że bot losowy mógł poświęcić samego
 Drownera (kara −50 była skończona).
+
+Ciąg dalszy (PR #204): Vulturous Aven miał ten sam błąd na osobnej ścieżce wyceny.
+Oddawał zdrowe 1/1, a stwora pod Pacifism trzymał, bo wroga aura podnosiła cenę
+ofiary o 30. Cienka biblioteka była karą −60, więc bot losowy nadal exploitował
+(31 z 60 prób na Drownerze). Obie karty mają teraz jedną ocenę `exploitForCards`
+i twarde zakazy; życie poniżej 10 blokuje exploit, który zabiera życie.

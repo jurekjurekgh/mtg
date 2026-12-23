@@ -398,12 +398,11 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   // kartach w bibliotece — trigger miele 3 (`look_top_put_one_hand_rest_grave`,
   // amount 4), a ofiara była liczona tylko z P/T, więc użyteczny latający stwór
   // był „tani" prawie jak token. Właściciel: exploit tylko przy DUŻEJ
-  // bibliotece (~15+) i ofiara = token bez zdolności.
+  // bibliotece (~15+), a od 2026-12-23 ofiara = tylko stwór już stracony.
   'exploitSkipBase',             // zysk z POMINIĘCIA exploita (punkt odniesienia)
   'exploitBase',                 // bazowy zysk z wykonania exploita
-  'exploitDeckOutPenalty',       // kara, gdy mill exploita sięga dna biblioteki (CR 121.4/704.5b)
-  'exploitThinLibraryPenalty',   // kara za exploit przy cienkiej bibliotece (ryzyko deck-outu)
-  'exploitSafeLibraryMargin',    // minimalny ZAPAS kart po millu, żeby exploit był bezpieczny
+  'exploitSafeLibraryMargin',    // minimalny ZAPAS kart po efekcie; mniej = zakaz exploita za karty
+  'exploitMinLifeToPay',         // życie, poniżej którego exploit zabierający życie jest zakazany
   'exploitVictimKeywordWeight',  // waga keyworda ofiary (latanie itd. = realna wartość)
   'exploitVictimAbilityWeight',  // waga zdolności ofiary z rejestru (użyteczny stwór)
   'exploitTokenDiscount',        // premia za poświęcenie TOKENU (zamiast karty)
@@ -415,9 +414,6 @@ export const HEURISTIC_PARAM_KEYS = Object.freeze([
   'exploitKillAssetMargin',      // próg „istotnych walorów" zabijanego (keywordy/zdolności/aury)
   'exploitKillAuraValue',        // wartość aury przyklejonej do zabijanego (ginie z nim, CR 704.5m)
   'exploitFaceDownEntryCost',    // TMC permanentu twarzą w dół (CR 708.2a: mana value 0; zapłacono {3})
-  // PMSSB-36 (Vulturous Aven, zgłoszenie właściciela 2026-10-02): exploit
-  // z zyskiem/kosztem własnych zasobów liczony NETTO (zysk − cena ofiary).
-  'exploitThinBoardPenalty',     // kara, gdy po wymianie mam < 2 stworów, a wróg ma stwory
   'exploitNetMargin',            // minimalna NADWYŻKA netto, żeby poświęcić (remis = skip)
   // PMSSB-36/C: wypłata triggerów-licznika nosiciela na polu (Opus, Pangolin).
   'boardPayoffWeight',           // waga wartości licznika/dobrania/tokenu przy rzucie czaru/permanentu
@@ -1293,9 +1289,8 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   curseMillUpkeepWeight: 0.5,
   exploitSkipBase: 20,
   exploitBase: 40,
-  exploitDeckOutPenalty: 120,
-  exploitThinLibraryPenalty: 60,
   exploitSafeLibraryMargin: 12,
+  exploitMinLifeToPay: 10,
   exploitVictimKeywordWeight: 6,
   exploitVictimAbilityWeight: 8,
   exploitTokenDiscount: 8,
@@ -1303,7 +1298,6 @@ export const DEFAULT_HEURISTIC_PARAMS = Object.freeze({
   exploitKillAssetMargin: 12,
   exploitKillAuraValue: 30,
   exploitFaceDownEntryCost: 3,
-  exploitThinBoardPenalty: 6,
   exploitNetMargin: 1,
   boardPayoffWeight: 0.5,
   tempPumpTrickValue: 18,

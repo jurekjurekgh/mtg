@@ -5,7 +5,7 @@
 // pomiar sondą na HEAD `fdc6559` (te same sceny).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGameState, addObject, execute, playerView } from '../src/engine/game-state.js';
+import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
 import { createCardRegistry } from '../src/cards/card-data.js';
 import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
@@ -49,87 +49,10 @@ const wynik = (s, prefix, params) => {
   return hits[0][1];
 };
 
-/** Rzuca Aven (6 lądów) i dochodzi do decyzji exploit; zwraca widok decyzji. */
-function avenDecyzja({ life = 20, lib = 30, mine = [], foes = [], params } = {}) {
-  const s = game(lib);
-  s.players.find((p) => p.id === 'p1').life = life;
-  put(s, 'src', 'vulturous-aven');
-  mine.forEach((m, i) => put(s, `m${i}`, m.card, 'p1', 'battlefield', { ...READY, ...(m.patch ?? {}) }));
-  foes.forEach((m, i) => put(s, `f${i}`, m.card ?? 'maritime-guard', 'p2', 'battlefield', { ...READY, ...(m.patch ?? {}) }));
-  lands(s, 6, 'basic-swamp');
-  for (let i = 0; i < 6; i += 1) execute(s, { type: 'tap_for_mana', playerId: 'p1', objectId: `L${i}` });
-  const cast = playerView(s, 'p1').legalCommands.find((c) => c.type === 'cast_permanent' && c.objectId === 'src');
-  assert.ok(cast, 'oferta rzutu Avena');
-  execute(s, cast);
-  for (let i = 0; i < 8; i += 1) {
-    if (playerView(s, 'p1').legalCommands.some((c) => c.type === 'resolve_exploit_choice')) break;
-    const pass = playerView(s, s.turn.priorityPlayerId).legalCommands.find((c) => c.type === 'pass_priority');
-    if (!pass) break;
-    execute(s, pass);
-  }
-  assert.ok(playerView(s, 'p1').legalCommands.some((c) => c.type === 'resolve_exploit_choice'), 'decyzja exploita');
-  const { cmd } = oferta(s, params);
-  return { s, cmd, ofiara: cmd.skip ? null : s.objects.get(cmd.targetId)?.cardId, id: cmd.targetId };
-}
-const GUARD = { card: 'maritime-guard' };
-const TOKEN = { card: 'maritime-guard', patch: { isToken: true } };
-const VANILLA33 = { card: 'maritime-guard', patch: { power: 3, toughness: 3 } };
-
-// ---- A. Vulturous Aven: exploit liczony netto (zysk − koszt − cena ofiary) ----
-
-test('PMSSB36-A1: zdrowe życie i biblioteka, tani stwór → poświęca (kontrola anty-over-fix, jak PRZED)', () => {
-  const d = avenDecyzja({ mine: [GUARD] });
-  assert.equal(d.ofiara, 'maritime-guard');
-});
-
-test('PMSSB36-A2: niskie życie → SKIP (PRZED: poświęcał przy 2 życiach — „strać 2” = śmierć)', () => {
-  for (const life of [2, 3, 4, 5]) {
-    assert.equal(avenDecyzja({ life, mine: [GUARD] }).cmd.skip, true, `życie ${life}`);
-  }
-  // 6 życia: zejście do 4 bez progu ratunkowego — koszt symboliczny, exploit się opłaca
-  assert.equal(avenDecyzja({ life: 6, mine: [GUARD] }).cmd.skip, undefined);
-});
-
-test('PMSSB36-A3: cienka biblioteka → SKIP (PRZED: dobierał 2 z 3 kart); 6+ kart po dobraniu → OK', () => {
-  for (const lib of [2, 3, 5]) assert.equal(avenDecyzja({ lib, mine: [GUARD] }).cmd.skip, true, `biblioteka ${lib}`);
-  assert.equal(avenDecyzja({ lib: 8, mine: [GUARD] }).cmd.skip, undefined);
-});
-
-test('PMSSB36-A4: ofiara = najtańszy bez zdolności; token tańszy niż karta; drogi stwór nie jest poświęcany', () => {
-  assert.equal(avenDecyzja({ mine: [VANILLA33, GUARD] }).id !== undefined, true);
-  const dwa = avenDecyzja({ mine: [VANILLA33, GUARD] });
-  assert.equal(dwa.s.objects.get(dwa.id).toughness, 3);
-  assert.equal(dwa.s.objects.get(dwa.id).power, 1, 'wybiera 1/3, nie 3/3');
-  const tok = avenDecyzja({ mine: [GUARD, TOKEN] });
-  assert.equal(tok.s.objects.get(tok.id).isToken, true, 'token przed kartą');
-  // jedyny kandydat: 3/3 bez zdolności (cena 9 > zysk netto 8) albo stwór ze zdolnością → skip (PRZED: poświęcał)
-  assert.equal(avenDecyzja({ mine: [VANILLA33] }).cmd.skip, true, 'zwykły 3/3 nie jest wart dwóch kart i 2 życia');
-  assert.equal(avenDecyzja({ mine: [{ card: 'silumgar-butcher' }] }).cmd.skip, true, 'stwór ze zdolnością — skip');
-});
-
-test('PMSSB36-A5: cienka plansza przy wrogich stworach → SKIP; bez wroga — poświęca; pokrętło ×0 przywraca stare', () => {
-  const trzech = [GUARD, GUARD, GUARD];
-  assert.equal(avenDecyzja({ life: 7, mine: [GUARD], foes: trzech }).cmd.skip, true, 'jedyny obrońca vs 3 wrogów');
-  assert.equal(avenDecyzja({ life: 7, mine: [GUARD] }).cmd.skip, undefined, 'bez wroga plansza nie jest zagrożona');
-  assert.equal(avenDecyzja({ life: 7, mine: [GUARD], foes: trzech, params: { exploitThinBoardPenalty: 0 } }).cmd.skip, undefined,
-    'pokrętło 0 = dawna ścieżka');
-  assert.equal(avenDecyzja({ mine: [GUARD, GUARD], foes: trzech }).cmd.skip, undefined, 'dwa stwory po wymianie — OK');
-});
-
-test('PMSSB36-A6: rzut Avena liczy TĘ SAMĄ miarę — fodder podnosi wynik, niskie życie nie (PRZED: impuls x=4 dla każdego)', () => {
-  const rzut = (life, mine) => {
-    const s = game();
-    s.players.find((p) => p.id === 'p1').life = life;
-    put(s, 'src', 'vulturous-aven');
-    mine.forEach((m, i) => put(s, `m${i}`, m.card, 'p1', 'battlefield', { ...READY, ...(m.patch ?? {}) }));
-    lands(s, 4, 'basic-swamp');
-    return wynik(s, 'cast_permanent(src)');
-  };
-  const pusty = rzut(20, []);
-  const zFodderem = rzut(20, [GUARD]);
-  assert.ok(zFodderem > pusty, `z tanim stworem exploit ma wartość (${zFodderem} > ${pusty})`);
-  assert.equal(rzut(2, [GUARD]), rzut(2, []), 'przy 2 życiach exploit nie dodaje wartości (samobójstwo)');
-});
+// ---- A. Vulturous Aven ----
+// Wycenę „zysk − cena zdrowej ofiary” uchyliła decyzja właściciela z 2026-12-23:
+// ofiarą może być tylko stwór stracony, a życie < 10 i mała biblioteka blokują
+// exploit. Strażnik nowej zasady: `test/audyt-exploit-vulturous-aven.test.js`.
 
 // ---- B. Jade Bearer: cel ETB po stronie własnej ----
 
