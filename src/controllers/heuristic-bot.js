@@ -5128,6 +5128,51 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       && myCreatures(view).some((creature) => borrowedAttackPending(view, creature));
   }
   /**
+   * E3 (audyt PR #206): najniższy koszt many aktywizacji, której ofiarą (albo
+   * poświęcanym źródłem) jest stwór mający jeszcze zaatakować jako pożyczony —
+   * plan „najpierw atakuje, po walce idzie na koszt" (Malevolent Noble).
+   * null, gdy takiego planu nie ma. Czyta kandydatów bota, więc legalność
+   * (nietykalne źródło, ofiara na stole) jest za darmo; koszt z `reservedManaOf`.
+   */
+  function borrowedSacrificePlanMana(view) {
+    if (!myCreatures(view).some((o) => borrowedAttackPending(view, o))) return null;
+    let best = null;
+    for (const cand of botCommandCandidates(view)) {
+      if (cand.type !== 'activate_ability') continue;
+      const ofiarIds = [cand.sacrificeCreatureId, cand.sacrificeTargetId, ...(cand.sacrificeCreatureIds ?? [])]
+        .filter((id) => id != null);
+      const zrodlo = objectOnBoard(view, cand.objectId);
+      const def = zrodlo ? cardDef(zrodlo.cardId) : undefined;
+      const zdolnosci = zrodlo?.activatableAbilities ?? def?.abilities ?? [];
+      if ((zdolnosci[cand.abilityIndex ?? 0]?.cost?.sacrificeSelf)) ofiarIds.push(cand.objectId);
+      if (!ofiarIds.some((id) => borrowedAttackPending(view, objectOnBoard(view, id)))) continue;
+      const koszt = reservedManaOf(view, cand);
+      if (koszt > 0 && (best == null || koszt < best)) best = koszt;
+    }
+    return best;
+  }
+  /**
+   * E3: rzut w głównej 1, który zjadłby manę potrzebną na planowane poświęcenie
+   * pożyczonego atakującego po walce, czeka na główną 2 — bliźniak
+   * `spellSacrificeWaits` po stronie many (tam czar SAM płacił stworem; tu mana
+   * miała zapłacić aktywizację). Plan niewykonalny już teraz (dostępna mana
+   * poniżej jego kosztu) niczego nie blokuje. Koszt morph face-down to stałe
+   * {3} reguły (CR 702.37), nie nominalny koszt karty z rejestru.
+   */
+  function castEatsBorrowedSacrificeReserve(view, cmd) {
+    if (!myTurn(view) || view.turn.step !== 'main1') return false;
+    let koszt = cmd.faceDown ? 3 : reservedManaOf(view, cmd);
+    if (cmd.kicked) {
+      const karta = handCard(view, cmd.objectId) ?? zoneCard(view, cmd.objectId);
+      koszt += cardDef(karta?.cardId)?.kicker?.cost ?? 0;
+    }
+    if (!(koszt > 0)) return false;
+    const plan = borrowedSacrificePlanMana(view);
+    if (plan == null) return false;
+    const available = manaAvailableNow(view);
+    return plan <= available && available - koszt < plan;
+  }
+  /**
    * Atakujący, który zginie za nic, zaraz przepadnie: aktywny gracz ma już tylko
    * `resolve_combat` (50 pkt), więc opłacalne oddanie takiego stwora musi iść przed nim.
    */
@@ -14231,6 +14276,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (UNLOCK_CAST_TYPES.has(cmd.type) && spellSacrificeWaits(view, cmd)) {
       return weightedScore(cmd.type, -P.morbidMain1Penalty);
     }
+    // E3 (audyt PR #206): rzut zjadający rezerwę many pod planowane poświęcenie
+    // pożyczonego atakującego (np. Malevolent Noble po Act of Treason) czeka na
+    // główną 2 — ortogonalne do bramki wyżej (tam czar sam płacił stworem).
+    if (UNLOCK_CAST_TYPES.has(cmd.type) && castEatsBorrowedSacrificeReserve(view, cmd)) {
+      return weightedScore(cmd.type, -P.morbidMain1Penalty);
+    }
     // M320/NA2: ward (CR 702.21) — dopłata za celowanie we wrogi permanent
     // z ward. Odejmowana od WYNIKU każdego wariantu (finish), więc warianty
     // różnią się kosztem ward jak każdym innym; brak many na dopłatę →
@@ -21925,10 +21976,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const realKills = (view.zones?.battlefield ?? []).filter(debuffKillsNow);
           // (a) brak zabójstwa → exploit nic nie kupuje (zysk zależy wyłącznie
           // od triggera; sam fakt jego posiadania nie jest wartością).
-          // Wyjątek: przejęty stwór wróci do wroga, więc oddajemy go i bez
-          // zabójstwa, o ile −X/−X ma cel u wroga, a nie we własnym stworze.
+          // Wyjątek: ofiara i tak odchodzi jeszcze w tej turze — przejęta
+          // wraca do wroga, wygnana znika w kroku końcowym (audyt PR #206/F-B:
+          // ta sama racja, jeden predykat `leavesThisTurn`) — więc oddajemy ją
+          // i bez zabójstwa, o ile −X/−X ma cel u wroga, a nie we własnym stworze.
           if (realKills.length === 0) {
-            return finish(victim.tempControlUntilEOT && exploitHasEnemyTarget(view, cardDef(source.cardId))
+            return finish(leavesThisTurn(victim) && exploitHasEnemyTarget(view, cardDef(source.cardId))
               ? P.exploitBase - cena : P.exploitSkipBase - P.exploitNoKillPenalty);
           }
           // Aury znikają razem z zabijanym (CR 704.5m): cudza aura to zysk,

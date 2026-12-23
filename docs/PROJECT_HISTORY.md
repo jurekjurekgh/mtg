@@ -20,6 +20,27 @@
 > nie trafiają do repozytorium".
 
 
+## 2026-12-23 — audyt PR #206 i pętla jakości (PR #207)
+
+- Audyt PR #206: F1–F5 potwierdzone na kodzie bieżącym (mutacje M1–M4
+  czerwienią właściwe testy, CR u źródła); raport
+  `docs/audits/AUDYT_PR206_2026-12-23.md`.
+- **F-A (silnik):** zmiana strefy nie czyściła pól czasowej kontroli —
+  po odbiciu do ręki i ponownym rzucie w tej samej turze cleanup oddawał
+  stwora graczowi sprzed zmiany strefy, a widok flagował nowy obiekt
+  jako pożyczony (CR 400.7, 611.2c). Fix: warunkowy reset w
+  `moveObjectDirectly` + test regresyjny (RED→GREEN, mutacja czerwona).
+- **F-B (bot):** wyjątek exploita bez zabójstwa obejmował tylko ofiarę
+  przejętą (`tempControlUntilEOT`), nie wygnaną w kroku końcowym —
+  jedna racja, jeden predykat `leavesThisTurn` (jak w PR #206 ogłosił).
+- **E3 (bot):** rzut przed walką nie zjada many na planowane po walce
+  poświęcenie pożyczonego atakującego (bramka rezerwy many, bliźniak
+  `spellSacrificeWaits`). Otwarty temat z handoffu PR #206 zamknięty.
+- Bramki: `npm run test:all` 11550/11550; build 83 moduły, 6321,8 kB;
+  benchmark szybki bez zmian (84,5% z `aggro`, 98,5% z `random`).
+  Plan `docs/plans/PLAN_2026-12-23-audyt-pr206.md`, handoff
+  `docs/setup/HANDOFF_2026-12-23e.md`.
+
 ## 2026-12-23 — audyt PR #205 i pętla jakości (PR #206)
 
 - Bot: zablokowany atakujący, który zginie za nic, idzie na ofiarę przed
