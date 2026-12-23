@@ -4074,24 +4074,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           if (worthIt) total += Math.max(0, killValue(best) - cena);
         }
       } else {
-        // PMSSB-36: wartość NETTO triggera z deskryptora — dawny „impuls x=4"
-        // był liczony KAŻDEMU exploitowi bez debuffu, także takiemu, który
-        // nie przegląda biblioteki (Vulturous Aven: draw 2 + lose 2 życia).
-        const selfModel = exploitSelfResourceGain(view, def);
-        if (selfModel.hasModel) {
-          // Po poświęceniu: moje stwory − ofiara + źródło (wchodzi na pole).
-          const thin = exploitThinBoardPenalty(view, victims.length);
-          total += Math.max(0, selfModel.gain - cena - thin - P.exploitNetMargin);
-        } else {
-          // PMSSB-14/F-I1: wspólny helper; F15: liczba kart z deskryptora.
-          const imp = impulseLookValue(view, exploitImpulseLookAmount(def));
-          // 2026-12-23: bez straconej ofiary bot pominie exploit (ta sama
-          // bramka co decyzja), więc rzut nie może liczyć tej karty. Ofiara
-          // stracona nie ma ceny.
-          const zapasPoMillu = myLibraryCount(view) - exploitMillAmount(def);
-          if (imp > 0 && zapasPoMillu >= P.exploitSafeLibraryMargin
-            && victims.some((o) => isLostCreature(view, o))) total += imp;
-        }
+        // Rzut liczy exploit tylko wtedy, gdy decyzja go wykona (ta sama
+        // ocena i ten sam predykat ofiary, L41). Stracona ofiara nie ma ceny.
+        const paid = exploitForCards(view, def);
+        if (paid && !paid.blocked && victims.some((o) => isLostCreature(view, o))) total += Math.max(0, paid.gain);
       }
     }
     if (def.devour) {
@@ -4979,18 +4965,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   const wastefulStep = (view) => myTurn(view) && ['untap', 'upkeep', 'draw', 'end', 'cleanup'].includes(view.turn.step);
   const myLibraryCount = (view) => view.zones.library.filter((o) => o.controllerId === view.playerId).length;
   /**
-   * Zgłoszenie właściciela C (2026-09-10, Gurmag Drowner): ile kart trigger
-   * exploita źródła zabiera z biblioteki. „Look at the top four cards… put one of
-   * them into your hand and the rest into your graveyard" = amount: karta
-   * wzięta do ręki również opuszcza bibliotekę.
-   * Czytane z DANYCH karty po typie efektu, nie po nazwie (ADR 0002):
-   * Silumgar Butcher (exploit → pump -3/-3) nie miele nic, więc bramka
-   * biblioteczna go nie dotyczy.
+   * „Look at the top four cards… put one of them into your hand and the rest
+   * into your graveyard": karta wzięta do ręki również opuszcza bibliotekę.
    */
   const lookTopHandRestGraveDrain = (amount) => Math.max(0, Number.isInteger(amount) ? amount : 4);
-  const EXPLOIT_LIBRARY_COST = new Map([
-    ['look_top_put_one_hand_rest_grave', lookTopHandRestGraveDrain],
-  ]);
   /**
    * B (znalezisko właściciela 2026-09-17, Silumgar Butcher): trigger exploita
    * bywa DEBUFFEM (pump o UJEMNEJ wytrzymałości). Taki exploit jest wart
@@ -5023,55 +5001,47 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       .filter((o) => o?.attachedTo === target.id && (o.kind === 'aura' || o.aura) && !o.bestow);
   }
   /**
-   * PMSSB-36 (exploit z zyskiem we WŁASNYCH zasobach, Vulturous Aven: „you
-   * draw two cards and you lose 2 life"): wartość NETTO triggera exploita
-   * z deskryptorów efektów (ADR 0002) — dobranie = `drawCardValue × n` plus
-   * drabina deck-outu (`drawDeckingPenalty`, ta sama co rzut/ETB), utrata
-   * życia = koszt wspólnej drabiny `selfLifeLossPenalty` (1000 = samobójstwo).
-   * `hasModel` mówi, czy trigger w ogóle ma taki efekt: bez niego decyzje
-   * zostają na dawnych ścieżkach (debuff/mill — kotwica anty-over-fix).
-   * Jedno źródło dla rzutu (`anticipatedSacValue`) i rozstrzygnięcia
-   * (`resolve_exploit_choice`) — L41(a): cast = resolve liczą to samo.
+   * Exploit płacony kartami: trigger daje mi karty z biblioteki (dobranie albo
+   * „obejrzyj N, jedna do ręki”). `null` = inny exploit (np. debuff Silumgar
+   * Butcher), którego te zakazy nie dotyczą. Czytane z efektów, bez nazw kart
+   * (ADR 0002); jedno źródło dla rzutu i decyzji (L41).
+   *
+   * `blocked` to zakazy właściciela niezależne od ofiary (2026-12-23):
+   *  - po efekcie zostałoby mniej niż `exploitSafeLibraryMargin` kart;
+   *  - trigger zabiera życie, a mam go mniej niż `exploitMinLifeToPay`.
+   * Ofiarę ocenia osobno `isLostCreature`.
    */
-  function exploitSelfResourceGain(view, def) {
-    let hasModel = false;
+  function exploitForCards(view, def) {
+    let givesCards = false;
     let gain = 0;
-    for (const ability of def?.abilities ?? []) {
-      if (ability?.trigger?.event !== 'exploits') continue;
-      for (const eff of (Array.isArray(ability.effect) ? ability.effect : [ability.effect])) {
-        if (eff?.type === 'draw_cards' && drainsMyLibrary(eff)) {
-          const n = drainAmount(eff);
-          hasModel = true;
-          gain += P.drawCardValue * n + drawDeckingPenalty(view, n);
-        } else if (eff?.type === 'lose_life' && (eff.scope === 'controller' || eff.applyTo === 'self')) {
-          hasModel = true;
-          gain -= selfLifeLossPenalty(view, Number.isInteger(eff.amount) ? eff.amount : 1);
-        }
+    let drain = 0;
+    let lifeLoss = 0;
+    const effects = (def?.abilities ?? []).filter((ability) => ability?.trigger?.event === 'exploits')
+      .flatMap((ability) => ability.effect ?? []);
+    for (const eff of effects) {
+      if (eff.type === 'look_top_put_one_hand_rest_grave') {
+        givesCards = true;
+        gain += impulseLookValue(view, eff.amount ?? 1);
+        drain += lookTopHandRestGraveDrain(eff.amount);
+      } else if (eff.type === 'draw_cards' && drainsMyLibrary(eff)) {
+        givesCards = true;
+        gain += P.drawCardValue * drainAmount(eff);
+        drain += drainAmount(eff);
+      } else if (eff.type === 'lose_life' && (eff.scope === 'controller' || eff.applyTo === 'self')) {
+        lifeLoss += Number.isInteger(eff.amount) ? eff.amount : 1;
       }
     }
-    return { hasModel, gain };
+    if (!givesCards) return null;
+    return {
+      blocked: myLibraryCount(view) - drain < P.exploitSafeLibraryMargin
+        || (lifeLoss > 0 && myLife(view) < P.exploitMinLifeToPay),
+      gain: gain - selfLifeLossPenalty(view, lifeLoss),
+    };
   }
   /**
-   * PMSSB-36 (zgłoszenie właściciela 2026-10-02: „poświęcać tylko gdy dość
-   * stworów"): po poświęceniu (źródło exploita zostaje na polu) mam < 2
-   * stworów, a wróg ma stwory — cienka plansza kosztuje
-   * `exploitThinBoardPenalty`. `remainingCreatures` = moje stwory PO wymianie
-   * (razem ze źródłem). Pokrętło ×0 przywraca dawną ścieżkę.
-   */
-  function exploitThinBoardPenalty(view, remainingCreatures) {
-    return remainingCreatures < 2 && enemyCreatures(view).length > 0 ? P.exploitThinBoardPenalty : 0;
-  }
-  /** F15: ile kart ogląda trigger exploita „look at the top N, put one into your hand" (0 = nie ten kształt). */
-  function exploitImpulseLookAmount(def) {
-    return (def?.abilities ?? []).filter((ability) => ability?.trigger?.event === 'exploits')
-      .flatMap((ability) => (Array.isArray(ability.effect) ? ability.effect : [ability.effect]))
-      .filter((eff) => eff?.type === 'look_top_put_one_hand_rest_grave')
-      .reduce((max, eff) => Math.max(max, eff.amount ?? 1), 0);
-  }
-  /**
-   * Zasada właściciela (2026-12-23, Gurmag Drowner): zdrowego stwora — także
-   * 1/1, 2/2 i tokena — nie oddajemy za wybór jednej karty. Ofiarą może być
-   * tylko stwór już stracony:
+   * Zasada właściciela (2026-12-23, Gurmag Drowner i Vulturous Aven): zdrowego
+   * stwora — także 1/1, 2/2 i tokena — nie oddajemy za karty z exploita.
+   * Ofiarą może być tylko stwór już stracony:
    *  - i tak ginie w tej turze (`permanentDoomedThisTurn`);
    *  - przejęty do końca tury (zaraz wraca do wroga);
    *  - „martwy” użytkowo przez WROGĄ aurę: nie może ani atakować, ani blokować
@@ -5088,22 +5058,23 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return attachedAurasOf(view, creature).some((aura) => {
       if (aura.controllerId === view.playerId) return false;
       const desc = aura.aura ?? {};
-      if (desc.cantAttack && desc.cantBlock && creature.cantBlock) return true;
+      // Deskryptor bywa warunkowy (Bonds of Faith wzmacnia Człowieka) — widok
+      // mówi, czy zakaz ataku i bloku naprawdę działa na tym stworze.
+      if (desc.cantAttack && desc.cantBlock && creature.cantAttackStatic && creature.cantBlock) return true;
       if (desc.doesntUntap && creature.tapped) return true;
       return (cardDef(aura.cardId)?.abilities ?? []).flatMap((ability) => ability?.effect ?? [])
         .some((effect) => AURA_HURTS_HOST_CONTROLLER.has(effect?.type));
     });
   }
-  function exploitMillAmount(def) {
-    let razem = 0;
-    for (const ability of def?.abilities ?? []) {
-      if (ability?.trigger?.event !== 'exploits') continue;
-      for (const eff of (Array.isArray(ability.effect) ? ability.effect : [ability.effect])) {
-        const koszt = eff?.type ? EXPLOIT_LIBRARY_COST.get(eff.type) : undefined;
-        if (koszt) razem += koszt(eff.amount);
-      }
-    }
-    return razem;
+  /**
+   * Rozstrzyga remis między straconymi ofiarami (ułamek punktu): pożyczony
+   * stwór wraca do wroga, więc idzie najmocniejszy; własnego może jeszcze
+   * uwolnić zdjęcie aury, więc idzie najsłabszy.
+   */
+  function lostCreaturePreference(creature) {
+    const worth = (creature.power ?? 0) * 2 + (creature.toughness ?? 0)
+      + P.exploitVictimKeywordWeight * (creature.keywords ?? []).length;
+    return (creature.tempControlUntilEOT ? 0.01 : -0.01) * Math.min(worth, 90);
   }
   /**
    * D (zgłoszenie właściciela, Deepwood Denizen): dobieranie kart, które
@@ -21763,13 +21734,17 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // triggerów exploita na źródle — tu bezpieczna domyślna: poświęć słabego).
       case 'resolve_exploit_choice': {
         if (cmd.skip === true) return finish(P.exploitSkipBase);
-        // Zasada właściciela 2026-12-23 (Gurmag Drowner): trigger „obejrzyj N,
-        // jedna do ręki” to jedna karta, więc płaci za niego wyłącznie stwór
-        // stracony (`isLostCreature`). Zakaz stoi przed każdą inną gałęzią
-        // i jest twardy (NEVER), żeby losowość bota go nie omijała; obejmuje
-        // też samo źródło, które dopiero weszło.
-        const lookAmount = exploitImpulseLookAmount(cardDef(objectOnBoard(view, cmd.sourceId)?.cardId));
-        if (lookAmount > 0 && !isLostCreature(view, objectOnBoard(view, cmd.targetId))) return finish(NEVER);
+        // Zasada właściciela 2026-12-23 (Gurmag Drowner, Vulturous Aven): za karty
+        // płaci wyłącznie stwór stracony, a przy małej bibliotece albo — gdy
+        // trigger zabiera życie — przy niskim życiu exploit jest zablokowany.
+        // Zakazy stoją przed wyceną i są twarde (NEVER), żeby losowość bota ich
+        // nie omijała; obejmują też samo źródło, które dopiero weszło.
+        const paid = exploitForCards(view, cardDef(objectOnBoard(view, cmd.sourceId)?.cardId));
+        if (paid) {
+          const lost = objectOnBoard(view, cmd.targetId);
+          if (paid.blocked || !isLostCreature(view, lost)) return finish(NEVER);
+          return finish(P.exploitSkipBase + paid.gain - P.exploitNetMargin + lostCreaturePreference(lost));
+        }
         // M361/B1 (strażnik benchmarku): samopoświęcenie źródła exploita jest
         // legalne (VOW Release Notes), ale bot nie wycenia zysków dies/morbid —
         // domyślnie pomija (człowiek może poświęcić jawnie). Bez tego heurystyka
@@ -21777,18 +21752,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         if (cmd.targetId && cmd.sourceId && cmd.targetId === cmd.sourceId) return finish(-50);
         const victim = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
         if (!victim || victim.controllerId !== view.playerId) return finish(-50);
-        // C (zgłoszenie właściciela 2026-09-10): trigger exploita bywa MILLEM,
-        // a biblioteka nie brała udziału w wycenie W OGÓLE — przy 5 kartach
-        // bot mielił 3 i zostawał z jedną (deck-out za dwa dobrania,
-        // CR 121.4/704.5b). Koszt czytamy z danych źródła (ADR 0002), więc
-        // exploit bez millu (Silumgar Butcher) nie jest blokowany.
         const source = cmd.sourceId ? objectOnBoard(view, cmd.sourceId) : null;
-        const mill = exploitMillAmount(source ? cardDef(source.cardId) : undefined);
-        if (mill > 0) {
-          const zapas = myLibraryCount(view) - mill;
-          if (zapas <= 0) return finish(-P.exploitDeckOutPenalty);
-          if (zapas < P.exploitSafeLibraryMargin) return finish(-P.exploitThinLibraryPenalty);
-        }
         // Wartość ofiary jak w resolve_sacrifice_choice (C-R3b) + to, czego
         // samo P/T nie widzi: keywordy i zdolności z rejestru (użyteczny
         // latający stwór NIE jest „tani"), a token jest tańszy niż karta
@@ -21849,23 +21813,6 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const worthIt = killTmc > sacrificeTmc || killAssets >= P.exploitKillAssetMargin;
           if (!worthIt) return finish(P.exploitSkipBase - P.exploitNoKillPenalty);
         }
-        // PMSSB-36: trigger z zyskiem/kosztem WŁASNYCH zasobów (dobranie,
-        // utrata życia — Vulturous Aven) liczy NETTO z deskryptora: zysk −
-        // cena ofiary − cienka plansza, wobec skip (bez stałej `exploitBase`,
-        // która była ślepa na życie i bibliotekę). Poświęcenie opłaca się
-        // tylko, gdy netto > margines: tani token/1-1 tak, 3/3 czy stwór
-        // z keywordem/zdolnością nie, a przy niskim życiu albo cienkiej
-        // bibliotece (samobójstwo/deck-out) nigdy.
-        const srcDef = source ? cardDef(source.cardId) : undefined;
-        const selfModel = exploitSelfResourceGain(view, srcDef);
-        if (selfModel.hasModel) {
-          const remaining = myCreatures(view).length - 1;
-          const thin = exploitThinBoardPenalty(view, remaining);
-          return finish(P.exploitSkipBase + selfModel.gain - cena - thin - P.exploitNetMargin);
-        }
-        // F15: wypłata liczona jak przy rzucie; ofiara jest tu już stracona
-        // (bramka wyżej), więc nie ma ceny.
-        if (lookAmount > 0) return finish(P.exploitSkipBase + impulseLookValue(view, lookAmount) - P.exploitNetMargin);
         // Poświęcenie jest warte mniej, im cenniejsza ofiara; bazowy zysk
         // z exploita musi przewyższyć stratę (inaczej wygrywa skip).
         return finish(P.exploitBase - cena);
