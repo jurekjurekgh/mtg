@@ -1,9 +1,11 @@
 /**
- * Decyzja właściciela (2026-12-23): „Zdolności, które pozwalają na poświęcenie
+ * Decyzje właściciela (2026-12-23): „Zdolności, które pozwalają na poświęcenie
  * kreatury, takie jak exploit powinny z definicji zjadać stwory stracone,
  * przejęty, unieruchomione.” Jedna zasada dla całej rodziny: devour, exploit,
  * refleks, champion, koszty zdolności i wymuszone poświęcenia. Exploit za karty
  * (Drowner, Aven) pilnuje `audyt-exploit-vulturous-aven.test.js`.
+ * Tego samego dnia: czary z kosztem „poświęć stwora” też biorą stracone,
+ * a Malevolent Noble nie zjada zdrowych.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -263,4 +265,130 @@ test('cała tura: Act of Treason, atak przejętym, potem Gorger Wurm go zjada', 
   assert.notEqual(s.objects.get('cel')?.zone, 'battlefield', 'nie wrócił do wroga');
   const zjadacz = [...s.objects.values()].find((o) => o.cardId === 'gorger-wurm' && o.zone === 'battlefield');
   assert.equal(zjadacz?.counters?.['+1/+1'], 1);
+});
+
+/** Czar z kosztem „poświęć stwora”: kogo bot nim oddaje (`maną` = dopłata, `pas` = nie rzuca). */
+function czarem(cardId, mana, { step = 'main2', active = 'p1', ...opts } = {}, ...sceny) {
+  const s = game({ step, active, priority: 'p1' });
+  sceny.forEach((scena) => scena(s));
+  put(s, 'czar', cardId, 'p1', 'hand');
+  addMana(s, 'p1', mana, { colors: ['B'] });
+  const { cmd } = bot(s, opts);
+  if (cmd.type !== 'cast_spell') return 'pas';
+  return cmd.payAltCost ? 'maną' : cmd.sacrificeTargetId;
+}
+const CZARY = [['village-rites', 1], ['bone-splinters', 1], ['severed-strands', 2], ['lash-of-the-balrog', 1]];
+
+test('czary z kosztem „poświęć stwora”: idzie stracony, przed zdrowym 1/1', () => {
+  for (const [cardId, mana] of CZARY) {
+    const rzut = (...sceny) => czarem(cardId, mana, {}, wrog(3), ...sceny);
+    assert.equal(rzut(zdrowy('z', 1), przejety('v', 5)), 'v', `${cardId}: przejęty`);
+    assert.equal(rzut(zdrowy('z', 1), podAura('v', 5)), 'v', `${cardId}: unieruchomiony, choć droższy od celu`);
+    assert.equal(rzut(zdrowy('z', 1)), 'z', `${cardId}: bez straconych zdrowe 1/1, jak dotąd`);
+    assert.equal(rzut(zdrowy('z', 3)), 'pas', `${cardId}: zdrowy 3/3 zostaje`);
+  }
+});
+
+test('Lash of the Balrog: stracony stwór zamiast dopłaty {4}', () => {
+  assert.equal(czarem('lash-of-the-balrog', 5, {}, wrog(3), podAura('v', 5)), 'v');
+  assert.equal(czarem('lash-of-the-balrog', 5, {}, wrog(3), zdrowy('z', 3)), 'maną', 'zdrowy zostaje, bot dopłaca');
+});
+
+test('czar: z kilku straconych idzie przejęty, a cięższy przejęty jest wart więcej', () => {
+  assert.equal(czarem('village-rites', 1, {}, podAura('u', 2), przejety('v', 5)), 'v');
+  const nota = (p) => {
+    const s = game({ step: 'main2' });
+    przejety('v', p)(s);
+    put(s, 'czar', 'village-rites', 'p1', 'hand');
+    addMana(s, 'p1', 1, { colors: ['B'] });
+    return [...bot(s).scores].find(([k]) => k.startsWith('cast_spell'))[1];
+  };
+  assert.ok(nota(6) - nota(1) > 10, 'oddanie 6/6 to usunięcie dużego stwora wroga');
+});
+
+test('czar opłacany stworem czeka, aż przejęty zaatakuje; skazany nie czeka', () => {
+  const rites = (...sceny) => czarem('village-rites', 1, { step: 'main1' }, ...sceny);
+  assert.equal(rites(przejety('v', 5)), 'pas', 'najpierw atak');
+  assert.equal(rites(przejety('v', 5), zdrowy('z', 1)), 'pas', 'zdrowe 1/1 go nie zastąpi');
+  assert.equal(rites(przejety('v', 5), podAura('u', 2)), 'pas', 'po walce pójdzie przejęty');
+  assert.equal(rites(przejety('v', 5, { tapped: true })), 'v', 'już nie zaatakuje');
+  assert.equal(rites(podAura('v', 5)), 'v', 'unieruchomiony i tak nie atakuje');
+  assert.equal(rites(przejety('v', 5), zdrowy('u', 4), (s) => {
+    put(s, 'mord', 'spin-out', 'p2', 'hand');
+    addMana(s, 'p2', 3, { colors: ['B'] });
+    pass(s);
+    run(s, castCmd(playerView(s, 'p2'), 'mord', ['u']));
+    pass(s);
+  }), 'u', 'skazany: teraz albo nigdy');
+});
+
+test('cała tura: przejęty atakuje, potem płaci za Village Rites', () => {
+  const s = game({ step: 'main1' });
+  przejety('v', 5)(s);
+  put(s, 'czar', 'village-rites', 'p1', 'hand');
+  lands(s, 1, 'basic-swamp');
+  for (let i = 0; i < 60 && s.turn.activePlayerId === 'p1'; i += 1) run(s, bot(s).cmd);
+  assert.equal(s.players.find((p) => p.id === 'p2').life, 15, 'przejęty zadał 5');
+  assert.notEqual(s.objects.get('v')?.zone, 'battlefield', 'nie wrócił do wroga');
+  assert.equal(s.zones.library.filter((id) => s.objects.get(id).controllerId === 'p1').length, 22, 'dwie karty dobrane');
+});
+
+test('darmowy rzut też płaci straconym, a jego ciało nic nie kosztuje', () => {
+  const okno = (scena) => {
+    const s = game({ step: 'main2' });
+    scena(s);
+    put(s, 'czar', 'village-rites', 'p1', 'hand');
+    const view = playerView(s, 'p1');
+    return bot(s, { view: { ...view, pendingHandFreeCast: { playerId: 'p1', alternative: null }, legalCommands: [
+      { type: 'resolve_hand_free_cast', playerId: 'p1', decline: true },
+      { type: 'resolve_hand_free_cast', playerId: 'p1', objectId: 'czar', cardId: 'village-rites', targets: [], sacrificeTargetId: 'v' },
+    ] } }).cmd.sacrificeTargetId ?? 'odmowa';
+  };
+  assert.equal(okno(podAura('v', 20)), 'v');
+  assert.equal(okno(przejety('v', 20)), 'v');
+  assert.equal(okno(zdrowy('v', 2)), 'odmowa');
+});
+
+test('bot szuka many na Village Rites, gdy jest kogo oddać (Heap Gate)', () => {
+  const brama = (scena) => {
+    const s = game({ step: 'main2' });
+    scena(s);
+    put(s, 'brama', 'heap-gate');
+    lands(s, 1, 'basic-forest');
+    put(s, 'czar', 'village-rites', 'p1', 'hand');
+    return bot(s).cmd.type;
+  };
+  assert.equal(brama(podAura('v', 3)), 'activate_ability');
+  assert.equal(brama(zdrowy('v', 3)), 'pass_priority');
+});
+
+test('Malevolent Noble: zdrowy stwór nigdy, także 1/1, token i artefakt-stwór', () => {
+  const noble = (scena, opts = {}) => {
+    const s = game({ step: 'end', active: 'p2', priority: 'p1' });
+    put(s, 'zrodlo', 'malevolent-noble', 'p1', 'battlefield', { summoningSickness: false });
+    scena(s);
+    addMana(s, 'p1', 2, { colors: ['B'] });
+    return bot(s, opts).cmd.sacrificeCreatureId ?? 'pas';
+  };
+  for (const [nazwa, scena] of [['5/5', zdrowy('v', 5)], ['1/1', zdrowy('v', 1)],
+    ['token', (s) => put(s, 'v', 'token_soldier')], ['Servo', (s) => put(s, 'v', 'token_servo')]]) {
+    assert.equal(noble(scena), 'pas', nazwa);
+    for (let seed = 1; seed <= 12; seed += 1) assert.equal(noble(scena, { seed, randomness: 1 }), 'pas', `${nazwa}, los ${seed}`);
+  }
+  assert.equal(noble(podAura('v', 5)), 'v', 'stracony idzie');
+  assert.equal(noble((s) => put(s, 'v', 'token_treasure')), 'v', 'artefakt bez zmian');
+});
+
+test('Noble nie jest powodem, by brać token zamiast licznika (fabricate)', () => {
+  const tryb = (cardId) => {
+    const s = game({ step: 'main2' });
+    put(s, 'wyrzutnia', cardId);
+    put(s, 'zrodlo', 'glint-sleeve-artisan', 'p1', 'hand');
+    addMana(s, 'p1', 3, { colors: ['W'] });
+    run(s, choices(s).find((c) => c.type === 'cast_permanent' && c.objectId === 'zrodlo'));
+    for (let i = 0; i < 6 && !choices(s).some((c) => c.type === 'resolve_fabricate'); i += 1) pass(s);
+    return bot(s).cmd.mode;
+  };
+  assert.equal(tryb('malevolent-noble'), 'counters');
+  assert.equal(tryb('angels-herald'), 'tokens');
 });

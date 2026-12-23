@@ -1962,17 +1962,6 @@ function abilityManaCostForView(view, ability, sourceObject) {
 }
 
 /**
- * Uwaga właściciela (Village Rites, 2026-10-12): twarda polityka dodatkowego
- * kosztu RZUTU „poświęć stwora”. Bot może oddać wyłącznie własne stworzenie o
- * bieżących EFEKTYWNYCH statystykach dokładnie 1/1 — token albo zwykłą kartę.
- *
- * `sacrificeTargetId` jest wspólnym polem wszystkich ścieżek rzutu
- * (cast_spell, discover/rebound/suspend/Epic, okna ręki/grobu/wygnania), więc
- * reguła nie rozpoznaje nazwy komendy ani karty (ADR 0002). Exploit, Devour,
- * wymuszone poświęcenia i koszty zdolności używają innych pól i nie trafiają
- * tutaj. Brak pola = komenda spoza tej polityki i pozostaje dozwolona.
- */
-/**
  * PMSSB-62/F5 (Sentry Bot, batch 67): KWOTA energii z deskryptora, liczona
  * z WIDOKU bota. `amountFrom: 'creatures_attacking_you'` (ruling PIP
  * 2024-11-08: liczba brana przy ROZSTRZYGNIĘCIU) — widok niesie
@@ -1989,6 +1978,18 @@ export function energyAmountFromView(view, effect) {
   return Number.isInteger(effect?.amount) ? Math.max(0, effect.amount) : 1;
 }
 
+/**
+ * Uwaga właściciela (Village Rites, 2026-10-12): twarda polityka dodatkowego
+ * kosztu RZUTU „poświęć stwora”. Bot może oddać wyłącznie własne stworzenie o
+ * bieżących EFEKTYWNYCH statystykach dokładnie 1/1 — token albo zwykłą kartę.
+ * To zasada dla ZDROWYCH stworów; stracone dopuszcza `maySacrificeForSpell`.
+ *
+ * `sacrificeTargetId` jest wspólnym polem wszystkich ścieżek rzutu
+ * (cast_spell, discover/rebound/suspend/Epic, okna ręki/grobu/wygnania), więc
+ * reguła nie rozpoznaje nazwy komendy ani karty (ADR 0002). Exploit, Devour,
+ * wymuszone poświęcenia i koszty zdolności używają innych pól i nie trafiają
+ * tutaj. Brak pola = komenda spoza tej polityki i pozostaje dozwolona.
+ */
 export function botMayPayCreatureSacrificeCost(view, cmd) {
   if (cmd?.sacrificeTargetId == null) return true;
   const victim = (view?.zones?.battlefield ?? [])
@@ -2774,7 +2775,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // zbudowanej (tapnie stwora-źródło many), a filtr oceniałby ją zamiast
     // wyboru, który bot faktycznie wyśle.
     const candidates = legal.map((cmd) => (cmd.paymentChoice ? concreteFromSeed(view, cmd) : cmd))
-      .filter((cmd) => botMayPayCreatureSacrificeCost(view, cmd)
+      .filter((cmd) => maySacrificeForSpell(view, cmd)
       && !(unitsAuto != null && (castNieopłacalnyAuto(view, cmd, unitsAuto) || triggerPaymentBeyondAuto(view, cmd, unitsAuto))));
     // Ziarno → jeden konstrukcyjnie zbudowany wybór (bez listy wariantów).
     const expanded = candidates.map(cmd => concreteFromSeed(view, cmd));
@@ -5084,9 +5085,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * Cena ofiary dla KAŻDEJ zdolności poświęcającej (decyzja właściciela
    * 2026-12-23): „zdolności, które pozwalają na poświęcenie kreatury, powinny
    * z definicji zjadać stwory stracone, przejęte, unieruchomione”. Stracony nic
-   * nie kosztuje, a oddanie przejętego jest zyskiem — nie wraca do wroga. Koszt
-   * RZUTU czaru („poświęć stwora”) ma osobną politykę:
-   * `botMayPayCreatureSacrificeCost`.
+   * nie kosztuje, a oddanie przejętego jest zyskiem — nie wraca do wroga. Ta sama
+   * cena dla kosztu RZUTU czaru; kogo wolno nim oddać, mówi `maySacrificeForSpell`.
    */
   function sacrificeVictimLoss(view, victim) {
     if (!isLostCreature(view, victim)) return sacrificePermanentLoss(view, victim);
@@ -5104,6 +5104,34 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       || (view.legalCommands ?? []).some((c) => c.type === 'declare_attackers');
     return przedDeklaracja && attackIntendsCreature(view, creature.id);
   }
+  /**
+   * Koszt RZUTU „poświęć stwora” (Village Rites, Bone Splinters): idzie stwór
+   * stracony (decyzja właściciela 2026-12-23), a dopiero gdy takiego nie ma —
+   * zdrowe 1/1 (`botMayPayCreatureSacrificeCost`). Bramka, nie cena: wymiana
+   * w górę TMC wycenia zdrowe 1/1 na zero, więc sama cena by ich nie ułożyła.
+   * „Albo zapłać {4}” (Lash of the Balrog) też ustępuje straconemu.
+   */
+  function maySacrificeForSpell(view, cmd) {
+    if (cmd?.sacrificeTargetId == null && cmd?.payAltCost !== true) return true;
+    const lost = myCreatures(view).filter((creature) => isLostCreature(view, creature));
+    if (lost.length > 0) return lost.some((creature) => creature.id === cmd.sacrificeTargetId);
+    return botMayPayCreatureSacrificeCost(view, cmd);
+  }
+  /** Czar opłacany stworem czeka, aż przejęty zaatakuje. Skazany nie ma na co czekać. */
+  function spellSacrificeWaits(view, cmd) {
+    if (cmd.sacrificeTargetId == null) return false;
+    return !permanentDoomedThisTurn(view, objectOnBoard(view, cmd.sacrificeTargetId))
+      && myCreatures(view).some((creature) => borrowedAttackPending(view, creature));
+  }
+  /**
+   * Zdolność, która za stwora daje tylko licznik na SOBIE (Malevolent Noble):
+   * zdrowy stwór, także 1/1 i token, nigdy (decyzja właściciela 2026-12-23).
+   */
+  const paysCreatureForCounters = (ability) => {
+    const effects = [ability?.effect ?? []].flat();
+    return Boolean(ability?.cost?.sacrificeCreature) && effects.length > 0
+      && effects.every((effect) => effect?.type === 'add_counter' && effect.applyTo === 'self');
+  };
   /** Karta, która wchodząc zabiera mi stwora: exploit, devour, champion, „you may sacrifice another”. */
   const EATS_CREATURE_ON_ENTRY = new Set(['champion', 'reflexive_sacrifice']);
   const eatsCreatureOnEntry = (def) => Boolean(def?.exploit || def?.devour)
@@ -8091,7 +8119,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   const additionalCostOfCard = (card) => (card?.spell ?? registry.get(card?.cardId)?.spell)?.additionalCost ?? null;
   const botSacrificeFodderIds = (view) => (view.zones?.battlefield ?? [])
-    .filter((object) => botMayPayCreatureSacrificeCost(view, {
+    .filter((object) => maySacrificeForSpell(view, {
       type: 'cast_spell', sacrificeTargetId: object.id,
     }))
     .map((object) => object.id);
@@ -9701,7 +9729,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    *  • karta NA RĘCE z kosztem dodatkowym „ofiara kreatury”
    *    (`spell.additionalCost.sacrificeCreature`, np. Village Rites);
    *  • WŁASNA permanentna z zdolnością „ofiara kreatury” w koszcie
-   *    (`abilities[].cost.sacrificeCreature`, np. Angel's Herald).
+   *    (`abilities[].cost.sacrificeCreature`, np. Angel's Herald), o ile
+   *    bot odda jej zdrowego stwora (`paysCreatureForCounters`: nie).
    * Przeciwnika karty nie liczą — jego ręki bot nie zna, a jego wyrzutnia
    * nie jest dla bota synergią.
    */
@@ -9711,7 +9740,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const sacrificesCreature = (cost) => Boolean(cost?.sacrificeCreature)
       || Boolean(cost?.sacrificeCreaturesByColors);
     const needsCreatureSacrifice = (def) => sacrificesCreature(def?.spell?.additionalCost)
-      || (def?.abilities ?? []).some((ability) => sacrificesCreature(ability?.cost));
+      || (def?.abilities ?? []).some((ability) => sacrificesCreature(ability?.cost)
+        && !paysCreatureForCounters(ability));
     const inHand = (view.zones.hand ?? []).some((o) => o.controllerId === view.playerId
       && needsCreatureSacrifice(cardDef(o.cardId)));
     if (inHand) return true;
@@ -10858,7 +10888,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     let score = 0;
     if (cmd.sacrificeTargetId != null) {
       const victim = objectOnBoard(view, cmd.sacrificeTargetId);
-      if (victim) score -= (victim.power ?? 0) * 2 + (victim.toughness ?? 0) + (victim.manaCost ?? 0);
+      if (victim) score -= isLostCreature(view, victim) ? sacrificeVictimLoss(view, victim)
+        : (victim.power ?? 0) * 2 + (victim.toughness ?? 0) + (victim.manaCost ?? 0);
     }
     for (const id of cmd.discardCardIds ?? []) {
       score += discardCostPreference(view, (view.zones.hand ?? []).find((o) => o.id === id));
@@ -14176,8 +14207,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Village Rites (uwaga właściciela 2026-10-12): obrona w głąb dla
     // syntetycznych wycen i przyszłych konsumentów scoreCommand. Główny wybór
     // usuwa te warianty już w `botCommandCandidates`, lecz komendy sondowe
-    // (np. odblokowanie many) również nie mogą uznać ofiary >1/1 za plan.
-    if (!botMayPayCreatureSacrificeCost(view, cmd)) return weightedScore(cmd.type, NEVER);
+    // (np. odblokowanie many) również nie mogą uznać zdrowej ofiary >1/1 za plan.
+    if (!maySacrificeForSpell(view, cmd)) return weightedScore(cmd.type, NEVER);
+    if (UNLOCK_CAST_TYPES.has(cmd.type) && spellSacrificeWaits(view, cmd)) {
+      return weightedScore(cmd.type, -P.morbidMain1Penalty);
+    }
     // M320/NA2: ward (CR 702.21) — dopłata za celowanie we wrogi permanent
     // z ward. Odejmowana od WYNIKU każdego wariantu (finish), więc warianty
     // różnią się kosztem ward jak każdym innym; brak many na dopłatę →
@@ -15938,7 +15972,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             const targetCreature = target && target.kind === 'creature';
             const tmc = (targetCreature ? target.manaCost ?? 0 : 0);
             const tmcSac = victim.manaCost ?? 0;
-            if (hasDestroy && targetCreature) {
+            if (isLostCreature(view, victim)) {
+              score -= sacrificeVictimLoss(view, victim); // nic nie wymieniam, więc bez porównania TMC
+            } else if (hasDestroy && targetCreature) {
               // Wymiana TMC (uwaga właściciela): poświęcenie opłaca się TYLKO,
               // gdy TMC zabijanej kreatury jest WYŻSZE niż TMC poświęcanej.
               // Przy TMC równym albo niższym to zła wymiana — kara tak duża,
@@ -17778,6 +17814,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             && ability?.cost?.sacrificeCreature === true);
         const singleVictim = ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId
           ? objectOnBoard(view, cmd.sacrificeCreatureId) : null;
+        if (paysCreatureForCounters(ability) && !isLostCreature(view, singleVictim)
+          && myCreatures(view).some((creature) => creature.id === singleVictim?.id)) return finish(NEVER);
         const singleVictimLoss = singleVictim ? sacrificeVictimLoss(view, singleVictim) : 0;
         score -= isGraveyardReanimateSingle ? 0
           : hasGainLifeEffect ? Math.min(0, singleVictimLoss) : singleVictimLoss;
