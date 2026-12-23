@@ -21925,10 +21925,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const realKills = (view.zones?.battlefield ?? []).filter(debuffKillsNow);
           // (a) brak zabójstwa → exploit nic nie kupuje (zysk zależy wyłącznie
           // od triggera; sam fakt jego posiadania nie jest wartością).
-          // Wyjątek: przejęty stwór wróci do wroga, więc oddajemy go i bez
-          // zabójstwa, o ile −X/−X ma cel u wroga, a nie we własnym stworze.
+          // Wyjątek: ofiara i tak odchodzi jeszcze w tej turze — przejęta
+          // wraca do wroga, wygnana znika w kroku końcowym (audyt PR #206/F-B:
+          // ta sama racja, jeden predykat `leavesThisTurn`) — więc oddajemy ją
+          // i bez zabójstwa, o ile −X/−X ma cel u wroga, a nie we własnym stworze.
           if (realKills.length === 0) {
-            return finish(victim.tempControlUntilEOT && exploitHasEnemyTarget(view, cardDef(source.cardId))
+            return finish(leavesThisTurn(victim) && exploitHasEnemyTarget(view, cardDef(source.cardId))
               ? P.exploitBase - cena : P.exploitSkipBase - P.exploitNoKillPenalty);
           }
           // Aury znikają razem z zabijanym (CR 704.5m): cudza aura to zysk,
