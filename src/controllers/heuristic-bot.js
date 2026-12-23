@@ -5098,7 +5098,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * zostanie po walce. Zamiar z tej samej polityki co deklaracja (L41).
    */
   function borrowedAttackPending(view, creature) {
-    if (!creature?.tempControlUntilEOT || !myTurn(view)) return false;
+    if (!creature?.tempControlUntilEOT || !myTurn(view) || permanentDoomedThisTurn(view, creature)) return false;
     if (creature.attacking) return view.combat?.damageAssigned !== true;
     const przedDeklaracja = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat'].includes(view.turn.step)
       || (view.legalCommands ?? []).some((c) => c.type === 'declare_attackers');
@@ -5122,6 +5122,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (cmd.sacrificeTargetId == null) return false;
     return !permanentDoomedThisTurn(view, objectOnBoard(view, cmd.sacrificeTargetId))
       && myCreatures(view).some((creature) => borrowedAttackPending(view, creature));
+  }
+  /**
+   * Atakujący, który zginie za nic, zaraz przepadnie: aktywny gracz ma już tylko
+   * `resolve_combat` (50 pkt), więc opłacalne oddanie takiego stwora musi iść przed nim.
+   */
+  function doomedAttackerPaid(view, ids) {
+    return view.turn.step === 'combat_damage' && myTurn(view)
+      && ids.some((id) => id != null && (view.combat?.attackers ?? []).includes(id)
+        && permanentDoomedThisTurn(view, objectOnBoard(view, id)));
   }
   /**
    * Zdolność, która za stwora daje tylko licznik na SOBIE (Malevolent Noble):
@@ -6039,7 +6048,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   // M236/2 (KOREKTA właściciela): permanent jest „skazany w tej turze" — więc
   // poświęcenie go (np. za życie) jest praktycznie DARMOWE — gdy:
   //  (a) to zadeklarowany BLOKER, który i tak zginie w tej walce, NIE zabijając
-  //      atakującego (blok zostaje, permanent i tak pada), ALBO
+  //      atakującego (blok zostaje, permanent i tak pada), albo zablokowany
+  //      ATAKUJĄCY, który zginie za nic, ALBO
   //  (b) jest CELEM czaru/zdolności PRZECIWNIKA na stosie, który go zniszczy/
   //      wygna/zada mu śmiertelne obrażenia (usunięcie i tak nastąpi).
   // Czytamy WYŁĄCZNIE PlayerView (ADR 0017): combat + stos z celami; zero nazw
@@ -6057,9 +6067,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       && view.combat?.damageAssigned !== true;
     const combatCanKill = combatPending && combatDamageRelevantNow(view)
       && !hasKeyword(obj, 'indestructible') && !isDamagePrevented(view, obj, { combat: true });
-    const preventedSourceIds = (view.combat?.attackers ?? []).filter((id) => {
-      const attacker = objectOnBoard(view, id);
-      return attacker && targetProtectionBlocksSource(obj, attacker);
+    const preventedSourceIds = [...(view.combat?.attackers ?? []),
+      ...Object.values(view.combat?.blockers ?? {}).flat()].filter((id) => {
+      const opponent = objectOnBoard(view, id);
+      return opponent && targetProtectionBlocksSource(obj, opponent);
     });
     const outcome = combatCanKill ? combatOutcome(view, obj, {}, {
       preventedSourceIds,
@@ -6067,6 +6078,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       shieldCounterCount: obj.counters?.shield ?? 0,
     }) : null;
     if (outcome && (outcome.deadBlockers ?? []).includes(obj.id) && !outcome.attackerDies) return true;
+    // (a') zablokowany ATAKUJĄCY ginący za nic: nikogo nie zabija (przebicie do
+    // gracza też wymaga zabitego blokera) i nie leczy — stracony jak taki bloker.
+    if (outcome?.attackerDies && (view.combat?.attackers ?? []).includes(obj.id)
+      && (outcome.deadBlockers ?? []).length === 0 && !(outcome.attackerLifeGain > 0)) return true;
     // (b) cel wrogiego czaru/zdolności usuwającej na stosie
     for (const entry of (view.zones.stack ?? [])) {
       if (entry.controllerId === view.playerId) continue;
@@ -14248,8 +14263,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // `libraryDrainTax`), a kara należy się wariantowi niezależnie od ścieżki.
     const libraryTax = libraryDrainTax(view, cmd);
     let scoreCeiling = Infinity;
-    const finish = (score) => weightedScore(cmd.type, Math.min(scoreCeiling,
-      score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0)));
+    let lastSacrificeWindow = doomedAttackerPaid(view,
+      [cmd.sacrificeTargetId, cmd.sacrificeCreatureId, ...(cmd.sacrificeCreatureIds ?? [])]);
+    const finish = (score) => {
+      const net = Math.min(scoreCeiling,
+        score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0));
+      return weightedScore(cmd.type, lastSacrificeWindow && net > 0 ? Math.max(net, 51 + net / 1000) : net);
+    };
     // G (uwagi właściciela 2026-10-15): weto symetrycznego drenażu bibliotek —
     // Pyxis / Ghoulcaller's Bell przy mniejszej bibliotece niż przeciwnik lub <10 kartach.
     // D (PR #171): odmowa rzutu permanentu z niekorzystnym triggerem
@@ -17443,6 +17463,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const ability = cmd.grantedFromEquipment
           ? (def?.equipment?.grantedAbilities ?? [])[cmd.abilityIndex ?? 0]
           : (viewAbilities ?? def?.abilities ?? [])[cmd.abilityIndex ?? 0];
+        lastSacrificeWindow ||= doomedAttackerPaid(view, [ability?.cost?.sacrificeSelf ? source?.id : null,
+          ability?.cost?.sacrificeEnchantedHost ? source?.attachedTo : null]);
         const taps = Boolean(ability?.cost?.tap);
         const tapsCreature = Boolean(ability?.cost?.tapCreature);
         const effects = Array.isArray(ability?.effect) ? ability.effect : ability?.effect ? [ability.effect] : [];

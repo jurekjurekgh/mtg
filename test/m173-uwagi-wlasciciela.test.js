@@ -90,7 +90,8 @@ test('C1: widok battlefield niesie czasowe flagi (saddled/untap-lock/kontrola/re
   const base = state.objects.get('crt');
   state.objects.set('crt', Object.freeze({
     ...base, saddled: true, untapLockedBy: ['x'], dontUntapNextUntapStep: 'p1',
-    tempControlUntilTurn: state.turn.number,
+    // pożyczony od p2 — silnik zawsze zapisuje, do kogo permanent wraca
+    ownerId: 'p2', tempControlUntilTurn: state.turn.number, tempControlOwner: 'p2',
   }));
   state.cantBeRegeneratedThisTurn = ['crt'];
   const entry = playerView(state, 'p2').zones.battlefield.find((o) => o.id === 'crt');

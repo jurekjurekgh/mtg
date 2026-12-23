@@ -6654,22 +6654,27 @@ export function execute(state, input) {
           clearMarkedDamage(state);
           clearStatModifiers(state);
           // Awaken the Sleeper (CR): „Gain control of target creature until
-          // end of turn" — w cleanup czasowa kontrola wraca do właściciela.
+          // end of turn" — w cleanup czasowa kontrola wygasa. Permanent wraca do
+          // POPRZEDNIEGO kontrolera, nie zawsze do właściciela (CR 110.2: „A
+          // permanent's controller is, by default, the player under whose control
+          // it entered the battlefield." — np. stwór wskrzeszony z cudzego grobu).
           for (const object of [...state.objects.values()]) {
             if (object.zone !== 'battlefield' || object.tempControlUntilTurn == null) continue;
-            const ownerId = object.tempControlOwner ?? object.ownerId ?? object.controllerId;
+            const previousId = object.tempControlOwner ?? object.ownerId ?? object.controllerId;
             const updated = Object.freeze({
-              ...object, controllerId: ownerId,
-              ...(object.controllerId !== ownerId && object.suspendHasteController ? { suspendHasteController: null } : {}),
+              ...object, controllerId: previousId,
+              ...(object.controllerId !== previousId && object.suspendHasteController ? { suspendHasteController: null } : {}),
               tempControlUntilTurn: null, tempControlOwner: null,
             });
             state.objects.set(object.id, updated);
+            if (object.controllerId === previousId) continue; // kontrola się nie zmieniła
             // Batch 77/E5: zdarzenie idzie też do zdarzeń KOMENDY — skan
             // triggerów (processTriggers) czyta tylko je, a „when you lose
             // control" (Ogre Geargrabber) wyzwala się właśnie tu (CR 514.2/514.3a).
             const reverted = event('control_changed', {
               objectId: object.id, cardId: object.cardId,
-              controllerId: ownerId, fromControllerId: object.controllerId, toOwner: true,
+              controllerId: previousId, fromControllerId: object.controllerId,
+              ...(previousId === (object.ownerId ?? previousId) ? { toOwner: true } : {}),
             });
             state.events.push(reverted);
             events.push(reverted);
@@ -7918,7 +7923,10 @@ export function playerView(state, playerId) {
         // w ocenie, a zgadywanie po nazwach karty jest zakazane, ADR 0002).
         if ((object.untapLockedBy ?? []).length > 0) entry.untapLockedBy = [...object.untapLockedBy];
         if (object.dontUntapNextUntapStep) entry.dontUntapNextUntapStep = true;
-        if (object.tempControlUntilTurn != null) entry.tempControlUntilEOT = true;
+        // Tylko kontrola, która naprawdę wygaśnie: własny stwór wybrany na cel
+        // Act of Treason zostaje u mnie, więc nie jest „pożyczony”.
+        if (object.tempControlUntilTurn != null
+          && (object.tempControlOwner ?? object.ownerId) !== object.controllerId) entry.tempControlUntilEOT = true;
         if ((state.cantBeRegeneratedThisTurn ?? []).includes(object.id)) entry.cantBeRegeneratedThisTurn = true;
         // M91 (uwaga A2): kto atakuje, to informacja PUBLICZNA (obaj gracze
         // widzą deklarację ataku). Bez tego pola kontroler nie mógł ocenić
