@@ -29,6 +29,8 @@
 - Z audytu PR #203: przy kilku straconych ofiarach idzie najmocniejszy pożyczony,
   potem najsłabszy własny; cienka biblioteka to zakaz, nie kara; Bonds of Faith
   na Człowieku nie robi z niego ofiary.
+- **Devour potwierdzony przez właściciela:** Gorger Wurm zjada tanie 1/1 za +1/+1.
+  Zachowanie bez zmian, dostało test `test/devour-tani-stwor.test.js`.
 - Raport `docs/audits/AUDYT_PR203_2026-12-23.md`, `docs/setup/HANDOFF_2026-12-23b.md`.
 
 ## 2026-12-23 — Gurmag Drowner: zdrowy stwór nie płaci za jedną kartę (PR #203)

@@ -20942,9 +20942,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       }
       case 'resolve_devour_choice': {
         // Devour (Gorger Wurm): poświęcenie własnego stwora kupuje trwały
-        // bonus na źródle — bot jest konserwatywny i zachowuje planszę:
-        // domyślnie kończy (you may), poświęca tylko pozbawionego wartości
-        // słabeusza (wartość 0–1: np. goły token 1/1 bez keywordów).
+        // bonus na źródle. Decyzja właściciela 2026-12-23: tanie 1/1 (karta lub
+        // token) idzie za +1/+1 — wyjątek od zakazu L199. Cenniejszy stwór
+        // (wartość > 3: 2/1, 2/2, 1/1 z keywordem) zostaje, bot kończy.
         if (cmd.done === true) return finish(40);
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
         if (!target) return finish(0);
