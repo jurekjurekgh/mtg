@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -33,7 +35,7 @@ function castScore(cardId, setupFn) {
 
 // PMSSB-14 Wave-A (F-I): impulse-helper + saga-chapters!
 test('PMSSB14-A: refactor-bit-identical (drowner/dockhand/ability SAME)', () => {
-  assert.deepEqual(castScore('gurmag-drowner', board), ['71.10']);
+  assert.deepEqual(castScore('gurmag-drowner', board), ['72.00']);
   assert.deepEqual(castScore('merchants-dockhand', board), ['65.70']);
   const s = setup(board);
   const d = REG.get('merchants-dockhand');
@@ -44,7 +46,7 @@ test('PMSSB14-A: refactor-bit-identical (drowner/dockhand/ability SAME)', () => 
   // bit-identyczny co do kształtu: 2.50/2.00/2.00/−42.00).
   assert.deepEqual(b.trace().at(-1).options.filter((o) => o.cmd.includes('activate_ability(md')).map((o) => o.score.toFixed(2)), ['2.50', '2.00', '2.00', '-42.00']);
 });
-test('PMSSB14-A: saga FIRES +16.20 (73.79) / no-creature +12.96 (70.55)', () => {
-  assert.deepEqual(castScore('rediscover-the-way', board), ['73.79']);
-  assert.deepEqual(castScore('rediscover-the-way'), ['70.55']);
+test('PMSSB14-A: saga FIRES +16.20 (76.49) / no-creature +12.96 (73.25)', () => {
+  assert.deepEqual(castScore('rediscover-the-way', board), ['76.49']);
+  assert.deepEqual(castScore('rediscover-the-way'), ['73.25']);
 });

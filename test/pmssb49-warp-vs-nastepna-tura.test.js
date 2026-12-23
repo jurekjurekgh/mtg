@@ -23,6 +23,8 @@
 // W5 kolor bez źródła (generycznie, ADR 0002), W6 pokrętło ×0 (M429),
 // W7–W8 anty-over-fix (redundancja i jałowy warp bez zmian), W9 brak
 // podwójnego liczenia w `cast_permanent`.
+// F10 (audyt PR #199): noty warpa +1 — `warp.cost` 3 to cały {2}{W}, bez pipu
+// liczonego drugi raz. Liczby pomiaru wyżej (85/97) są sprzed tej poprawki.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, playerView, addObject } from '../src/engine/game-state.js';
@@ -84,21 +86,21 @@ const wynik = (s, label, params) => {
 
 // ── Bramka „recast za turę" ─────────────────────────────────────────────────
 
-test('W1: recast NIEosiągalny za turę (3 lądy) → warp bez dopłaty drugiego ETB (85)', () => {
+test('W1: recast NIEosiągalny za turę (3 lądy) → warp bez dopłaty drugiego ETB (86)', () => {
   const s = scena({ lands: 3 });
-  assert.equal(wynik(s, 'warp_card'), 85, 'baza: ciało 3/4 (70+6+4) − 15 tymczasowości + ETB 24 − koszt warp (3+1 pip)');
+  assert.equal(wynik(s, 'warp_card'), 86, 'baza: ciało 3/4 (70+6+4) − 15 tymczasowości + ETB 24 − koszt warp 3');
   assert.equal(decyzja(s).cmd.type, 'warp_card', 'jedyna droga do ETB — warp nadal wybierany');
 });
 
 test('W2: recast osiągalny za turę (5 lądów + ląd w ręce) → druga wypłata ETB liczona', () => {
   const s = scena({ lands: 5, landInHand: true });
-  // 85 + 0,5 × 24 = 97 — różnica jest DOKŁADNIE pokrętłem.
-  assert.equal(wynik(s, 'warp_card'), 97, 'recast: koszt many pokryty (5 lądów + land drop), kolory W pokryte');
+  // 86 + 0,5 × 24 = 98 — różnica jest DOKŁADNIE pokrętłem.
+  assert.equal(wynik(s, 'warp_card'), 98, 'recast: koszt many pokryty (5 lądów + land drop), kolory W pokryte');
 });
 
 test('W3: ląd w ręce bez pokrycia kosztu (5 lądów i brak land dropu) → bez drugiej wypłaty', () => {
   const s = scena({ lands: 5, landInHand: false });
-  assert.equal(wynik(s, 'warp_card'), 85, '5 lądów < koszt 6 — recast nie jest oczywisty, dopłata nie wchodzi');
+  assert.equal(wynik(s, 'warp_card'), 86, '5 lądów < koszt 6 — recast nie jest oczywisty, dopłata nie wchodzi');
 });
 
 test('W4: 6 lądów (4 nietapnięte) — S1 i S3 przestają być nierozróżnialne', () => {
@@ -120,13 +122,13 @@ test('W5 (generycznie, ADR 0002): kolor karty bez źródła → brak drugiej wyp
     lands: 6, untapped: 4,
     cardPatch: { colors: ['W', 'U'] },
   });
-  assert.equal(wynik(s, 'warp_card'), 85, 'brak źródła U → recast nieosiągalny, dopłata nie wchodzi');
+  assert.equal(wynik(s, 'warp_card'), 86, 'brak źródła U → recast nieosiągalny, dopłata nie wchodzi');
 });
 
 test('W6 (M429): pokrętło `warpRecastEtbWeight` ×0 przywraca zachowanie sprzed PMSSB-49', () => {
   const s = scena({ lands: 5, landInHand: true });
-  assert.equal(wynik(s, 'warp_card', { warpRecastEtbWeight: 0 }), 85);
-  assert.equal(wynik(s, 'warp_card'), 97);
+  assert.equal(wynik(s, 'warp_card', { warpRecastEtbWeight: 0 }), 86);
+  assert.equal(wynik(s, 'warp_card'), 98);
   const bez = wynik(s, 'warp_card', { warpRecastEtbWeight: 0 });
   assert.equal(wynik(s, 'warp_card') - bez, 12, 'pokrętło steruje dokładnie wymiarem drugiego ETB');
 });
@@ -139,12 +141,12 @@ test('W7: rzut normalny oferowany teraz → cast_permanent (redundancja bez zmia
   const warp = wynik(s, 'warp_card');
   assert.ok(warp < wynik(s, 'cast_permanent(h0)'), 'warp przegrywa z rzutem normalnym');
   // Kara redundancji nadal 60, a dopłata drugiego ETB NIE wchodzi (rzut teraz = inna gałąź).
-  assert.equal(wynik(s, 'warp_card', { warpRedundantPenalty: 0, warpRecastEtbWeight: 0 }), 85);
+  assert.equal(wynik(s, 'warp_card', { warpRedundantPenalty: 0, warpRecastEtbWeight: 0 }), 86);
 });
 
 test('W8: jałowy warp (brak gospodarza ETB) → kara futile bez zmian, dopłata nie liczona', () => {
   const s = scena({ lands: 5, landInHand: true, host: false });
-  assert.equal(wynik(s, 'warp_card'), -29, '−90 futile nie zmienia się (druga wypłata = 0, nie ma czego dublować)');
+  assert.equal(wynik(s, 'warp_card'), -28, '−90 futile nie zmienia się (druga wypłata = 0, nie ma czego dublować)');
   assert.ok(wynik(s, 'warp_card') < wynik(s, 'pass_priority'), 'warp schodzi pod pass (kryterium właściciela)');
 });
 

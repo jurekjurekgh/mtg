@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-68 (amass) — audyt wyceny amass (CR 701.47) z MODELU STOŁU.
 // Procedura: docs/PMSSB.md (metoda M429). Plan: docs/plans/PLAN_2026-10-20-pmssb68-amass.md.
 // Pomiar PRZED: tools/pmssb68-amass-sonda.mjs (zapis: .arena/pmssb68-przed.txt):
@@ -69,7 +71,8 @@ test('F3/F4 (L41): Dunland bez armii = token 2/2 (tokenBodyValue 20) zamiast fla
   // PO: reszta bez zmian + 18 (20 × 0.9) = 86.0991.
   const wynik = scoreFor({ ...DUN, army: null });
   // PMSSB-77: + presja 0.6 × 0.9 (cast_permanent) = 86.6391.
-  assert.ok(Math.abs(wynik - 86.6391) < 1e-3, `wynik=${wynik}`);
+  // F7a: + 0.9 (jeden pip) = 87.5391.
+  assert.ok(Math.abs(wynik - 87.5391) < 1e-3, `wynik=${wynik}`);
 });
 
 test('F3/F4 (L41): Toll bez armii = token 1/1 (10·3/3 = 10), prawie jak dawne 9 (anty-over-fix)', () => {

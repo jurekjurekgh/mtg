@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-67 F2 (caveat PMSSB-64 pkt 3) — Necrosquito (0/0 latający, wchodzi z 2 licznikami oil = 2/2)
 // był wyceniany mocą z karty (0): rzut wyglądał gorzej niż vanilla 2/2 (PRZED: 62.55 < 64.80).
 // Po poprawce liczniki wejścia wchodzą do P/T wyceny (entryCounterStats, cast_permanent i warp — L41).
@@ -20,7 +22,9 @@ test('PMSSB-67/F2 Necrosquito wyżej niż vanilla 2/2 tego samego MV (PRZED: 62.
 test('PMSSB-67/F2 Necrosquito ≈ latający 2/2 (ciało 2/2 z lataniem; różnica tylko od mechanizmu oil)', () => {
   const n = necro();
   const f = flyer22();
-  assert.ok(Math.abs(n - f) < 1, `Necrosquito=${n} flyer2/2=${f}`);
+  // F7a: syntetyk nie ma pipów, więc dawna różnica 0,44 kryła −0,9 za {B} liczone drugi raz.
+  // Mechanizm oil jest wart 1,3437 i o tyle Necrosquito ma być wyżej.
+  assert.ok(Math.abs(n - f - 1.3437) < 0.01, `Necrosquito=${n} flyer2/2=${f}`);
 });
 
 test('PMSSB-67/F2 karta bez licznika wejścia: wycena vanilli bez zmian (anty-over-fix)', () => {

@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-3 fala A: strażnicy deck-outu (waskie-smiertelne).
 // F9b: mayFire-draw (murder/curiosity) przy pustej bibliotece = odmowa (-100, lustro E2/A1b).
 // F10: ETB-draw/draw_then_discard dostaje drawDeckingPenalty (lustro cast/ability, L41).
@@ -121,7 +123,7 @@ test('F10: Rager przy PUSTEJ bibliotece — bot nie rzuca (ETB-guard, L41)', () 
   assert.ok(cast && cast.score < 0, `Rager@lib0 ujemny, jest: ${JSON.stringify(cast)}`);
 });
 
-test('F10: Rager przy lib10 — guard milczy (F1: pin 71.1018 -> 68.4018)', () => {
+test('F10: Rager przy lib10 — guard milczy (F1: pin 71.1018 -> 69.3018)', () => {
   const state = newState();
   fillLibrary(state, 15);
   addBasics(state, 'basic-swamp', 5, 'b');
@@ -129,7 +131,7 @@ test('F10: Rager przy lib10 — guard milczy (F1: pin 71.1018 -> 68.4018)', () =
   const { chosen, trace } = botChoice(state);
   const cast = trace.options.find((o) => o.cmd.includes('cast_permanent(rager'));
   assert.equal(chosen.type, 'cast_permanent');
-  assert.ok(cast && Math.abs(cast.score - 68.4018) < 0.001, `Rager@lib10 = 68.4018 (F1), jest: ${JSON.stringify(cast)}`);
+  assert.ok(cast && Math.abs(cast.score - 69.3018) < 0.001, `Rager@lib10 = 68.4018 (F1), jest: ${JSON.stringify(cast)}`);
 });
 
 test('F10: Quicksilver (ETB-loot) przy PUSTEJ bibliotece — bot nie rzuca', () => {

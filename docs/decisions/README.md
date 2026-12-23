@@ -39,6 +39,7 @@ ADR zapisują decyzje, których nie powinno się odtwarzać z historii czatu.
 | [0030](0030-fetch-cr-rulings-before-engine-changes.md) | Zmiany regułowe (fix istniejącego kodu albo nowa mechanika) wymagają pobrania dosłownego tekstu CR i rulingów ze źródeł online; pamięć treningowa nie jest źródłem (po F3 i B4 w PR #105) | Zaakceptowana |
 | [0031](0031-event-identity-and-trigger-batches.md) | Tożsamość zdarzenia i partia wyzwalaczy | Zaakceptowana |
 | [0032](0032-shared-trigger-checkpoint.md) | Wspólny checkpoint ogłoszeń wyzwalaczy | Zaakceptowana |
+| [0033](0033-decks-only-for-plans-above-threshold.md) | Talie tylko dla planów z progiem 15 kart — koniec worków | Zaakceptowana |
 
 ## Zasady tworzenia
 
@@ -51,6 +52,5 @@ Decyzje nieobowiązujące, po przeniesieniu żywych zasad do następcy. Nie są 
 | ADR | Tytuł | Zastąpiona przez | Gdzie żyją jej zasady |
 |---|---|---|---|
 | [0008](archive/0008-plain-javascript-esm-no-build.md) | Czysty JavaScript (ESM) bez kroku budowania | [0011](0011-modular-sources-single-file-artifact.md) | ADR 0011 pkt 6 + „Czego świadomie nie dostajemy" |
-| [0033](0033-decks-only-for-plans-above-threshold.md) | Talie tylko dla planów z progiem 15 kart — koniec worków | Zaakceptowana |
 
 **Zasada archiwizacji:** do archiwum trafia wyłącznie dokument o statusie „Zastąpiona"/„Wycofana", po przeniesieniu wszystkich wciąż obowiązujących ustaleń do następcy.

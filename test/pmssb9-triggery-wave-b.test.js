@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-9 Wave-B: anticipacja-attacks (F-T2: 0.5 × bramka-evasion × ETB).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,46 +34,46 @@ const decide = (s) => {
 const disp = (opts, frag) => Number(opts.find((o) => o.cmd.includes(frag))?.score.toFixed(1));
 
 describe('PMSSB-9 Wave-B: anticipacja-attacks', () => {
-  it('F-T2: bloodflies = 66.3 (E7 audyt PR #195: bramka controlsCreatureWithCounter — scena bez stwora z licznikiem, −1.8; było 68.1, przed F5 68.4; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy odblokowany −0.3)', () => {
+  it('F-T2: bloodflies = 67.2 (E7 audyt PR #195: bramka controlsCreatureWithCounter — scena bez stwora z licznikiem, −1.8; było 68.1, przed F5 68.4; PMSSB-67/F5 (próg latania skalowany mocą): lot 1-mocowy odblokowany −0.3)', () => {
     const s = mk(); fillLib(s); put(s, 'bf', 'delta-bloodflies');
-    assert.equal(disp(decide(s), 'cast_permanent(bf'), 66.3);
+    assert.equal(disp(decide(s), 'cast_permanent(bf'), 67.2);
   });
-  it('F-T2: horror = 67.5 (było 63.9: +3.6 = 0.5×8×0.9)', () => {
+  it('F-T2: horror = 68.4 (było 63.9: +3.6 = 0.5×8×0.9)', () => {
     const s = mk(); fillLib(s); put(s, 'ih', 'infectious-horror');
-    assert.equal(disp(decide(s), 'cast_permanent(ih'), 67.5);
+    assert.equal(disp(decide(s), 'cast_permanent(ih'), 68.4);
   });
-  it('F-T2: courser = 69.8 (było 68.4: impuls +3 → +1.35)', () => {
+  it('F-T2: courser = 70.7 (było 68.4: impuls +3 → +1.35)', () => {
     const s = mk(); fillLib(s); put(s, 'gc', 'gila-courser');
-    assert.equal(disp(decide(s), 'cast_permanent(gc'), 69.8);
+    assert.equal(disp(decide(s), 'cast_permanent(gc'), 70.7);
   });
-  it('F-T2: caves = 78.5 (PMSSB-67/F4 trample ×moc 5/3 ×próg 0.5 = −0.3; PMSSB-64 było 78.8; przed 77.0)', () => {
+  it('F-T2: caves = 79.4 (PMSSB-67/F4 trample ×moc 5/3 ×próg 0.5 = −0.3; PMSSB-64 było 78.8; przed 77.0)', () => {
     const s = mk(); fillLib(s); put(s, 'cc', 'caves-of-chaos-adventurer');
-    assert.equal(disp(decide(s), 'cast_permanent(cc'), 78.5);
+    assert.equal(disp(decide(s), 'cast_permanent(cc'), 79.4);
   });
-  it('F-T2: veteran = 69.6 (PMSSB-67/F4 czujność moc 2 ×0.5 = −2.4; PMSSB-64 było 72.0)', () => {
+  it('F-T2: veteran = 70.5 (PMSSB-67/F4 czujność moc 2 ×0.5 = −2.4; PMSSB-64 było 72.0)', () => {
     const a = mk(); fillLib(a); put(a, 'td', 'tenth-district-veteran');
-    assert.equal(disp(decide(a), 'cast_permanent(td'), 69.6);
+    assert.equal(disp(decide(a), 'cast_permanent(td'), 70.5);
     const b = mk(); fillLib(b); put(b, 'tp', 'thistledown-players');
-    assert.equal(disp(decide(b), 'cast_permanent(tp'), 70.2);
+    assert.equal(disp(decide(b), 'cast_permanent(tp'), 71.1);
   });
-  it('F-T2: waveskimmer/benediction = 68.3/58.9 (PMSSB-64 latanie 2-mocy +2.1; exalted-solo +0.45)', () => {
+  it('F-T2: waveskimmer/benediction = 71.0/59.8 (PMSSB-64 latanie 2-mocy +2.1; exalted-solo +0.45)', () => {
     const a = mk(); fillLib(a); put(a, 'wa', 'waveskimmer-aven');
-    assert.equal(disp(decide(a), 'cast_permanent(wa'), 68.3);
+    assert.equal(disp(decide(a), 'cast_permanent(wa'), 71.0);
     const b = mk(); fillLib(b); put(b, 'ab', 'angelic-benediction');
-    assert.equal(disp(decide(b), 'cast_permanent(ab'), 58.9);
+    assert.equal(disp(decide(b), 'cast_permanent(ab'), 59.8);
   });
-  it('F-T2: zoraline = 75.6 (PMSSB-67/F4 czujność na pustym stole +1.8 zamiast +3.6; latanie 3-mocy +4.5; pay-SKIP + bat-imminent-0)', () => {
+  it('F-T2: zoraline = 77.4 (PMSSB-67/F4 czujność na pustym stole +1.8 zamiast +3.6; latanie 3-mocy +4.5; pay-SKIP + bat-imminent-0)', () => {
     const s = mk(); fillLib(s); put(s, 'zo', 'zoraline');
-    assert.equal(disp(decide(s), 'cast_permanent(zo'), 75.6);
+    assert.equal(disp(decide(s), 'cast_permanent(zo'), 77.4);
   });
-  it('F-T2: bramka-evasion (fly-blok 68.4 vs plain 69.9; E7 audyt PR #195: bramka controlsCreatureWithCounter — scena bez stwora z licznikiem: −0.9 zablokowany (0.5×gate 0.5), −1.8 odblokowany; PMSSB-67/F5 (próg latania skalowany mocą): zablokowany lot 1-mocowy = 0.9, odblokowany 2.4)', () => {
+  it('F-T2: bramka-evasion (fly-blok 69.3 vs plain 70.8; E7 audyt PR #195: bramka controlsCreatureWithCounter — scena bez stwora z licznikiem: −0.9 zablokowany (0.5×gate 0.5), −1.8 odblokowany; PMSSB-67/F5 (próg latania skalowany mocą): zablokowany lot 1-mocowy = 0.9, odblokowany 2.4)', () => {
     const a = mk(); fillLib(a); put(a, 'bf', 'delta-bloodflies'); foe(a, 'f1', ['flying']);
-    assert.equal(disp(decide(a), 'cast_permanent(bf'), 68.4);
+    assert.equal(disp(decide(a), 'cast_permanent(bf'), 69.3);
     const b = mk(); fillLib(b); put(b, 'bf', 'delta-bloodflies'); foe(b, 'f1');
-    assert.equal(disp(decide(b), 'cast_permanent(bf'), 69.9);
+    assert.equal(disp(decide(b), 'cast_permanent(bf'), 70.8);
   });
-  it('guard: prowler = 69.3 (F-T1 nietknięty; PMSSB-67/F4 deathtouch na pustym stole +1.8)', () => {
+  it('guard: prowler = 70.2 (F-T1 nietknięty; PMSSB-67/F4 deathtouch na pustym stole +1.8)', () => {
     const s = mk(); fillLib(s); put(s, 'pr', 'guildsworn-prowler');
-    assert.equal(disp(decide(s), 'cast_permanent(pr'), 69.3);
+    assert.equal(disp(decide(s), 'cast_permanent(pr'), 70.2);
   });
 });

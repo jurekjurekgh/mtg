@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-91 — pętla RĘCZNEGO strojenia scoringu bota dla Batcha 74 (bez pełnego B0 i bez
 // maszynowego tuningu wag). Piny RED→GREEN dla znalezisk z pomiaru PRZED; każde odnosi się
 // do wiersza sekcji 4 planu `docs/plans/PLAN_2026-11-16-pmssb91-batch74-petla.md`
@@ -209,13 +211,13 @@ test('PMSSB-91/F-91-5a: rzut Mirelurka nie zależy od rozmiaru biblioteki (trigg
   const wyniki = [5, 12, 20, 30].map((n) => mirelurkScore(n));
   const unikalne = [...new Set(wyniki)];
   assert.equal(unikalne.length, 1, `stała wartość niezależna od biblioteki: ${JSON.stringify(wyniki)}`);
-  assert.ok(Math.abs(wyniki[0] - 78.01) < 0.01, `kotwica: ciało 4/4 z wigilancją = 78,01 (jest ${wyniki[0]})`);
+  assert.ok(Math.abs(wyniki[0] - 78.91) < 0.01, `kotwica: ciało 4/4 z wigilancją = 78,91 (jest ${wyniki[0]})`);
 });
 
-test('PMSSB-91/F-91-5b: pokrętło 1 odtwarza drabinę PRZED (20 → 7,81, 12 → −35,39)', () => {
+test('PMSSB-91/F-91-5b: pokrętło 1 odtwarza drabinę PRZED (20 → 8,71, 12 → −34,49)', () => {
   const off = { externalTriggerDrainScale: 1 };
-  assert.ok(Math.abs(mirelurkScore(20, off) - 7.81) < 0.01, `PRZED: biblioteka 20 (jest ${mirelurkScore(20, off)})`);
-  assert.ok(Math.abs(mirelurkScore(12, off) + 35.39) < 0.01, `PRZED: biblioteka 12 (jest ${mirelurkScore(12, off)})`);
+  assert.ok(Math.abs(mirelurkScore(20, off) - 8.71) < 0.01, `PRZED: biblioteka 20 (jest ${mirelurkScore(20, off)})`);
+  assert.ok(Math.abs(mirelurkScore(12, off) + 34.49) < 0.01, `PRZED: biblioteka 12 (jest ${mirelurkScore(12, off)})`);
 });
 
 test('PMSSB-91/F-91-5c: trigger WŁASNY (Curiosity-like) nadal jest karany — klasa rozpoznawana po zdarzeniu', () => {
@@ -480,8 +482,8 @@ test('PMSSB-91/D4: Gylwain przed innym stworrem z ręki (setup → payoff)', () 
   });
   const gyl = scoreOferty(s, 'cast_permanent(gyl');
   const drugi = scoreOferty(s, 'cast_permanent(drugi');
-  assert.ok(Math.abs(gyl - 72) < 0.01, `Gylwain z drugim stworrem w ręce: ${gyl}`);
-  assert.ok(Math.abs(drugi - 66.6) < 0.01, `drugi stwór: ${drugi}`);
+  assert.ok(Math.abs(gyl - 73.8) < 0.01, `Gylwain z drugim stworrem w ręce: ${gyl}`);
+  assert.ok(Math.abs(drugi - 67.5) < 0.01, `drugi stwór: ${drugi}`);
   assert.ok(gyl > drugi, `${gyl} > ${drugi}: twórca Ról idzie PIERWSZY`);
   assert.equal(decyzja(s, 'p1').wybrano, 'cast_permanent(gyl)', 'bot faktycznie rzuca Gylwaina');
 });
@@ -494,7 +496,7 @@ test('PMSSB-91/D4b: bez drugiego stworu w ręce premia nie występuje (anty-over
     mana: { p1: 5 },
   });
   const gyl = scoreOferty(s, 'cast_permanent(gyl');
-  assert.ok(Math.abs(gyl - 64.8) < 0.01, `sam Gylwain bez payoffu: ${gyl}`);
+  assert.ok(Math.abs(gyl - 66.6) < 0.01, `sam Gylwain bez payoffu: ${gyl}`);
   assert.ok(gyl < 72, `premia nie może działać bez stworu do doczepienia Roli (${gyl})`);
 });
 
@@ -511,7 +513,7 @@ test('PMSSB-91/D4c (M429): pokrętło `setupBeforePayoffBonus: 0` odtwarza pomia
   });
   const gyl = scoreOferty(s, 'cast_permanent(gyl', off);
   const drugi = scoreOferty(s, 'cast_permanent(drugi', off);
-  assert.ok(Math.abs(gyl - 64.8) < 0.01, `PRZED: Gylwain ${gyl}`);
+  assert.ok(Math.abs(gyl - 66.6) < 0.01, `PRZED: Gylwain ${gyl}`);
   assert.ok(drugi > gyl, `PRZED: bot wybierał źle (${drugi} > ${gyl})`);
   assert.equal(decyzja(s, 'p1', off).wybrano, 'cast_permanent(drugi)', 'PRZED: bot rzucał drugi stwór pierwszy');
 });

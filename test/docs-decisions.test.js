@@ -52,6 +52,84 @@ test('ADR: każdy wiersz tabeli wskazuje istniejący plik', () => {
   }
 });
 
+// F1 (audyt PR #199): wiersz tabeli musi trzymać się swojej sekcji i liczby
+// kolumn nagłówka. Bez tego guardu 3-komórkowy wiersz w 4-kolumnowej tabeli
+// „## Archiwum” renderował „Zaakceptowana” pod kolumną „Zastąpiona przez”, a
+// obowiązujące ADR siedziało wśród decyzji nieobowiązujących (adr 0033).
+function readmeTables() {
+  const readme = fs.readFileSync(README, 'utf8');
+  const sections = new Map();
+  let current = null;
+  for (const line of readme.split('\n')) {
+    const heading = line.match(/^## (.+)$/);
+    if (heading) {
+      current = heading[1].trim();
+      sections.set(current, []);
+      continue;
+    }
+    if (!current || !line.startsWith('|')) continue;
+    // Pomijamy wiersz nagłówka (| ADR | …) i separatory (|---|---|) — nie są
+    // wierszami danych.
+    if (/^\|\s*ADR\s*\|/.test(line)) continue;
+    if (/^\|[\s:|-]+\|$/.test(line)) continue;
+    sections.get(current).push(line);
+  }
+  return sections;
+}
+
+function cellCount(row) {
+  return row.split('|').length - 2;
+}
+
+test('ADR: wiersze tabel w README trzymają się liczby kolumn swojej sekcji', () => {
+  const sections = readmeTables();
+  const decyzje = sections.get('Decyzje') ?? [];
+  const archiwum = sections.get('Archiwum') ?? [];
+  assert.ok(decyzje.length >= 30, `tabela „## Decyzje” powinna mieć ~33 wiersze (jest ${decyzje.length})`);
+  assert.ok(archiwum.length >= 1, 'tabela „## Archiwum” musi mieć wiersze');
+  for (const row of decyzje) {
+    assert.equal(cellCount(row), 3,
+      `wiersz „## Decyzje” ma ${cellCount(row)} komórek zamiast 3 (nagłówek: ADR | Tytuł | Status): ${row}`);
+  }
+  for (const row of archiwum) {
+    assert.equal(cellCount(row), 4,
+      `wiersz „## Archiwum” ma ${cellCount(row)} komórek zamiast 4 (nagłówek: ADR | Tytuł | Zastąpiona przez | Gdzie żyją jej zasady): ${row}`);
+  }
+});
+
+test('ADR: każdy plik jest dokładnie raz w „## Decyzje” i nigdy w „## Archiwum”', () => {
+  const sections = readmeTables();
+  const firstCell = (row) => row.match(/^\|\s*\[([0-9]{4})\]\(([^)]+)\)/);
+  const decyzje = (sections.get('Decyzje') ?? []).map(firstCell).filter(Boolean);
+  const archiwum = (sections.get('Archiwum') ?? []).map(firstCell).filter(Boolean);
+  for (const file of adrFiles()) {
+    const inDecyzje = decyzje.filter((m) => m[2] === file);
+    const inArchiwum = archiwum.filter((m) => m[2] === file);
+    assert.equal(inDecyzje.length, 1,
+      `ADR ${file}: powinien być dokładnie raz w tabeli „## Decyzje” (jest ${inDecyzje.length})`);
+    assert.equal(inArchiwum.length, 0,
+      `ADR ${file}: obowiązujący plik NIE może być w tabeli „## Archiwum” — `
+      + 'archiwum to decyzje nieobowiązujące (status Zastąpiona/Wycofana/Odrzucona)');
+  }
+  // Numery ADR w pierwszych komórkach obu tabel są unikalne łącznie — link
+  // w kolumnie „Zastąpiona przez” (np. [0011]) nie jest wpisem i nie liczy się.
+  const numbers = [...decyzje, ...archiwum].map(([number]) => number);
+  assert.equal(new Set(numbers).size, numbers.length,
+    `zduplikowane numery ADR w pierwszych komórkach tabel: ${numbers.join(', ')}`);
+});
+
+test('ADR: status w wierszu „## Decyzje” zgadza się z **Status:** pliku', () => {
+  const sections = readmeTables();
+  for (const row of sections.get('Decyzje') ?? []) {
+    const m = row.match(/^\|\s*\[(\d{4})\]\(([^)]+)\)\s*\|[^|]*\|([^|]+)\|/);
+    assert.ok(m, `nie da się sparsować wiersza „## Decyzje”: ${row}`);
+    const content = fs.readFileSync(path.join(DECISIONS_DIR, m[2]), 'utf8');
+    const status = content.match(/^-\s*\*\*Status:\*\*\s*(.+)$/m)?.[1]?.trim().split(' ')[0];
+    assert.equal(m[3].trim(), status,
+      `ADR ${m[2]}: status w tabeli („${m[3].trim()}”) != status pliku („${status}”)`);
+  }
+});
+
 test('ADR: numer w nazwie pliku zgadza się z numerem w nagłówku i w tabeli', () => {
   const rows = new Map(readmeRows().map((r) => [r.link, r]));
   for (const file of adrFiles()) {

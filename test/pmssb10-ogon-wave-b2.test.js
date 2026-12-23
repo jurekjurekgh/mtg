@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -37,14 +39,14 @@ function foeVanilla(s, id) {
 
 // PMSSB-10 Wave-B2 (F-O3): end-conditional + singletons-conditional.
 // FIRES:
-test('PMSSB10-B2: nefarious-imp leaves-scry +1.08 (69.78; PMSSB-64 latanie 2-mocy +2.1)', () => {
-  assert.equal(castScore('nefarious-imp'), '69.78');
+test('PMSSB10-B2: nefarious-imp leaves-scry +1.08 (70.68; PMSSB-64 latanie 2-mocy +2.1)', () => {
+  assert.equal(castScore('nefarious-imp'), '70.68');
 });
-test('PMSSB10-B2: selhoff-occultist any_dies-mill +14.49 (80.19)', () => {
-  assert.equal(castScore('selhoff-occultist'), '80.19');
+test('PMSSB10-B2: selhoff-occultist any_dies-mill +14.49 (81.09)', () => {
+  assert.equal(castScore('selhoff-occultist'), '81.09');
 });
-test('PMSSB10-B2: battle-rattle-shaman may-pump +1.8 (65.70)', () => {
-  assert.equal(castScore('battle-rattle-shaman'), '65.70');
+test('PMSSB10-B2: battle-rattle-shaman may-pump +1.8 (66.60)', () => {
+  assert.equal(castScore('battle-rattle-shaman'), '66.60');
 });
 // Zgłoszenie G (2026-10-14): wynik to teraz wariant ZAKRYTY (morph) — oferta
 // „twarzą w dół” jest pierwsza, a od zmiany polityki morpha warianty mają
@@ -60,21 +62,21 @@ test('PMSSB10-B2: willbender redirect +2.16 (75.06 — wariant zakryty/morph)', 
   assert.equal(castScore('willbender'), '75.06');
 });
 test('PMSSB10-B2: wavecrash-triton heroic-tap gate: empty-SAME, foe +1.62', () => {
-  assert.equal(castScore('wavecrash-triton'), '64.80');
-  assert.equal(castScore('wavecrash-triton', (s) => foeVanilla(s, 'f1')), '70.02');
+  assert.equal(castScore('wavecrash-triton'), '65.70');
+  assert.equal(castScore('wavecrash-triton', (s) => foeVanilla(s, 'f1')), '70.92');
 });
-test('PMSSB10-B2: veiled-ascension cloak +4.5 (63.00)', () => {
-  assert.equal(castScore('veiled-ascension'), '63.00');
+test('PMSSB10-B2: veiled-ascension cloak +4.5 (63.90)', () => {
+  assert.equal(castScore('veiled-ascension'), '63.90');
 });
 // PMSSB-67/F2: re-pin 62.55 → 70.05. Stara wartość liczyła ciało 0/0; Necrosquito wchodzi z 2 oil
 // (= +2/+2 jak w karcie). Pin kodował defekt, nie tor wzrostu. Patrz test/audyt-pmssb67-necrosquito.test.js.
-test('PMSSB10-B2: necrosquito 2 oil (PMSSB-67/F2: 70.05, było 62.55 przy 0/0)', () => {
-  assert.equal(castScore('necrosquito'), '70.05');
+test('PMSSB10-B2: necrosquito 2 oil (PMSSB-67/F2: 70.95, było 62.55 przy 0/0)', () => {
+  assert.equal(castScore('necrosquito'), '70.95');
 });
 test('PMSSB10-B2: frontline-war-rager tapped-gate: empty-SAME, 2tap +2.25', () => {
-  assert.equal(castScore('frontline-war-rager'), '65.70');
+  assert.equal(castScore('frontline-war-rager'), '66.60');
   // PMSSB-71 v3: licznik na sobie w end_step bez celu = wartość kontekstowa (neutralnie 3): +2.25 → +1.35.
-  assert.equal(castScore('frontline-war-rager', (s) => { tapAlly(s, 't1'); tapAlly(s, 't2'); }), '67.05');
+  assert.equal(castScore('frontline-war-rager', (s) => { tapAlly(s, 't1'); tapAlly(s, 't2'); }), '67.95');
 });
 // O (zgłoszenie właściciela 2026-10-30, Plague Reaver): re-pin 91.81 → 78.31.
 // Stara wartość kodowała BŁĄD: trigger „sacrifice each other creature you
@@ -86,19 +88,19 @@ test('PMSSB10-B2: frontline-war-rager tapped-gate: empty-SAME, 2tap +2.25', () =
 // w sobie nie dowodzi zerowego wpływu obecności przeciwników na całą wycenę.
 // Kara za własną planszę: `selfSacrificeWrathOwnBoardPenalty`.
 test('PMSSB10-B2: plague-reaver — rzut bez własnych stworów, pusty stół i 3 wrogów', () => {
-  assert.equal(castScore('plague-reaver'), '74.71');
-  assert.equal(castScore('plague-reaver', (s) => { foeVanilla(s, 'f1'); foeVanilla(s, 'f2'); foeVanilla(s, 'f3'); }), '78.31');
+  assert.equal(castScore('plague-reaver'), '75.61');
+  assert.equal(castScore('plague-reaver', (s) => { foeVanilla(s, 'f1'); foeVanilla(s, 'f2'); foeVanilla(s, 'f3'); }), '79.21');
 });
 // SAME (SKIP-proofs):
 test('PMSSB10-B2: SKIP-proofs SAME (canonized/trostani/silumgar/jyoti/sword/challenger/disa/brute)', () => {
-  assert.equal(castScore('canonized-in-blood'), '60.30');
-  assert.equal(castScore('trostani-discordant'), '87.30');
-  assert.equal(castScore('silumgar-butcher'), '65.70');
-  assert.equal(castScore('gurmag-drowner'), '65.70');
-  assert.equal(castScore('jyoti-moag-ancient'), '64.80');
-  assert.equal(castScore('greatsword-of-tyr'), '-7.20');
-  assert.equal(castScore('boros-challenger'), '65.70');
-  assert.equal(castScore('disa-the-restless'), '70.21');
+  assert.equal(castScore('canonized-in-blood'), '61.20');
+  assert.equal(castScore('trostani-discordant'), '89.10');
+  assert.equal(castScore('silumgar-butcher'), '66.60');
+  assert.equal(castScore('gurmag-drowner'), '66.60');
+  assert.equal(castScore('jyoti-moag-ancient'), '66.60');
+  assert.equal(castScore('greatsword-of-tyr'), '-6.30');
+  assert.equal(castScore('boros-challenger'), '67.50');
+  assert.equal(castScore('disa-the-restless'), '72.91');
   assert.equal(castScore('homicidal-brute'), '72.91');
 });
 // PMSSB-90/F-90-9: re-pin 70.20 → 81.00 (karta WYJĘTA z listy „SAME" wyżej — jej
@@ -114,7 +116,7 @@ test('PMSSB10-B2: SKIP-proofs SAME (canonized/trostani/silumgar/jyoti/sword/chal
 // ping „każdemu przeciwnikowi" nie ma celu (ward/hexproof go nie zatrzymują) i w
 // multiplayerze trafia wszystkich.
 test('PMSSB-90/F-90-9: fear-of-burning-alive — ETB „4 obrażenia każdemu przeciwnikowi" w skali życia', () => {
-  assert.equal(castScore('fear-of-burning-alive'), '81.00');
-  assert.equal(castScore('fear-of-burning-alive', (s) => { s.players.find((p) => p.id === 'p2').life = 4; }), '138.60',
+  assert.equal(castScore('fear-of-burning-alive'), '82.80');
+  assert.equal(castScore('fear-of-burning-alive', (s) => { s.players.find((p) => p.id === 'p2').life = 4; }), '140.40',
     'dobijające obrażenia z ETB muszą być warte więcej niż chip (wspólna skala życia)');
 });

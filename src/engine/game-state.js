@@ -2655,7 +2655,13 @@ export function execute(state, input) {
     }));
     // Reszta akcji turowych startu tury (odkręcenie + upkeep) — TA SAMA
     // funkcja, którą pominięto przy pauzie (L41: jedno źródło sekwencji).
-    beginTurnContinuation(state, state.events, { keepTappedIds });
+    // F13: `beginTurn` dopisuje zdarzenia do `state.events` sam i zwraca je
+    // wywołującemu, więc zbieramy lokalnie i dokładamy tylko nowe (jak
+    // `pass_priority`) — inaczej start tury był w strumieniu i logu dwa razy.
+    const turnEvents = [];
+    beginTurnContinuation(state, turnEvents, { keepTappedIds });
+    const recorded = new Set(state.events.slice(before));
+    state.events.push(...turnEvents.filter((e) => !recorded.has(e)));
     return accepted(state, cmd, { ok: true, events: state.events.slice(before) });
   }
   if (cmd.type === 'concede') {
@@ -5422,7 +5428,8 @@ export function execute(state, input) {
     //   wskazującym null są pomijane przez applyEffect.
     const specOptional = Boolean(pending.ability?.trigger?.requiresTarget?.optional);
     const mayFire = pending.ability?.trigger?.mayFire === true;
-    if (sourceLegal && (chosen !== null || (!specOptional && !mayFire))) {
+    const fires = sourceLegal && (chosen !== null || (!specOptional && !mayFire));
+    if (fires) {
       // T6: wybrany cel wędruje z triggerem na STOS — rozstrzyga się po passach.
       const entry = queueTriggerToStack(state, pending.ability, source, [...pending.fixedTargetIds, chosen], [], pending.extra ?? {});
       if (pending.deathBatchSlotId && state.pendingDeathTriggerBatch) {
@@ -5431,7 +5438,7 @@ export function execute(state, input) {
     }
     state.events.push(event('trigger_target_resolved', {
       playerId: pending.playerId, sourceId: pending.sourceId, cardId: pending.cardId,
-      targetId: chosen, noEffect: !sourceLegal || chosen === null,
+      targetId: chosen, noEffect: !fires, // F13: „up to one" bez celu nadal trafia na stos
       remaining: state.pendingTriggerTargets.length,
     }));
     if (pending.deathBatchSlotId && state.pendingDeathTriggerBatch) {
@@ -10816,6 +10823,11 @@ export function playerView(state, playerId) {
     descendedThisTurn: { ...state.descendedThisTurn },
     cardsLeftGraveyardThisTurn: { ...(state.cardsLeftGraveyardThisTurn ?? {}) },
     playersAttackedThisTurn: { ...(state.playersAttackedThisTurn ?? {}) },
+    // F7b (audyt PR #199, ADR 0017): kto oberwał w tej turze jest jawne i
+    // decyduje o koszcie („costs {1} less … for each opponent who was dealt
+    // damage this turn", Gnoll War Band) — bez tego bot liczył inną cenę niż
+    // silnik.
+    damageTakenByPlayerThisTurn: { ...(state.damageTakenByPlayerThisTurn ?? {}) },
     // M107 (ADR 0017 — kompletność widoku; zlecenie właściciela 2026-08-16):
     // PEŁNA sekcja WALKI. Do tej pory widok nie niósł jej wcale: kontroler
     // (bot, UI, tester) musiał rekonstruować walkę ze znaczników na kaflach

@@ -183,14 +183,16 @@ test('PMSSB-24/A5: etykieta śladu rozróżnia permutacje (16 wariantów = 16 et
 
 test('PMSSB-24/A6 (kotwica): decyzja o podzbiorze odłożonym jest BEZ zmian', () => {
   // Pomiar PRZED (P3/P7): trzy zbędne landy w ręce + land na stole ⇒ land
-  // na wierzchu jest zbędny i idzie na spód: 26 vs keep 20.
+  // na wierzchu jest zbędny i idzie na spód: 26 vs keep 20. F12 (2026-12-22):
+  // zostawiony NAD dobrą kartą opóźnia ją o dobranie — keep 20 → 16,4
+  // (−(1−0,6)·9); wartość odłożenia bez zmian.
   const { state } = base({
     top: ['secluded-steppe', 'highland-game'],
     hand: ['secluded-steppe', 'secluded-steppe', 'secluded-steppe'],
     lands: 6,
   });
   assert.equal(scoreOf(state, 'resolve_scry(bottom:t0)'), 26);
-  assert.equal(scoreOf(state, 'resolve_scry(keep)'), 20);
+  assert.equal(scoreOf(state, 'resolve_scry(keep)'), 16.4);
   // …i przy wyłączonym członie kolejności też (człon nie przesuwa podzbioru).
   assert.equal(scoreOf(state, 'resolve_scry(bottom:t0)', KOLEJNOSC_OFF), 26);
 });

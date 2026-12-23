@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -35,30 +37,30 @@ function castScore(cardId, lib, setupFn) {
 }
 
 // PMSSB-11 Wave-A (F-S): exploit/devour-net = max(0, benefit-cheapest-sac)!
-test('PMSSB11-A: silumgar FIRES +2.7 (68.40) victim+foe2/2', () => {
-  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['68.40']);
+test('PMSSB11-A: silumgar FIRES +2.7 (69.30) victim+foe2/2', () => {
+  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['69.30']);
 });
-test('PMSSB11-A: drowner FIRES +5.4 (71.10) victim+lib', () => {
-  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['71.10']);
+test('PMSSB11-A: drowner FIRES +5.4 (72.00) victim+lib', () => {
+  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['72.00']);
 });
-test('PMSSB11-A: gorger FIRES +2.7 (72.91) trash-victim', () => {
-  assert.deepEqual(castScore('gorger-wurm', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['72.91']);
+test('PMSSB11-A: gorger FIRES +2.7 (74.71) trash-victim', () => {
+  assert.deepEqual(castScore('gorger-wurm', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['74.71']);
 });
 test('PMSSB11-A: gates-CLOSED (bare/victim-only/big-T/no-kill/unworthy/lib0/big-sac/no-trash)', () => {
-  assert.deepEqual(castScore('silumgar-butcher', 30), ['65.70']);
-  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); }), ['65.70']);
-  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); foe(s, 5, 5, 5); }), ['65.70']);
-  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 5, 5, 6); foe(s, 2, 2, 2); }), ['65.70']);
-  assert.deepEqual(castScore('gurmag-drowner', 30), ['65.70']);
-  assert.deepEqual(castScore('gurmag-drowner', 0, (s) => { vic(s, 1, 1, 0); }), ['65.70']);
-  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 5, 5, 6); }), ['65.70']);
-  assert.deepEqual(castScore('gorger-wurm', 30), ['70.21']);
-  assert.deepEqual(castScore('gorger-wurm', 30, (s) => { vic(s, 5, 5, 6); }), ['70.21']);
+  assert.deepEqual(castScore('silumgar-butcher', 30), ['66.60']);
+  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); }), ['66.60']);
+  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); foe(s, 5, 5, 5); }), ['66.60']);
+  assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 5, 5, 6); foe(s, 2, 2, 2); }), ['66.60']);
+  assert.deepEqual(castScore('gurmag-drowner', 30), ['66.60']);
+  assert.deepEqual(castScore('gurmag-drowner', 0, (s) => { vic(s, 1, 1, 0); }), ['66.60']);
+  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 5, 5, 6); }), ['66.60']);
+  assert.deepEqual(castScore('gorger-wurm', 30), ['72.01']);
+  assert.deepEqual(castScore('gorger-wurm', 30, (s) => { vic(s, 5, 5, 6); }), ['72.01']);
 });
 test('PMSSB11-A: guards-COVERED (rampager/rites/splinters/strands/dreadmaw)', () => {
-  assert.deepEqual(castScore('rust-shield-rampager', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['78.30', '69.31']);
+  assert.deepEqual(castScore('rust-shield-rampager', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['79.20', '70.21']);
   assert.deepEqual(castScore('village-rites', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['8.00']);
   assert.deepEqual(castScore('bone-splinters', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['84.00', '-252.00']);
   assert.deepEqual(castScore('severed-strands', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['85.00']);
-  assert.deepEqual(castScore('kheru-dreadmaw', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['68.41']);
+  assert.deepEqual(castScore('kheru-dreadmaw', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['69.31']);
 });

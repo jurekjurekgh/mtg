@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-71 v3 (2026-10-20) — licznik +1/+1 na SOBIE bez celu (ETB/wyzwalacze) przestaje być stałą 5.
 // Wartość kontekstowa (counterValue): ciało 3 + presja (siła ataku wroga / moje życie) + przewaga
 // liczebna wroga. Przypadek testowy: Nightshade Harvester (wyzwalacz „land opponent controls enters”
@@ -59,9 +61,9 @@ test('PMSSB-71 v3 pin (nie RED: przechodzi też na HEAD, różnicę niesie czę�
 });
 
 test('PMSSB-71 v3 anti-over-fix: neutralny stół (brak presji i przewagi wroga) — licznik to wartość ciała, bez stałej 5', () => {
-  // Pomiar PRZED: 69,57 (stała 5). Po: 68,31 (ciało 3 za licznik). Różnica 1,26 = (5 − 3) × waga licznika.
+  // Pomiar PRZED: 69,57 (stała 5). Po: 68,31 (ciało 3 za licznik). Różnica 1,26 = (5 − 3) × waga licznika. F7a: + 0,9 (pip).
   const neutral = castScore({});
-  assert.ok(Math.abs(neutral - 68.3109) < 1e-3, `neutralna wycena ${neutral} (oczekiwano wartości ciała 3)`);
+  assert.ok(Math.abs(neutral - 69.2109) < 1e-3, `neutralna wycena ${neutral} (oczekiwano wartości ciała 3)`);
 });
 
 test('PMSSB-71 v3 pokrętła: presja 0 i przewaga 0 wyłączają kontekst (wycena jak przy pustym stole)', () => {

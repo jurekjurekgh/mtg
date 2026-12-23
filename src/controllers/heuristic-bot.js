@@ -30,7 +30,7 @@ export function manaSourceOfView(object) {
 function koloryZrodlaWidoku(object) {
   return manaSourceOfView(object)?.colors ?? [];
 }
-import { coloredPipsOf, matchColorRequirements, unitCoversRequirement } from '../engine/mana-cost.js';
+import { coloredPipsOf, matchColorRequirements, reduceGenericCost, unitCoversRequirement } from '../engine/mana-cost.js';
 // N: wspólna miara automatu płatności dla kontrolerów (cast osiągalny tylko
 // po manualnej produkcji many bot pomija, jak przy płatnościach K).
 import { autoManaUnits as autoManaJednostki, restrictedManaUnits as ograniczoneManaJednostki, castBeyondAutoMana as castNieopłacalnyAuto, hasManaActivationOffer as castFiltersApplicable, triggerPaymentBeyondAuto } from './mana-offer-guards.js';
@@ -1833,17 +1833,29 @@ export const LIBRARY_DRAIN_CAST_TYPES = new Set(
  * liczona z WIDOKU bota.
  *
  * Silnik liczy koszt efektywny przez `effectiveSpellManaCost` na pełnym stanie
- * (CR 601.2f); bot działa na widoku, więc ten sam warunek affinity liczymy na
- * `zones.battlefield`. Obsługujemy wyłącznie warunek `affinityToEnchantments`
- * (jedyny w katalogu) — nieznany warunek zwraca 0, czyli zachowanie sprzed fali
+ * (CR 601.2f); bot działa na widoku, więc te same warunki liczymy na jawnych
+ * strefach. F7b (audyt PR #199): komplet warunków `conditionalCostReduction`,
+ * w tej samej kolejności, wraz z deskryptorem czarów (`def.spell`) — zgodność
+ * z silnikiem i kompletność wobec katalogu pilnuje
+ * `test/audyt-pr199-f7b-costreduction.test.js`. Nieznany warunek zwraca 0
  * (anty-over-fix M429: nic nie zgadujemy).
  *
- * Redukcja dotyczy części GENERYCZNEJ kosztu, więc wywołujący obcina ją do
- * `manaCost` (pipy kolorowe zostają).
+ * Redukcja dotyczy części GENERYCZNEJ kosztu, więc wywołujący przepuszcza ją
+ * przez silnikowe `reduceGenericCost` (pipy kolorowe zostają).
  */
-function cardCostReductionForView(view, def) {
-  const reduction = def?.costReduction;
+export function cardCostReductionForView(view, def) {
+  const reduction = def?.costReduction ?? def?.spell?.costReduction;
   if (!reduction || !Number.isInteger(reduction.amount) || reduction.amount <= 0) return 0;
+  const controlled = () => (view.zones.battlefield ?? [])
+    .filter((object) => object && object.controllerId === view.playerId);
+  const artifacts = () => controlled()
+    .filter((object) => object.kind === 'artifact' || (object.types ?? []).includes('Artifact')).length;
+  // Metalcraft (Stoic Rebuttal): PRÓG liczby artefaktów, nie licznik.
+  if (reduction.condition?.controlsArtifactsAtLeast != null) {
+    return artifacts() >= reduction.condition.controlsArtifactsAtLeast ? reduction.amount : 0;
+  }
+  // Affinity for artifacts (Steelfin Whale): per artefakt, także artefakt-stwór.
+  if (reduction.condition?.affinityToArtifacts) return reduction.amount * artifacts();
   if (reduction.condition?.affinityToEnchantments) {
     const count = (view.zones.battlefield ?? []).filter((object) => object
       && object.controllerId === view.playerId
@@ -1879,6 +1891,19 @@ function cardCostReductionForView(view, def) {
       && object.controllerId === view.playerId
       && (object.kind === 'creature' || (object.types ?? []).includes('Creature'))).length;
     return reduction.amount * count;
+  }
+  // Gnoll War Band: per PRZECIWNIK, któremu zadano obrażenia w tej turze.
+  if (reduction.condition?.perOpponentDealtDamageThisTurn) {
+    return reduction.amount * (view.players ?? []).filter((player) => player.id !== view.playerId
+      && view.damageTakenByPlayerThisTurn?.[player.id]).length;
+  }
+  // „If you control a <podtyp>" (Academy Journeymage, Chill of the Grave):
+  // changeling jest każdym typem stwora (CR 702.73a), zakryty nie ma podtypów.
+  const subtype = reduction.condition?.controlsSubtype;
+  if (subtype != null) {
+    return controlled().some((object) => !object.faceDown
+      && ((object.subtypes ?? []).includes(subtype) || (object.keywords ?? []).includes('changeling')))
+      ? reduction.amount : 0;
   }
   return 0;
 }
@@ -2900,6 +2925,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // NIE MA legalnego celu i fizzluje (pomiar SS-04: 77,40 przy wrogim odkręconym 3/3
     // = 77,40 przy tapniętym 7/7; SS-02: tyle samo we własnym main1, co w turze rywala
     // po jego ataku). Pytamy TĘ SAMĄ listę, z której korzysta wybór celu (L41).
+    // F11 (audyt PR #199): `creature` i pochodne to ta sama klasa — cudzy ARTEFAKT
+    // uchodził za cel „target creature" i dokładał premię za trigger, który tam nie trafi.
+    if (['creature', 'creature_opponent_controls', 'creature_with_power_at_most'].includes(raw)) {
+      return publicEtbTargets(view, typeof spec === 'string' ? { type: spec } : spec, source)
+        .some((id) => objectOnBoard(view, id)?.controllerId !== view.playerId);
+    }
     if (raw === 'tapped_creature' || raw === 'untapped_creature') {
       return publicEtbTargets(view, typeof spec === 'string' ? { type: spec } : spec, source).length > 0;
     }
@@ -3400,6 +3431,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     return false;
   };
 
+  /**
+   * F11 (audyt PR #199): kwota obrażeń ETB. Kwota DYNAMICZNA jest napisem
+   * (`artifacts_you_control`), więc `3 * e.amount` dawało NaN i bot nigdy nie
+   * rzucał Reclusive Artificera ani Warmaker Gunship przy stworze wroga.
+   * Odczyt wspólny z obrażeniami na stosie (`damageAmountForTarget`, L41);
+   * wchodzący artefakt liczy sam siebie — trigger rozstrzyga się, gdy już stoi.
+   */
+  const etbDamageAmount = (view, effect, def) => {
+    if (Number.isInteger(effect.amount ?? 1)) return effect.amount ?? 1;
+    const self = effect.amount === 'artifacts_you_control' && (def?.types ?? []).includes('Artifact') ? 1 : 0;
+    return damageAmountForTarget(view, effect, { controllerId: view.playerId }, null) + self;
+  };
+
   const ETB_EFFECT_BONUS = Object.freeze({
     // PMSSB-3/F10: ETB-draw BEZ guardu deck-outu (cast/ability mają
     // drawDeckingPenalty — L41; Rager przy pustej bibliotece dostawał +9
@@ -3524,7 +3568,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Zawsze w parze z tap_permanent, więc tempo liczy się sumą.
     dont_untap_next_untap_step: (e, view, req) => (etbEnemyHasTarget(view, req) ? 10 : 0),
     detain: (e, view, req) => (etbEnemyHasTarget(view, req) ? 8 : 0),
-    damage: (e, view, req) => (etbEnemyHasTarget(view, req) ? Math.min(3 * (e.amount ?? 1), 15) : 0),
+    damage: (e, view, req, def) => (etbEnemyHasTarget(view, req, def)
+      ? Math.min(3 * etbDamageAmount(view, e, def), 15) : 0),
     damage_divided: (e, view, req) => (etbEnemyHasTarget(view, req) ? 15 : 0),
     // PMSSB-90/F-90-9 (L41): „zadaj N obrażeń każdemu przeciwnikowi" ma w kodzie
     // PIĘĆ ścieżek wyceny i cztery z nich liczą to wspólną skalą
@@ -4038,8 +4083,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const thin = exploitThinBoardPenalty(view, victims.length);
           total += Math.max(0, selfModel.gain - cena - thin - P.exploitNetMargin);
         } else {
-          // PMSSB-14/F-I1: helper (x=4: draw+3 — bit-identycznie!).
-          const imp = impulseLookValue(view, 4);
+          // PMSSB-14/F-I1: wspólny helper; F15: liczba kart z deskryptora.
+          const imp = impulseLookValue(view, exploitImpulseLookAmount(def));
           if (imp > 0) total += Math.max(0, imp - cena);
         }
       }
@@ -5010,6 +5055,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   function exploitThinBoardPenalty(view, remainingCreatures) {
     return remainingCreatures < 2 && enemyCreatures(view).length > 0 ? P.exploitThinBoardPenalty : 0;
+  }
+  /** F15: ile kart ogląda trigger exploita „look at the top N, put one into your hand" (0 = nie ten kształt). */
+  function exploitImpulseLookAmount(def) {
+    return (def?.abilities ?? []).filter((ability) => ability?.trigger?.event === 'exploits')
+      .flatMap((ability) => (Array.isArray(ability.effect) ? ability.effect : [ability.effect]))
+      .filter((eff) => eff?.type === 'look_top_put_one_hand_rest_grave')
+      .reduce((max, eff) => Math.max(max, eff.amount ?? 1), 0);
   }
   function exploitMillAmount(def) {
     let razem = 0;
@@ -8547,6 +8599,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    *    (kotwica anty-over-fix M429, `scryOrderWeight: 0` = dawny remis);
    *  - lepszy układ dostaje plus, gorszy minus — decyzja przestaje zależeć
    *    od kolejności enumeracji (klasa L50/L169).
+   *
+   * F12 (pętla E3, 2026-12-22): punkt odniesienia pomija NADMIAROWE LĄDY.
+   * Zatrzymany zbędny ląd pogarszał układ pierwotny, więc samo przestawienie
+   * go w głąb dostawało premię, której nie dostawało jego odłożenie: „las,
+   * Giant" → zostaw las, „Giant, las" → zmiel las (te same karty). Drogi czar
+   * poza zasięgiem zostaje w odniesieniu świadomie (PMSSB-24/A1: za dwie-trzy
+   * tury będzie grywalny); nadmiarowy ląd tylko traci na wartości.
+   * Warunek: pod oglądanymi kartami leży coś jeszcze. Gdy to cała biblioteka,
+   * miejsca lądu nie zajmie inna karta, a mielenie przyspiesza CR 704.5b.
    */
   const libraryOrderValue = (view, keptIds, originalKeptIds) => {
     const weight = P.scryOrderWeight;
@@ -8568,7 +8629,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // kolejność enumeracji i kotwica M135 („zbędny land idzie na spód")
     // przegrywała.
     const discounted = (ids) => ids.reduce((sum, id, i) => sum + Math.max(0, keepOf(id)) * (discount ** i), 0);
-    return weight * (discounted(keptIds) - discounted(originalKeptIds));
+    const unseenBelow = myLibraryCount(view) > cards.length;
+    const surplusLand = (id) => {
+      if (!unseenBelow) return false;
+      const card = cards.find((c) => c.id === id);
+      return ((card?.kind ?? '') === 'land' || (card?.types ?? []).includes('Land')) && keepOf(id) < 0;
+    };
+    return weight * (discounted(keptIds) - discounted(originalKeptIds.filter((id) => !surplusLand(id))));
   };
   const enemyBoardPower = (view) => enemyCreatures(view).reduce((sum, o) => sum + combatPower(o), 0);
   /**
@@ -13024,7 +13091,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     const boardValue = body + P.graveReturnManaWeight * Math.min(mv, potential);
     const soon = colorCastable(view, card) && cardKeepValue(view, card) >= 0;
     let value = P.drawCardValue + boardValue * (soon ? 1 : 1 - P.graveReturnAvailabilityWeight);
-    if ((effect.drawIfSubtypes ?? []).some(subtype => (card.subtypes ?? def?.subtypes ?? []).includes(subtype))) {
+    // F9 (audyt PR #199): changeling jest każdym typem stwora także w grobie
+    // (CR 702.73a) — silnik dobiera kartę (`hasCreatureType`), więc bot też to liczy.
+    const changeling = (card.keywords ?? def?.keywords ?? []).includes('changeling');
+    if ((effect.drawIfSubtypes ?? []).some(subtype => changeling
+      || (card.subtypes ?? def?.subtypes ?? []).includes(subtype))) {
       value += P.drawCardValue + drawDeckingPenalty(view, 1);
     }
     return (effect.type === 'return_creature_card_to_hand' ? P.graveReturnAliasWeight : 1) * value;
@@ -14579,7 +14650,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-35/B2 (wymiar KOSZTU): koszt warp to realna cena wariantu —
         // bez niej wynik był identyczny przy 3 i 6 manach (pomiar PRZED:
         // 70,000 w obu scenariuszach). Skala jak przy rzucie stwora (L41).
-        score -= P.creatureManaCostWeight * ((card.warp.cost ?? 0) + (card.warp.colors ?? []).length);
+        score -= P.creatureManaCostWeight * (card.warp.cost ?? 0); // F10: pełna kwota, pipy w środku (L105)
         // PMSSB-41/A (kryterium właściciela): warp ma sens TYLKO, gdy rzut
         // normalny jest nieosiągalny (wszystkie nietapnięte źródła many) —
         // inaczej gramy kartę, która zostaje na stole zamiast iść do wygnania.
@@ -14607,7 +14678,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         let score = castOfferedNow(view, card) ? 8 : 30;
         // PMSSB-35/B3b: cena odroczenia — mana wyłożona TERAZ (skala rodziny)
         // plus czas: liczniki zdejmowane po jednym na turę (CR 702.62c).
-        score -= P.creatureManaCostWeight * ((card.suspend.cost ?? 0) + (card.suspend.colors ?? []).length);
+        score -= P.creatureManaCostWeight * (card.suspend.cost ?? 0); // F10: pełna kwota, pipy w środku (L105)
         score -= P.suspendWaitPenalty * Math.max(0, card.suspend.timeCounters ?? 0);
         // H2 (zgłoszenie właściciela 2026-11-07): dodatni scoring suspend ma
         // istnieć WYŁĄCZNIE w Głównej 2 — „mana pod koniec tury". W Głównej 1
@@ -14636,16 +14707,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // PMSSB-35/B1 (kontrola (b) procedury — wymiar KOSZTU): zaplotowanie
         // kosztuje manę TERAZ, a rzuca kartę dopiero później; bez ceny warianty
         // {1}{W} i {4}{G} remisowały na bazie 55. Skala jak przy rzucie stwora
-        // (`creatureManaCostWeight`, koszt + pipy — L41/L48).
-        const plotTotal = (card.plot.cost ?? 0) + (card.plot.colors ?? []).length;
+        // (`creatureManaCostWeight`). F7c (audyt PR #199): `plot.cost` to PEŁNA
+        // kwota (Plot {2}{G} = `cost: 3`); `plot.colors` mówi tylko, jakiego
+        // koloru są te jednostki — bez `+ pipy` (L105).
+        const plotTotal = card.plot.cost ?? 0;
         score -= P.creatureManaCostWeight * plotTotal;
         // PMSSB-35/B1b (dowód decyzyjny S6): gdy rzut tej karty JEST już
         // w ofertach, plot ma sens wyłącznie jako realna oszczędność many —
         // inaczej jest grą dominowaną (płacisz co najmniej tyle samo i czekasz
-        // turę). Zmierzone PRZED: Tumbleweed Rising {1}{G} z plotem {3}{G}
+        // turę). Zmierzone PRZED: Tumbleweed Rising {1}{G} z plotem {2}{G}
         // wybierał plot 55 nad rzutem 49,98.
         if (castOfferedNow(view, card)) {
-          const mvTotal = (card.manaCost ?? 0) + coloredPipsOf(card.cardId).length;
+          const mvTotal = reduceGenericCost(card.cardId, card.manaCost ?? 0,
+            cardCostReductionForView(view, cardDef(card.cardId)));
           if (plotTotal >= mvTotal) score -= P.plotRedundantPenalty;
           score -= P.plotDelayPenalty;
         }
@@ -14836,7 +14910,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             - offWindowFlashProtectionPenalty
             + anticipatedTailValue(view, cardDef(card?.cardId), cmd);
           return finish(cardIsFlash && !isProtectionTrick && !flashAuraCastReady(view, card, target, pumpDesc)
-            ? flashAuraScore - P.flashAuraOffWindowPenalty
+            // F5 (audyt PR #199): kara okna musi gwarantować zejście POD passa
+            // niezależnie od ciała gospodarza (L183: wyzeruj wycenę, potem
+            // odejmij margines — liniowa kara „przebijała” bazę przy 16/16+).
+            ? Math.min(flashAuraScore, 0) - P.flashAuraOffWindowPenalty
             : flashAuraScore);
         }
         const def = card ? cardDef(card.cardId) : undefined;
@@ -14939,10 +15016,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // Pomiar PRZED: 70,2 płasko dla 0 / 3 / 6 enchantmentów — bot nie
           // wiedział, że czar kosztuje 7 / 4 / 1 many, czyli naruszenie
           // kontroli (b) procedury (S11: różne koszty nie mogą remisować).
+          // F7a (audyt PR #199): `manaCost` to mana value, czyli pipy już w nim
+          // są (CR 202.3), a obniżka tnie tylko część generyczną (CR 601.2f) —
+          // cenę liczy ta sama funkcja co w silniku (L41), bez `+ pipy`.
           const costReduction = cardCostReductionForView(view, def);
           score -= P.creatureManaCostWeight
-            * (Math.max(0, (card?.manaCost ?? 0) - costReduction)
-              + coloredPipsOf(card?.cardId ?? '').length);
+            * reduceGenericCost(card?.cardId, card?.manaCost ?? 0, costReduction);
           // PMSSB-72 (L41/b, Convoke): stwory płacące convoke zastępują manę — każdy ratuje
           // creatureManaCostWeight, ale się tapuje (kara convokeTapPenalty). Bez convoke: 0.
           // Kara rośnie z WARTOŚCIĄ CIAŁA tapowanego stwora (moc + wytrzymałość, jak
@@ -15212,12 +15291,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // WARTOŚĆ (warunkowe ETB liczone wyżej), więc teraz uczciwie liczymy
         // ich KOSZT — dopłata opłacalna, tylko gdy premia przewyższa manę.
         if (cmd.kicked === true) {
-          const kk = def?.kicker ?? {};
-          score -= P.creatureManaCostWeight * ((kk.cost ?? 0) + (kk.colors?.length ?? 0));
+          // F10 (audyt PR #199): `cost` to pełna kwota dopłaty, pipy w środku (L105).
+          score -= P.creatureManaCostWeight * (def?.kicker?.cost ?? 0);
         }
         if (cmd.offspring === true) {
-          const oo = def?.offspring ?? {};
-          score -= P.creatureManaCostWeight * ((oo.cost ?? 0) + (oo.colors?.length ?? 0));
+          score -= P.creatureManaCostWeight * (def?.offspring?.cost ?? 0);
         }
         // A (uwaga właściciela 2026-09-23c, Somberwald Spider i inne Morbid):
         // karta z `entersWithCountersIf: { morbid: true }` (CR 614.1c) liczy
@@ -19361,6 +19439,30 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           && ownOpenMana(view) >= abilityManaCost + 1) {
           score += P.lastChanceDrawBonus;
         }
+        // F14 (Żywy Tester, mirrodin-brg vs dominaria-wrg seed 622): {T} przed
+        // deklaracją ODDAJE ATAK tego stwora. Goblin Picker z licznikami (4/4)
+        // przy pustym stole przeciwnika trzy tury z rzędu wymieniał kartę
+        // zamiast bić; ten sam wynik był przy 4 życiach przeciwnika. Karę miał
+        // tylko pump (gałąź wyżej — tu ją pomijamy, żeby nie liczyć dwa razy).
+        // Mana poza regułą: płaci za rozwój tej samej tury. Skazany stwór
+        // i tak nie zaatakuje, więc jego {T} nic nie kosztuje. DODATKOWA karta
+        // (dobranie bez odrzucenia, Deepwood Denizen — uwaga właściciela M280/D)
+        // jest warta tyle co te obrażenia: płaci tylko za oddany lethal.
+        if (P.tapForfeitsAttackWeight > 0 && taps && source?.kind === 'creature'
+          && myTurn(view) && ['main1', 'beginning_of_combat'].includes(view.turn.step)
+          && canAttackNow(source)
+          && !abilityEffectTypes.some((type) => ['pump', 'buff_creature_until_end_of_turn', 'add_mana'].includes(type))
+          && !permanentDoomedThisTurn(view, source)
+          && attackIntendsCreature(view, source.id)) {
+          const extraCard = abilityEffectTypes.includes('draw_cards') && !ability?.cost?.discardCard;
+          if (!extraCard) score -= P.tapForfeitsAttackWeight * combatPower(source);
+          const foeLife = enemy(view)?.life ?? 0;
+          const sentPower = myCreatures(view)
+            .filter((o) => canAttackNow(o) && (o.id === source.id || attackIntendsCreature(view, o.id)))
+            .reduce((sum, o) => sum + combatPower(o), 0);
+          if (untappedEnemyBlockers(view).length === 0
+            && sentPower >= foeLife && sentPower - combatPower(source) < foeLife) score -= P.counterLethalClockBonus;
+        }
         return finish(score);
       }
       case 'declare_attackers': {
@@ -21722,6 +21824,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const remaining = myCreatures(view).length - 1;
           const thin = exploitThinBoardPenalty(view, remaining);
           return finish(P.exploitSkipBase + selfModel.gain - cena - thin - P.exploitNetMargin);
+        }
+        // F15 (Żywy Tester 2026-12-22, Gurmag Drowner): trigger „obejrzyj N,
+        // jedna do ręki" jest wart tyle, ile liczy rzut (`anticipatedSacValue`,
+        // L41a), a nie stałe 40. Pomiar PRZED: 40 − cena dawało 25 za 5/5
+        // wobec skip 20 — bot oddawał KAŻDEGO stwora za wybór jednej karty.
+        const lookAmount = exploitImpulseLookAmount(srcDef);
+        if (lookAmount > 0) {
+          return finish(P.exploitSkipBase + impulseLookValue(view, lookAmount) - cena - P.exploitNetMargin);
         }
         // Poświęcenie jest warte mniej, im cenniejsza ofiara; bazowy zysk
         // z exploita musi przewyższyć stratę (inaczej wygrywa skip).

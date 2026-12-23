@@ -34,7 +34,8 @@ Walidację wymusza `validateDeck` (`src/cards/deck-validation.js`) — domyślni
 Talie **buduje generator** `tools/generate-plan-decks.mjs` — on jest źródłem
 prawdy przydziału karty do talii, a `test/repo-decks.test.js` pilnuje, że pliki
 w `decks/` są zgodne z generatorem (uruchomienie go nie może nic zmienić) oraz
-że każda wspierana karta nielandowa jest w DOKŁADNIE jednej talii.
+że każda wspierana karta nielandowa jest w 0 lub 1 talii (plan z ≥ 15 kartami
+ma jedną talię; karty planów czekających `waitingPlans` leżą poza taliami).
 
 Zasady przydziału ([ADR 0023](../docs/decisions/0023-decks-per-plan-and-benchmark-sample.md)):
 

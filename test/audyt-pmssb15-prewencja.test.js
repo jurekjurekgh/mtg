@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addObject, createGameState, execute, playerView } from '../src/engine/game-state.js';
@@ -280,7 +282,8 @@ test('PMSSB-15/F4: Shieldmage — flash-ratunek własnego artifact-stwora wygryw
   // Dawniej odwrócona kolejność (66.6 ratunek < 70.2 pustka) — finding F4.
   assert.ok(saveScore > emptyScore, `ratunek (${saveScore}) ma wygrywać z pustką (${emptyScore})`);
   assert.ok(saveScore >= 75, `ratunek ma być zdecydowany (>=75), jest ${saveScore}`);
-  assert.ok(emptyScore <= 68, `pustka bez artifact-stworów ma tracić ETB (<=68), jest ${emptyScore}`);
+  // F7a: {1}{W}{U} kosztuje 3, nie 5 — cała skala +1,8 (dawniej pustka 67,5 i próg 68; błąd F4 dałby dziś 72,0).
+  assert.ok(emptyScore <= 69.8, `pustka bez artifact-stworów ma tracić ETB (<=69,8), jest ${emptyScore}`);
 });
 
 test('PMSSB-15/F4: moje atakujące artifact-stwory z lethalem też ratują ETB (moja tura)', () => {
@@ -458,8 +461,8 @@ test("Audyt #144/F1: burn na stosie podnosi okno ETB Shieldmage'a (martwy pendin
   };
   const without = build(false);
   const withBurn = build(true);
-  assert.equal(without, 66.60090000000001, 'baza okna bez stosu (bez dryfu)');
-  assert.equal(withBurn, 77.40090000000001, 'burn na stosie dolicza ocalone ciało (było 66.6 — pole martwe)');
+  assert.equal(without, 68.40090000000001, 'baza okna bez stosu (bez dryfu)');
+  assert.equal(withBurn, 79.20090000000000, 'burn na stosie dolicza ocalone ciało (było 66.6 — pole martwe)');
   assert.ok(withBurn > without + 10, 'odpowiedź na burn musi realnie kupować ETB');
 });
 

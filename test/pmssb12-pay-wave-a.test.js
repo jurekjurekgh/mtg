@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -47,8 +49,8 @@ test('PMSSB12-A: spellbomb color-gate CLOSED (wrong-color/no-land SAME)', () => 
   assert.deepEqual(score('horizon-spellbomb', 'cast_permanent', 14, (s) => { land(s, 'm1', 'basic-mountain'); foe(s); }), ['65.70']);
 });
 test('PMSSB12-A: descendant FIRES +0.45-blocked / +0.9-open', () => {
-  assert.deepEqual(score('descendant-of-storms', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); foe(s); }), ['69.75']);
-  assert.deepEqual(score('descendant-of-storms', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); }), ['66.60']);
+  assert.deepEqual(score('descendant-of-storms', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); foe(s); }), ['70.65']);
+  assert.deepEqual(score('descendant-of-storms', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); }), ['67.50']);
 });
 // K (2026-10-29, zgłoszenie właściciela): ląd z ETB „zapłać {N} albo poświęć"
 // przy NIEDOSTĘPNEJ manie nie może być zagrany — poprzednio kara −12 siedziała
@@ -62,6 +64,6 @@ test('PMSSB12-A: spire pay-or-sac (84-pay / −20-sac / 81-sonda)', () => {
   assert.deepEqual(score('rupture-spire', 'play_land', 0), ['-20.00']);
   assert.deepEqual(score('rupture-spire', 'play_land', 14, (s) => { land(s, 'm1', 'basic-mountain'); land(s, 'w1', 'basic-plains'); foe(s); }), ['81.00']);
 });
-test('PMSSB12-A: forebear grave-SKIP SAME (70.20)', () => {
-  assert.deepEqual(score('furious-forebear', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); foe(s); }), ['70.20']);
+test('PMSSB12-A: forebear grave-SKIP SAME (71.10)', () => {
+  assert.deepEqual(score('furious-forebear', 'cast_permanent', 14, (s) => { land(s, 'w1', 'basic-plains'); foe(s); }), ['71.10']);
 });

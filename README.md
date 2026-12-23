@@ -70,6 +70,7 @@ zgodnie z konwencją generatora i strażnika liczności.
 ### Talie jednoplanowe
 
 | Plik | Nazwa | Kolory | Kart łącznie | w tym basic-lądy | pozostałych (nie-basic) |
+|---|---|---|---|---|---|
 | `alara` | Alara | WUBRG | 42 | 14 | 28 |
 | `dominaria-ub` | Dominaria (UB) | WUB | 38 | 13 | 25 |
 | `dominaria-wrg` | Dominaria (WRG) | WBRG | 36 | 12 | 24 |

@@ -1393,6 +1393,10 @@ export async function runTableGame({
   selectDeck('#deck-bot', bot);
   logL(`== NOWA PARTIA: gracz=${human} vs bot=${bot}, seed=${seed}, profil=${profile}, policy-seed=${policySeed}, tick-rate=${tickRate} ==`);
   $('#new-game').click();
+  // Nieudany start (np. zepsuty plik talii) zostawia na stole partię domyślną:
+  // tester rozgrywał ją do końca i podpisywał nazwami żądanych talii.
+  const startFailure = text($('#notice-body')).trim();
+  if (startFailure.startsWith('Nie udało się rozpocząć partii')) throw new Error(startFailure);
   await sleep(300);
 
   for (let i = 0; i < steps; i += 1) {

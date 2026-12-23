@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 // PMSSB-4 fala A: wspolna drabina zycia + noga-gain w cast/ETB + dedupy.
 // F-A0: gainLifeValue (M236 bez zmian liczb) ; F-A1: cast gain-leg (douse/
 // consume-X/severed-T/divine-MV) ; F-A1b: feed tiers(min(x,3)) ; F-A2: ETB
@@ -78,11 +80,16 @@ function approx(score, want, msg) {
   assert.ok(Math.abs(score - want) < 1e-6, `${msg}: oczekiwano ${want}, jest ${score}`);
 }
 
+// F14 (2026-12-22): {T} w Głównej 1 oddaje atak na pusty stół wroga — każda nota
+// zdolności −2,25 za punkt mocy (Soulmender 1/1, Mournful Zombie 2/1). Drabina życia
+// (różnice 1 pkt między progami) bez zmian.
+const ODDANY_ATAK = 2.25;
+
 test('F-A0: drabina M236 nietknieta ekstrakcja (soulmender 3/4/5)', () => {
   for (const [life, want] of [[20, 3], [10, 4], [5, 5]]) {
     const s = newState(); fillLibrary(s); setLife(s, life);
     fieldCard(s, 'sm', 'soulmender');
-    assert.equal(scoreOf(s, 'activate_ability(sm'), want, `soulmender@zycie${life}`);
+    assert.equal(scoreOf(s, 'activate_ability(sm'), want - ODDANY_ATAK, `soulmender@zycie${life}`);
   }
 });
 
@@ -165,18 +172,18 @@ test('F-A2: ETB-gain przez tiers i wrazliwe na zycie (healer/paladin)', () => {
   for (const life of [20, 5]) {
     const s = newState(); fillLibrary(s); setLife(s, life); addBasics(s, ['G'], 6);
     handCard(s, 'k', 'healer-of-the-glade');
-    approx(scoreOf(s, 'cast_permanent(k'), life === 20 ? 66.6018 : 69.3018, `healer@zycie${life} (bylo 70.2018 plasko)`);
+    approx(scoreOf(s, 'cast_permanent(k'), life === 20 ? 67.5018 : 70.2018, `healer@zycie${life} (bylo 70.2018 plasko)`);
   }
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['G'], 7);
   handCard(s, 'k', 'spinewoods-paladin');
-  approx(scoreOf(s, 'cast_permanent(k'), 73.5072, 'paladin@20 (PMSSB-67/F4 trample ×moc×próg −0.3; PMSSB-64 było 73.8072, przed 75.6072)');
+  approx(scoreOf(s, 'cast_permanent(k'), 74.4072, 'paladin@20 (PMSSB-67/F4 trample ×moc×próg −0.3; PMSSB-64 było 73.8072, przed 75.6072)');
 });
 
 test('F-A2b: skymarch ETB-drain: gain-tiers + foe-lose +4', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['B'], 5);
   handCard(s, 'sk', 'skymarch-bloodletter');
   fieldCreature(s, 'wrog', 'p2', 2, 2);
-  approx(scoreOf(s, 'cast_permanent(sk'), 77.7018, 'skymarch (PMSSB-64 latanie 2-mocy +2.1; bylo 75.6018)');
+  approx(scoreOf(s, 'cast_permanent(sk'), 78.6018, 'skymarch (PMSSB-64 latanie 2-mocy +2.1; bylo 75.6018)');
 });
 
 test('F-A3: talisman = soulmender (dedup M155: 6->3, 8->5)', () => {
@@ -190,11 +197,11 @@ test('F-A3: talisman = soulmender (dedup M155: 6->3, 8->5)', () => {
 test('F-A4+F-A5: zombie: self-tiers (5->3), foe-dedup (-55->-29), koszt {1} (PMSSB-34/B)', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20); addBasics(s, ['W'], 3);
   fieldCard(s, 'zom', 'mournful-zombie');
-  assert.equal(scoreOf(s, 'activate_ability(zom#0->p1'), 2, 'zombie w siebie@20 (bylo 5 flat; −1 koszt many)');
-  assert.equal(scoreOf(s, 'activate_ability(zom#0->p2'), -30, 'zombie we wroga (bylo -55: M157+misaim; −1 koszt)');
+  assert.equal(scoreOf(s, 'activate_ability(zom#0->p1'), 2 - 2 * ODDANY_ATAK, 'zombie w siebie@20 (bylo 5 flat; −1 koszt many)');
+  assert.equal(scoreOf(s, 'activate_ability(zom#0->p2'), -30 - 2 * ODDANY_ATAK, 'zombie we wroga (bylo -55: M157+misaim; −1 koszt)');
   const t = newState(); fillLibrary(t); setLife(t, 5); addBasics(t, ['W'], 3);
   fieldCard(t, 'zom', 'mournful-zombie');
-  assert.equal(scoreOf(t, 'activate_ability(zom#0->p1'), 4, 'zombie w siebie@5 (ratunek; −1 koszt)');
+  assert.equal(scoreOf(t, 'activate_ability(zom#0->p1'), 4 - 2 * ODDANY_ATAK, 'zombie w siebie@5 (ratunek; −1 koszt)');
 });
 
 test('F-A5b: scroll-of-avacyn: gain5 tylko z Aniolem (bramka stanu)', () => {

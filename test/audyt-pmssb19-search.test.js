@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addObject, createGameState, playerView } from '../src/engine/game-state.js';
@@ -148,16 +150,16 @@ test('PMSSB-19/R1: aktywacja Elka = 11 (12 − koszt {1}, PMSSB-34/B; było 2 �
 // L41 — bazy ETB bez dryfu (stara tabela 10/9 przez wspólny helper).
 // ---------------------------------------------------------------------------
 
-test('PMSSB-19/L41: kor-cartographer (ETB na planszę) ≈ 72.9009 — baza 10 bez zmian', () => {
+test('PMSSB-19/L41: kor-cartographer (ETB na planszę) ≈ 73.8009 — baza 10 bez zmian', () => {
   const state = base(24);
   putSpell(state, 'a', 'kor-cartographer', 'p2', 'hand');
   const { options } = decide(state);
-  approx(optionScore(options, 'cast_permanent(a)'), 72.9009, 'kor');
+  approx(optionScore(options, 'cast_permanent(a)'), 73.8009, 'kor');
 });
 
-test('PMSSB-19/L41: fierce-empath (ETB do ręki, nie ląd) ≈ 70.1991 — baza 9 bez zmian', () => {
+test('PMSSB-19/L41: fierce-empath (ETB do ręki, nie ląd) ≈ 71.0991 — baza 9 bez zmian', () => {
   const state = base(24);
   putSpell(state, 'a', 'fierce-empath', 'p2', 'hand');
   const { options } = decide(state);
-  approx(optionScore(options, 'cast_permanent(a)'), 70.1991, 'empath');
+  approx(optionScore(options, 'cast_permanent(a)'), 71.0991, 'empath');
 });

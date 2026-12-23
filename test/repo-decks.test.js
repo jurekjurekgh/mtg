@@ -58,9 +58,10 @@ test('M228 (ADR 0024): Innistrad po podziale kolorystycznym — dwie talie ≥15
   assert.equal(brg.lands, Math.ceil(brg.spells / 2), 'brg: landy = ceil(nielandów/2)');
 });
 
-test('M178 (ADR 0023): każda wspierana karta jest w DOKŁADNIE jednej talii', () => {
-  // Rewolucja talii: talie per PLAN pokrywają CAŁY wspierany katalog bez
-  // duplikatów między taliami (singleton globalny — nie tylko w talii).
+test('M178 (ADR 0023): każda wspierana karta jest w 0 lub 1 talii (waitingPlans czekają poza)', () => {
+  // Rewolucja talii: talie per PLAN pokrywają wspierany katalog bez
+  // duplikatów między taliami (singleton globalny — nie tylko w talii);
+  // plan z ≥15 kartami ma 1 talię, plany czekające (ADR 0033) — 0.
   const registry = createCardRegistry();
   const seen = new Map(); // cardId -> [pliki]
   for (const file of deckFiles) {
@@ -90,8 +91,8 @@ test('M178 (ADR 0023): generator talii jest zgodny z plikami w decks/', () => {
   const files = buildDecks();
   const onDisk = new Set(deckFiles.map((f) => f.replace(/\.txt$/, '')));
   // M181: po każdym batchu uruchom `node tools/generate-plan-decks.mjs` —
-  // generator sam AWANSUJE plan z worka przy 15+ kartach (nowa talia,
-  // przeliczone landy); ten strażnik wymusza regenerację.
+  // generator sam tworzy talię planu przy 15+ kartach (nowa talia, przeliczone
+  // landy; ADR 0033 — nie ma worków); ten strażnik wymusza regenerację.
   assert.deepEqual([...files.keys()].sort(), [...onDisk].sort(),
     'zestaw talii = wyjście generatora — uruchom: node tools/generate-plan-decks.mjs (auto-awans planów 15+, ADR 0023 §4)');
   for (const [file, text] of files) {
@@ -100,7 +101,7 @@ test('M178 (ADR 0023): generator talii jest zgodny z plikami w decks/', () => {
   }
 });
 
-test('każda wspierana karta nielandowa jest w którejś talii (konwencja M33+)', () => {
+test('każda wspierana karta nielandowa jest w 0 lub 1 talii (konwencja M33+, waitingPlans poza)', () => {
   // M194/K1 (Batch 47): katalog ma DWA egzemplarze niektórych kart (Curate
   // BRO/STX, Negate M20/M15). Porównywanie po NAZWIE uznałoby oba za pokryte,
   // gdy w taliach jest tylko jeden — a to dokładnie ta cicha pomyłka, przed

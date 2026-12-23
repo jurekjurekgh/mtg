@@ -88,13 +88,13 @@ export const BENCH_BOT_FACTORIES = Object.freeze({
  * próbki = jednorazowa rekalibracja progów w test/bot-benchmark.test.js
  * regułą „zmierzone −15 p.p., tylko w górę”.
  *
- * Wybór: talie jednoplanowe (bez worków — przejściowe, ADR 0023), posortowane
+ * Wybór: talie jednoplanowe (bez worków — wycofane, ADR 0033), posortowane
  * alfabetycznie, pierwsze BENCH_SAMPLE_SIZE. Sortowanie + stała liczba czynią
  * wybór DETERMINISTYCZNYM (ADR 0005): ten sam katalog → ta sama próbka.
  */
 export const BENCH_SAMPLE_SIZE = 6;
 
-/** Talie dopuszczone do benchmarku: jednoplanowe, BEZ worków (ADR 0023 §5). */
+/** Talie dopuszczone do benchmarku: jednoplanowe, BEZ worków (ADR 0033). */
 export function benchmarkDecks(decksDir = 'decks') {
   return listRepoDeckNames(decksDir)
 
@@ -453,7 +453,8 @@ export function runBenchmark({
   stallMs = 0,
 } = {}) {
   const registry = createCardRegistry();
-  // ADR 0023 §5: worki nie wchodzą do benchmarku (ani szybkiego, ani pełnego).
+  // ADR 0033: worki nie istnieją, a ich karty czekają w waitingPlans — do
+  // benchmarku (szybkiego i pełnego) wchodzą wyłącznie talie jednoplanowe.
   const deckNames = (decks ?? benchmarkDecks(decksDir)).slice().sort();
   if (deckNames.length < 1) throw new Error(`Brak talii benchmarku w ${decksDir}`);
   const deckLists = new Map(deckNames.map((name) => [

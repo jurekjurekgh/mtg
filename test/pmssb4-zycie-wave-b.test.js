@@ -83,10 +83,10 @@ test('F-B1: EOT wroga strzela dalej (+3, walka minela)', () => {
   assert.equal(scoreOf(s, 'activate_ability(sm'), 3, 'foe-EOT: brak walki przed untapem');
 });
 
-test('F-B1: brak zagrozenia strzela (presja 0 -> +3)', () => {
+test('F-B1: brak zagrozenia strzela (presja 0 -> +3; F14: −2,25 za oddany atak 1/1, nadal > 0)', () => {
   const s = newState(); fillLibrary(s); setLife(s, 20);
   fieldCard(s, 'sm', 'soulmender');
-  assert.equal(scoreOf(s, 'activate_ability(sm'), 3, 'bez wrogich stworow hold nie ma sensu');
+  assert.equal(scoreOf(s, 'activate_ability(sm'), 0.75, 'bez wrogich stworow hold nie ma sensu');
 });
 
 test('F-B1: declared-attack bez zmian (-6, neededToBlock)', () => {

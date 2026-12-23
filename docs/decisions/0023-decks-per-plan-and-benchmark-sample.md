@@ -1,5 +1,7 @@
 # ADR 0023: Talie per PLAN (worki dla małych planów) i stała próbka benchmarku
 
+> **Nota (2026-12-21):** worki wycofane — [ADR 0033](0033-decks-only-for-plans-above-threshold.md).
+
 - **Status:** Zaakceptowana
 - **Data:** 2026-08-22
 - **Decydenci:** właściciel projektu (zlecenie M178 + dwa doprecyzowania)
@@ -27,9 +29,7 @@ wpisów historii hunterów).
 3. **Singleton** (1x poza basic landami); **landy = ceil(nielandów/2)**, kolory
    proporcjonalnie do pipów kosztów many (każdy używany kolor ≥1).
 4. **Worki są przejściowe:** gdy plan uzbiera 15+ kart, generator przy
-   najbliższym uruchomieniu AUTOMATYCZNIE przenosi go do własnej talii (strażnik
-   `test/m181-auto-awans.test.js` + „pliki = generator" w repo-decks wymuszają
-   regenerację). Jeśli worek spadłby po awansie poniżej 15 nielandów — generator
+   najbliższym uruchomieniu AUTOMATYCZNIE przenosi go do własnej talii (strażniki `m181-auto-awans` i „pliki = generator"). Jeśli worek spadłby po awansie poniżej 15 nielandów — generator
    zatrzymuje się czytelnym błędem: przetasowanie planów między workami to
    świadoma decyzja w mapie, nie automat.
 5. **Testy i benchmark korzystają WYŁĄCZNIE z talii jednoplanowych** (decyzja
@@ -40,11 +40,10 @@ wpisów historii hunterów).
 
 ## Procedura dla przyszłych batchów
 
-- Nowa karta → talia jej PLANU; po dopisaniu karty uruchom
+- Nowa karta → talia jej PLANU; po dopisaniu uruchom
   `node tools/generate-plan-decks.mjs` — to JEDYNY krok ręczny: generator
-  przelicza landy i awansuje plany, które dobiły do 15+.
-- Nowy plan → dopisz do `WOREK_DECKS` (motyw + najmniejsza talia); generator
-  wywróci się jawnym błędem, jeśli plan nie ma przydziału.
+  przelicza landy i zakłada talie planom z 15+.
+- Nowy plan poniżej progu czeka w `waitingPlans` (ADR 0033 — bez map przydziału).
 - Zmiana talii jednoplanowej z próbki benchmarku może przesunąć wyniki — progi
   rekalibrujemy regułą „zmierzone −15 p.p., tylko w górę" (historia w nagłówku
   `test/bot-benchmark.test.js`).

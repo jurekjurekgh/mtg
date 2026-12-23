@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -6,7 +8,6 @@ import { gameObjectDataOf } from '../src/cards/materialize.js';
 import { jumpToStep } from '../src/engine/turn.js';
 import { addMana } from '../src/engine/resources.js';
 import { createHeuristicBot } from '../src/controllers/heuristic-bot.js';
-import { coloredPipsOf } from '../src/engine/mana-cost.js';
 
 /**
  * Audyt Batch53 → zlecenie właściciela 2026-09-05: C-R1–C-R7.
@@ -40,19 +41,17 @@ function addRealCard(s, id, cardId, pid, zone = 'hand') {
 }
 
 /** Syntetyczna bliźniaczka-ciało: te same P/T i TA sama waga kosztu co
- * wzorzec (waga = manaCost + pipy kolorowe z def; syntetyk nie ma def
- * w rejestrze, więc coloredPipsOf = 0 — manaCost bliźniaka = wzorca
- * manaCost + liczba jego pipów), zero zdolności. */
+ * wzorzec, zero zdolności. F7a (audyt PR #199): waga kosztu to samo
+ * `manaCost` (pipy są w mana value, CR 202.3) — wcześniej bliźniak musiał
+ * doliczać pipy wzorca, bo bot liczył je drugi raz. */
 function addTwin(s, id, refCardId, pid) {
   const ref = REGISTRY.get(refCardId);
-  const pips = coloredPipsOf(refCardId).length; // dokładnie jak w gałęzi cast_permanent
   addObject(s, {
     id, instanceId: `i-${id}`, cardId: `test-${id}`, controllerId: pid, ownerId: pid,
     zone: 'hand', kind: 'creature', power: ref.power, toughness: ref.toughness,
-    manaCost: (ref.manaCost ?? 0) + pips, keywords: [], abilities: [],
+    manaCost: ref.manaCost ?? 0, keywords: [], abilities: [],
     subtypes: [], types: ['Creature'], colors: [], spell: undefined,
   });
-  return { pips };
 }
 
 function addVanilla(s, id, pid, { power = 2, toughness = 2, manaCost = 1 } = {}) {

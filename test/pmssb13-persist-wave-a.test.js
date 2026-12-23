@@ -1,3 +1,5 @@
+// F7a (audyt PR #199): noty rzutu permanentu przeliczone o +0,9 × liczba pipów karty —
+// bot nie dolicza już pipów drugi raz do mana value (CR 202.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, addObject, playerView } from '../src/engine/game-state.js';
@@ -27,11 +29,11 @@ function castScore(cardId, grave) {
 }
 
 // PMSSB-13 Wave-A (F-R1): persist = 0.5 x return-body (nie flat-5)!
-test('PMSSB13-A: clique persist-model 74.70/80.10 (PMSSB-64 latanie 3-mocy +4.5; bylo 70.20/75.60)', () => {
-  assert.deepEqual(castScore('puppeteer-clique', false), ['74.70']);
-  assert.deepEqual(castScore('puppeteer-clique', true), ['80.10']);
+test('PMSSB13-A: clique persist-model 76.50/81.90 (PMSSB-64 latanie 3-mocy +4.5; bylo 70.20/75.60)', () => {
+  assert.deepEqual(castScore('puppeteer-clique', false), ['76.50']);
+  assert.deepEqual(castScore('puppeteer-clique', true), ['81.90']);
 });
 test('PMSSB13-A: SAME-guards (cultist/forebear, delirium/grave-SKIP)', () => {
-  assert.deepEqual(castScore('resurrected-cultist', false), ['67.50']);
-  assert.deepEqual(castScore('furious-forebear', false), ['66.60']);
+  assert.deepEqual(castScore('resurrected-cultist', false), ['68.40']);
+  assert.deepEqual(castScore('furious-forebear', false), ['67.50']);
 });
