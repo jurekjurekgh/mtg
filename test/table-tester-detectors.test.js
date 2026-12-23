@@ -1105,6 +1105,14 @@ test('M121: wykrywa zdolność aktywowaną wymierzoną we własnego stwora', () 
   assert.equal(found.length, 1);
 });
 
+test('M121: NIE zgłasza kradzieży, gdy snapshot powstał już po przejęciu', () => {
+  const akcja = '[ROZGRYWKA]   • Nieprzyjaciel rzuca Act of Treason → cel: Goblin Piker';
+  const names = new Set(['Act of Treason']);
+  assert.equal(detectBotSelfHarmOnOwnPermanents([FIELD_FOE, FIELD_MINE, akcja,
+    '[ROZGRYWKA]   • Goblin Piker przechodzi pod kontrolę gracza Nieprzyjaciel'], names).length, 0);
+  assert.equal(detectBotSelfHarmOnOwnPermanents([FIELD_FOE, FIELD_MINE, akcja], names).length, 1, 'własny cel nadal zgłaszany');
+});
+
 test('M121: NIE zgłasza usunięcia permanentu przeciwnika (poprawna gra)', () => {
   const found = detectBotSelfHarmOnOwnPermanents([
     FIELD_FOE, FIELD_MINE,

@@ -130,12 +130,14 @@ test('C2: nakładka kafla pokazuje badge czasowych stanów', () => {
   try {
     const text = flagsOf({
       saddledNow: true, untapLockedNow: true, tempControlNow: true, cantRegenerateNow: true,
+      exiledAtEndStepNow: true,
       grantedKeywords: [], lostKeywordsUntilEOT: [], counters: {},
     });
     assert.match(text, /osiodłany/, 'badge saddle');
     assert.match(text, /nie odkręca się/, 'badge untap-lock');
     assert.match(text, /kontrola do końca tury/, 'badge kontroli');
     assert.match(text, /bez regeneracji/, 'badge regeneracji');
+    assert.match(text, /wygnanie w kroku końcowym/, 'badge wygnania na końcu tury');
   } finally {
     if (oldCreate) globalThis.document.createElement = oldCreate;
   }

@@ -5045,7 +5045,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * stwora — także 1/1, 2/2 i tokena — nie oddajemy za karty z exploita.
    * Ofiarą może być tylko stwór już stracony:
    *  - i tak ginie w tej turze (`permanentDoomedThisTurn`);
-   *  - przejęty do końca tury (zaraz wraca do wroga);
+   *  - przejęty do końca tury (zaraz wraca do wroga) albo wygnany w tym kroku końcowym;
    *  - „martwy” użytkowo przez WROGĄ aurę: nie może ani atakować, ani blokować
    *    (zakaz obu albo tapnięty bez odtapowania), albo aura rani kontrolera;
    *  - trzymany tapnięty przez inny wrogi permanent (Entrancing Lyre).
@@ -5055,9 +5055,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   const AURA_HURTS_HOST_CONTROLLER = new Set([
     'damage_enchanted_permanent_controller', 'lose_life_enchanted_permanent_controller']);
+  /** Stwór mój tylko do końca tury: przejęty albo wygnany w tym kroku końcowym (Puppeteer Clique, unearth). */
+  function leavesThisTurn(creature) {
+    return Boolean(creature?.tempControlUntilEOT || creature?.exiledAtEndStep);
+  }
   function isLostCreature(view, creature) {
     if (!creature || creature.controllerId !== view.playerId) return false;
-    if (creature.tempControlUntilEOT || permanentDoomedThisTurn(view, creature)) return true;
+    if (leavesThisTurn(creature) || permanentDoomedThisTurn(view, creature)) return true;
     if (creature.tapped && creature.untapLocked && (creature.untapLockedBy ?? [])
       .some((id) => objectOnBoard(view, id)?.controllerId !== view.playerId)) return true;
     return attachedAurasOf(view, creature).some((aura) => {
@@ -5079,7 +5083,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   function lostCreaturePreference(creature) {
     const worth = (creature.power ?? 0) * 2 + (creature.toughness ?? 0)
       + P.exploitVictimKeywordWeight * (creature.keywords ?? []).length;
-    return (creature.tempControlUntilEOT ? 0.01 : -0.01) * Math.min(worth, 90);
+    return (leavesThisTurn(creature) ? 0.01 : -0.01) * Math.min(worth, 90);
   }
   /**
    * Cena ofiary dla KAŻDEJ zdolności poświęcającej (decyzja właściciela
@@ -5094,11 +5098,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       - (victim.tempControlUntilEOT ? sacrificePermanentLoss(view, victim) : 0);
   }
   /**
-   * Przejęty stwór, który ma jeszcze zaatakować albo właśnie atakuje: ofiarą
+   * Przejęty (lub wygnany na końcu tury) stwór, który ma jeszcze zaatakować albo właśnie atakuje: ofiarą
    * zostanie po walce. Zamiar z tej samej polityki co deklaracja (L41).
    */
   function borrowedAttackPending(view, creature) {
-    if (!creature?.tempControlUntilEOT || !myTurn(view) || permanentDoomedThisTurn(view, creature)) return false;
+    if (!leavesThisTurn(creature) || !myTurn(view) || permanentDoomedThisTurn(view, creature)) return false;
     if (creature.attacking) return view.combat?.damageAssigned !== true;
     const przedDeklaracja = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat'].includes(view.turn.step)
       || (view.legalCommands ?? []).some((c) => c.type === 'declare_attackers');
@@ -19519,7 +19523,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // na nie nie ma na co czekać.
         const combatExempt = COMBAT_STEPS.has(view.turn.step) && !graveyardSelfReturnOnly(ability);
         if (lastingMana && !freeWindow && !combatExempt && !lethalNow
-          && !paidCreatures.some((o) => o?.tempControlUntilEOT || permanentDoomedThisTurn(view, o))) {
+          && !paidCreatures.some((o) => leavesThisTurn(o) || permanentDoomedThisTurn(view, o))) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
         // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
@@ -19900,7 +19904,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // pożyczony (`tempControlUntilEOT` — jego śmierć kosztuje
           // właściciela, nie bota; własna gałąź niżej).
           const dealsNoCombatDamage = faceDamageOf(combatObject) <= 0
-            && drainOnAttack(id) === 0 && !object.tempControlUntilEOT;
+            && drainOnAttack(id) === 0 && !leavesThisTurn(object);
           // M221/E (zgłoszenie właściciela): przeciwnik ma nietapniętego blokera
           // z ochroną od koloru atakującego (np. token 1/1 z protection from
           // black blokujący 7/7 czarnego). Taki bloker zablokuje bez strat —
@@ -19945,7 +19949,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // wroga 3 premia +20 wskrzeszała -12 do +8 i bot atakował
             // samotnym 0/1 w 4/3; ewazja/odporność wycięte warunkami wyżej).
             futileAttackers += 1;
-          } else if (object.tempControlUntilEOT) {
+          } else if (leavesThisTurn(object)) {
             // M257-r5b/C (zgłoszenie właściciela, Awaken the Sleeper):
             // stwór POŻYCZONY — czasowa kontrola (generyczna flaga widoku z
             // efektu gain_control_until_end_of_turn; po rozstrzygnięciu cel
@@ -19953,6 +19957,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // bota: przeżyje → wraca do właściciela, zginie → WŁAŚCICIEL
             // traci permanent. Właściciel: „jak już przejął to powinien
             // zaatakować właściciela” — gałęzie downside'u go nie dotyczą.
+            // Tak samo stwór wygnany w tym kroku końcowym: i tak go stracę.
             if (canBeBlocked && effectiveBlockers.length > 0) {
               // M325 (audyt PR #102, F2): Warunek „zabija najsilniejszego
               // blokera" musi czytać staty Z BONUSEM (M317), inaczej bot liczy
@@ -20215,7 +20220,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               if (!object) continue;
               // M257-r5b/C: stwór pożyczony (tempControlUntilEOT) — jego
               // zniszczenie to strata WŁAŚCICIELA, nie koszt bota.
-              if (object.tempControlUntilEOT) continue;
+              if (leavesThisTurn(object)) continue;
               const killable = [...removalSpells.values()].some((r) => r.amount >= (object.toughness ?? 0) - (object.damage ?? 0));
               // Kara ~ wartość stwora × prawdopodobieństwo: atak 2/2 przy 70%
               // ryzyka removalu to strata (0 obrażeń i stwór w grobie).
@@ -20243,7 +20248,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           if (dtProb > 0) {
             for (const id of attackers) {
               const object = projectedAttackerOf(id);
-              if (!object || object.tempControlUntilEOT) continue;
+              if (!object || leavesThisTurn(object)) continue;
               if (!attackerCanBeBlocked(object, blockers)) continue;
               if (damageFullyPrevented(view, object)) continue;
               if ((object.keywords ?? []).includes('indestructible')) continue;

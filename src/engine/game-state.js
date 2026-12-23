@@ -7927,6 +7927,12 @@ export function playerView(state, playerId) {
         // Act of Treason zostaje u mnie, więc nie jest „pożyczony”.
         if (object.tempControlUntilTurn != null
           && (object.tempControlOwner ?? object.ownerId) !== object.controllerId) entry.tempControlUntilEOT = true;
+        // Audyt PR #205/F4: „exile it at the beginning of the next end step” (Puppeteer
+        // Clique, unearth, token-kopia) to publiczny los permanentu. Tylko wygnanie jeszcze
+        // w TEJ turze i bezpowrotne: karta z warp wraca z wygnania do rzucenia.
+        if (!['end', 'cleanup'].includes(state.turn.step) && (state.delayedTriggers ?? []).some((pending) =>
+          pending.type === 'exile_object' && pending.objectId === object.id && !pending.warp
+          && (pending.anyPlayerEndStep || pending.playerId === state.turn.activePlayerId))) entry.exiledAtEndStep = true;
         if ((state.cantBeRegeneratedThisTurn ?? []).includes(object.id)) entry.cantBeRegeneratedThisTurn = true;
         // M91 (uwaga A2): kto atakuje, to informacja PUBLICZNA (obaj gracze
         // widzą deklarację ataku). Bez tego pola kontroler nie mógł ocenić

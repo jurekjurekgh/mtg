@@ -200,6 +200,9 @@ test('SKAN ŹRÓDEŁ: cardInfo nie czyta pola spoza kontraktu widoku', () => {
     // test/real-cards-batch60 (G1.7: flaga, oferty, auto-deklaracja).
     'blocksIfAble',
     'saddled', 'untapLocked', 'dontUntapNextUntapStep', 'tempControlUntilEOT',
+    // Audyt PR #205/F4: tylko permanent, który zniknie w tym kroku końcowym —
+    // konstrukcyjnie test/audyt-pr205-wygnany-na-koncu-tury, badge test/m173 (C2).
+    'exiledAtEndStep',
     // A4 (Balamb Garden, 2026-09-12): rozstrzygnięte crew (CR 702.122e) —
     // widok dokłada `crewed` tylko obsadzonemu pojazdowi (jak `saddled`),
     // więc nie wchodzi w próbkę. Konstrukcyjnie: test/zaloga (A4/1–4)
