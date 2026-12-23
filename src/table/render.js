@@ -5327,6 +5327,7 @@ export function cardInfo(session, object, combat = null, currentView = null) {
     crewedNow: Boolean(object.crewed),
     untapLockedNow: Boolean(object.untapLocked || object.dontUntapNextUntapStep),
     tempControlNow: Boolean(object.tempControlUntilEOT),
+    exiledAtEndStepNow: Boolean(object.exiledAtEndStep),
     linkedAnimationLabel: object.linkedAnimationSource
       ? `animowany przez ${object.linkedAnimationSource.cardId ? session.nameOf(object.linkedAnimationSource.cardId) : 'zakrytą kartę'}`
       : null,
@@ -5776,6 +5777,7 @@ export function buildStateOverlay(visual, info) {
     if (info.crewedNow) flags.push(['kw', 'obsadzony']);
     if (info.untapLockedNow) flags.push(['kw', 'nie odkręca się']);
     if (info.tempControlNow) flags.push(['kw', 'kontrola do końca tury']);
+    if (info.exiledAtEndStepNow) flags.push(['kw', 'wygnanie w kroku końcowym']);
     if (info.linkedAnimationLabel) flags.push(['kw', info.linkedAnimationLabel]);
     if (info.cantRegenerateNow) flags.push(['kw', 'bez regeneracji']);
     if (info.damagePrevention === 'all') flags.push(['kw', 'zapobieganie wszystkim obrażeniom do końca tury']);

@@ -20,6 +20,17 @@
 > nie trafiają do repozytorium".
 
 
+## 2026-12-23 — audyt PR #205 i pętla jakości (PR #206)
+
+- Bot: zablokowany atakujący, który zginie za nic, idzie na ofiarę przed
+  obrażeniami; tak samo stwór wygnany w tym kroku końcowym (Puppeteer Clique,
+  unearth) po swoim ataku. Własny stwór pod Act of Treason nie jest „pożyczony”.
+- Silnik: po „until end of turn” permanent wraca do poprzedniego kontrolera, nie
+  do właściciela (CR 110.2). Trostani nie jest już cofana w cleanupie.
+- Stół: odznaka „wygnanie w kroku końcowym”. Detektor testera: bez fałszywego
+  alarmu przy kradzieży stwora.
+- Raport `docs/audits/AUDYT_PR205_2026-12-23.md`, `docs/setup/HANDOFF_2026-12-23d.md`.
+
 ## 2026-12-23 — stracone stwory idą na poświęcenie (PR #205)
 
 - **Decyzja właściciela:** zdolności pozwalające poświęcić stwora „powinny

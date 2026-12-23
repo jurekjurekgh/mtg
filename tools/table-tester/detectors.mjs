@@ -254,7 +254,7 @@ export function detectBotSelfHarmOnOwnPermanents(lines, harmfulNames = new Set()
     return out;
   };
 
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     const mine = line.match(/MOJE POLA:\s*(.*)$/);
     if (mine) { myField = namesOf(mine[1]); continue; }
     const foe = line.match(/POLA WROGA:\s*(.*)$/);
@@ -269,6 +269,10 @@ export function detectBotSelfHarmOnOwnPermanents(lines, harmfulNames = new Set()
     // Cel musi stać po stronie BOTA i nie może być dwuznaczny (ta sama nazwa
     // po obu stronach stołu = nie da się rozstrzygnąć z samego transkryptu).
     if (!foeField.has(targetName) || myField.has(targetName)) continue;
+    // Snapshot bywa zrobiony już PO kradzieży (Act of Treason): log „przechodzi pod
+    // kontrolę gracza Nieprzyjaciel” zaraz po rzucie mówi, że cel był nasz.
+    if (lines.slice(index + 1, index + 5)
+      .some((next) => next.includes(`${targetName} przechodzi pod kontrolę gracza Nieprzyjaciel`))) continue;
     push(found, 'bot', `Bot kieruje szkodliwy efekt (${cardName.trim()}) we WŁASNY permanent: ${targetName}`, line);
   }
   return found;

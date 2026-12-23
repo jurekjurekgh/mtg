@@ -5045,7 +5045,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    * stwora — także 1/1, 2/2 i tokena — nie oddajemy za karty z exploita.
    * Ofiarą może być tylko stwór już stracony:
    *  - i tak ginie w tej turze (`permanentDoomedThisTurn`);
-   *  - przejęty do końca tury (zaraz wraca do wroga);
+   *  - przejęty do końca tury (zaraz wraca do wroga) albo wygnany w tym kroku końcowym;
    *  - „martwy” użytkowo przez WROGĄ aurę: nie może ani atakować, ani blokować
    *    (zakaz obu albo tapnięty bez odtapowania), albo aura rani kontrolera;
    *  - trzymany tapnięty przez inny wrogi permanent (Entrancing Lyre).
@@ -5055,9 +5055,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    */
   const AURA_HURTS_HOST_CONTROLLER = new Set([
     'damage_enchanted_permanent_controller', 'lose_life_enchanted_permanent_controller']);
+  /** Stwór mój tylko do końca tury: przejęty albo wygnany w tym kroku końcowym (Puppeteer Clique, unearth). */
+  function leavesThisTurn(creature) {
+    return Boolean(creature?.tempControlUntilEOT || creature?.exiledAtEndStep);
+  }
   function isLostCreature(view, creature) {
     if (!creature || creature.controllerId !== view.playerId) return false;
-    if (creature.tempControlUntilEOT || permanentDoomedThisTurn(view, creature)) return true;
+    if (leavesThisTurn(creature) || permanentDoomedThisTurn(view, creature)) return true;
     if (creature.tapped && creature.untapLocked && (creature.untapLockedBy ?? [])
       .some((id) => objectOnBoard(view, id)?.controllerId !== view.playerId)) return true;
     return attachedAurasOf(view, creature).some((aura) => {
@@ -5079,7 +5083,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   function lostCreaturePreference(creature) {
     const worth = (creature.power ?? 0) * 2 + (creature.toughness ?? 0)
       + P.exploitVictimKeywordWeight * (creature.keywords ?? []).length;
-    return (creature.tempControlUntilEOT ? 0.01 : -0.01) * Math.min(worth, 90);
+    return (leavesThisTurn(creature) ? 0.01 : -0.01) * Math.min(worth, 90);
   }
   /**
    * Cena ofiary dla KAŻDEJ zdolności poświęcającej (decyzja właściciela
@@ -5094,11 +5098,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       - (victim.tempControlUntilEOT ? sacrificePermanentLoss(view, victim) : 0);
   }
   /**
-   * Przejęty stwór, który ma jeszcze zaatakować albo właśnie atakuje: ofiarą
+   * Przejęty (lub wygnany na końcu tury) stwór, który ma jeszcze zaatakować albo właśnie atakuje: ofiarą
    * zostanie po walce. Zamiar z tej samej polityki co deklaracja (L41).
    */
   function borrowedAttackPending(view, creature) {
-    if (!creature?.tempControlUntilEOT || !myTurn(view)) return false;
+    if (!leavesThisTurn(creature) || !myTurn(view) || permanentDoomedThisTurn(view, creature)) return false;
     if (creature.attacking) return view.combat?.damageAssigned !== true;
     const przedDeklaracja = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat'].includes(view.turn.step)
       || (view.legalCommands ?? []).some((c) => c.type === 'declare_attackers');
@@ -5122,6 +5126,15 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (cmd.sacrificeTargetId == null) return false;
     return !permanentDoomedThisTurn(view, objectOnBoard(view, cmd.sacrificeTargetId))
       && myCreatures(view).some((creature) => borrowedAttackPending(view, creature));
+  }
+  /**
+   * Atakujący, który zginie za nic, zaraz przepadnie: aktywny gracz ma już tylko
+   * `resolve_combat` (50 pkt), więc opłacalne oddanie takiego stwora musi iść przed nim.
+   */
+  function doomedAttackerPaid(view, ids) {
+    return view.turn.step === 'combat_damage' && myTurn(view)
+      && ids.some((id) => id != null && (view.combat?.attackers ?? []).includes(id)
+        && permanentDoomedThisTurn(view, objectOnBoard(view, id)));
   }
   /**
    * Zdolność, która za stwora daje tylko licznik na SOBIE (Malevolent Noble):
@@ -6039,7 +6052,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   // M236/2 (KOREKTA właściciela): permanent jest „skazany w tej turze" — więc
   // poświęcenie go (np. za życie) jest praktycznie DARMOWE — gdy:
   //  (a) to zadeklarowany BLOKER, który i tak zginie w tej walce, NIE zabijając
-  //      atakującego (blok zostaje, permanent i tak pada), ALBO
+  //      atakującego (blok zostaje, permanent i tak pada), albo zablokowany
+  //      ATAKUJĄCY, który zginie za nic, ALBO
   //  (b) jest CELEM czaru/zdolności PRZECIWNIKA na stosie, który go zniszczy/
   //      wygna/zada mu śmiertelne obrażenia (usunięcie i tak nastąpi).
   // Czytamy WYŁĄCZNIE PlayerView (ADR 0017): combat + stos z celami; zero nazw
@@ -6057,9 +6071,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       && view.combat?.damageAssigned !== true;
     const combatCanKill = combatPending && combatDamageRelevantNow(view)
       && !hasKeyword(obj, 'indestructible') && !isDamagePrevented(view, obj, { combat: true });
-    const preventedSourceIds = (view.combat?.attackers ?? []).filter((id) => {
-      const attacker = objectOnBoard(view, id);
-      return attacker && targetProtectionBlocksSource(obj, attacker);
+    const preventedSourceIds = [...(view.combat?.attackers ?? []),
+      ...Object.values(view.combat?.blockers ?? {}).flat()].filter((id) => {
+      const opponent = objectOnBoard(view, id);
+      return opponent && targetProtectionBlocksSource(obj, opponent);
     });
     const outcome = combatCanKill ? combatOutcome(view, obj, {}, {
       preventedSourceIds,
@@ -6067,6 +6082,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       shieldCounterCount: obj.counters?.shield ?? 0,
     }) : null;
     if (outcome && (outcome.deadBlockers ?? []).includes(obj.id) && !outcome.attackerDies) return true;
+    // (a') zablokowany ATAKUJĄCY ginący za nic: nikogo nie zabija (przebicie do
+    // gracza też wymaga zabitego blokera) i nie leczy — stracony jak taki bloker.
+    if (outcome?.attackerDies && (view.combat?.attackers ?? []).includes(obj.id)
+      && (outcome.deadBlockers ?? []).length === 0 && !(outcome.attackerLifeGain > 0)) return true;
     // (b) cel wrogiego czaru/zdolności usuwającej na stosie
     for (const entry of (view.zones.stack ?? [])) {
       if (entry.controllerId === view.playerId) continue;
@@ -14248,8 +14267,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // `libraryDrainTax`), a kara należy się wariantowi niezależnie od ścieżki.
     const libraryTax = libraryDrainTax(view, cmd);
     let scoreCeiling = Infinity;
-    const finish = (score) => weightedScore(cmd.type, Math.min(scoreCeiling,
-      score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0)));
+    let lastSacrificeWindow = doomedAttackerPaid(view,
+      [cmd.sacrificeTargetId, cmd.sacrificeCreatureId, ...(cmd.sacrificeCreatureIds ?? [])]);
+    const finish = (score) => {
+      const net = Math.min(scoreCeiling,
+        score - wardTax - libraryTax + (score > 0 ? surgeSaving * P.creatureManaCostWeight : 0));
+      return weightedScore(cmd.type, lastSacrificeWindow && net > 0 ? Math.max(net, 51 + net / 1000) : net);
+    };
     // G (uwagi właściciela 2026-10-15): weto symetrycznego drenażu bibliotek —
     // Pyxis / Ghoulcaller's Bell przy mniejszej bibliotece niż przeciwnik lub <10 kartach.
     // D (PR #171): odmowa rzutu permanentu z niekorzystnym triggerem
@@ -17443,6 +17467,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const ability = cmd.grantedFromEquipment
           ? (def?.equipment?.grantedAbilities ?? [])[cmd.abilityIndex ?? 0]
           : (viewAbilities ?? def?.abilities ?? [])[cmd.abilityIndex ?? 0];
+        lastSacrificeWindow ||= doomedAttackerPaid(view, [ability?.cost?.sacrificeSelf ? source?.id : null,
+          ability?.cost?.sacrificeEnchantedHost ? source?.attachedTo : null]);
         const taps = Boolean(ability?.cost?.tap);
         const tapsCreature = Boolean(ability?.cost?.tapCreature);
         const effects = Array.isArray(ability?.effect) ? ability.effect : ability?.effect ? [ability.effect] : [];
@@ -19497,7 +19523,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // na nie nie ma na co czekać.
         const combatExempt = COMBAT_STEPS.has(view.turn.step) && !graveyardSelfReturnOnly(ability);
         if (lastingMana && !freeWindow && !combatExempt && !lethalNow
-          && !paidCreatures.some((o) => o?.tempControlUntilEOT || permanentDoomedThisTurn(view, o))) {
+          && !paidCreatures.some((o) => leavesThisTurn(o) || permanentDoomedThisTurn(view, o))) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
         // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
@@ -19878,7 +19904,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // pożyczony (`tempControlUntilEOT` — jego śmierć kosztuje
           // właściciela, nie bota; własna gałąź niżej).
           const dealsNoCombatDamage = faceDamageOf(combatObject) <= 0
-            && drainOnAttack(id) === 0 && !object.tempControlUntilEOT;
+            && drainOnAttack(id) === 0 && !leavesThisTurn(object);
           // M221/E (zgłoszenie właściciela): przeciwnik ma nietapniętego blokera
           // z ochroną od koloru atakującego (np. token 1/1 z protection from
           // black blokujący 7/7 czarnego). Taki bloker zablokuje bez strat —
@@ -19923,7 +19949,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // wroga 3 premia +20 wskrzeszała -12 do +8 i bot atakował
             // samotnym 0/1 w 4/3; ewazja/odporność wycięte warunkami wyżej).
             futileAttackers += 1;
-          } else if (object.tempControlUntilEOT) {
+          } else if (leavesThisTurn(object)) {
             // M257-r5b/C (zgłoszenie właściciela, Awaken the Sleeper):
             // stwór POŻYCZONY — czasowa kontrola (generyczna flaga widoku z
             // efektu gain_control_until_end_of_turn; po rozstrzygnięciu cel
@@ -19931,6 +19957,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // bota: przeżyje → wraca do właściciela, zginie → WŁAŚCICIEL
             // traci permanent. Właściciel: „jak już przejął to powinien
             // zaatakować właściciela” — gałęzie downside'u go nie dotyczą.
+            // Tak samo stwór wygnany w tym kroku końcowym: i tak go stracę.
             if (canBeBlocked && effectiveBlockers.length > 0) {
               // M325 (audyt PR #102, F2): Warunek „zabija najsilniejszego
               // blokera" musi czytać staty Z BONUSEM (M317), inaczej bot liczy
@@ -20193,7 +20220,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               if (!object) continue;
               // M257-r5b/C: stwór pożyczony (tempControlUntilEOT) — jego
               // zniszczenie to strata WŁAŚCICIELA, nie koszt bota.
-              if (object.tempControlUntilEOT) continue;
+              if (leavesThisTurn(object)) continue;
               const killable = [...removalSpells.values()].some((r) => r.amount >= (object.toughness ?? 0) - (object.damage ?? 0));
               // Kara ~ wartość stwora × prawdopodobieństwo: atak 2/2 przy 70%
               // ryzyka removalu to strata (0 obrażeń i stwór w grobie).
@@ -20221,7 +20248,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           if (dtProb > 0) {
             for (const id of attackers) {
               const object = projectedAttackerOf(id);
-              if (!object || object.tempControlUntilEOT) continue;
+              if (!object || leavesThisTurn(object)) continue;
               if (!attackerCanBeBlocked(object, blockers)) continue;
               if (damageFullyPrevented(view, object)) continue;
               if ((object.keywords ?? []).includes('indestructible')) continue;

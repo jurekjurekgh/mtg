@@ -2012,7 +2012,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
   if (effect.type === 'gain_control_until_end_of_turn') {
     // Awaken the Sleeper: „Gain control of target creature until end of turn.
     // Untap it. It gains haste until end of turn." Czasowa zmiana kontroli —
-    // zapisujemy numer tury, w której wróci do właściciela (cleanup rewersuje).
+    // zapisujemy numer tury, w której wygaśnie (cleanup oddaje poprzedniemu kontrolerowi).
     const targetId = targets[0];
     if (!targetId) return;
     const object = state.objects.get(targetId);
@@ -2024,14 +2024,16 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     const bareControl = effect.untapAndHaste === false;
     if (!object || object.zone !== 'battlefield' || (!bareControl && object.kind !== 'creature')) return;
     const controllerId = sourceObject.controllerId;
-    const ownerId = object.ownerId ?? object.controllerId;
+    // Do kogo wraca: poprzedni kontroler (CR 110.2), nie właściciel. Przy drugim
+    // przejęciu w tej samej turze oba efekty kończą się razem — zostaje pierwszy.
+    const previousControllerId = object.tempControlOwner ?? object.controllerId;
     if (bareControl) {
       // CR 301.5d: zmiana kontroli Equipmentu nie zmienia stwora, do którego
       // jest przypięty (i odwrotnie) — `attachedTo` zostaje.
       const updated = Object.freeze({
         ...object, controllerId,
         tempControlUntilTurn: state.turn.number,
-        tempControlOwner: object.tempControlOwner ?? ownerId,
+        tempControlOwner: previousControllerId,
       });
       state.objects.set(targetId, updated);
       if (object.controllerId !== controllerId) {
@@ -2059,7 +2061,7 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
       // D4b (CR 613.7b): znacznik nadania — porządek w warstwie 6.
       keywordGrantTs: Object.freeze({ ...(untapped.keywordGrantTs ?? {}), haste: nextTimestamp(state) }),
       tempControlUntilTurn: state.turn.number,
-      tempControlOwner: ownerId,
+      tempControlOwner: previousControllerId,
     });
     state.objects.set(targetId, updated);
     // CR 506.4/506.4b: tylko RZECZYWISTA zmiana kontrolera usuwa z walki.
@@ -2108,9 +2110,18 @@ export function applyEffect(state, effect, sourceObject, targets = [], context =
     // kontroli stwór ma chorobę atakową (CR 302.6 — dopóki jego nowy
     // kontroler nie rozpocznie z nim tury).
     const moved = [];
+    // Stwór, którego właściciel trzyma tylko DO KOŃCA TURY (odbił go czasową
+    // kontrolą), zostaje u niego na stałe: ten efekt jest późniejszy i nie wygasa.
+    for (const object of [...state.objects.values()]) {
+      if (object.zone !== 'battlefield' || object.kind !== 'creature' || object.tempControlUntilTurn == null
+        || (object.ownerId ?? object.controllerId) !== object.controllerId) continue;
+      state.objects.set(object.id, Object.freeze({ ...object, tempControlUntilTurn: null, tempControlOwner: null }));
+    }
     for (const object of creaturesNotControlledByOwner(state)) {
       const ownerId = object.ownerId ?? object.controllerId;
-      const updated = Object.freeze({ ...object, controllerId: ownerId, summoningSickness: true, ...(object.suspendHasteController ? { suspendHasteController: null } : {}) });
+      const updated = Object.freeze({ ...object, controllerId: ownerId, summoningSickness: true, ...(object.suspendHasteController ? { suspendHasteController: null } : {}),
+        // Efekt bez czasu trwania jest późniejszy, więc przeżywa wygaśnięcie czasowej kontroli.
+        ...(object.tempControlUntilTurn != null ? { tempControlUntilTurn: null, tempControlOwner: null } : {}) });
       state.objects.set(object.id, updated);
       state.events.push(event('control_changed', {
         objectId: object.id, cardId: object.cardId,

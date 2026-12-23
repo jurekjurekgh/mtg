@@ -2012,8 +2012,8 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 ## L199 (2026-12-23) — zakaz właściciela to bramka, nie cena
 
 **Reguła:** bot nie poświęca zdrowego stwora ani tokena (także 1/1 i 2/2) za karty z exploita (Gurmag Drowner, Vulturous Aven). Nawet za straconego exploit jest zablokowany, gdy po nim zostałoby < 12 kart w bibliotece albo gdy zabiera życie, a mam < 10 (`exploitForCards`). Zanim przeliczysz „opłacalność” ofiary, sprawdź, czy jest dozwolona; nowej zgody nie dopisuj sam, zapytaj właściciela.
-**Stracone idą zawsze i pierwsze:** każda ZDOLNOŚĆ poświęcająca stwora zjada ginącego, przejętego do końca tury albo unieruchomionego przez wroga (`isLostCreature`, cena `sacrificeVictimLoss`). Przejęty najpierw atakuje (`borrowedAttackPending`). CZARY z kosztem „poświęć stwora” tak samo; dopiero bez straconych idzie własne zdrowe 1/1 (`maySacrificeForSpell`).
+**Stracone idą zawsze i pierwsze:** każda ZDOLNOŚĆ poświęcająca stwora zjada ginącego (także atakującego, który zginie za nic), przejętego do końca tury, wygnanego w tym kroku końcowym albo unieruchomionego przez wroga (`isLostCreature`, cena `sacrificeVictimLoss`). Przejęty i wygnany najpierw atakują (`borrowedAttackPending`). CZARY z kosztem „poświęć stwora” tak samo; dopiero bez straconych idzie własne zdrowe 1/1 (`maySacrificeForSpell`).
 **Zdrowe:** nigdy za sam licznik (Malevolent Noble). Potwierdzone wyjątki: czary (własny 1/1), Glorifier (TMC ≤ 1 lub token 1/1), wymiana w górę TMC (Silumgar Butcher), Eldrazi Spawn/Scion za manę na czar, devour (Gorger Wurm) za tanie 1/1.
-**Strażnik:** `test/audyt-f15-exploit-wybor-karty.test.js`, `test/audyt-exploit-vulturous-aven.test.js`, `test/devour-tani-stwor.test.js`, `test/stracone-stwory-na-poswiecenie.test.js`.
+**Strażnik:** `test/audyt-f15-exploit-wybor-karty.test.js`, `test/audyt-exploit-vulturous-aven.test.js`, `test/devour-tani-stwor.test.js`, `test/stracone-stwory-na-poswiecenie.test.js`, `test/audyt-pr205-*.test.js`.
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L199)
