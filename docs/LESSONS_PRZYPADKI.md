@@ -4118,3 +4118,11 @@ Oddawał zdrowe 1/1, a stwora pod Pacifism trzymał, bo wroga aura podnosiła ce
 ofiary o 30. Cienka biblioteka była karą −60, więc bot losowy nadal exploitował
 (31 z 60 prób na Drownerze). Obie karty mają teraz jedną ocenę `exploitForCards`
 i twarde zakazy; życie poniżej 10 blokuje exploit, który zabiera życie.
+
+Druga strona zasady (PR #205): zakaz chronił zdrowe stwory, ale stracone też
+zostawały na stole. Gorger Wurm trzymał przejętego 5/5 i kończył bez licznika,
+a stwór wracał do wroga; Glorifier oddawał zdrowe 1/1 zamiast stwora pod Pacifism.
+Właściciel: zdolności poświęcające „powinny z definicji zjadać stwory stracone”.
+Cena ofiary jest teraz jedna (`sacrificeVictimLoss`). Test całej tury wykrył coś,
+czego nie widać w pojedynczej decyzji: w kroku deklaracji ataku Skeletal Kathari
+zjadała przejętego 5/5 (16 do 16), zanim zaatakował.

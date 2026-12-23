@@ -38,6 +38,6 @@ zostałby zjedzony, zanim zaatakuje.
 ## Kroki
 
 - [x] Audyt PR #204.
-- [ ] Testy RED, implementacja, mutacje; stare piny sprawdzone (L181).
-- [ ] `npm test`, `npm run build`, `npm run test:all`.
-- [ ] LESSONS (L199), PMSSB, historia, handoff.
+- [x] Testy RED, implementacja, mutacje; stare piny sprawdzone (L181).
+- [x] `npm test`, `npm run build`, `npm run test:all`.
+- [x] LESSONS (L199), PMSSB, historia, handoff.
