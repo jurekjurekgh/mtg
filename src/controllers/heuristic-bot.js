@@ -4085,7 +4085,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         } else {
           // PMSSB-14/F-I1: wspólny helper; F15: liczba kart z deskryptora.
           const imp = impulseLookValue(view, exploitImpulseLookAmount(def));
-          if (imp > 0) total += Math.max(0, imp - cena);
+          // 2026-12-23: bez straconej ofiary bot pominie exploit (ta sama
+          // bramka co decyzja), więc rzut nie może liczyć tej karty. Ofiara
+          // stracona nie ma ceny.
+          const zapasPoMillu = myLibraryCount(view) - exploitMillAmount(def);
+          if (imp > 0 && zapasPoMillu >= P.exploitSafeLibraryMargin
+            && victims.some((o) => isLostCreature(view, o))) total += imp;
         }
       }
     }
@@ -5062,6 +5067,32 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       .flatMap((ability) => (Array.isArray(ability.effect) ? ability.effect : [ability.effect]))
       .filter((eff) => eff?.type === 'look_top_put_one_hand_rest_grave')
       .reduce((max, eff) => Math.max(max, eff.amount ?? 1), 0);
+  }
+  /**
+   * Zasada właściciela (2026-12-23, Gurmag Drowner): zdrowego stwora — także
+   * 1/1, 2/2 i tokena — nie oddajemy za wybór jednej karty. Ofiarą może być
+   * tylko stwór już stracony:
+   *  - i tak ginie w tej turze (`permanentDoomedThisTurn`);
+   *  - przejęty do końca tury (zaraz wraca do wroga);
+   *  - „martwy” użytkowo przez WROGĄ aurę: nie może ani atakować, ani blokować
+   *    (zakaz obu albo tapnięty bez odtapowania), albo aura rani kontrolera.
+   * Osłabienie, które zostawia atak lub blok, nie wystarcza. Rozpoznanie
+   * z deskryptorów i widoku, bez nazw kart (ADR 0002, 0017). Jedno źródło dla
+   * decyzji exploita i antycypacji przy rzucie (L41).
+   */
+  const AURA_HURTS_HOST_CONTROLLER = new Set([
+    'damage_enchanted_permanent_controller', 'lose_life_enchanted_permanent_controller']);
+  function isLostCreature(view, creature) {
+    if (!creature || creature.controllerId !== view.playerId) return false;
+    if (creature.tempControlUntilEOT || permanentDoomedThisTurn(view, creature)) return true;
+    return attachedAurasOf(view, creature).some((aura) => {
+      if (aura.controllerId === view.playerId) return false;
+      const desc = aura.aura ?? {};
+      if (desc.cantAttack && desc.cantBlock && creature.cantBlock) return true;
+      if (desc.doesntUntap && creature.tapped) return true;
+      return (cardDef(aura.cardId)?.abilities ?? []).flatMap((ability) => ability?.effect ?? [])
+        .some((effect) => AURA_HURTS_HOST_CONTROLLER.has(effect?.type));
+    });
   }
   function exploitMillAmount(def) {
     let razem = 0;
@@ -21732,6 +21763,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       // triggerów exploita na źródle — tu bezpieczna domyślna: poświęć słabego).
       case 'resolve_exploit_choice': {
         if (cmd.skip === true) return finish(P.exploitSkipBase);
+        // Zasada właściciela 2026-12-23 (Gurmag Drowner): trigger „obejrzyj N,
+        // jedna do ręki” to jedna karta, więc płaci za niego wyłącznie stwór
+        // stracony (`isLostCreature`). Zakaz stoi przed każdą inną gałęzią
+        // i jest twardy (NEVER), żeby losowość bota go nie omijała; obejmuje
+        // też samo źródło, które dopiero weszło.
+        const lookAmount = exploitImpulseLookAmount(cardDef(objectOnBoard(view, cmd.sourceId)?.cardId));
+        if (lookAmount > 0 && !isLostCreature(view, objectOnBoard(view, cmd.targetId))) return finish(NEVER);
         // M361/B1 (strażnik benchmarku): samopoświęcenie źródła exploita jest
         // legalne (VOW Release Notes), ale bot nie wycenia zysków dies/morbid —
         // domyślnie pomija (człowiek może poświęcić jawnie). Bez tego heurystyka
@@ -21825,14 +21863,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const thin = exploitThinBoardPenalty(view, remaining);
           return finish(P.exploitSkipBase + selfModel.gain - cena - thin - P.exploitNetMargin);
         }
-        // F15 (Żywy Tester 2026-12-22, Gurmag Drowner): trigger „obejrzyj N,
-        // jedna do ręki" jest wart tyle, ile liczy rzut (`anticipatedSacValue`,
-        // L41a), a nie stałe 40. Pomiar PRZED: 40 − cena dawało 25 za 5/5
-        // wobec skip 20 — bot oddawał KAŻDEGO stwora za wybór jednej karty.
-        const lookAmount = exploitImpulseLookAmount(srcDef);
-        if (lookAmount > 0) {
-          return finish(P.exploitSkipBase + impulseLookValue(view, lookAmount) - cena - P.exploitNetMargin);
-        }
+        // F15: wypłata liczona jak przy rzucie; ofiara jest tu już stracona
+        // (bramka wyżej), więc nie ma ceny.
+        if (lookAmount > 0) return finish(P.exploitSkipBase + impulseLookValue(view, lookAmount) - P.exploitNetMargin);
         // Poświęcenie jest warte mniej, im cenniejsza ofiara; bazowy zysk
         // z exploita musi przewyższyć stratę (inaczej wygrywa skip).
         return finish(P.exploitBase - cena);

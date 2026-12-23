@@ -40,8 +40,9 @@ function castScore(cardId, lib, setupFn) {
 test('PMSSB11-A: silumgar FIRES +2.7 (69.30) victim+foe2/2', () => {
   assert.deepEqual(castScore('silumgar-butcher', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['69.30']);
 });
-test('PMSSB11-A: drowner FIRES +5.4 (72.00) victim+lib', () => {
-  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['72.00']);
+// Zasada właściciela 2026-12-23: zdrowy 1/1 nie jest ofiarą za wybór karty (było 72.00).
+test('PMSSB11-A: drowner nie liczy exploita kosztem zdrowego 1/1 (66.60)', () => {
+  assert.deepEqual(castScore('gurmag-drowner', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['66.60']);
 });
 test('PMSSB11-A: gorger FIRES +2.7 (74.71) trash-victim', () => {
   assert.deepEqual(castScore('gorger-wurm', 30, (s) => { vic(s, 1, 1, 0); foe(s, 2, 2, 2); }), ['74.71']);
