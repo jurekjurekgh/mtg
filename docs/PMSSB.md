@@ -5173,7 +5173,7 @@ zostają z historycznymi parami — ich cyfry to zapis minionych pomiarów.
 | F11 | Reclusive Artificer i Warmaker Gunship: `NaN` przy stworze wroga → pas; cudzy artefakt jako „target creature” | kwota przez `damageAmountForTarget`; cele z `publicEtbTargets`; strażnik „żadna karta nie dostaje NaN” |
 | F12 | scry/surveil „Las, Giant” zostawia Las, „Giant, Las” odkłada | nadmiarowy ląd poza układem odniesienia, o ile pod spodem są karty; drabina lądów PMSSB-26 bez zmian |
 | F14 | Goblin Picker 4/4 tapuje się za wymianę karty zamiast ataku, także przy lethal | `tapForfeitsAttackWeight` 2,25 za punkt mocy + premia lethal; 0 = stan sprzed. Dobranie bez odrzucenia (Deepwood Denizen, M280/D) płaci tylko za oddany lethal |
-| F15 | Gurmag Drowner: 25 > 20 nawet za 5/5 | wypłata z `impulseLookValue`, ta sama co przy rzucie |
+| F15 | Gurmag Drowner: 25 > 20 nawet za 5/5 | wypłata z `impulseLookValue`, ta sama co przy rzucie. **Od 2026-12-23 (PR #203):** ofiarą może być tylko stwór stracony (`isLostCreature`), zdrowe 1/1 i tokeny też nie |
 
 **Granice (świadomie bez zmian):** `epsKoszt`, projekcja remisów i heurystyka
 landfall nadal sumują MV + pipy (0,001 albo porównania względne); obniżki od

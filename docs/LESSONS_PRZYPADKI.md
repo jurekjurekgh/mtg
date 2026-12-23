@@ -4103,3 +4103,12 @@ pomiary (≤ 78 kB) mieściły się w buforze i błąd był niewidoczny. Ten sam
 miał `tools/run-tests.mjs --list` (61 064 B — tuż pod 64 KB). Naprawa w obu:
 zapis z callbackiem, `process.exit` po opróżnieniu bufora; strażnik skanuje
 `tools/` i parsuje realne wyjście `run-tests --list` przez potok.
+
+## L199 (2026-12-23) — F15 przeliczyło ofiarę, zamiast jej zabronić
+
+Żywy Tester pokazał, że bot oddaje 5/5 za jedną kartę z Gurmag Drownera. PR #202
+(F15) poprawił wycenę zysku, więc 3/3 przestało się opłacać, ale zdrowe 1/1 i 2/2
+nadal szły na ofiarę, a nowy test tego bronił. Właściciel nigdy się na to nie
+zgadzał. Naprawa: twarda bramka `isLostCreature` w decyzji i w wycenie rzutu.
+Test z `randomness: 1` wykrył przy okazji, że bot losowy mógł poświęcić samego
+Drownera (kara −50 była skończona).
