@@ -2705,7 +2705,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
   /**
    * Ofiary „po jednym stworze każdego koloru” (`sacrificeChoice`): pozycja po
-   * pozycji stwór o NAJMNIEJSZEJ stracie (`sacrificePermanentLoss` — ta sama
+   * pozycji stwór o NAJMNIEJSZEJ stracie (`sacrificeVictimLoss` — ta sama
    * miara co wycena kosztu), pasujący do już wybranych (różne stwory).
    */
   function constructSacrificeChoiceCommand(view, seed) {
@@ -2717,7 +2717,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       for (const id of targetSlotPool(d, i, picked)) {
         if (!sacrificePrefixFits(d, [...picked, id])) continue;
         const victim = objectOnBoard(view, id);
-        const loss = victim ? sacrificePermanentLoss(view, victim) : Infinity;
+        const loss = victim ? sacrificeVictimLoss(view, victim) : Infinity;
         if (elementScores && elementScoresView === view) elementScores[`${seed.type}:${seed.objectId}:sacrifice${i}:${id}`] = -loss;
         if (loss < bestLoss) { best = id; bestLoss = loss; }
       }
@@ -4045,7 +4045,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   // Victim-gate: ofiara musi być NA STOLE w momencie-casta (bez = 0!).
   // Silumgar: realKills + worthIt-TMC (mirror!) → killValue − cena.
   // Drowner: impulse draw+3 (mirror-cast!) − cena, library-gate.
-  // Gorger-devour: trash≤3-gate (mirror!) → +3/counter (N=1!).
+  // Gorger-devour: `devourEats` (ten sam predykat co decyzja) → +3/counter (N=1!).
+  // Stracona ofiara nie ma ceny (2026-12-23).
   const anticipatedSacValue = (view, def) => {
     if (!def || (!def.exploit && !def.devour)) return 0;
     const victims = myCreatures(view);
@@ -4054,8 +4055,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + P.exploitVictimKeywordWeight * (o.keywords ?? []).length
       + P.exploitVictimAbilityWeight * (((o.cardId ? cardDef(o.cardId) : undefined)?.abilities ?? []).length)
       - (o.isToken ? P.exploitTokenDiscount : 0);
+    const lost = victims.some((o) => isLostCreature(view, o));
     const cheapest = victims.reduce((a, b) => (cenaOf(a) <= cenaOf(b) ? a : b));
-    const cena = cenaOf(cheapest);
+    const cena = lost ? 0 : cenaOf(cheapest);
     let total = 0;
     if (def.exploit) {
       const debuff = exploitDebuff(def);
@@ -4069,7 +4071,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const killValue = (o) => (o.power ?? 0) * 2 + (o.toughness ?? 0)
             + P.exploitVictimKeywordWeight * (o.keywords ?? []).length;
           const best = realKills.reduce((a, b) => (killValue(a) >= killValue(b) ? a : b));
-          const worthIt = (best.manaCost ?? 0) > (cheapest.manaCost ?? 0)
+          const worthIt = lost || (best.manaCost ?? 0) > (cheapest.manaCost ?? 0)
             || P.exploitVictimKeywordWeight * (best.keywords ?? []).length >= P.exploitKillAssetMargin;
           if (worthIt) total += Math.max(0, killValue(best) - cena);
         }
@@ -4077,12 +4079,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // Rzut liczy exploit tylko wtedy, gdy decyzja go wykona (ta sama
         // ocena i ten sam predykat ofiary, L41). Stracona ofiara nie ma ceny.
         const paid = exploitForCards(view, def);
-        if (paid && !paid.blocked && victims.some((o) => isLostCreature(view, o))) total += Math.max(0, paid.gain);
+        if (paid && !paid.blocked && lost) total += Math.max(0, paid.gain);
       }
     }
     if (def.devour) {
-      const trash = victims.filter((o) => (o.power ?? 0) * 2 + (o.toughness ?? 0) + ((o.keywords ?? []).length) <= 3);
-      if (trash.length > 0) total += (def.devour.counters ?? 1) * 3;
+      if (victims.some((o) => devourEats(view, o))) total += (def.devour.counters ?? 1) * 3;
     }
     return total; // BEZ ×0.9 — cast-branch dyskontuje (jak tail/dies!)!
   };
@@ -5045,7 +5046,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
    *  - i tak ginie w tej turze (`permanentDoomedThisTurn`);
    *  - przejęty do końca tury (zaraz wraca do wroga);
    *  - „martwy” użytkowo przez WROGĄ aurę: nie może ani atakować, ani blokować
-   *    (zakaz obu albo tapnięty bez odtapowania), albo aura rani kontrolera.
+   *    (zakaz obu albo tapnięty bez odtapowania), albo aura rani kontrolera;
+   *  - trzymany tapnięty przez inny wrogi permanent (Entrancing Lyre).
    * Osłabienie, które zostawia atak lub blok, nie wystarcza. Rozpoznanie
    * z deskryptorów i widoku, bez nazw kart (ADR 0002, 0017). Jedno źródło dla
    * decyzji exploita i antycypacji przy rzucie (L41).
@@ -5055,6 +5057,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   function isLostCreature(view, creature) {
     if (!creature || creature.controllerId !== view.playerId) return false;
     if (creature.tempControlUntilEOT || permanentDoomedThisTurn(view, creature)) return true;
+    if (creature.tapped && creature.untapLocked && (creature.untapLockedBy ?? [])
+      .some((id) => objectOnBoard(view, id)?.controllerId !== view.playerId)) return true;
     return attachedAurasOf(view, creature).some((aura) => {
       if (aura.controllerId === view.playerId) return false;
       const desc = aura.aura ?? {};
@@ -5076,6 +5080,44 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       + P.exploitVictimKeywordWeight * (creature.keywords ?? []).length;
     return (creature.tempControlUntilEOT ? 0.01 : -0.01) * Math.min(worth, 90);
   }
+  /**
+   * Cena ofiary dla KAŻDEJ zdolności poświęcającej (decyzja właściciela
+   * 2026-12-23): „zdolności, które pozwalają na poświęcenie kreatury, powinny
+   * z definicji zjadać stwory stracone, przejęte, unieruchomione”. Stracony nic
+   * nie kosztuje, a oddanie przejętego jest zyskiem — nie wraca do wroga. Koszt
+   * RZUTU czaru („poświęć stwora”) ma osobną politykę:
+   * `botMayPayCreatureSacrificeCost`.
+   */
+  function sacrificeVictimLoss(view, victim) {
+    if (!isLostCreature(view, victim)) return sacrificePermanentLoss(view, victim);
+    return -lostCreaturePreference(victim)
+      - (victim.tempControlUntilEOT ? sacrificePermanentLoss(view, victim) : 0);
+  }
+  /**
+   * Przejęty stwór, który ma jeszcze zaatakować albo właśnie atakuje: ofiarą
+   * zostanie po walce. Zamiar z tej samej polityki co deklaracja (L41).
+   */
+  function borrowedAttackPending(view, creature) {
+    if (!creature?.tempControlUntilEOT || !myTurn(view)) return false;
+    if (creature.attacking) return view.combat?.damageAssigned !== true;
+    const przedDeklaracja = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat'].includes(view.turn.step)
+      || (view.legalCommands ?? []).some((c) => c.type === 'declare_attackers');
+    return przedDeklaracja && attackIntendsCreature(view, creature.id);
+  }
+  /** Karta, która wchodząc zabiera mi stwora: exploit, devour, champion, „you may sacrifice another”. */
+  const EATS_CREATURE_ON_ENTRY = new Set(['champion', 'reflexive_sacrifice']);
+  const eatsCreatureOnEntry = (def) => Boolean(def?.exploit || def?.devour)
+    || (def?.abilities ?? []).flatMap((ability) => ability?.effect ?? [])
+      .some((effect) => EATS_CREATURE_ON_ENTRY.has(effect?.type));
+  /** Devour: stracony stwór zawsze, zdrowy tylko tani (wartość ≤ 3); jedno źródło dla decyzji i rzutu (L41). */
+  const devourEats = (view, creature) => isLostCreature(view, creature)
+    || (creature.power ?? 0) * 2 + (creature.toughness ?? 0) + (creature.keywords ?? []).length <= 3;
+  /** Czy trigger exploita ma cel po stronie wroga (inaczej −3/−3 trafi we własnego stwora). */
+  const exploitHasEnemyTarget = (view, def) => (def?.abilities ?? [])
+    .filter((ability) => ability?.trigger?.event === 'exploits')
+    .some((ability) => publicEtbTargets(view, ability.trigger.requiresTarget,
+      { ...def, cardId: def.id, controllerId: view.playerId })
+      .some((id) => { const o = objectOnBoard(view, id); return o && o.controllerId !== view.playerId; }));
   /**
    * D (zgłoszenie właściciela, Deepwood Denizen): dobieranie kart, które
    * OPRÓŻNIA własną bibliotekę, to wyrok — CR 121.4/704.5b: próba dobrania
@@ -6200,7 +6242,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (!source) return 0;
     const isCreature = source.kind === 'creature' || (source.types ?? []).includes('Creature');
     if (!isCreature) return manaSourceSacrificeCostLoss(view, source);
-    if (permanentDoomedThisTurn(view, source)) return 0;
+    if (isLostCreature(view, source)) return 0;
     // Zdolność MANY: zamiana ciała na zasób to zamierzona funkcja takiego
     // stworzenia (Spawn/Blood Pet/ramp) — ma własne, skalibrowane wymiary
     // (`manaSacrificeLethalPenalty`, PMSSB-32, M243/C). Druga kara załamałaby
@@ -10011,7 +10053,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     // Koszt = ta sama miara co własna strata w zamiataniu (L41): jednostka × mnożnik własnej straty × odbudowa.
     const handCreatures = (view.zones.hand ?? []).filter((o) => o.kind === 'creature').length;
     const rebuild = 1 - Math.min(handCreatures, 3) * P.massDestroyRebuildDiscount;
-    const cost = (P.massDestroyCardValue + massDestroyWorth(view, host)) * P.massDestroyOwnMultiplier * rebuild;
+    const cost = isLostCreature(view, host) ? Math.min(0, sacrificeVictimLoss(view, host))
+      : (P.massDestroyCardValue + massDestroyWorth(view, host)) * P.massDestroyOwnMultiplier * rebuild;
     if (amount <= 0) return -cost;
     const hit = (view.zones.battlefield ?? []).filter((o) => o.id !== host.id
       && (o.kind === 'creature' || (o.types ?? []).includes('Creature'))
@@ -10055,7 +10098,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
   }
   /**
    * G: ułomna ofiara dla refleksu licznikowego — właściciel zezwala
-   * poświęcać TYLKO odpadki:
+   * poświęcać TYLKO odpadki (od 2026-12-23 także każdy stwór stracony):
    *  - obca (wroga) aura na permanencie: stwór jest już wyłączony z gry
    *    (np. Pacifism), a aura ginie z gospodarzem (CR 704.5m);
    *  - TMC z przypiętymi aurami i equipmentem ≤ 1 (drobiazg; model N/O);
@@ -10065,7 +10108,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
     if (!target) return false;
     const enemyAura = (view.zones?.battlefield ?? []).some((o) => o?.attachedTo === target.id
       && (o.kind === 'aura' || o.aura) && !o.bestow && o.controllerId !== view.playerId);
-    if (enemyAura) return true;
+    if (enemyAura || isLostCreature(view, target)) return true;
     if (tmcWithAttachmentsOf(view, target) <= 1) return true;
     return Boolean(target.isToken)
       && (target.power ?? 0) === 1 && (target.toughness ?? 0) === 1
@@ -15153,7 +15196,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             // przyczepionych do hosta (nawet gdy equipment po wygnaniu
             // zostanie na stole — to zasób już zainwestowany w tę pozycję).
             // Gdy istnieje tańszy legalny host, rzut pozostaje dostępny.
+            // Stracony stwór (przejęty, unieruchomiony) nic nie kosztuje.
             const investment = (object) => {
+              if (isLostCreature(view, object)) return 0;
               const base = Number(object?.manaCost ?? cardDef(object?.cardId)?.manaCost) || 0;
               const counters = positiveCounterCount(object);
               const attached = (view.zones.battlefield ?? []).reduce((sum, attachment) => {
@@ -15387,6 +15432,13 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             const maFlash = (def?.keywords ?? []).includes('flash') || Boolean(def?.flash);
             if (!(maFlash && intendsToAttackThisTurn(view))) score -= P.morbidMain1Penalty;
           }
+        }
+        // Przejęty stwór najpierw atakuje, potem idzie na ofiarę: karta, która
+        // zje go przy wejściu, czeka na Główną 2 (bez haste nic na tym nie traci).
+        if (cialo && !cmd.faceDown && eatsCreatureOnEntry(def)
+          && !((def?.keywords ?? []).includes('haste') || Boolean(def?.haste))
+          && myCreatures(view).some((o) => borrowedAttackPending(view, o))) {
+          score = Math.min(score, 0) - P.morbidMain1Penalty;
         }
         // K (zgłoszenie właściciela 2026-10-08, Village Bell-Ringer): kreatura z
         // flash jest SZTUCZKĄ BOJOWĄ — w oknie „za wcześnie” cała jej wycena (ciało +
@@ -17669,6 +17721,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           if (enemySingleTargetSpellOnStack(view)) score += P.morphFlipPayoffBonus;
           else score -= P.morphFlipNoPayoffPenalty;
         }
+        // Przejęty stwór najpierw atakuje, dopiero potem idzie na koszt.
+        const paidCreatures = [cmd.sacrificeCreatureId, ...(cmd.sacrificeCreatureIds ?? []),
+          ability?.cost?.sacrificeSelf ? source?.id : null,
+          ability?.cost?.sacrificeEnchantedHost ? source?.attachedTo : null]
+          .filter((id) => id != null).map((id) => objectOnBoard(view, id));
+        if (paidCreatures.some((o) => borrowedAttackPending(view, o))) return finish(-P.morbidMain1Penalty);
         // Audyt PR #177: ofiary są już wybrane W KONKRETNEJ legalnej
         // komendzie. Wycena musi użyć właśnie ich, także źródła zdolności
         // (ruling Herald), zamiast zgadywać zachłannie inny zestaw kolorów.
@@ -17677,7 +17735,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const coloredSacrificeIds = cmd.sacrificeCreatureIds ?? [];
         const coloredSacrificeLoss = coloredSacrificeIds.reduce((sum, id) => {
           const victim = objectOnBoard(view, id);
-          return sum + (victim ? sacrificePermanentLoss(view, victim) : 0);
+          // Zysk z oddania przejętego nie spłaca zdrowych stworów pozostałych kolorów.
+          return sum + (victim ? Math.max(0, sacrificeVictimLoss(view, victim)) : 0);
         }, 0) + Math.max(0, coloredSacrificeIds.length - 1) * P.coloredSacrificeCardLoss;
         const discardLoss = P.abilityDiscardCostWeight * abilityDiscardLoss(view, ability?.cost, abilityObject);
         if (ability?.cost?.sacrificeCreaturesByColors) {
@@ -17717,10 +17776,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           || (ability?.fromGraveyard === true
             && abilityEffectTypes.includes('reanimate_under_your_control')
             && ability?.cost?.sacrificeCreature === true);
-        const singleSacrificeLoss = isGraveyardReanimateSingle ? 0
-          : (ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId && !hasGainLifeEffect
-          ? sacrificePermanentLoss(view, objectOnBoard(view, cmd.sacrificeCreatureId)) : 0);
-        score -= singleSacrificeLoss;
+        const singleVictim = ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId
+          ? objectOnBoard(view, cmd.sacrificeCreatureId) : null;
+        const singleVictimLoss = singleVictim ? sacrificeVictimLoss(view, singleVictim) : 0;
+        score -= isGraveyardReanimateSingle ? 0
+          : hasGainLifeEffect ? Math.min(0, singleVictimLoss) : singleVictimLoss;
         const ownDrawOnly = effects.length > 0 && effects.every(e =>
           e?.type === 'draw_cards' || e?.type === 'draw_then_discard');
         if (ownDrawOnly && ((ability?.cost?.discardCard && P.abilityDiscardCostWeight > 0) || reserveLoss > 0)) {
@@ -17805,14 +17865,19 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           // poświęcony odchodzi do grobu bez zniszczenia) albo oddawał większe
           // ciało za mniejsze. Ocalenie jest warte tyle, ile strata OCALANEGO
           // (ta sama drabina `sacrificePermanentLoss`, którą liczony jest koszt
-          // ofiary — L41), a ofiara samego ocalanego nie dodaje nic (≤ 0). Bez ofiary (koszt
+          // ofiary — L41), a ofiara samego ocalanego oddaje ciało za nic, także gdy
+          // i tak ginie (jego cena kosztu jest wtedy zerowa). Bez ofiary (koszt
           // many) wycena bez zmian (anty-over-fix M429).
           const swapFodder = ability?.cost?.sacrificeCreature && cmd.sacrificeCreatureId
             ? objectOnBoard(view, cmd.sacrificeCreatureId) : null;
           if (P.regenSacrificeSwapCapOn > 0 && swapFodder && regenVictim) {
-            regenValue = swapFodder.id === regenVictim.id ? Math.min(regenValue, 0)
+            regenValue = swapFodder.id === regenVictim.id
+              ? Math.min(regenValue, -sacrificePermanentLoss(view, regenVictim))
               : Math.min(regenValue, sacrificePermanentLoss(view, regenVictim));
           }
+          // Oddanie przejętego stwora jest zyskiem samo w sobie (nie wraca do
+          // wroga), więc brak zagrożenia dla źródła nie jest tu karą.
+          if (swapFodder?.tempControlUntilEOT) regenValue = Math.max(regenValue, 0);
           score += regenValue;
         }
         score -= landRampActionPenalty(view, effects, ability?.timing);
@@ -17851,7 +17916,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
               // Poświęcenie permanentu za życie: strata karty. Uzasadnione tylko
               // gdy ratunek / permanent i tak ginie w tej turze / bardzo tani.
               const lifeCritical = life <= 5 || pressure >= life;
-              const doomedAnyway = permanentDoomedThisTurn(view, sacrificed);
+              const doomedAnyway = isLostCreature(view, sacrificed);
               const cheapPermanent = (sacrificed?.manaCost ?? cardDef(sacrificed?.cardId)?.manaCost ?? 99) <= 1;
               if (!(lifeCritical || doomedAnyway || cheapPermanent)) {
                 // Kara przebija bufor + bazę zdolności, żeby wariant zszedł
@@ -17988,7 +18053,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
             const oldValue = negativePumpValue(view, target, pump, P) - cost;
             let value = oldValue;
             if (ability?.cost?.sacrificeSelf && source && pumpRemovesCreature(view, target, pump)) {
-              const loss = permanentDoomedThisTurn(view, source) ? 0 : cost;
+              const loss = isLostCreature(view, source) ? 0 : cost;
               const net = bodyWorth(target) - loss;
               // Sama ilość -X/-X nie usprawiedliwia złej wymiany ciał.
               // Dla nieopłacalnej wymiany ta sama kara co dla jałowej pompy.
@@ -19350,14 +19415,10 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           if (myCreatures.length === 0) return finish(-100);
 
           // Pro-player: sacrifice your WORST creature (chump blocker / token /
-          // low body) — never your best attacker or blocker.
-          const worstCreature = myCreatures.reduce((worst, c) => {
-            const worth = (c.power ?? 0) * 2 + (c.toughness ?? 0);
-            const wWorth = (worst.power ?? 0) * 2 + (worst.toughness ?? 0);
-            return worth < wWorth ? c : worst;
-          });
-
-          const sacrificeLoss = sacrificePermanentLoss(view, worstCreature);
+          // low body) — never your best attacker or blocker. Cena idzie z ofiary
+          // TEJ komendy: liczona z najsłabszego stwora dawała każdemu wariantowi
+          // ten sam wynik i bot oddawał pierwszego z listy, także 6/6.
+          const sacrificeLoss = singleVictimLoss;
 
           // Wartość zwracanego ciała — TA sama skala co `return_permanent_from_graveyard`
           // (10 + 2*P + T), więc liczona przez wspólny helper (L41). Reanimacja z grobu
@@ -19394,8 +19455,11 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // więc pass wygrywa. Walka wyłączona: licznik +1/+1 może zmienić blok/atak w tym samym kroku.
         // PMSSB-94/F3: stwór wracający TAPPED nie zmienia toczącej się walki
         // (nie zaatakuje ani nie zablokuje), więc wyjątek kroków walki go nie dotyczy.
+        // Przejęta ofiara wraca do wroga na końcu mojej tury, a skazana zaraz zginie:
+        // na nie nie ma na co czekać.
         const combatExempt = COMBAT_STEPS.has(view.turn.step) && !graveyardSelfReturnOnly(ability);
-        if (lastingMana && !freeWindow && !combatExempt && !lethalNow) {
+        if (lastingMana && !freeWindow && !combatExempt && !lethalNow
+          && !paidCreatures.some((o) => o?.tempControlUntilEOT || permanentDoomedThisTurn(view, o))) {
           score = Math.min(score, -P.abilityManaCostPenalty * abilityManaCost);
         }
         // Aktywny gracz dostaje także komendę resolve_combat wartą 50.
@@ -20639,7 +20703,8 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // C-R3b + PMSSB-61/F10: artefakty/nie-stwory po koszcie, stwory po
         // ciele, a landy po trwałej wartości + niedoborze + utracie koloru.
         // To ta sama funkcja, której używa antycypacja kastru (L41).
-        const value = sacrificePermanentLoss(view, target);
+        // Stracony stwór nic nie kosztuje, więc idzie przed każdym zdrowym.
+        const value = sacrificeVictimLoss(view, target);
         // Batch 71 (Changeling Berserker, champion CR 702.72a): wygnanie przez
         // championa jest ODWRACALNE — karta wraca, gdy źródło opuści pole
         // bitwy — więc jego koszt to ułamek wartości (P.championExileLossFactor),
@@ -20944,12 +21009,14 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // Devour (Gorger Wurm): poświęcenie własnego stwora kupuje trwały
         // bonus na źródle. Decyzja właściciela 2026-12-23: tanie 1/1 (karta lub
         // token) idzie za +1/+1 — wyjątek od zakazu L199. Cenniejszy stwór
-        // (wartość > 3: 2/1, 2/2, 1/1 z keywordem) zostaje, bot kończy.
+        // (wartość > 3: 2/1, 2/2, 1/1 z keywordem) zostaje, chyba że jest już
+        // stracony (przejęty, unieruchomiony) — taki idzie zawsze i pierwszy.
         if (cmd.done === true) return finish(40);
         const target = cmd.targetId ? objectOnBoard(view, cmd.targetId) : null;
         if (!target) return finish(0);
+        if (isLostCreature(view, target)) return finish(50 + lostCreaturePreference(target));
         const value = (target.power ?? 0) * 2 + (target.toughness ?? 0) + (target.keywords?.length ?? 0);
-        return finish(value <= 3 ? 45 : 5 - value);
+        return finish(devourEats(view, target) ? 45 : 5 - value);
       }
       case 'resolve_endure_choice': {
         // H (zgłoszenie właściciela 2026-10-08, Krumar Initiate): wybór trybu
@@ -21761,7 +21828,9 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         const value = victim.kind === 'creature' || (victim.types ?? []).includes('Creature')
           ? (victim.power ?? 0) * 2 + (victim.toughness ?? 0)
           : (victim.manaCost ?? 0) * 2;
-        const cena = value
+        // Stracona ofiara jest tańsza niż najtańszy zdrowy token.
+        const lost = isLostCreature(view, victim);
+        const cena = lost ? sacrificeVictimLoss(view, victim) - P.exploitTokenDiscount : value
           + P.exploitVictimKeywordWeight * (victim.keywords ?? []).length
           + P.exploitVictimAbilityWeight * (victimDef?.abilities ?? []).length
           // Załączniki ofiary (aury) przepadają razem z nią — to dodatkowy
@@ -21791,7 +21860,12 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const realKills = (view.zones?.battlefield ?? []).filter(debuffKillsNow);
           // (a) brak zabójstwa → exploit nic nie kupuje (zysk zależy wyłącznie
           // od triggera; sam fakt jego posiadania nie jest wartością).
-          if (realKills.length === 0) return finish(P.exploitSkipBase - P.exploitNoKillPenalty);
+          // Wyjątek: przejęty stwór wróci do wroga, więc oddajemy go i bez
+          // zabójstwa, o ile −X/−X ma cel u wroga, a nie we własnym stworze.
+          if (realKills.length === 0) {
+            return finish(victim.tempControlUntilEOT && exploitHasEnemyTarget(view, cardDef(source.cardId))
+              ? P.exploitBase - cena : P.exploitSkipBase - P.exploitNoKillPenalty);
+          }
           // Aury znikają razem z zabijanym (CR 704.5m): cudza aura to zysk,
           // własna — strata (ta sama polityka i jednostka co w wycenie celu
           // triggera, C/Academy Journeymage).
@@ -21810,7 +21884,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
           const killAssets = P.exploitVictimKeywordWeight * (best.keywords ?? []).length + auraNet(best);
           // (b) wymiana musi być opłacalna: zabijany droższy (TMC) ALBO
           // niosący istotne walory z widoku (keywordy, aury — ADR 0017).
-          const worthIt = killTmc > sacrificeTmc || killAssets >= P.exploitKillAssetMargin;
+          const worthIt = lost || killTmc > sacrificeTmc || killAssets >= P.exploitKillAssetMargin;
           if (!worthIt) return finish(P.exploitSkipBase - P.exploitNoKillPenalty);
         }
         // Poświęcenie jest warte mniej, im cenniejsza ofiara; bazowy zysk
@@ -22355,7 +22429,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
         // Projekcja danych, nie werdykt: np. celowy clamp okna może
         // sprowadzić różne straty do tego samego score poniżej passa.
         ...(cmd.sacrificeCreatureId ? {
-          sacrificeLoss: sacrificePermanentLoss(view, objectOnBoard(view, cmd.sacrificeCreatureId)),
+          sacrificeLoss: sacrificeVictimLoss(view, objectOnBoard(view, cmd.sacrificeCreatureId)),
         } : {}),
       };
     }
@@ -22444,7 +22518,7 @@ export function createHeuristicBot({ seed, randomness = 0, lookahead = 0, oppone
       const target = objectOnBoard(view, cmd.targetId);
       return target ? {
         kind: target.kind,
-        value: sacrificePermanentLoss(view, target),
+        value: sacrificeVictimLoss(view, target),
       } : { target: null };
     }
     if (cmd?.type === 'resolve_opponent_target') {
