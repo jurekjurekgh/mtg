@@ -5177,6 +5177,8 @@ zostają z historycznymi parami — ich cyfry to zapis minionych pomiarów.
 | F14 | Goblin Picker 4/4 tapuje się za wymianę karty zamiast ataku, także przy lethal | `tapForfeitsAttackWeight` 2,25 za punkt mocy + premia lethal; 0 = stan sprzed. Dobranie bez odrzucenia (Deepwood Denizen, M280/D) płaci tylko za oddany lethal |
 | F15 | Gurmag Drowner: 25 > 20 nawet za 5/5 | wypłata z `impulseLookValue`, ta sama co przy rzucie. **Od 2026-12-23 (PR #203):** ofiarą może być tylko stwór stracony (`isLostCreature`), zdrowe 1/1 i tokeny też nie |
 | Stracone ofiary (PR #205) | przejęty 5/5 i stwór pod Pacifism zostają na stole przy devour, exploicie −3/−3, Malevolent Noble, Kheru Dreadmaw, Skeletal Kathari; Glorifier i champion oddają zdrowego | jedna cena `sacrificeVictimLoss`: stracony za darmo, oddanie przejętego to zysk. Rzut i aktywacja, które go zjedzą, czekają, aż zaatakuje (`borrowedAttackPending`) |
+| Czary „poświęć stwora” (PR #205) | Village Rites, Bone Splinters, Severed Strands, Lash of the Balrog: tylko własne 1/1, stracony 5/5 zostaje | `maySacrificeForSpell`: najpierw stracony, bez porównania TMC i zamiast dopłaty {4}; bez straconych jak dotąd |
+| Malevolent Noble (PR #205) | w kroku końcowym wroga oddaje zdrowe 1/1 (17), 3/3 (11), 5/5 (5) za licznik | twardy zakaz `paysCreatureForCounters`; stracony i artefakt nadal idą |
 
 **Granice (świadomie bez zmian):** `epsKoszt`, projekcja remisów i heurystyka
 landfall nadal sumują MV + pipy (0,001 albo porównania względne); obniżki od

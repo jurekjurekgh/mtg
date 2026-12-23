@@ -32,12 +32,14 @@ zostałby zjedzony, zanim zaatakuje.
 - Devour i exploit: decyzja oraz wycena rzutu z tego samego predykatu.
 - Rzut i aktywacja, które zjadłyby przejętego stwora, czekają, aż ten zaatakuje.
 - Audyt PR #204 (ADR 0020).
-- Poza zakresem do odpowiedzi właściciela: CZARY z kosztem „poświęć stwora” (Village
-  Rites, Bone Splinters). Obowiązuje na nie twarda zasada z 2026-10-12: tylko własne 1/1.
+- Rozszerzenie po odpowiedzi właściciela („Tak w obu przypadkach”): CZARY z kosztem
+  „poświęć stwora” (Village Rites, Bone Splinters) też biorą stracone; zdrowe nadal
+  tylko 1/1 (zasada z 2026-10-12). Malevolent Noble nie poświęca zdrowych stworów.
 
 ## Kroki
 
 - [x] Audyt PR #204.
 - [x] Testy RED, implementacja, mutacje; stare piny sprawdzone (L181).
 - [x] `npm test`, `npm run build`, `npm run test:all`.
+- [x] Czary i Malevolent Noble: testy RED, implementacja, mutacje, pełna bramka.
 - [x] LESSONS (L199), PMSSB, historia, handoff.

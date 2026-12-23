@@ -4126,3 +4126,8 @@ Właściciel: zdolności poświęcające „powinny z definicji zjadać stwory s
 Cena ofiary jest teraz jedna (`sacrificeVictimLoss`). Test całej tury wykrył coś,
 czego nie widać w pojedynczej decyzji: w kroku deklaracji ataku Skeletal Kathari
 zjadała przejętego 5/5 (16 do 16), zanim zaatakował.
+
+Ten sam PR, dwie dalsze odpowiedzi właściciela: czary z kosztem „poświęć stwora”
+też biorą stracone, a Malevolent Noble nie zjada zdrowych (oddawał 5/5 za licznik).
+Sama cena nie wystarczyła: wymiana w górę TMC liczy zdrowe 1/1 za zero, więc szło
+przed stworem pod Pacifism. Lash of the Balrog dopłacał {4} zamiast go oddać.
