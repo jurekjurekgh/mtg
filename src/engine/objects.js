@@ -279,6 +279,15 @@ export function moveObjectDirectly(state, objectId, toZone, newObjectId, opts = 
       ? { blockDestroyColorsThisTurn: Object.freeze([]) }
       : {}),
     lostKeywordsUntilEOT: Object.freeze([]), attacksAsThoughNoDefenderUntilEOT: false,
+    // Audyt PR #206/F-A (CR 400.7 + 611.2c): pola czasowej kontroli należą do
+    // efektu ciągłego, którego zbiór obiektów ustala się przy jego początku —
+    // nowy obiekt po zmianie strefy nie jest jego członkiem. Bez resetu
+    // cleanup oddawał odbitego i ponownie rzuconego stwora graczowi sprzed
+    // zmiany strefy (L166: reset „do końca tury" w tym choke poincie).
+    // Warunkowo: ruch w obrębie tej samej strefy nie jest zmianą strefy.
+    ...(object.zone !== toZone && object.tempControlUntilTurn != null
+      ? { tempControlUntilTurn: null, tempControlOwner: null }
+      : {}),
   };
   // PMSSB-35/E (CR 400.7 + 702.170d/702.185a/b + glosariusz „Plotted"):
   // uprawnienie do rzutu Z WYGNANIA (zaplotowanie, poczekalnia warp, okno
