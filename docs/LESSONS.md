@@ -2008,3 +2008,11 @@ najwyżej ZEROWAĆ składnik jako bramka pierwszeństwa (`lifeAfter >= 1`, M146)
 **Strażnik:** `test/narzedzia-wyjscie-potok-straznik.test.js` (RED na `tools/run-tests.mjs` sprzed poprawki).
 
 → narracja: `docs/LESSONS_PRZYPADKI.md` (L198)
+
+## L199 (2026-12-23) — zakaz właściciela to bramka, nie cena
+
+**Reguła:** bot nie poświęca zdrowego stwora ani tokena (także 1/1 i 2/2) za wybór lub dobranie jednej karty. Dozwolone ofiary: i tak ginące, wyłączone lub szkodzące właścicielowi przez wrogą aurę, przejęte do końca tury (`isLostCreature`). Zanim przeliczysz „opłacalność” ofiary, sprawdź, czy ofiara jest w ogóle dozwolona; nowej zgody nie dopisuj sam, zapytaj właściciela.
+**Potwierdzone wyjątki (2026-12-23):** Village Rites (własny 1/1), Glorifier (TMC ≤ 1 lub token 1/1), wymiana w górę TMC (Silumgar Butcher, Bone Splinters), Eldrazi Spawn/Scion za manę na czar.
+**Strażnik:** `test/audyt-f15-exploit-wybor-karty.test.js`.
+
+→ narracja: `docs/LESSONS_PRZYPADKI.md` (L199)

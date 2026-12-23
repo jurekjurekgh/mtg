@@ -35,7 +35,8 @@ function castScore(cardId, setupFn) {
 
 // PMSSB-14 Wave-A (F-I): impulse-helper + saga-chapters!
 test('PMSSB14-A: refactor-bit-identical (drowner/dockhand/ability SAME)', () => {
-  assert.deepEqual(castScore('gurmag-drowner', board), ['72.00']);
+  // Zasada właściciela 2026-12-23: zdrowe ciało nie płaci za exploit (było 72.00).
+  assert.deepEqual(castScore('gurmag-drowner', board), ['66.60']);
   assert.deepEqual(castScore('merchants-dockhand', board), ['65.70']);
   const s = setup(board);
   const d = REG.get('merchants-dockhand');

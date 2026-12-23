@@ -20,6 +20,16 @@
 > nie trafiają do repozytorium".
 
 
+## 2026-12-23 — Gurmag Drowner: zdrowy stwór nie płaci za jedną kartę (PR #203)
+
+- **Zasada właściciela:** za wybór jednej karty bot oddaje tylko stwora już
+  straconego (ginący, wyłączony lub szkodzący wrogą aurą, przejęty do końca tury).
+  Uchyla to zgodę z 2026-09-10 na token i wynik F15 (1/1 i 2/2 jako ofiary).
+- Jedna bramka `isLostCreature` w decyzji exploita i w wycenie rzutu; zakaz twardy,
+  losowość go nie omija. Rzut nie liczy też exploita przy cienkiej bibliotece.
+- Bez zmian, potwierdzone: Village Rites, Glorifier, Silumgar Butcher, Bone
+  Splinters, Eldrazi Spawn/Scion. Lekcja L199, `docs/setup/HANDOFF_2026-12-23.md`.
+
 ## 2026-12-22 — Audyt PR #199: naprawy i pętla jakości (PR #202, po #200 i #201)
 
 - Trzecia sesja tego samego audytu; historia #200/#201 przejęta fast-forwardem.

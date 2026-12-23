@@ -25,7 +25,7 @@ Pomiary i granice: §PMSSB-104. Plan 2026-12-02 (audyt PR #192) jest domknięty.
 
 - **F14:** wymiana karty za {T} opłaca się jeszcze stworowi 2/2, 4/4 już nie.
   Pokrętło `tapForfeitsAttackWeight` (2,25; 0 = stan sprzed zmiany).
-- **F15:** 1/1 i 2/2 bez zdolności nadal idą na exploit Gurmag Drownera, 3/3 i
+- **F15 (nieaktualne, uchylone 2026-12-23, PR #203):** 1/1 i 2/2 bez zdolności nadal idą na exploit Gurmag Drownera, 3/3 i
   większe nie; Soulmender (1/1 ze zdolnością) też już nie.
 - **F12:** bot częściej odkłada nadmiarowe lądy przy scry i surveil.
 
